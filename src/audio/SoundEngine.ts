@@ -1,0 +1,335 @@
+/**
+ * All music and effects are synthesised with the Web Audio API, so there are
+ * no audio files to load (and none that can go missing).
+ */
+export type Sfx =
+  | 'select'
+  | 'sparkle'
+  | 'chime'
+  | 'bloom'
+  | 'transform'
+  | 'summon'
+  | 'whoosh'
+  | 'vanish'
+  | 'appear'
+  | 'burst'
+  | 'tiara'
+  | 'portal'
+  | 'heart'
+  | 'flutter'
+  | 'stars'
+  | 'element'
+  | 'zap'
+  | 'grab'
+  | 'throw'
+  | 'finale';
+
+// D major pentatonic-ish palette for a dreamy, consonant sound world
+const SCALE = [293.66, 329.63, 369.99, 440.0, 493.88, 587.33, 659.25, 739.99, 880.0, 987.77, 1174.66];
+const CHORDS = [
+  [146.83, 220.0, 277.18, 369.99], // Dmaj7
+  [123.47, 185.0, 246.94, 293.66], // Bm
+  [98.0, 146.83, 246.94, 293.66], // Gmaj7
+  [110.0, 164.81, 220.0, 277.18], // A
+];
+
+export class SoundEngine {
+  ctx: AudioContext | null = null;
+  private master: GainNode | null = null;
+  private musicBus: GainNode | null = null;
+  private sfxBus: GainNode | null = null;
+  private reverb: ConvolverNode | null = null;
+  private noise: AudioBuffer | null = null;
+  private musicTimer: number | null = null;
+  private musicNodes: AudioNode[] = [];
+  private chordIndex = 0;
+  private muted = false;
+  private sfxLimiter = new Map<Sfx, number>();
+  /** called whenever a percussive effect plays (so the mic can ignore it) */
+  onPercussive: ((ms: number) => void) | null = null;
+
+  /** Must be called from a user gesture (click) to satisfy autoplay rules. */
+  ensure(): AudioContext | null {
+    if (this.ctx) {
+      if (this.ctx.state === 'suspended') void this.ctx.resume();
+      return this.ctx;
+    }
+    const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctor) return null;
+    const ctx = new Ctor();
+    this.ctx = ctx;
+    this.master = ctx.createGain();
+    this.master.gain.value = this.muted ? 0 : 0.9;
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -14;
+    comp.ratio.value = 4;
+    this.master.connect(comp).connect(ctx.destination);
+
+    this.reverb = ctx.createConvolver();
+    this.reverb.buffer = this.makeImpulse(3.2);
+    const wet = ctx.createGain();
+    wet.gain.value = 0.55;
+    this.reverb.connect(wet).connect(this.master);
+
+    this.musicBus = ctx.createGain();
+    this.musicBus.gain.value = 0.32;
+    this.musicBus.connect(this.master);
+    this.musicBus.connect(this.reverb);
+
+    this.sfxBus = ctx.createGain();
+    this.sfxBus.gain.value = 0.7;
+    this.sfxBus.connect(this.master);
+    this.sfxBus.connect(this.reverb);
+
+    this.noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const d = this.noise.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    if (ctx.state === 'suspended') void ctx.resume();
+    return ctx;
+  }
+
+  private makeImpulse(seconds: number) {
+    const ctx = this.ctx!;
+    const len = Math.floor(ctx.sampleRate * seconds);
+    const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6);
+    }
+    return buf;
+  }
+
+  setMuted(m: boolean) {
+    this.muted = m;
+    if (this.master && this.ctx) this.master.gain.setTargetAtTime(m ? 0 : 0.9, this.ctx.currentTime, 0.08);
+  }
+
+  get isMuted() {
+    return this.muted;
+  }
+
+  setMusicLevel(v: number) {
+    if (this.musicBus && this.ctx) this.musicBus.gain.setTargetAtTime(v, this.ctx.currentTime, 0.5);
+  }
+
+  // ---------------------------------------------------------------- music
+  startMusic() {
+    if (!this.ensure() || this.musicTimer !== null) return;
+    const tick = () => {
+      this.playChord();
+      this.musicTimer = window.setTimeout(tick, 6400);
+    };
+    tick();
+    this.sparkleLoop();
+  }
+
+  private sparkleTimer: number | null = null;
+  private sparkleLoop() {
+    const step = () => {
+      if (this.musicTimer === null) return;
+      const ctx = this.ctx!;
+      const n = 1 + Math.floor(Math.random() * 3);
+      for (let i = 0; i < n; i++) {
+        const f = SCALE[Math.floor(Math.random() * SCALE.length)] * 2;
+        this.bell(f, ctx.currentTime + i * 0.18 + Math.random() * 0.05, 0.035, 2.2, this.musicBus!);
+      }
+      this.sparkleTimer = window.setTimeout(step, 1600 + Math.random() * 2600);
+    };
+    this.sparkleTimer = window.setTimeout(step, 900);
+  }
+
+  private playChord() {
+    const ctx = this.ctx!;
+    const now = ctx.currentTime;
+    const chord = CHORDS[this.chordIndex++ % CHORDS.length];
+    this.musicNodes = this.musicNodes.slice(-16);
+    chord.forEach((f, i) => {
+      for (const detune of [-6, 5]) {
+        const o = ctx.createOscillator();
+        o.type = i === 0 ? 'sine' : 'triangle';
+        o.frequency.value = f;
+        o.detune.value = detune;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0, now);
+        g.gain.linearRampToValueAtTime(i === 0 ? 0.09 : 0.045, now + 2.2);
+        g.gain.linearRampToValueAtTime(0.0001, now + 7.6);
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = 1400;
+        o.connect(lp).connect(g).connect(this.musicBus!);
+        o.start(now);
+        o.stop(now + 7.8);
+        o.onended = () => g.disconnect();
+      }
+    });
+  }
+
+  stopMusic() {
+    if (this.musicTimer !== null) window.clearTimeout(this.musicTimer);
+    if (this.sparkleTimer !== null) window.clearTimeout(this.sparkleTimer);
+    this.musicTimer = null;
+    this.sparkleTimer = null;
+  }
+
+  // ---------------------------------------------------------------- voices
+  private bell(freq: number, when: number, vol: number, decay: number, out: AudioNode) {
+    const ctx = this.ctx!;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, when);
+    g.gain.linearRampToValueAtTime(vol, when + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + decay);
+    g.connect(out);
+    for (const [mult, amp] of [
+      [1, 1],
+      [2.76, 0.35],
+      [5.4, 0.12],
+    ]) {
+      const o = ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.value = freq * mult;
+      const og = ctx.createGain();
+      og.gain.value = amp;
+      o.connect(og).connect(g);
+      o.start(when);
+      o.stop(when + decay + 0.05);
+    }
+    window.setTimeout(() => g.disconnect(), (when - ctx.currentTime + decay + 0.2) * 1000);
+  }
+
+  private noiseSweep(when: number, dur: number, from: number, to: number, vol: number, q = 1.2) {
+    const ctx = this.ctx!;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.Q.value = q;
+    bp.frequency.setValueAtTime(from, when);
+    bp.frequency.exponentialRampToValueAtTime(to, when + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, when);
+    g.gain.linearRampToValueAtTime(vol, when + dur * 0.3);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    src.connect(bp).connect(g).connect(this.sfxBus!);
+    src.start(when, Math.random());
+    src.stop(when + dur + 0.05);
+    src.onended = () => g.disconnect();
+  }
+
+  private tone(freq: number, when: number, dur: number, vol: number, type: OscillatorType = 'sine', slideTo?: number) {
+    const ctx = this.ctx!;
+    const o = ctx.createOscillator();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, when);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, when + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, when);
+    g.gain.linearRampToValueAtTime(vol, when + Math.min(0.08, dur * 0.3));
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    o.connect(g).connect(this.sfxBus!);
+    o.start(when);
+    o.stop(when + dur + 0.05);
+    o.onended = () => g.disconnect();
+  }
+
+  private arpeggio(when: number, notes: number[], step: number, vol: number, decay = 1.6) {
+    notes.forEach((f, i) => this.bell(f, when + i * step, vol, decay, this.sfxBus!));
+  }
+
+  play(name: Sfx, intensity = 1) {
+    const ctx = this.ensure();
+    if (!ctx || this.muted) return;
+    // don't stack the same effect more than ~12x per second
+    const nowMs = performance.now();
+    if ((this.sfxLimiter.get(name) ?? 0) > nowMs - 80) return;
+    this.sfxLimiter.set(name, nowMs);
+    const t = ctx.currentTime + 0.01;
+    const v = Math.min(Math.max(intensity, 0.2), 1.5);
+    switch (name) {
+      case 'select':
+        this.bell(1318.5, t, 0.05 * v, 0.6, this.sfxBus!);
+        break;
+      case 'sparkle':
+        this.arpeggio(t, [1760, 2349, 2637], 0.05, 0.03 * v, 0.8);
+        break;
+      case 'chime':
+        this.arpeggio(t, [880, 1108.7, 1318.5, 1760], 0.07, 0.06 * v);
+        break;
+      case 'bloom':
+        this.arpeggio(t, [587.33, 739.99, 880, 1174.66, 1479.98, 1760], 0.09, 0.07 * v, 2.4);
+        this.tone(293.66, t, 2.2, 0.05 * v, 'triangle');
+        break;
+      case 'transform':
+        this.noiseSweep(t, 0.6, 800, 7000, 0.12 * v, 3);
+        this.arpeggio(t + 0.15, [1174.66, 1479.98, 1760], 0.06, 0.06 * v);
+        break;
+      case 'summon':
+        this.noiseSweep(t, 1.1, 300, 5000, 0.12 * v, 2);
+        this.arpeggio(t + 0.3, [440, 554.37, 659.25, 880, 1108.7], 0.08, 0.07 * v, 2.2);
+        break;
+      case 'whoosh':
+        this.noiseSweep(t, 0.55, 2500, 500, 0.15 * v);
+        break;
+      case 'vanish':
+        this.noiseSweep(t, 1.8, 400, 6000, 0.18 * v, 0.8);
+        this.tone(220, t, 2.2, 0.06 * v, 'sawtooth', 55);
+        this.arpeggio(t + 0.2, [1760, 1479.98, 1174.66, 880, 739.99], 0.12, 0.05 * v, 2);
+        break;
+      case 'appear':
+        this.noiseSweep(t, 1.6, 6000, 400, 0.15 * v, 0.8);
+        this.arpeggio(t + 0.3, [587.33, 739.99, 880, 1174.66, 1479.98], 0.12, 0.06 * v, 2);
+        break;
+      case 'burst':
+        this.onPercussive?.(250);
+        this.noiseSweep(t, 0.9, 5000, 300, 0.25 * v, 0.6);
+        this.tone(110, t, 1.0, 0.12 * v, 'sine', 40);
+        break;
+      case 'tiara':
+        this.arpeggio(t, [587.33, 739.99, 880, 1174.66, 1479.98, 1760, 2349.3], 0.1, 0.07 * v, 3);
+        break;
+      case 'portal':
+        this.tone(73.4, t, 3, 0.12 * v, 'sine', 110);
+        this.noiseSweep(t, 2.5, 200, 2400, 0.08 * v, 4);
+        break;
+      case 'heart':
+        this.arpeggio(t, [587.33, 739.99, 880, 1108.7], 0.12, 0.07 * v, 2.5);
+        this.tone(146.83, t, 2.5, 0.07 * v, 'triangle');
+        break;
+      case 'flutter':
+        this.noiseSweep(t, 0.25, 3000, 6000, 0.04 * v, 6);
+        break;
+      case 'stars':
+        this.arpeggio(t, [2349.3, 1760, 2637, 3135.9, 2093], 0.035, 0.035 * v, 1);
+        break;
+      case 'element':
+        this.noiseSweep(t, 0.7, 600, 3000, 0.08 * v, 2);
+        break;
+      case 'zap':
+        this.onPercussive?.(200);
+        this.noiseSweep(t, 0.25, 6000, 1500, 0.12 * v, 0.7);
+        this.tone(880, t, 0.2, 0.04 * v, 'square', 220);
+        break;
+      case 'grab':
+        this.tone(660, t, 0.3, 0.05 * v, 'sine', 990);
+        break;
+      case 'throw':
+        this.noiseSweep(t, 0.45, 1200, 5000, 0.1 * v);
+        break;
+      case 'finale':
+        this.onPercussive?.(400);
+        CHORDS[0].forEach((f) => this.tone(f, t, 6, 0.08 * v, 'triangle'));
+        this.arpeggio(t + 0.4, [587.33, 739.99, 880, 1174.66, 1479.98, 1760, 2349.3, 2959.96], 0.11, 0.07 * v, 3.5);
+        this.noiseSweep(t, 3, 200, 8000, 0.1 * v, 0.7);
+        break;
+    }
+  }
+
+  dispose() {
+    this.stopMusic();
+    const ctx = this.ctx;
+    this.ctx = null;
+    void ctx?.close().catch(() => undefined);
+  }
+}
+
+/** One shared engine: the welcome screen and the show use the same context. */
+export const sound = new SoundEngine();

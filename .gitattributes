@@ -1,0 +1,11 @@
+# Keep line endings consistent between Windows and macOS/Linux
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.png binary
+*.jpg binary
+*.svg text
+*.woff2 binary
+*.task binary
+*.tflite binary
+*.wasm binary

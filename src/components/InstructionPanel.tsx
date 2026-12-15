@@ -1,0 +1,125 @@
+import type { ShowEngine } from '../show/ShowEngine';
+import { trickInfoFor } from '../show/tricks';
+import { ELEMENTS } from '../show/tricks/ElementsTrick';
+import { GestureIllustration } from './GestureIllustration';
+import { TrickIcon, UiIcon } from './Icons';
+import { useShow } from './useShow';
+
+function Status({ label, value, tone }: { label: string; value: string; tone: 'ok' | 'warn' | 'bad' | 'idle' }) {
+  return (
+    <div className="status-row">
+      <span className={`dot dot-${tone}`} aria-hidden />
+      <span className="status-label">{label}</span>
+      <span className="status-value">{value}</span>
+    </div>
+  );
+}
+
+export function InstructionPanel({ engine }: { engine: ShowEngine }) {
+  const trick = useShow(engine, (s) => s.trick);
+  const status = useShow(engine, (s) => s.trickStatus);
+  const camera = useShow(engine, (s) => s.camera);
+  const mic = useShow(engine, (s) => s.mic);
+  const micMessage = useShow(engine, (s) => s.micMessage);
+  const left = useShow(engine, (s) => s.leftHand);
+  const right = useShow(engine, (s) => s.rightHand);
+  const handsCount = useShow(engine, (s) => s.handsCount);
+  const head = useShow(engine, (s) => s.headTracked);
+  const gesture = useShow(engine, (s) => s.gesture);
+  const element = useShow(engine, (s) => s.element);
+  const caps = useShow(engine, (s) => s.caps);
+  const coverage = useShow(engine, (s) => s.bgCoverage);
+  const capturing = useShow(engine, (s) => s.capturing);
+  const paused = useShow(engine, (s) => s.paused);
+  const settings = useShow(engine, (s) => s.settings);
+  const info = trickInfoFor(trick, settings);
+  const hands = info.hands;
+
+  return (
+    <aside className="panel" aria-label="Instructions">
+      <section className="panel-trick" key={trick}>
+        <div className="panel-head">
+          <span className="panel-icon">
+            <TrickIcon id={trick} size={28} />
+          </span>
+          <div>
+            <h2>{info.name}</h2>
+            <p className="hands-badge">{hands}</p>
+          </div>
+        </div>
+        <div className="illustration">
+          <GestureIllustration kind={info.illustration} />
+        </div>
+        <ol className="steps">
+          {info.steps.map((s, i) => (
+            <li key={i} className={i < status.step || status.done ? 'done' : i === status.step ? 'current' : ''}>
+              <span className="step-num">{i + 1}</span>
+              <span>{s}</span>
+            </li>
+          ))}
+        </ol>
+        <div className={`activation ${status.done ? 'activation-done' : ''}`} role="status" aria-live="polite">
+          <span className="activation-label">{paused ? 'Magic paused' : 'Status'}</span>
+          <p>{paused ? 'Press Resume (or Space) to continue.' : status.text}</p>
+          {status.progress !== null && !paused && (
+            <div className="progress" aria-hidden>
+              <div style={{ width: `${Math.round(status.progress * 100)}%` }} />
+            </div>
+          )}
+        </div>
+        {trick === 'elements' && (
+          <div className="element-picker" role="group" aria-label="Choose an element">
+            {ELEMENTS.map((e, i) => (
+              <button key={e.id} className={element === e.id ? 'active' : ''} style={{ ['--c' as string]: e.color }} onClick={() => engine.setElement(e.id)}>
+                <span className="el-count">{i + 1}</span>
+                {e.name}
+              </button>
+            ))}
+          </div>
+        )}
+        {trick === 'vanish' && caps?.segmentation && (
+          <div className="vanish-tools">
+            <button className="soft-btn" onClick={() => engine.captureBackground()} disabled={capturing !== null}>
+              {capturing !== null ? `Step out of view… ${capturing}` : 'Capture background'}
+            </button>
+            <span className="coverage">
+              Background seen: {Math.round(coverage * 100)}%{coverage < 0.9 ? ' — step out of view while capturing for a cleaner vanish' : ''}
+            </span>
+          </div>
+        )}
+        {(trick === 'vanish' || trick === 'tiara') && mic !== 'listening' && (
+          <button className="soft-btn" onClick={() => void engine.enableMicrophone()} disabled={mic === 'requesting'}>
+            <UiIcon name="mic" size={16} /> {mic === 'requesting' ? 'Waiting for permission…' : 'Enable microphone for snap/clap sound'}
+          </button>
+        )}
+        <ul className="tips">
+          {info.tips.map((t, i) => (
+            <li key={i}>{t}</li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="panel-status" aria-label="System status">
+        <h3>Magic senses</h3>
+        <Status label="Camera" value={camera === 'live' ? 'Live' : camera === 'disabled' ? 'Off' : camera === 'error' ? 'Problem' : 'Starting'} tone={camera === 'live' ? 'ok' : camera === 'error' ? 'bad' : 'idle'} />
+        <Status label="Hands" value={handsCount ? `${handsCount} tracked` : 'Not seen'} tone={handsCount ? 'ok' : 'warn'} />
+        <Status label="Left" value={left} tone={left === '—' ? 'idle' : 'ok'} />
+        <Status label="Right" value={right} tone={right === '—' ? 'idle' : 'ok'} />
+        <Status label="Head" value={!caps?.pose ? 'Unavailable' : head ? 'Tracked' : 'Not seen'} tone={!caps?.pose ? 'bad' : head ? 'ok' : 'idle'} />
+        <Status
+          label="Microphone"
+          value={mic === 'listening' ? 'Listening' : mic === 'requesting' ? 'Asking…' : mic === 'denied' ? 'Blocked' : mic === 'unavailable' ? 'Unavailable' : 'Off (asked when needed)'}
+          tone={mic === 'listening' ? 'ok' : mic === 'denied' || mic === 'unavailable' ? 'warn' : 'idle'}
+        />
+        <Status label="Gesture" value={gesture ?? '—'} tone={gesture ? 'ok' : 'idle'} />
+        <Status label="Mode" value={info.name} tone="ok" />
+        {micMessage && <p className="notice notice-warn">{micMessage}</p>}
+        {caps?.warnings.map((w) => (
+          <p key={w} className="notice notice-warn">
+            {w}
+          </p>
+        ))}
+      </section>
+    </aside>
+  );
+}

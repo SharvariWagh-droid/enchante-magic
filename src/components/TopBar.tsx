@@ -1,0 +1,79 @@
+import type { ShowEngine, Intensity } from '../show/ShowEngine';
+import { UiIcon } from './Icons';
+import { useShow } from './useShow';
+
+interface Props {
+  engine: ShowEngine;
+  onHelp: () => void;
+  onSettings: () => void;
+  onExit: () => void;
+  onFullscreen: () => void;
+  panelOpen: boolean;
+  onTogglePanel: () => void;
+}
+
+export function TopBar({ engine, onHelp, onSettings, onExit, onFullscreen, panelOpen, onTogglePanel }: Props) {
+  const paused = useShow(engine, (s) => s.paused);
+  const soundOn = useShow(engine, (s) => s.soundOn);
+  const camera = useShow(engine, (s) => s.camera);
+  const intensity = useShow(engine, (s) => s.intensity);
+  const running = useShow(engine, (s) => s.phase === 'running');
+
+  return (
+    <header className="topbar">
+      <div className="brand">
+        <span className="brand-mark">✦</span>
+        <span className="brand-name">ENCHANTÉ</span>
+        <span className="brand-sub">The Art of Living Magic</span>
+      </div>
+      <nav className="controls" aria-label="Show controls">
+        <button className={`ctl ${paused ? 'ctl-on' : ''}`} onClick={() => engine.setPaused(!paused)} disabled={!running} title="Start / pause magic (Space)">
+          <UiIcon name={paused ? 'play' : 'pause'} />
+          <span>{paused ? 'Resume' : 'Pause'}</span>
+        </button>
+        <button className="ctl" onClick={() => engine.resetScene()} disabled={!running} title="Reset scene (R)">
+          <UiIcon name="reset" />
+          <span>Reset</span>
+        </button>
+        <button className="ctl" onClick={() => engine.setSound(!soundOn)} title="Sound on/off (M)" aria-pressed={soundOn}>
+          <UiIcon name={soundOn ? 'sound' : 'mute'} />
+          <span>{soundOn ? 'Sound' : 'Muted'}</span>
+        </button>
+        <button
+          className="ctl"
+          onClick={() => void engine.setCameraEnabled(camera !== 'live')}
+          disabled={!running}
+          title="Camera on/off"
+          aria-pressed={camera === 'live'}
+        >
+          <UiIcon name={camera === 'live' ? 'camera' : 'camera-off'} />
+          <span>{camera === 'live' ? 'Camera' : 'Camera off'}</span>
+        </button>
+        <label className="ctl ctl-select" title="Effects intensity — choose Low on slower laptops">
+          <span>Effects</span>
+          <select value={intensity} onChange={(e) => engine.setIntensity(e.target.value as Intensity)} aria-label="Effects intensity">
+            <option value="low">Low (reduced)</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+          </select>
+        </label>
+        <button className="ctl" onClick={onFullscreen} title="Full screen">
+          <UiIcon name="fullscreen" />
+        </button>
+        <button className="ctl" onClick={onHelp} title="Tutorial (H)">
+          <UiIcon name="help" />
+        </button>
+        <button className="ctl" onClick={onSettings} title="Gesture settings">
+          <UiIcon name="settings" />
+        </button>
+        <button className={`ctl ${panelOpen ? 'ctl-on' : ''}`} onClick={onTogglePanel} title="Show / hide instructions">
+          <UiIcon name="panel" />
+        </button>
+        <button className="ctl ctl-exit" onClick={onExit} title="Leave the show (turns the camera off)">
+          <UiIcon name="exit" />
+          <span>Exit</span>
+        </button>
+      </nav>
+    </header>
+  );
+}
