@@ -4,9 +4,10 @@ import type { ParticleSystem } from '../effects/ParticleSystem';
 import type { View } from '../effects/View';
 import type { GestureEngine, GestureEvent } from '../gestures/GestureEngine';
 import type { GestureSettings, TrickId } from '../gestures/gestureConfig';
-import type { HeadState, TrackedHand } from '../vision/types';
+import type { HandShape, HandSide, HeadState, TrackedHand } from '../vision/types';
 import type { SegmentationFrame } from '../vision/VisionEngine';
 import type { WandSystem } from './wand/WandSystem';
+import type { FairyCue } from './fairy/personality';
 
 export interface TrickStatus {
   text: string;
@@ -17,6 +18,12 @@ export interface TrickStatus {
   done?: boolean;
   /** flower species currently shown (ritual) */
   species?: string | null;
+  /** true when `species` is the flower on stage, false when it is the one the next bud will be */
+  speciesLive?: boolean;
+  /** the hand + shape this step expects (lets the fairy spot "wrong hand" and guide) */
+  expect?: { side: HandSide; shapes: HandShape[]; label: string };
+  /** the magical object of this step, in stage px (the fairy may fly around it) */
+  focus?: { x: number; y: number; r: number } | null;
 }
 
 export interface FrameContext {
@@ -40,6 +47,8 @@ export interface FrameContext {
   /** the exact frame `segmentation` was computed from (falls back to the live video) */
   segSource: HTMLVideoElement | ImageBitmap;
   video: HTMLVideoElement;
+  /** tell the fairy companion about something that just happened */
+  fairy: (cue: FairyCue) => void;
   /** map video px → stage px */
   map: (p: Vec2) => Vec2;
 }

@@ -1,0 +1,169 @@
+/**
+ * The fairy's personality: WHAT she says and how she feels about it.
+ *
+ * Kept apart from how she is drawn and how she flies (FairyCompanion), so it
+ * can later be replaced by a language-model-backed personality without
+ * touching the rendering. The current implementation is a plain scripted
+ * line picker — it is not AI, and the app never claims it is.
+ */
+
+export type FairyMode = 'mischief' | 'guide';
+
+export type FairyMood = 'happy' | 'excited' | 'surprised' | 'laughing' | 'worried' | 'sly' | 'helpful' | 'sleepy';
+
+/** Things that happen in the show which the fairy may react to. */
+export type FairyCue =
+  | { kind: 'hello' }
+  | { kind: 'step' } // the user completed a step of the current spell
+  | { kind: 'success'; spell?: string } // a spell finished beautifully
+  | { kind: 'fail' } // something went wrong (or was staged to)
+  | { kind: 'wrong-hand'; expected: 'left' | 'right' }
+  | { kind: 'rotate-wrist' }
+  | { kind: 'struggle'; instruction: string }
+  | { kind: 'no-hands' }
+  | { kind: 'spell-change'; spell: string }
+  | { kind: 'flower-transform'; species: string }
+  | { kind: 'animal'; animal: string }
+  | { kind: 'legend'; creature: 'phoenix' | 'dragon' }
+  | { kind: 'idle' }
+  | { kind: 'poke' }
+  | { kind: 'mode'; mode: FairyMode }
+  | { kind: 'help'; instruction: string } // the user explicitly asked
+  | { kind: 'ghost' };
+
+export type FairyCueKind = FairyCue['kind'];
+
+export interface FairyLine {
+  text: string;
+  mood: FairyMood;
+  /** a physical reaction for the body to play */
+  action?: 'celebrate' | 'laugh' | 'surprise' | 'poke' | 'shrug' | 'point';
+  /** seconds to keep the bubble up (defaults by length) */
+  hold?: number;
+}
+
+export interface PersonalityContext {
+  mode: FairyMode;
+  /** seconds since the show started */
+  time: number;
+}
+
+/**
+ * Anything that can voice the fairy. `respond` may return null to stay quiet.
+ * A future AI personality would implement the same interface (and could be
+ * asynchronous behind a queue — the companion only ever reads finished lines).
+ */
+export interface FairyPersonality {
+  respond(cue: FairyCue, ctx: PersonalityContext): FairyLine | null;
+}
+
+type Pool = (cue: FairyCue) => FairyLine[];
+
+const POOLS: Record<FairyCueKind, Pool> = {
+  hello: () => [
+    { text: "Hi hi! I'm Pip, your fairy. Click me if I get too chatty!", mood: 'excited', action: 'celebrate', hold: 4.5 },
+  ],
+  step: () => [
+    { text: 'Yay! You did it!', mood: 'excited', action: 'celebrate' },
+    { text: 'Look at you, little magician!', mood: 'happy', action: 'celebrate' },
+    { text: 'Ooh, sparkly! Keep going!', mood: 'happy' },
+    { text: 'Nailed it. Obviously I taught you well.', mood: 'sly' },
+  ],
+  success: () => [
+    { text: 'OH MY STARS! THAT WAS BEAUTIFUL!', mood: 'excited', action: 'celebrate', hold: 3.2 },
+    { text: 'Bravo! Bravissimo! I may cry glitter!', mood: 'excited', action: 'celebrate' },
+  ],
+  fail: () => [
+    { text: 'Oh nooooo! What happened to our magic? Hehehe!', mood: 'laughing', action: 'laugh', hold: 3.5 },
+    { text: 'Oopsie! What happened to our magic? Hehehe…', mood: 'laughing', action: 'laugh', hold: 3.5 },
+  ],
+  'wrong-hand': (c) => [
+    { text: `Wrong hand, silly! Try your ${(c as { expected: string }).expected} one.`, mood: 'laughing', action: 'point' },
+    { text: `Umm… that's not quite right! Your ${(c as { expected: string }).expected} hand!`, mood: 'worried', action: 'point' },
+  ],
+  'rotate-wrist': () => [
+    { text: 'Try rotating your wrist, not your entire arm!', mood: 'helpful', action: 'point' },
+    { text: 'Little twirls! Wrist, not windmill!', mood: 'laughing' },
+  ],
+  struggle: (c) => [
+    { text: `Need a little help? I've got you! ${(c as { instruction: string }).instruction}`, mood: 'helpful', action: 'point', hold: 5.5 },
+  ],
+  'no-hands': () => [
+    { text: 'Hellooo? Where did your hands go?', mood: 'worried' },
+    { text: 'Hands up, magician! I can’t see your fingers.', mood: 'helpful' },
+  ],
+  'spell-change': (c) => [
+    { text: `Ooh, ${(c as { spell: string }).spell}! My favourite. (They're all my favourite.)`, mood: 'excited' },
+    { text: `${(c as { spell: string }).spell}? Fancy! Let's do it.`, mood: 'happy' },
+  ],
+  'flower-transform': (c) => [
+    { text: `A ${(c as { species: string }).species}! Ooh la la!`, mood: 'excited' },
+    { text: `${(c as { species: string }).species}… smells like magic!`, mood: 'happy' },
+  ],
+  animal: (c) => [
+    { text: `A ${(c as { animal: string }).animal}?! EEEE, so fluffy!`, mood: 'surprised', action: 'surprise' },
+    { text: `Hello, little ${(c as { animal: string }).animal}!`, mood: 'excited' },
+    { text: `How did a ${(c as { animal: string }).animal} even FIT in there?`, mood: 'surprised', action: 'surprise' },
+  ],
+  legend: (c) =>
+    (c as { creature: string }).creature === 'phoenix'
+      ? [{ text: 'WHOA! A real PHOENIX! Look at those wings!', mood: 'excited', action: 'surprise', hold: 3.5 }]
+      : [{ text: 'A DRAGON!!! Everybody stay calm! …I am NOT calm!', mood: 'surprised', action: 'surprise', hold: 3.8 }],
+  idle: () => [
+    { text: 'Psst… I’m bored. Cast something sparkly!', mood: 'sly' },
+    { text: 'La la la… just a fairy, fluttering…', mood: 'happy' },
+    { text: 'Did you know I’m 312 years old? Fairy years. So, like, four.', mood: 'sly' },
+    { text: 'Your hair looks magical today. Mostly because of me.', mood: 'laughing', action: 'laugh' },
+  ],
+  poke: () => [
+    { text: 'Hellooo? Is this glass? *tap tap*', mood: 'sly', action: 'poke' },
+    { text: 'Boop! Hehe!', mood: 'laughing', action: 'poke' },
+  ],
+  mode: (c) =>
+    (c as { mode: FairyMode }).mode === 'guide'
+      ? [{ text: 'Quiet Guide mode. I’ll only help when you ask. Shhh!', mood: 'helpful', hold: 3.5 }]
+      : [{ text: 'Mischief mode! Hehehe, I’m BACK!', mood: 'laughing', action: 'laugh', hold: 3 }],
+  help: (c) => [{ text: (c as { instruction: string }).instruction, mood: 'helpful', action: 'point', hold: 6 }],
+  ghost: () => [
+    { text: 'Psst! Hey, magician…', mood: 'sly' },
+  ],
+};
+
+/** Cues the fairy may voice in Quiet Guide mode (everything else is unsolicited). */
+const GUIDE_ALLOWED: ReadonlySet<FairyCueKind> = new Set(['help', 'mode']);
+
+/** Minimum seconds between two lines of the same kind (keeps her from nagging). */
+const COOLDOWN: Partial<Record<FairyCueKind, number>> = {
+  step: 6,
+  idle: 30,
+  poke: 45,
+  'no-hands': 25,
+  'wrong-hand': 12,
+  'rotate-wrist': 15,
+  struggle: 30,
+  'flower-transform': 5,
+  animal: 2.5,
+  'spell-change': 4,
+};
+
+export class ScriptedPersonality implements FairyPersonality {
+  private lastAt = new Map<FairyCueKind, number>();
+  private lastText = new Map<FairyCueKind, string>();
+  constructor(private rand: () => number = Math.random) {}
+
+  respond(cue: FairyCue, ctx: PersonalityContext): FairyLine | null {
+    if (ctx.mode === 'guide' && !GUIDE_ALLOWED.has(cue.kind)) return null;
+    const cd = COOLDOWN[cue.kind] ?? 0;
+    const last = this.lastAt.get(cue.kind);
+    if (last !== undefined && ctx.time - last < cd) return null;
+    const pool = POOLS[cue.kind](cue);
+    if (!pool.length) return null;
+    // never the same line twice in a row
+    const prev = this.lastText.get(cue.kind);
+    const options = pool.length > 1 ? pool.filter((l) => l.text !== prev) : pool;
+    const line = options[Math.floor(this.rand() * options.length) % options.length];
+    this.lastAt.set(cue.kind, ctx.time);
+    this.lastText.set(cue.kind, line.text);
+    return line;
+  }
+}

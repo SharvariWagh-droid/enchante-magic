@@ -1,7 +1,7 @@
 import { VecFilter, clamp, easeOutBack, lerp, pick, rand, type Vec2 } from '../../core/math';
 import { radialGlow } from '../../effects/draw';
 import { FlowerRenderer } from '../../effects/flowers/FlowerRenderer';
-import { SPECIES } from '../../effects/flowers/species';
+import { SPECIES, type FlowerSpecies } from '../../effects/flowers/species';
 import { glowSprite, petalSprite, starSprite } from '../../effects/sprites';
 import { THRESHOLDS } from '../../gestures/gestureConfig';
 import type { RitualStage } from '../../gestures/GestureEngine';
@@ -22,6 +22,8 @@ interface Flower {
   fading: number | null;
   transition: { from: number; fromBloom: number; t0: number } | null;
   transforms: number;
+  /** when the closed bud last "peeked" open to show its new species */
+  peekAt: number;
 }
 
 const TRANSITION_MS = 850;
@@ -61,6 +63,20 @@ export class RitualTrick implements Trick {
 
   get speciesName() {
     return this.f && this.f.fading === null ? SPECIES[this.f.species].name : null;
+  }
+  /** the species shown now, or the one the next bud will be */
+  get currentSpecies() {
+    const i = this.f && this.f.fading === null ? this.f.species : this.nextSpecies;
+    return { index: i, id: SPECIES[i].id, name: SPECIES[i].name, live: !!(this.f && this.f.fading === null) };
+  }
+  /** choose the species (picker / command): transforms the flower, or sets the next bud */
+  chooseSpecies(ctx: FrameContext, index: number) {
+    if (this.f && this.f.fading === null) {
+      if (this.f.species === index) return true;
+      return this.transform(ctx, index);
+    }
+    this.nextSpecies = index;
+    return true;
   }
   get isAimed() {
     return this.aimed;
@@ -102,6 +118,8 @@ export class RitualTrick implements Trick {
     this.nextSpecies = 0;
   }
 
+  private armWave = 0;
+
   /** Reset the ritual and put the wand away (used by the Reset button through ShowEngine). */
   restart(ctx: FrameContext) {
     this.reset();
@@ -124,12 +142,14 @@ export class RitualTrick implements Trick {
     this.nextSpecies = f.species;
     f.transition = { from, fromBloom: f.bloom, t0: ctx.t };
     f.transforms++;
+    f.peekAt = ctx.t;
     ctx.sfx('transform');
     if (f.pos) {
       this.sparkle(ctx, f.pos, f.R, 55, ['#ffffff', ...SPECIES[f.species].particles]);
       ctx.wand.power = 1;
     }
     ctx.gestures.note(`Transformed → ${SPECIES[f.species].name}`, ctx.t);
+    ctx.fairy({ kind: 'flower-transform', species: SPECIES[f.species].name });
     return true;
   }
 
@@ -157,7 +177,7 @@ export class RitualTrick implements Trick {
   }
 
   private summonBud(ctx: FrameContext) {
-    this.f = { species: this.nextSpecies, bloom: 0, target: 0, bornAt: ctx.t, pos: null, R: 40, bloomedAt: null, fading: null, transition: null, transforms: 0 };
+    this.f = { species: this.nextSpecies, bloom: 0, target: 0, bornAt: ctx.t, pos: null, R: 40, bloomedAt: null, fading: null, transition: null, transforms: 0, peekAt: -1e9 };
     this.posF.reset();
     ctx.sfx('summon', 0.7);
     this.setStage(ctx, 'flower');
@@ -229,6 +249,15 @@ export class RitualTrick implements Trick {
         f.target = Math.min(1, f.target + wand.twirl / THRESHOLDS.twirl.full);
         wand.power = Math.max(wand.power, 0.8);
         if (Math.random() < 0.6 * ctx.intensity) this.pollen(ctx, f, true);
+      }
+      // waving the whole arm (fast tip, no wand rotation) doesn't bloom anything:
+      // after a while of that, the fairy suggests turning the wrist instead
+      const speed = Math.hypot(wand.tipVelocity.x, wand.tipVelocity.y);
+      if (f.target < 1 && speed > ctx.view.unit * 0.9 && wand.twirl === 0) this.armWave += ctx.dt;
+      else this.armWave = Math.max(0, this.armWave - ctx.dt * 0.5);
+      if (this.armWave > 1.6) {
+        this.armWave = 0;
+        ctx.fairy({ kind: 'rotate-wrist' });
       }
     }
     const rate = f.target > f.bloom ? 1.6 : 3;
@@ -331,7 +360,11 @@ export class RitualTrick implements Trick {
     radialGlow(g, pos.x, pos.y, R * (2 + f.bloom), sp.glow, (0.16 + 0.28 * f.bloom + (this.aimed ? 0.12 : 0)) * fade);
     if (f.bloomedAt !== null) radialGlow(g, pos.x, pos.y, R * 1.4, '#f3c969', (0.2 + 0.1 * Math.sin(time * 3)) * fade);
 
-    const pose = { bloom: f.bloom, spin: time * 0.25, roll: Math.sin(time * 0.9) * 0.06, time, stem: true };
+    // a closed bud briefly "peeks" open after a transformation, so its new
+    // species (colour, petal form, centre) is recognisable before it blooms
+    const peek = 0.45 * Math.sin(Math.PI * clamp((t - f.peekAt - TRANSITION_MS * 0.5) / 1600));
+    const shown = f.bloom < 0.45 && peek > 0 ? Math.max(f.bloom, peek) : f.bloom;
+    const pose = { bloom: shown, spin: time * 0.25, roll: Math.sin(time * 0.9) * 0.06, time, stem: true };
     const blit = (canvas: HTMLCanvasElement, alpha: number, scale: number) => {
       const s = (canvas.width / dpr) * scale;
       g.globalAlpha = alpha * fade;
@@ -343,33 +376,65 @@ export class RitualTrick implements Trick {
       const k = clamp((t - f.transition.t0) / TRANSITION_MS);
       const from = SPECIES[f.transition.from];
       blit(this.prev.render(from, R * dpr, { ...pose, bloom: f.transition.fromBloom * (1 - k) }), 1 - k, 1 - k * 0.45);
-      blit(this.main.render(sp, R * dpr, { ...pose, bloom: f.bloom * clamp(k * 1.3) }), k, 0.55 + 0.45 * easeOutBack(k));
+      blit(this.main.render(sp, R * dpr, { ...pose, bloom: shown * clamp(k * 1.3) }), k, 0.55 + 0.45 * easeOutBack(k));
       radialGlow(g, pos.x, pos.y, R * 1.8, '#ffffff', Math.sin(k * Math.PI) * 0.85 * fade);
     } else {
       blit(this.main.render(sp, R * dpr, pose), 1, 1);
     }
     if (f.bloom < 0.3) radialGlow(g, pos.x, pos.y - R * 0.2, R * 0.6, '#fff4d6', 0.22 * (0.6 + 0.4 * Math.sin(time * 4)) * fade);
+    if (this.stage === 'flower' || this.stage === 'crown') this.renderSpeciesLabel(g, ctx, sp, pos, R, fade);
+  }
+
+  /** "✿ PINK LILY" above the flower: always the species actually being drawn */
+  private renderSpeciesLabel(g: CanvasRenderingContext2D, ctx: FrameContext, sp: FlowerSpecies, pos: Vec2, R: number, fade: number) {
+    const fs = clamp(ctx.view.unit * 0.026, 12, 18);
+    const text = `✿ ${sp.name.toUpperCase()}`;
+    g.save();
+    g.font = `600 ${fs}px Cinzel, "Cormorant Garamond", Georgia, serif`;
+    const w = g.measureText(text).width + fs * 1.4;
+    const h = fs * 1.7;
+    const x = clamp(pos.x - w / 2, 6, ctx.view.w - w - 6);
+    const y = clamp(pos.y - R * 1.35 - h, 6, ctx.view.h - h - 6);
+    g.globalAlpha = 0.92 * fade;
+    g.fillStyle = 'rgba(16,8,34,0.72)';
+    g.strokeStyle = sp.glow;
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.roundRect(x, y, w, h, h / 2);
+    g.fill();
+    g.stroke();
+    g.fillStyle = '#fff3d6';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(text, x + w / 2, y + h / 2 + 1);
+    g.restore();
   }
 
   status(ctx: FrameContext): TrickStatus {
     const step = this.stepIndex;
-    const species = this.speciesName;
+    const cur = this.currentSpecies;
+    const species = cur.name;
+    const speciesLive = cur.live;
     const wandSide = ctx.settings.wandHand;
     const flowerSide = ctx.settings.flowerHand;
-    const base = { step, species };
+    const f0 = this.f && this.f.fading === null ? this.f : null;
+    const focus = f0?.pos ? { x: f0.pos.x, y: f0.pos.y, r: f0.R } : null;
+    const base = { step, species, speciesLive, focus };
     switch (this.stage) {
       case 'wand': {
         const h = ctx.hands[wandSide];
         if (ctx.wand.phase === 'materialising') return { ...base, text: 'The wand is materialising…', progress: 1 };
-        if (!h) return { ...base, text: `Raise your ${wandSide} hand, palm toward the camera`, progress: null };
-        if (!ctx.wand.pointer) return { ...base, text: `Extend your ${wandSide} index finger`, progress: null };
-        return { ...base, text: 'Draw a full circle in the air with your fingertip…', progress: ctx.wand.progress };
+        const expect = { side: wandSide, shapes: ['point' as const], label: `${wandSide} index finger: draw a circle` };
+        if (!h) return { ...base, expect, text: `Raise your ${wandSide} hand, palm toward the camera`, progress: null };
+        if (!ctx.wand.pointer) return { ...base, expect, text: `Extend your ${wandSide} index finger`, progress: null };
+        return { ...base, expect, text: 'Draw a full circle in the air with your fingertip…', progress: ctx.wand.progress };
       }
       case 'bud': {
         if (!ctx.wand.ready) return { ...base, text: 'The wand is materialising…', progress: 1 };
         const h = ctx.hands[flowerSide];
-        if (!h) return { ...base, text: `Wand ready ✦ Now show your ${flowerSide} hand, palm open`, progress: null };
-        return { ...base, text: `Hold your ${flowerSide} palm open to summon a bud…`, progress: ctx.gestures.holdProgress };
+        const expect = { side: flowerSide, shapes: ['open' as const, 'spread' as const], label: `${flowerSide} palm open` };
+        if (!h) return { ...base, expect, text: `Wand ready ✦ Now show your ${flowerSide} hand, palm open`, progress: null };
+        return { ...base, expect, text: `Hold your ${flowerSide} palm open to summon a bud…`, progress: ctx.gestures.holdProgress };
       }
       case 'flower': {
         const f = this.f!;

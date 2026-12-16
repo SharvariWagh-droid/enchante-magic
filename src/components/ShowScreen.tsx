@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ShowEngine } from '../show/ShowEngine';
 import { TRICKS } from '../show/tricks';
 import { InstructionPanel } from './InstructionPanel';
+import { PerfMeter } from './PerfMeter';
+import { FairyBar } from './FairyBar';
 import { ErrorOverlay, InitOverlay, StageNotices } from './StageOverlays';
 import { SettingsDrawer } from './SettingsDrawer';
 import { TopBar } from './TopBar';
@@ -71,6 +73,9 @@ export function ShowScreen({ engine, onExit }: { engine: ShowEngine; onExit: () 
       else if (k === 'M') engine.setSound(!s.soundOn);
       else if (k === 'H') setTutorial(true);
       else if (k === 'D') engine.setDebug(!s.debug);
+      else if (k === 'P') engine.setPerfHud(!s.perfHud);
+      else if (k === 'G') engine.toggleFairyMode();
+      else if (k === 'A') engine.askFairy();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -90,7 +95,15 @@ export function ShowScreen({ engine, onExit }: { engine: ShowEngine; onExit: () 
       <TrickRail engine={engine} />
       <div className="stage" ref={stageRef}>
         <video ref={videoRef} className="stage-video" playsInline muted aria-hidden />
-        <canvas ref={canvasRef} className="stage-canvas" aria-label="Magic stage: your mirrored camera with magical effects" />
+        <canvas
+          ref={canvasRef}
+          className="stage-canvas"
+          aria-label="Magic stage: your mirrored camera with magical effects"
+          onPointerDown={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            if (engine.stageClick(e.clientX - r.left, e.clientY - r.top)) e.preventDefault();
+          }}
+        />
         <InitOverlay engine={engine} />
         <ErrorOverlay
           engine={engine}
@@ -101,6 +114,8 @@ export function ShowScreen({ engine, onExit }: { engine: ShowEngine; onExit: () 
           onBack={onExit}
         />
         <StageNotices engine={engine} />
+        <PerfMeter engine={engine} />
+        <FairyBar engine={engine} />
       </div>
       {panelOpen && <InstructionPanel engine={engine} />}
       {showTutorial && <Tutorial onClose={closeTutorial} />}

@@ -25,6 +25,10 @@ import { PortalTrick } from './tricks/PortalTrick';
 import { HeartTrick } from './tricks/HeartTrick';
 import { ElementsTrick, type Element } from './tricks/ElementsTrick';
 import { FinaleTrick } from './tricks/FinaleTrick';
+import { LivingFlowerTrick } from './tricks/LivingFlowerTrick';
+import { HatTrick } from './tricks/HatTrick';
+import { FairyCompanion } from './fairy/FairyCompanion';
+import type { FairyMode } from './fairy/personality';
 
 export type Quality = 'low' | 'medium' | 'high';
 /** 'auto' adapts between the fixed levels from the measured frame rate */
@@ -53,6 +57,11 @@ export interface ShowState {
   /** the level actually in use (differs from `intensity` only in auto mode) */
   quality: Quality;
   debug: boolean;
+  /** show the performance meter on the stage */
+  perfHud: boolean;
+  /** the fairy companion's mode, and what she is saying right now */
+  fairyMode: FairyMode;
+  fairyLine: string | null;
   fps: number;
   inferenceMs: number;
   caps: VisionCapabilities | null;
@@ -74,10 +83,15 @@ function loadJSON<T>(key: string, fallback: T): T {
   }
 }
 
-const INTENSITY: Record<Quality, { k: number; dpr: number; maxParticles: number }> = {
-  low: { k: 0.35, dpr: 1, maxParticles: 1400 },
-  medium: { k: 0.7, dpr: 1.5, maxParticles: 3200 },
-  high: { k: 1, dpr: 2, maxParticles: 5000 },
+/**
+ * Per-level budgets. `maxPixels` caps the canvas backing store: on a large
+ * high-DPI screen the stage could otherwise be 8+ megapixels, and every
+ * full-screen pass (camera, overlay, glows) costs fill-rate per pixel.
+ */
+const INTENSITY: Record<Quality, { k: number; dpr: number; maxParticles: number; maxPixels: number }> = {
+  low: { k: 0.35, dpr: 1, maxParticles: 1400, maxPixels: 1.0e6 },
+  medium: { k: 0.7, dpr: 1.5, maxParticles: 3200, maxPixels: 1.8e6 },
+  high: { k: 1, dpr: 2, maxParticles: 5000, maxPixels: 3.0e6 },
 };
 
 /**
@@ -110,8 +124,8 @@ export class ShowEngine {
   private lastStoreT = 0;
   private infMs = 0;
   /** exponential moving averages (ms) of each part of a frame, for profiling */
-  readonly perf = { hands: 0, pose: 0, seg: 0, logic: 0, render: 0, frame: 0, visionFrames: 0, frames: 0 };
-  private ema(key: 'hands' | 'pose' | 'seg' | 'logic' | 'render' | 'frame', ms: number) {
+  readonly perf = { hands: 0, pose: 0, seg: 0, face: 0, logic: 0, render: 0, frame: 0, visionFrames: 0, frames: 0 };
+  private ema(key: 'hands' | 'pose' | 'seg' | 'face' | 'logic' | 'render' | 'frame', ms: number) {
     this.perf[key] = this.perf[key] * 0.92 + ms * 0.08;
   }
   private hands: { left: TrackedHand | null; right: TrackedHand | null } = { left: null, right: null };
@@ -128,6 +142,11 @@ export class ShowEngine {
     else if (this.store.get().soundOn && this.store.get().phase === 'running') sound.startMusic();
   };
 
+  /** Pip, the fairy companion: always on stage, whatever the spell */
+  readonly fairy = new FairyCompanion();
+  /** latest status of the selected spell (refreshed with the UI store) */
+  private liveStatus: TrickStatus | null = null;
+
   /** the one shared wand, used by every wand-based spell */
   readonly wand = new WandSystem();
   readonly tricks: {
@@ -138,11 +157,13 @@ export class ShowEngine {
     heart: HeartTrick;
     elements: ElementsTrick;
     finale: FinaleTrick;
+    living: LivingFlowerTrick;
+    hat: HatTrick;
   };
 
   constructor() {
     const settings = loadJSON(SETTINGS_KEY, DEFAULT_GESTURE_SETTINGS);
-    const prefs = loadJSON(PREFS_KEY, { intensity: 'auto' as Intensity, soundOn: true, debug: false });
+    const prefs = loadJSON(PREFS_KEY, { intensity: 'auto' as Intensity, soundOn: true, debug: false, perfHud: false, fairyMode: 'mischief' as FairyMode });
     this.quality = prefs.intensity === 'auto' ? 'high' : prefs.intensity;
     this.handTracker = new HandTracker({ swapHands: settings.swapHands, occlusionGraceMs: THRESHOLDS.occlusionGraceMs });
     this.gestures = new GestureEngine(settings);
@@ -155,6 +176,8 @@ export class ShowEngine {
       heart: new HeartTrick(),
       elements: new ElementsTrick(),
       finale: new FinaleTrick(butterflies),
+      living: new LivingFlowerTrick(),
+      hat: new HatTrick(),
     };
     this.tricks.elements.onElementChange = (e) => this.store.set({ element: e });
     this.particles.max = INTENSITY[this.quality].maxParticles;
@@ -178,6 +201,9 @@ export class ShowEngine {
       intensity: prefs.intensity,
       quality: this.quality,
       debug: prefs.debug,
+      perfHud: prefs.perfHud,
+      fairyMode: prefs.fairyMode === 'guide' ? 'guide' : 'mischief',
+      fairyLine: null,
       fps: 0,
       inferenceMs: 0,
       caps: null,
@@ -188,6 +214,9 @@ export class ShowEngine {
     });
     sound.setMuted(!prefs.soundOn);
     sound.onPercussive = (ms) => this.mic.suppress(ms);
+    this.fairy.mode = this.store.get().fairyMode;
+    this.fairy.onLine = (text) => this.store.set({ fairyLine: text });
+    this.fairy.onSound = (name) => sound.play(name, 0.9);
   }
 
   private trick(id: TrickId): Trick {
@@ -201,7 +230,7 @@ export class ShowEngine {
   private savePrefs() {
     const s = this.store.get();
     try {
-      localStorage.setItem(PREFS_KEY, JSON.stringify({ intensity: s.intensity, soundOn: s.soundOn, debug: s.debug }));
+      localStorage.setItem(PREFS_KEY, JSON.stringify({ intensity: s.intensity, soundOn: s.soundOn, debug: s.debug, perfHud: s.perfHud, fairyMode: s.fairyMode }));
       localStorage.setItem(SETTINGS_KEY, JSON.stringify(s.settings));
     } catch {
       /* storage unavailable (private mode) */
@@ -219,7 +248,8 @@ export class ShowEngine {
     this.destroyed = false;
     this.video = video;
     this.canvas = canvas;
-    this.g = canvas.getContext('2d', { alpha: false });
+    // desynchronized: lower-latency presentation where supported (Chrome/Edge)
+    this.g = canvas.getContext('2d', { alpha: false, desynchronized: true });
     if (!this.g) {
       this.store.set({ phase: 'error', error: 'Your browser could not create a drawing surface (Canvas 2D).' });
       return;
@@ -357,7 +387,12 @@ export class ShowEngine {
       this.gestures.reset();
       this.trick(id).enter(ctx);
       this.trickSwitchAt = performance.now();
-      if (!silent) sound.play('select');
+      this.liveStatus = null;
+      this.fairy.reset();
+      if (!silent) {
+        sound.play('select');
+        this.fairy.cue({ kind: 'spell-change', spell: trickInfo(id).name });
+      }
     }
     this.store.set({ trick: id });
     const needs = trickInfo(id).needs ?? [];
@@ -424,6 +459,82 @@ export class ShowEngine {
     }
   }
 
+  setPerfHud(on: boolean) {
+    this.store.set({ perfHud: on });
+    this.savePrefs();
+  }
+
+  /** frame intervals (ms) of the last ~2 s, for the performance meter */
+  private frameTimes = new Float32Array(120);
+  private frameTimeI = 0;
+  private visionT: number[] = [];
+
+  /**
+   * Measured numbers for the performance meter (and for automated probes).
+   * Nothing here is estimated: rates come from counted frames, model times
+   * from timing each inference call, memory from the browser (Chrome only).
+   */
+  perfSnapshot() {
+    const n = Math.min(this.perf.frames, this.frameTimes.length);
+    const ft = Array.from(this.frameTimes.subarray(0, n)).sort((a, b) => a - b);
+    const avg = n ? ft.reduce((a, b) => a + b, 0) / n : 0;
+    const now = performance.now();
+    this.visionT = this.visionT.filter((t) => now - t < 2000);
+    const mem = (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory;
+    const r1 = (x: number) => Math.round(x * 10) / 10;
+    return {
+      fps: avg ? r1(1000 / avg) : 0,
+      frameMs: r1(avg),
+      frameP95: r1(ft[Math.floor(n * 0.95)] ?? 0),
+      visionFps: r1(this.visionT.length / 2),
+      handsMs: r1(this.perf.hands),
+      poseMs: r1(this.perf.pose),
+      segMs: r1(this.perf.seg),
+      faceMs: r1(this.perf.face),
+      logicMs: r1(this.perf.logic),
+      renderMs: r1(this.perf.render),
+      delegate: this.vision?.caps?.delegate ?? '-',
+      visionMode: this.vision?.mode ?? '-',
+      quality: this.quality,
+      canvas: this.canvas ? `${this.canvas.width}×${this.canvas.height}` : '-',
+      dpr: r1(this.view.dpr),
+      particles: this.particles.count,
+      heapMB: mem ? Math.round(mem.usedJSHeapSize / 1048576) : null,
+    };
+  }
+
+  /** species picker: transform the flower on stage, or choose the next bud */
+  chooseSpecies(id: string) {
+    const i = SPECIES.findIndex((s) => s.id === id);
+    if (i < 0) return false;
+    const ok = this.store.get().trick === 'living' ? (this.tricks.living.chooseSpecies(i), true) : this.tricks.ritual.chooseSpecies(this.context(performance.now(), 0, []), i);
+    this.liveStatus = null;
+    this.lastStoreT = 0; // refresh the indicator on the next frame
+    return ok;
+  }
+
+  setFairyMode(m: FairyMode) {
+    this.fairy.setMode(m);
+    this.store.set({ fairyMode: m });
+    this.savePrefs();
+  }
+
+  toggleFairyMode() {
+    this.setFairyMode(this.fairy.mode === 'mischief' ? 'guide' : 'mischief');
+  }
+
+  /** ask the fairy for the current instruction (works in both modes) */
+  askFairy() {
+    this.fairy.requestHelp();
+  }
+
+  /** a click on the stage, in CSS px relative to the canvas; true if it hit the fairy */
+  stageClick(x: number, y: number) {
+    if (!this.fairy.hitTest(x, y)) return false;
+    this.toggleFairyMode();
+    return true;
+  }
+
   setDebug(on: boolean) {
     this.store.set({ debug: on });
     this.savePrefs();
@@ -480,6 +591,11 @@ export class ShowEngine {
       case 'transform-flower': {
         const to = cmd.species ? SPECIES.findIndex((s) => s.id === cmd.species) : undefined;
         if (to === -1) return fail(`Unknown species “${cmd.species}”.`);
+        // with no flower yet, a named species is remembered for the next bud
+        if (to !== undefined && !ritual.speciesName) {
+          ritual.chooseSpecies(ctx, to);
+          return done(`The next flower will be a ${SPECIES[to].name}.`);
+        }
         return ritual.transform(ctx, to) ? done(`The flower becomes a ${ritual.speciesName}.`) : fail('There is no flower to transform right now.');
       }
       case 'bloom-flower': {
@@ -489,6 +605,24 @@ export class ShowEngine {
       case 'crown': {
         const err = ritual.commandCrown(ctx);
         return err ? fail(err) : done('Petals rise to crown you.');
+      }
+      case 'grow-living-flower': {
+        if (this.store.get().trick !== 'living') return fail('Select The Living Flower first.');
+        const err = this.tricks.living.commandGrow(ctx);
+        return err ? fail(err) : done(`A ${this.tricks.living.speciesName} grows into full bloom.`);
+      }
+      case 'release-living-flower': {
+        if (this.store.get().trick !== 'living') return fail('Select The Living Flower first.');
+        const err = this.tricks.living.commandRelease(ctx);
+        return err ? fail(err) : done('The flower flies out and bursts into a rain of petals.');
+      }
+      case 'summon-hat':
+      case 'swing-wand':
+      case 'hat-animal': {
+        if (this.store.get().trick !== 'hat') return fail('Select The Never-Ending Hat first.');
+        const hat = this.tricks.hat;
+        const err = cmd.type === 'summon-hat' ? hat.commandSummonHat(ctx) : cmd.type === 'swing-wand' ? hat.commandSwing(ctx) : hat.commandAnimal(ctx, cmd.animal);
+        return err ? fail(err) : done(cmd.type === 'summon-hat' ? 'A top hat appears.' : 'Abracadabra!');
       }
       case 'vanish': {
         if (this.store.get().trick !== 'vanish') return fail('Select the Vanishing spell first.');
@@ -548,6 +682,7 @@ export class ShowEngine {
       segmentation: this.seg,
       segSource: this.segSource ?? this.video!,
       video: this.video!,
+      fairy: (c) => this.fairy.cue(c),
       map: (p) => this.view.map(p),
     };
   }
@@ -555,7 +690,9 @@ export class ShowEngine {
   private resize() {
     const c = this.canvas!;
     const rect = c.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, INTENSITY[this.quality].dpr);
+    const budget = INTENSITY[this.quality];
+    const area = Math.max(1, rect.width * rect.height);
+    const dpr = Math.max(0.5, Math.min(window.devicePixelRatio || 1, budget.dpr, Math.sqrt(budget.maxPixels / area)));
     const w = Math.max(1, Math.round(rect.width * dpr));
     const h = Math.max(1, Math.round(rect.height * dpr));
     if (c.width !== w || c.height !== h) {
@@ -587,7 +724,11 @@ export class ShowEngine {
   }
 
   private step(now: number) {
-    if (this.lastNow) this.adaptQuality(now, Math.min(now - this.lastNow, 100));
+    if (this.lastNow) {
+      this.adaptQuality(now, Math.min(now - this.lastNow, 100));
+      this.frameTimes[this.frameTimeI] = Math.min(now - this.lastNow, 250);
+      this.frameTimeI = (this.frameTimeI + 1) % this.frameTimes.length;
+    }
     const dt = clamp((now - this.lastNow) / 1000, 0, 0.05);
     this.lastNow = now;
     const video = this.video!;
@@ -601,7 +742,15 @@ export class ShowEngine {
 
     // ---- vision: frames go to the models (in a worker) without blocking drawing
     let events: GestureEvent[] = [];
-    if (cameraLive && this.vision && !state.paused) {
+    if (this.simHands && !state.paused) {
+      // automated tests only (?debug): scripted landmarks go through the same
+      // tracker, features and recognisers as real camera results
+      const frame = { width: video.videoWidth || 1280, height: video.videoHeight || 720 };
+      this.hands = this.handTracker.update(this.simHands, frame, now);
+      const usesWand = !!this.trick(trick).usesWand;
+      this.wand.track(this.hands, frame.height, now, state.settings.wandHand, usesWand);
+      events = this.gestures.update(trick, { hands: this.hands, head: this.head, frame, t: now, transients: [], micActive: false });
+    } else if (cameraLive && this.vision && !state.paused) {
       const caps = this.vision.caps;
       const ritual = this.tricks.ritual;
       const needHead = trick === 'finale' || ritual.tiara.running || (trick === 'ritual' && (ritual.stage === 'crown' || ritual.stage === 'done'));
@@ -617,6 +766,8 @@ export class ShowEngine {
         if (res.poseRequested) this.ema('pose', res.ms.pose);
         if (res.seg) this.ema('seg', res.ms.seg);
         this.perf.visionFrames++;
+        this.visionT.push(now);
+        while (this.visionT.length && now - this.visionT[0] > 2000) this.visionT.shift();
         this.infMs = this.infMs * 0.9 + (res.ms.hands + res.ms.pose + res.ms.seg) * 0.1;
         const raw: RawHand[] = res.hands.map((h) => ({ landmarks: h.landmarks, label: h.label, score: h.score }));
         this.hands = this.handTracker.update(raw, frame, res.t);
@@ -655,6 +806,8 @@ export class ShowEngine {
     if (!state.paused) {
       this.wand.update(ctx, !!this.trick(trick).usesWand);
       for (const tr of this.trickList) tr.update(ctx, tr.id === trick);
+      this.liveStatus ??= this.tricks[trick].status(ctx);
+      this.fairy.update(ctx, { status: this.liveStatus, avoid: this.fairyAvoid(), cameraLive });
       this.ambient(ctx);
       this.particles.update(dt);
     }
@@ -683,7 +836,7 @@ export class ShowEngine {
         handsCount: n,
         headTracked: !!this.head && now - this.head.lastSeen < 1000,
         gesture: last && now - last.t < 2500 ? last.label : null,
-        trickStatus: this.tricks[trick].status(ctx),
+        trickStatus: (this.liveStatus = this.tricks[trick].status(ctx)),
         inferenceMs: Math.round(this.infMs * 10) / 10,
         bgCoverage: Math.round(this.tricks.vanish.comp.coverage * 100) / 100,
         capturing: now < this.capturingUntil ? Math.ceil((this.capturingUntil - now) / 1000) : null,
@@ -784,12 +937,10 @@ export class ShowEngine {
       g.restore();
       if (v.letterboxed) this.featherEdges(g);
     }
-    // fantasy colour grade + vignette (pre-rendered once per resize)
-    const { grade, vignette } = this.overlays();
-    g.globalCompositeOperation = 'soft-light';
-    g.drawImage(grade, 0, 0, v.w, v.h);
-    g.globalCompositeOperation = 'source-over';
-    g.drawImage(vignette, 0, 0, v.w, v.h);
+    // fantasy colour grade + vignette: ONE pre-rendered layer, plain alpha
+    // blending (a soft-light pass needs a destination read on the GPU, which
+    // is costly over the whole stage on integrated graphics)
+    g.drawImage(this.overlay(), 0, 0, v.w, v.h);
 
     for (const tr of this.trickList) {
       if (tr.id === 'butterflies') continue;
@@ -804,42 +955,49 @@ export class ShowEngine {
     // butterflies fly above the particle haze
     this.tricks.butterflies.render(g, ctx);
 
+    this.fairy.render(g, ctx);
+
     this.renderSwitchCard(g, ctx, trick);
     if (this.store.get().debug) this.renderDebug(g);
   }
 
-  private overlayCache: { key: string; grade: HTMLCanvasElement; vignette: HTMLCanvasElement } | null = null;
-  /** The grade and vignette only depend on the stage size, so draw them once (at half resolution — they are smooth). */
-  private overlays() {
+  /** stage areas the fairy keeps clear of: the instruction ribbon and the meters */
+  private fairyAvoid() {
+    const v = this.view;
+    const half = Math.min(v.w * 0.43, 380);
+    const rects = [
+      { x0: v.w / 2 - half, y0: v.h - 100, x1: v.w / 2 + half, y1: v.h },
+      { x0: v.w - 300, y0: 0, x1: v.w, y1: 48 }, // the fairy's own controls
+    ];
+    if (this.store.get().perfHud) rects.push({ x0: 0, y0: 0, x1: 380, y1: 220 });
+    return rects;
+  }
+
+  private overlayCache: { key: string; c: HTMLCanvasElement } | null = null;
+  /** Grade + vignette only depend on the stage size: drawn once, at half resolution (they are smooth). */
+  private overlay() {
     const v = this.view;
     const w = Math.max(2, Math.round(v.w / 2));
     const h = Math.max(2, Math.round(v.h / 2));
     const key = `${w}x${h}`;
-    if (this.overlayCache?.key === key) return this.overlayCache;
-    const make = (paint: (g: CanvasRenderingContext2D) => void) => {
-      const c = document.createElement('canvas');
-      c.width = w;
-      c.height = h;
-      paint(c.getContext('2d')!);
-      return c;
-    };
-    const grade = make((g) => {
-      const gr = g.createLinearGradient(0, 0, w, h);
-      gr.addColorStop(0, 'rgba(91,33,182,0.35)');
-      gr.addColorStop(0.5, 'rgba(255,111,168,0.12)');
-      gr.addColorStop(1, 'rgba(30,10,80,0.4)');
-      g.fillStyle = gr;
-      g.fillRect(0, 0, w, h);
-    });
-    const vignette = make((g) => {
-      const vg = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.hypot(w, h) * 0.6);
-      vg.addColorStop(0, 'rgba(8,3,20,0)');
-      vg.addColorStop(1, 'rgba(8,3,20,0.7)');
-      g.fillStyle = vg;
-      g.fillRect(0, 0, w, h);
-    });
-    this.overlayCache = { key, grade, vignette };
-    return this.overlayCache;
+    if (this.overlayCache?.key === key) return this.overlayCache.c;
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const g = c.getContext('2d')!;
+    const gr = g.createLinearGradient(0, 0, w, h);
+    gr.addColorStop(0, 'rgba(91,33,182,0.16)');
+    gr.addColorStop(0.5, 'rgba(255,111,168,0.05)');
+    gr.addColorStop(1, 'rgba(30,10,80,0.2)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, w, h);
+    const vg = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.hypot(w, h) * 0.6);
+    vg.addColorStop(0, 'rgba(8,3,20,0)');
+    vg.addColorStop(1, 'rgba(8,3,20,0.7)');
+    g.fillStyle = vg;
+    g.fillRect(0, 0, w, h);
+    this.overlayCache = { key, c };
+    return c;
   }
 
   private renderSwitchCard(g: CanvasRenderingContext2D, ctx: FrameContext, trick: TrickId) {
@@ -920,6 +1078,12 @@ export class ShowEngine {
     lines.forEach((l, i) => g.fillText(l, 16, v.h - 18 * (lines.length - i) - 2));
   }
 
+  /** scripted hands for automated tests (only reachable through window.__enchante, i.e. ?debug) */
+  private simHands: RawHand[] | null = null;
+  simulateHands(hands: RawHand[] | null) {
+    this.simHands = hands;
+  }
+
   /** read-only snapshot for automated tests (enabled with ?debug) */
   inspect() {
     return {
@@ -938,7 +1102,10 @@ export class ShowEngine {
       flower: this.tricks.ritual.speciesName,
       bloom: this.tricks.ritual.bloomProgress,
       tiara: this.tricks.ritual.tiara.running,
+      hat: { phase: this.tricks.hat.phase, swings: this.tricks.hat.swings, animals: this.tricks.hat.animalNames },
+      living: { phase: this.tricks.living.phase, grown: this.tricks.living.grown, bloom: this.tricks.living.bloom, species: this.tricks.living.speciesName },
       vanish: this.tricks.vanish.phase,
+      fairy: { mode: this.fairy.mode, line: this.fairy.currentLine, activity: this.fairy.currentActivity, x: this.fairy.pos.x, y: this.fairy.pos.y },
       particles: this.particles.count,
       segmentation: !!this.seg,
       pointer: this.wand.pointer,

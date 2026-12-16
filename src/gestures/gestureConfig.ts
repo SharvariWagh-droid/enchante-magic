@@ -7,7 +7,9 @@ export type TrickId =
   | 'portal'
   | 'heart'
   | 'elements'
-  | 'finale';
+  | 'finale'
+  | 'living'
+  | 'hat';
 
 /** How the Vanishing Spell is cast. */
 export type SnapMode =
@@ -133,4 +135,6 @@ export const TRICK_GESTURES: Record<TrickId, string[]> = {
   heart: ['two-hand heart shape'],
   elements: ['left-hand finger count (choose)', 'right open palm (cast)'],
   finale: ['both hands raised above head'],
+  hat: ['open right palm → hat', 'circle (wand hand, index finger) → wand', 'quick wand swing → an animal (then the fail, the phoenix, the dragon)'],
+  living: ['palms facing (one up, one down, stacked) → seed', 'both hands → move / turn / squeeze', 'both hands thrust toward the camera → release'],
 };

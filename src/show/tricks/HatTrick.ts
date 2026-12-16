@@ -1,0 +1,595 @@
+import { VecFilter, clamp, easeOutBack, lerp, pick, rand, type Vec2 } from '../../core/math';
+import { sound } from '../../audio/SoundEngine';
+import { radialGlow } from '../../effects/draw';
+import { smokeSprite } from '../../effects/elementFx';
+import { glowSprite, starSprite } from '../../effects/sprites';
+import { heldFor } from '../../vision/HandTracker';
+import { LM } from '../../vision/types';
+import {
+  ANIMALS,
+  SPRITE_FOOT_X,
+  SPRITE_FOOT_Y,
+  SPRITE_W,
+  animalById,
+  animalSprite,
+  drawAnimalLive,
+  type AnimalDef,
+  type AnimalId,
+} from '../hat/animals';
+import { Dragon, Phoenix, drawTopHat, popSparkles } from '../hat/creatures';
+import type { FrameContext, Trick, TrickStatus } from '../types';
+
+/**
+ * THE NEVER-ENDING HAT
+ *
+ * Open your right palm: a magician's top hat appears above it (upside down,
+ * opening up). Summon the wand with the left index circle, then swing it:
+ * each swing pulls a fluffy animal out of the hat. After three animals the
+ * magic goes wrong — on purpose. One more swing repairs the hat and a
+ * PHOENIX rises out of it; the next swing releases a DRAGON.
+ */
+
+type HatPhase = 'none' | 'appearing' | 'ready' | 'failing' | 'broken' | 'phoenix' | 'dragon';
+type AnimalState = 'emerge' | 'jump' | 'idle' | 'leave';
+
+interface Animal {
+  def: AnimalDef;
+  pos: Vec2; // feet, stage px
+  vel: Vec2;
+  state: AnimalState;
+  t0: number; // s
+  from: Vec2;
+  to: Vec2;
+  S: number;
+  facing: number;
+  blinkAt: number;
+  callUntil: number;
+  nextCall: number;
+  nextMove: number;
+  joy: number;
+  spin: number;
+  squash: number;
+  hopT: number; // seconds left in a hop
+  hopH: number;
+  look: Vec2;
+  flap: number;
+  seed: number;
+}
+
+const SWING_SPEED = 1.5; // × view unit per second: a quick flick of the wand
+const MAX_ANIMALS = 5;
+const FAIL_AFTER = 3;
+
+export class HatTrick implements Trick {
+  readonly id = 'hat' as const;
+  readonly usesWand = true;
+  phase: HatPhase = 'none';
+  private hatPos: Vec2 = { x: 0, y: 0 }; // centre of the opening, stage px
+  private hatW = 100;
+  private appear = 0;
+  private glow = 0;
+  private broken = 0;
+  private shake = 0;
+  private posF = new VecFilter(1.4, 0.01);
+  private animals: Animal[] = [];
+  private order: AnimalId[] = [];
+  /** swings in this show: 0..2 animals, 3 = fail, 4 = phoenix, 5 = dragon, then animals forever */
+  swings = 0;
+  private swingArmed = true;
+  private lastSwingAt = -10;
+  private failAt = 0;
+  private phoenix: Phoenix | null = null;
+  private dragon: Dragon | null = null;
+  private now = 0;
+
+  get animalNames() {
+    return this.animals.map((a) => a.def.id);
+  }
+  get busy() {
+    return this.phase === 'failing' || this.phase === 'phoenix' || this.phase === 'dragon' || this.phase === 'appearing';
+  }
+
+  enter() {}
+  exit() {}
+  reset() {
+    this.phase = 'none';
+    this.appear = 0;
+    this.broken = 0;
+    this.glow = 0;
+    this.animals = [];
+    this.order = [];
+    this.swings = 0;
+    this.phoenix = null;
+    this.dragon = null;
+    this.posF.reset();
+  }
+
+  // ------------------------------------------------------------ commands
+  commandSummonHat(ctx: FrameContext): string | null {
+    if (this.phase !== 'none') return 'The hat is already here.';
+    this.summonHat(ctx, { x: ctx.view.w * 0.68, y: ctx.view.h * 0.5 });
+    this.appear = 1;
+    this.phase = 'ready';
+    return null;
+  }
+  commandSwing(ctx: FrameContext): string | null {
+    if (this.phase === 'none') return 'Summon the hat first (open your right palm).';
+    if (this.busy) return 'Wait — the hat is busy!';
+    this.swing(ctx);
+    return null;
+  }
+  commandAnimal(ctx: FrameContext, id: AnimalId): string | null {
+    if (this.phase === 'none') return 'Summon the hat first (open your right palm).';
+    if (this.busy) return 'Wait — the hat is busy!';
+    this.spawnAnimal(ctx, animalById(id));
+    return null;
+  }
+
+  // ------------------------------------------------------------ logic
+  private summonHat(ctx: FrameContext, at: Vec2) {
+    this.phase = 'appearing';
+    this.hatPos = { ...at };
+    this.hatW = clamp(this.hatW, ctx.view.unit * 0.16, ctx.view.unit * 0.3);
+    ctx.sfx('summon', 0.8);
+    popSparkles(ctx, at, 40, ['#f3c969', '#c9a7ff', '#ffffff']);
+    ctx.gestures.note('Open palm ✦ the hat appears', ctx.t);
+  }
+
+  private nextAnimal(): AnimalDef {
+    if (!this.order.length) {
+      // every animal once before any repeats, in a fresh random order
+      this.order = ANIMALS.map((a) => a.id).sort(() => Math.random() - 0.5);
+    }
+    return animalById(this.order.shift()!);
+  }
+
+  private swing(ctx: FrameContext) {
+    this.lastSwingAt = this.now;
+    const n = this.swings++;
+    ctx.sfx('whoosh', 0.8);
+    if (n < FAIL_AFTER || n > FAIL_AFTER + 2) this.spawnAnimal(ctx, this.nextAnimal());
+    else if (n === FAIL_AFTER) this.startFail();
+    else if (n === FAIL_AFTER + 1) this.startPhoenix(ctx);
+    else this.startDragon(ctx);
+  }
+
+  private spawnAnimal(ctx: FrameContext, def: AnimalDef) {
+    const S = ctx.view.unit * (def.special === 'whale' ? 0.2 : 0.15);
+    const to = this.restingSpot(ctx, def, S);
+    const a: Animal = {
+      def,
+      pos: { x: this.hatPos.x, y: this.hatPos.y + S * 0.6 },
+      vel: { x: 0, y: 0 },
+      state: 'emerge',
+      t0: this.now,
+      from: { ...this.hatPos },
+      to,
+      S,
+      facing: to.x < this.hatPos.x ? -1 : 1,
+      blinkAt: this.now + rand(1, 3),
+      callUntil: this.now + 0.9,
+      nextCall: this.now + rand(5, 10),
+      nextMove: this.now + rand(2, 4),
+      joy: 1,
+      spin: 0,
+      squash: 1,
+      hopT: 0,
+      hopH: 0,
+      look: { x: 0, y: 0 },
+      flap: 0,
+      seed: Math.random() * 100,
+    };
+    this.animals.push(a);
+    this.glow = 1;
+    ctx.sfx('hat-pop', 1);
+    sound.animal(def.id);
+    popSparkles(ctx, this.hatPos, 26, ['#f3c969', '#ffc8f0', '#ffffff']);
+    ctx.fairy({ kind: 'animal', animal: def.name });
+    ctx.gestures.note(`Wand swing ✦ a ${def.name}!`, ctx.t);
+    // too many on stage: the oldest waves goodbye
+    const staying = this.animals.filter((x) => x.state !== 'leave');
+    if (staying.length > MAX_ANIMALS) this.leave(staying[0]);
+  }
+
+  private restingSpot(ctx: FrameContext, def: AnimalDef, S: number): Vec2 {
+    const { w, h } = ctx.view;
+    const floats = def.motion === 'float' || def.motion === 'flutter';
+    let best: Vec2 = { x: w * 0.3, y: h * 0.86 };
+    let bestScore = -Infinity;
+    for (let i = 0; i < 14; i++) {
+      const p = floats ? { x: rand(w * 0.12, w * 0.88), y: rand(h * 0.22, h * 0.45) } : { x: rand(w * 0.08, w * 0.92), y: h - Math.max(70, h * 0.1) - rand(0, h * 0.06) };
+      // keep clear of the hat, the other animals and the middle (where the performer is)
+      let score = Math.min(Math.abs(p.x - this.hatPos.x) / (S * 1.4), 1.5);
+      for (const o of this.animals) if (o.state !== 'leave') score += Math.min(Math.hypot(o.to.x - p.x, o.to.y - p.y) / (S * 1.6), 1.2);
+      score -= Math.max(0, 1 - Math.abs(p.x - w / 2) / (w * 0.15)) * 0.8;
+      if (score > bestScore) {
+        bestScore = score;
+        best = p;
+      }
+    }
+    return best;
+  }
+
+  private leave(a: Animal) {
+    a.state = 'leave';
+    a.t0 = this.now;
+    a.from = { ...a.pos };
+    a.joy = 1;
+  }
+
+  private startFail() {
+    this.phase = 'failing';
+    this.failAt = this.now;
+    this.shake = 1;
+  }
+
+  private startPhoenix(ctx: FrameContext) {
+    this.phase = 'phoenix';
+    this.glow = 1;
+    ctx.sfx('appear', 1);
+    popSparkles(ctx, this.hatPos, 60, ['#ffd36b', '#ff8a1e', '#fff4d6']);
+    this.phoenix = new Phoenix(this.hatPos, ctx.t, ctx.view.unit);
+    ctx.fairy({ kind: 'legend', creature: 'phoenix' });
+    ctx.gestures.note('Wand swing ✦ the hat is repaired — a PHOENIX!', ctx.t);
+  }
+
+  private startDragon(ctx: FrameContext) {
+    this.phase = 'dragon';
+    this.glow = 1;
+    ctx.sfx('burst', 1);
+    popSparkles(ctx, this.hatPos, 60, ['#5ce0a0', '#f3c969', '#ff8a3d']);
+    this.dragon = new Dragon(this.hatPos, ctx.t, ctx.view.unit);
+    ctx.fairy({ kind: 'legend', creature: 'dragon' });
+    ctx.gestures.note('Wand swing ✦ a DRAGON!', ctx.t);
+  }
+
+  update(ctx: FrameContext, active: boolean) {
+    this.now = ctx.t / 1000;
+    const now = this.now;
+    const dt = ctx.dt;
+    if (!active) return;
+    const hand = ctx.hands.right;
+
+    // ---- the hat: appears over an open right palm and rides on it
+    const open = hand && !hand.stale && (hand.features.shape === 'open' || hand.features.shape === 'spread');
+    if (hand && open) {
+      const up = { x: hand.lm[LM.MIDDLE_MCP].x - hand.lm[LM.WRIST].x, y: hand.lm[LM.MIDDLE_MCP].y - hand.lm[LM.WRIST].y };
+      const ul = Math.hypot(up.x, up.y) || 1;
+      const lift = hand.size * 1.25;
+      const crownFoot = ctx.map({ x: hand.palm.x + (up.x / ul) * lift, y: hand.palm.y + (up.y / ul) * lift });
+      const w = clamp(ctx.view.len(hand.size) * 1.7, ctx.view.unit * 0.16, ctx.view.unit * 0.3);
+      this.hatW = lerp(this.hatW, w, 0.2);
+      const target = { x: crownFoot.x, y: crownFoot.y - this.hatW * 0.62 };
+      if (this.phase === 'none') {
+        ctx.gestures.holdProgress = clamp(heldFor(hand, ctx.t) / 600);
+        if (heldFor(hand, ctx.t) > 600) {
+          this.hatW = w;
+          this.summonHat(ctx, target);
+        }
+      } else this.hatPos = this.posF.filter(target, ctx.t);
+    }
+    if (this.phase === 'appearing') {
+      this.appear = Math.min(1, this.appear + dt / 0.8);
+      if (this.appear >= 1) this.phase = 'ready';
+    }
+    this.glow = Math.max(0, this.glow - dt * 0.9);
+    this.shake = Math.max(0, this.shake - dt * 0.35);
+
+    // ---- the wand swing
+    const wand = ctx.wand;
+    if (wand.ready) {
+      const v = Math.hypot(wand.tipVelocity.x, wand.tipVelocity.y) / ctx.view.unit;
+      if (v < 0.5) this.swingArmed = true;
+      if (this.swingArmed && v > SWING_SPEED && now - this.lastSwingAt > 1.0 && !this.busy && this.phase !== 'none') {
+        this.swingArmed = false;
+        this.swing(ctx);
+      }
+    }
+
+    // ---- staged fail
+    if (this.phase === 'failing') {
+      const e = now - this.failAt;
+      if (e < 0.6 && Math.random() < 0.5) popSparkles(ctx, this.hatPos, 2, ['#ffe08a']);
+      if (e >= 0.6 && this.broken === 0) {
+        this.broken = 0.01;
+        ctx.sfx('hat-fail', 1);
+        ctx.fairy({ kind: 'fail' });
+        for (let i = 0; i < 26 * ctx.intensity + 6; i++)
+          ctx.particles.spawn({
+            sprite: smokeSprite(),
+            x: this.hatPos.x + rand(-this.hatW * 0.3, this.hatW * 0.3),
+            y: this.hatPos.y,
+            vx: rand(-60, 60),
+            vy: rand(-160, -60),
+            size: this.hatW * rand(0.5, 1.1),
+            grow: 2.4,
+            max: rand(1.6, 2.6),
+            drag: 0.8,
+            additive: false,
+            alpha: 0.9,
+          });
+        // fizzling sparks
+        for (let i = 0; i < 30 * ctx.intensity; i++) {
+          const a = rand(-Math.PI, 0);
+          const s = rand(120, 360);
+          ctx.particles.spawn({ sprite: starSprite(pick(['#ffe08a', '#ff9a5a', '#c9a7ff'])), x: this.hatPos.x, y: this.hatPos.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, gravity: 420, size: rand(5, 11), max: rand(0.5, 1.1), twinkle: 14 });
+        }
+      }
+      if (this.broken > 0) this.broken = Math.min(1, this.broken + dt * 3);
+      if (e > 3.2) this.phase = 'broken';
+    }
+    if (this.phase === 'broken' && Math.random() < 0.08 * ctx.intensity)
+      ctx.particles.spawn({ sprite: smokeSprite(), x: this.hatPos.x + rand(-10, 10), y: this.hatPos.y, vx: rand(-10, 10), vy: -40, size: this.hatW * 0.4, grow: 2, max: 1.6, additive: false });
+    if (this.phase === 'phoenix') {
+      this.broken = Math.max(0, this.broken - dt * 1.5); // the phoenix's fire mends the hat
+      this.phoenix?.update(ctx);
+      if (this.phoenix?.done) {
+        this.phoenix = null;
+        this.phase = 'ready';
+      }
+    }
+    if (this.phase === 'dragon') {
+      this.dragon?.update(ctx);
+      if (this.dragon?.done) {
+        this.dragon = null;
+        this.phase = 'ready';
+        ctx.fairy({ kind: 'success' });
+      }
+    }
+
+    // ---- the animals
+    for (const a of this.animals) this.updateAnimal(ctx, a);
+    this.animals = this.animals.filter((a) => !(a.state === 'leave' && now - a.t0 > 1.1));
+  }
+
+  private updateAnimal(ctx: FrameContext, a: Animal) {
+    const now = this.now;
+    const dt = ctx.dt;
+    const e = now - a.t0;
+    const { w } = ctx.view;
+    a.joy = Math.max(0, a.joy - dt * 0.6);
+    a.flap += dt * (a.def.motion === 'flutter' ? 16 : 10);
+    if (now > a.blinkAt + 0.13) a.blinkAt = now + rand(2, 4.5);
+    switch (a.state) {
+      case 'emerge': {
+        // climbs out of the hat opening
+        const k = clamp(e / 0.55);
+        a.pos = { x: this.hatPos.x, y: this.hatPos.y + a.S * lerp(0.9, -0.15, easeOutBack(k)) };
+        a.squash = lerp(0.6, 1.1, k);
+        if (k >= 1) {
+          a.state = 'jump';
+          a.t0 = now;
+          a.from = { ...a.pos };
+        }
+        break;
+      }
+      case 'jump': {
+        // a big leap (or a flight) to its place on the stage
+        const dur = 0.95;
+        const k = clamp(e / dur);
+        const apex = Math.min(a.from.y, a.to.y) - a.S * 1.4;
+        const x = lerp(a.from.x, a.to.x, k);
+        const y = (1 - k) * (1 - k) * a.from.y + 2 * (1 - k) * k * apex + k * k * a.to.y;
+        a.pos = { x, y };
+        a.spin = a.def.motion === 'hop' || a.def.motion === 'bounce' ? Math.sin(k * Math.PI) * 0.4 * a.facing : 0;
+        a.squash = 1 + Math.sin(k * Math.PI) * 0.12;
+        if (k >= 1) {
+          a.state = 'idle';
+          a.t0 = now;
+          a.squash = 0.75; // landing squash
+          a.spin = 0;
+          if (a.def.motion !== 'float' && a.def.motion !== 'flutter') this.dust(ctx, a.pos, a.S);
+        }
+        break;
+      }
+      case 'idle':
+        this.idle(ctx, a, now, dt, w);
+        break;
+      case 'leave': {
+        const k = clamp(e / 1.0);
+        const dir = a.from.x < w / 2 ? -1 : 1;
+        a.pos = { x: a.from.x + dir * k * a.S * 3, y: a.from.y - Math.sin(k * Math.PI) * a.S * 1.2 };
+        if (k >= 1 && e - dt < 1.0) {
+          ctx.sfx('poof', 0.6);
+          popSparkles(ctx, a.pos, 16, ['#ffffff', '#ffc8f0']);
+        }
+        break;
+      }
+    }
+    a.squash = lerp(a.squash, 1, clamp(dt * 8));
+  }
+
+  private idle(ctx: FrameContext, a: Animal, now: number, dt: number, w: number) {
+    const m = a.def.motion;
+    // ---- what it looks at: a nearby hand, else its nearest friend, else the audience
+    let look: Vec2 | null = null;
+    let handNear = 0;
+    for (const side of ['left', 'right'] as const) {
+      const hd = ctx.hands[side];
+      if (!hd || hd.stale) continue;
+      const p = ctx.map(hd.palm);
+      const d = Math.hypot(p.x - a.pos.x, p.y - (a.pos.y - a.S * 0.5));
+      if (d < a.S * 2.2) {
+        look = p;
+        handNear = Math.max(handNear, 1 - d / (a.S * 2.2));
+        const speed = Math.hypot(hd.vel.x, hd.vel.y) * ctx.view.scale;
+        // a fast hand swooping by startles it into a happy spin-hop
+        if (speed > ctx.view.unit * 1.2 && a.hopT <= 0 && d < a.S * 1.5) this.hop(a, 1.3, true);
+      }
+    }
+    if (!look) {
+      let best = Infinity;
+      for (const o of this.animals) {
+        if (o === a || o.state !== 'idle') continue;
+        const d = Math.hypot(o.pos.x - a.pos.x, o.pos.y - a.pos.y);
+        if (d < best && d < a.S * 3) {
+          best = d;
+          look = o.pos;
+        }
+      }
+      // friends nearby sometimes hop together
+      if (look && Math.random() < 0.003) this.hop(a, 0.8, false);
+    }
+    const lx = look ? clamp((look.x - a.pos.x) / (a.S * 2), -1, 1) : 0;
+    const ly = look ? clamp((look.y - (a.pos.y - a.S * 0.7)) / (a.S * 2), -1, 1) : 0.2;
+    a.look = { x: lerp(a.look.x, lx, clamp(dt * 6)), y: lerp(a.look.y, ly, clamp(dt * 6)) };
+    if (handNear > 0.3) a.joy = Math.max(a.joy, handNear);
+    if (Math.abs(lx) > 0.2) a.facing = Math.sign(lx);
+
+    // ---- its own way of moving
+    if (m === 'float' || m === 'flutter') {
+      const t = now + a.seed;
+      const amp = m === 'flutter' ? a.S * 1.6 : a.S * 0.8;
+      const target = { x: a.to.x + Math.sin(t * 0.5) * amp, y: a.to.y + Math.sin(t * (m === 'flutter' ? 1.7 : 0.9)) * a.S * 0.35 };
+      const nx = lerp(a.pos.x, target.x, clamp(dt * 2));
+      if (Math.abs(nx - a.pos.x) > 0.2) a.facing = Math.sign(nx - a.pos.x);
+      a.pos = { x: nx, y: lerp(a.pos.y, target.y, clamp(dt * 2)) };
+      // the whale blows a little fountain now and then
+      if (a.def.id === 'whale' && Math.random() < 0.006) this.spout(ctx, a);
+    } else {
+      if (a.hopT > 0) {
+        const k = 1 - a.hopT / 0.5;
+        a.hopT -= dt;
+        a.pos.y = a.to.y - Math.sin(clamp(k) * Math.PI) * a.hopH;
+        if (a.hopT <= 0) {
+          a.pos.y = a.to.y;
+          a.squash = 0.8;
+          a.spin = 0;
+        }
+      } else if (now > a.nextMove) {
+        a.nextMove = now + rand(1.6, 3.5);
+        // hoppers wander, waddlers shuffle, stompers stomp, the rest bounce in place
+        if (m === 'hop' || m === 'waddle' || m === 'stomp') {
+          const step = (m === 'hop' ? 0.9 : m === 'waddle' ? 0.5 : 0.35) * a.S * (Math.random() < 0.5 ? -1 : 1);
+          a.to = { x: clamp(a.to.x + step, w * 0.06, w * 0.94), y: a.to.y };
+          a.facing = Math.sign(step);
+        }
+        this.hop(a, m === 'hop' ? 1 : m === 'stomp' ? 0.3 : 0.55, false);
+        if (m === 'stomp') this.dust(ctx, a.pos, a.S * 0.6);
+      }
+      a.pos.x = lerp(a.pos.x, a.to.x, clamp(dt * 3));
+    }
+    // ---- calling out now and then
+    if (now > a.nextCall) {
+      a.nextCall = now + rand(7, 14);
+      a.callUntil = now + 0.7;
+      sound.animal(a.def.id, 0.55);
+    }
+  }
+
+  private hop(a: Animal, height: number, spin: boolean) {
+    a.hopT = 0.5;
+    a.hopH = a.S * 0.35 * height;
+    a.squash = 0.82;
+    if (spin) {
+      a.spin = 0.001;
+      a.joy = 1;
+    }
+  }
+
+  private dust(ctx: FrameContext, p: Vec2, S: number) {
+    for (let i = 0; i < 6 * ctx.intensity + 2; i++)
+      ctx.particles.spawn({ sprite: smokeSprite(), x: p.x + rand(-S * 0.3, S * 0.3), y: p.y, vx: rand(-60, 60), vy: rand(-30, -5), size: S * 0.3, grow: 1.6, max: 0.6, additive: false, alpha: 0.6 });
+  }
+
+  private spout(ctx: FrameContext, a: Animal) {
+    for (let i = 0; i < 14; i++)
+      ctx.particles.spawn({
+        sprite: glowSprite('#bfe3ff'),
+        x: a.pos.x + a.facing * a.S * 0.1,
+        y: a.pos.y - a.S * 0.68,
+        vx: rand(-40, 40),
+        vy: rand(-220, -140),
+        gravity: 380,
+        size: rand(4, 8),
+        max: 0.8,
+      });
+  }
+
+  // ------------------------------------------------------------ render
+  render(g: CanvasRenderingContext2D, ctx: FrameContext, active: boolean) {
+    if (!active) return;
+    const now = this.now;
+    // the hat (with its shake when the magic misfires)
+    if (this.phase !== 'none') {
+      const shake = this.phase === 'failing' ? Math.sin(now * 60) * this.hatW * 0.05 * clamp((now - this.failAt) / 0.3) * (1 - clamp((now - this.failAt - 1.5) / 1.5)) : 0;
+      if (this.glow > 0.05) radialGlow(g, this.hatPos.x, this.hatPos.y, this.hatW * 1.2, '#c9a7ff', 0.4 * this.glow);
+      g.save();
+      g.translate(this.hatPos.x + shake, this.hatPos.y);
+      g.rotate(shake * 0.004 + this.broken * 0.12);
+      drawTopHat(g, this.hatW, { appear: this.appear, glow: Math.max(this.glow, this.phase === 'ready' ? 0.25 : 0), broken: this.broken, time: now });
+      g.restore();
+    }
+    // animals, back to front
+    const sorted = [...this.animals].sort((a, b) => a.pos.y - b.pos.y);
+    for (const a of sorted) this.renderAnimal(g, ctx, a, now);
+    this.phoenix?.render(g, ctx);
+    this.dragon?.render(g, ctx);
+  }
+
+  private renderAnimal(g: CanvasRenderingContext2D, ctx: FrameContext, a: Animal, now: number) {
+    const S = a.S;
+    const dpr = ctx.view.dpr;
+    const breathe = 1 + Math.sin(now * 2.4 + a.seed) * 0.025;
+    const sy = a.squash * breathe;
+    const sx = 1 / Math.sqrt(sy);
+    const rock = a.def.motion === 'waddle' ? Math.sin(now * 7 + a.seed) * 0.12 : a.def.motion === 'swing' ? Math.sin(now * 3 + a.seed) * 0.15 : a.def.motion === 'stomp' ? Math.sin(now * 2 + a.seed) * 0.05 : 0;
+    const fade = a.state === 'leave' ? 1 - clamp((now - a.t0 - 0.7) / 0.35) : 1;
+    g.save();
+    if (a.state === 'emerge') {
+      // only the part above the hat's rim is visible: it is climbing out
+      g.beginPath();
+      g.rect(0, 0, ctx.view.w, this.hatPos.y + this.hatW * 0.04);
+      g.clip();
+    }
+    g.globalAlpha = fade;
+    g.translate(a.pos.x, a.pos.y);
+    g.rotate(rock + (a.spin !== 0 && a.hopT > 0 ? (1 - a.hopT / 0.5) * Math.PI * 2 * a.facing : a.spin));
+    g.scale(sx * a.facing, sy);
+    if (a.def.special !== 'butterfly') {
+      const spr = animalSprite(a.def, S * dpr);
+      const k = S / (spr.width / SPRITE_W);
+      g.drawImage(spr, -SPRITE_FOOT_X * S, -SPRITE_FOOT_Y * S, spr.width * k, spr.height * k);
+    }
+    drawAnimalLive(g, a.def, S, {
+      time: now,
+      blink: now > a.blinkAt && now < a.blinkAt + 0.13,
+      lookX: a.look.x * a.facing,
+      lookY: a.look.y,
+      open: now < a.callUntil ? 0.5 + 0.5 * Math.abs(Math.sin(now * 16)) : 0,
+      joy: a.joy,
+      flap: a.flap,
+    });
+    g.restore();
+  }
+
+  status(ctx: FrameContext): TrickStatus {
+    const wandSide = ctx.settings.wandHand;
+    const focus = this.phase !== 'none' ? { x: this.hatPos.x, y: this.hatPos.y, r: this.hatW * 0.7 } : null;
+    const base = { focus };
+    if (this.phase === 'none') {
+      const h = ctx.hands.right;
+      const expect = { side: 'right' as const, shapes: ['open' as const, 'spread' as const], label: 'right palm open' };
+      if (!h) return { ...base, step: 0, text: 'Open your RIGHT palm toward the camera to summon the hat', progress: null, expect };
+      return { ...base, step: 0, text: 'Hold your right palm open… the hat is appearing', progress: ctx.gestures.holdProgress, expect };
+    }
+    if (!ctx.wand.ready) {
+      const expect = { side: wandSide, shapes: ['point' as const], label: `${wandSide} index finger: draw a circle` };
+      if (ctx.wand.phase === 'materialising') return { ...base, step: 1, text: 'The wand is materialising…', progress: 1 };
+      return { ...base, step: 1, text: `Now summon the wand: ${wandSide} index finger, draw a circle in the air`, progress: ctx.wand.pointer ? ctx.wand.progress : null, expect };
+    }
+    switch (this.phase) {
+      case 'failing':
+        return { ...base, step: 2, text: 'Uh-oh… something is wrong with the hat!', progress: null };
+      case 'broken':
+        return { ...base, step: 3, text: 'The hat is broken! Swing the wand once more to fix it…', progress: null };
+      case 'phoenix':
+        return { ...base, step: 3, text: 'A PHOENIX rises from the hat!', progress: null };
+      case 'dragon':
+        return { ...base, step: 3, text: 'Here be a DRAGON!', progress: null };
+    }
+    if (this.swings > FAIL_AFTER + 2) return { ...base, step: 3, done: true, text: 'Bravo! Swing again for more animals — or Reset (R) to replay the whole show', progress: null };
+    if (this.swings === FAIL_AFTER + 2) return { ...base, step: 3, text: 'The hat is rumbling… swing the wand one more time!', progress: null };
+    return { ...base, step: 2, text: `Swing the wand quickly to pull an animal out of the hat (${this.animals.length} on stage)`, progress: null };
+  }
+}

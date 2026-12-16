@@ -2,6 +2,7 @@ import type { ShowEngine } from '../show/ShowEngine';
 import { RITUAL_ILLUSTRATIONS, trickInfoFor } from '../show/tricks';
 import { ELEMENTS } from '../show/tricks/ElementsTrick';
 import { RITUAL_STEPS } from '../show/tricks/RitualTrick';
+import { SPECIES } from '../effects/flowers/species';
 import { GestureIllustration } from './GestureIllustration';
 import { TrickIcon, UiIcon } from './Icons';
 import { useShow } from './useShow';
@@ -68,6 +69,26 @@ export function InstructionPanel({ engine }: { engine: ShowEngine }) {
             </div>
           )}
         </div>
+        {(trick === 'ritual' || trick === 'living') && status.species && (
+          <div className="species-box">
+            <p className="species-current" aria-live="polite">
+              {status.speciesLive === false ? 'Next flower' : 'Current flower'}: <strong>{status.species}</strong>
+            </p>
+            <div className="species-picker" role="group" aria-label="Choose a flower species">
+              {SPECIES.map((sp) => (
+                <button
+                  key={sp.id}
+                  className={sp.name === status.species ? 'active' : ''}
+                  style={{ ['--c' as string]: sp.glow }}
+                  aria-pressed={sp.name === status.species}
+                  onClick={() => engine.chooseSpecies(sp.id)}
+                >
+                  {sp.name.replace(' Bouquet', '')}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         {trick === 'elements' && (
           <div className="element-picker" role="group" aria-label="Choose an element">
             {ELEMENTS.map((e, i) => (

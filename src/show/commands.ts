@@ -1,6 +1,7 @@
 import type { TrickId } from '../gestures/gestureConfig';
 import type { Element } from './tricks/ElementsTrick';
 import type { Intensity } from './ShowEngine';
+import type { AnimalId } from './hat/animals';
 
 /**
  * The show's command API: every spell a gesture can cast can also be cast by
@@ -19,6 +20,13 @@ export type ShowCommand =
   | { type: 'transform-flower'; species?: string }
   | { type: 'bloom-flower' }
   | { type: 'crown' }
+  /** The Living Flower (the spell must be selected): grow it to full bloom / release it */
+  | { type: 'grow-living-flower' }
+  /** The Never-Ending Hat (the spell must be selected) */
+  | { type: 'summon-hat' }
+  | { type: 'swing-wand' }
+  | { type: 'hat-animal'; animal: AnimalId }
+  | { type: 'release-living-flower' }
   /** Vanishing spell (the vanish spell must be selected) */
   | { type: 'vanish' }
   | { type: 'reappear' }
@@ -35,7 +43,7 @@ export interface CommandResult {
 
 /** a machine-readable description of the vocabulary (for an assistant's tool definition) */
 export const COMMAND_SCHEMA = {
-  'select-spell': { spell: ['ritual', 'vanish', 'butterflies', 'portal', 'heart', 'elements', 'finale'] },
+  'select-spell': { spell: ['ritual', 'vanish', 'butterflies', 'portal', 'heart', 'elements', 'finale', 'living', 'hat'] },
   'summon-wand': {},
   'dismiss-wand': {},
   'summon-flower': {},
@@ -44,6 +52,13 @@ export const COMMAND_SCHEMA = {
   },
   'bloom-flower': {},
   crown: {},
+  'grow-living-flower': {},
+  'release-living-flower': {},
+  'summon-hat': {},
+  'swing-wand': {},
+  'hat-animal': {
+    animal: ['cat', 'duck', 'rabbit', 'tiger', 'panda', 'bear', 'dog', 'pig', 'frog', 'monkey', 'lion', 'dinosaur', 'elephant', 'gorilla', 'whale', 'cow', 'llama', 'butterfly', 'koala'],
+  },
   vanish: {},
   reappear: {},
   reset: {},

@@ -34,6 +34,7 @@ function Choice<K extends keyof GestureSettings>({
 
 export function SettingsDrawer({ engine, onClose }: { engine: ShowEngine; onClose: () => void }) {
   const debug = useShow(engine, (s) => s.debug);
+  const perfHud = useShow(engine, (s) => s.perfHud);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
@@ -80,6 +81,17 @@ export function SettingsDrawer({ engine, onClose }: { engine: ShowEngine; onClos
             </button>
             <button className={debug ? 'active' : ''} onClick={() => engine.setDebug(true)}>
               Show skeleton &amp; metrics
+            </button>
+          </div>
+        </fieldset>
+        <fieldset className="setting">
+          <legend>Performance meter</legend>
+          <div className="seg">
+            <button className={!perfHud ? 'active' : ''} onClick={() => engine.setPerfHud(false)}>
+              Off
+            </button>
+            <button className={perfHud ? 'active' : ''} onClick={() => engine.setPerfHud(true)}>
+              Show FPS, model times &amp; memory (P)
             </button>
           </div>
         </fieldset>

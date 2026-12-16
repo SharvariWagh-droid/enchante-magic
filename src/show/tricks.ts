@@ -12,7 +12,9 @@ export type IllustrationKind =
   | 'portal'
   | 'heart'
   | 'fingers'
-  | 'raise';
+  | 'raise'
+  | 'seed'
+  | 'hat';
 
 export interface TrickInfo {
   id: TrickId;
@@ -37,8 +39,8 @@ export const TRICKS: TrickInfo[] = [
     steps: [
       'Summon Wand — left palm to the camera, extend your left index finger and draw a circle.',
       'Summon Flower — open your right palm: a closed bud appears above it.',
-      'Transform Flower — sweep the wand across the bud to change its species (12 species).',
-      'Bloom Flower — point the wand at the flower and twirl your wrist; it unfolds as you twirl.',
+      'Transform Flower — sweep the wand across the closed flower to change its species; sweep again to cycle through all 12 (or tap a species below). Its name shows above it.',
+      'Bloom Flower — point the wand at the flower and rotate the wand (twirl your wrist); it unfolds as you twirl.',
       'Create Royal Tiara — after the clap sound, bring both palms together and hold.',
     ],
     tips: [
@@ -115,6 +117,44 @@ export const TRICKS: TrickInfo[] = [
     tips: ['You can also pick an element with the buttons below.', 'Close the right hand to stop casting.'],
     illustration: 'fingers',
     key: '6',
+  },
+  {
+    id: 'living',
+    name: 'The Living Flower',
+    tagline: 'Hold an invisible seed — and grow a flower between your hands',
+    hands: 'BOTH HANDS · palms facing each other',
+    steps: [
+      'Hold an invisible seed: one palm facing UP underneath, the other palm facing DOWN above it (left below or right below — either works).',
+      'Keep holding: a glowing seed sprouts a stem, leaves unfold, a bud forms and blooms.',
+      'Move your hands to move it, turn them to turn it, bring them closer to squeeze it, apart to let it grow.',
+      'Thrust both hands toward the camera: the flower flies out, bursts, and its petals rain down.',
+    ],
+    tips: [
+      'Keep both hands in view, about a hand-width apart, as if cupping something small.',
+      'Choose the flower species with the buttons below before or while it grows.',
+      'The release needs both hands to move toward the camera quickly, together.',
+    ],
+    illustration: 'seed',
+    key: '7',
+  },
+  {
+    id: 'hat',
+    name: 'The Never-Ending Hat',
+    tagline: 'Pull fluffy animals out of a magician’s hat — and something legendary',
+    hands: 'RIGHT holds the hat · LEFT holds the wand',
+    steps: [
+      'Open your RIGHT palm toward the camera: a magician’s top hat appears above it.',
+      'Summon the wand: LEFT index finger, draw a circle in the air.',
+      'Swing the wand quickly: an animal jumps out of the hat. Swing again for another!',
+      'Keep going… if the magic misbehaves, swing once more — something legendary is coming.',
+    ],
+    tips: [
+      'A swing is a quick flick of the wand, then a pause.',
+      'Move your hand near an animal: it notices you (and wave fast to make it hop).',
+      'Reset (R) replays the whole show from the first animal.',
+    ],
+    illustration: 'hat',
+    key: '8',
   },
   {
     id: 'finale',

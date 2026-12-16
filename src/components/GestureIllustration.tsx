@@ -71,6 +71,43 @@ export function GestureIllustration({ kind }: { kind: IllustrationKind }) {
           <path d="M0 0 10 5 0 10Z" fill="#f3c969" />
         </marker>
       </defs>
+      {kind === 'hat' && (
+        <>
+          <Hand x={150} y={104} fingers={OPEN} scale={0.75} />
+          {/* upside-down top hat over the palm */}
+          <ellipse cx={150} cy={44} rx={26} ry={6} className="gi-petal" />
+          <path d="M136 44 L138 66 Q150 70 162 66 L164 44" className="gi-petal" />
+          <g className="anim-sweep">
+            <line x1={36} y1={96} x2={78} y2={54} className="gi-wand" />
+            <circle cx={78} cy={54} r={5} fill="url(#gi-glow)" />
+          </g>
+          <g className="anim-ring" style={{ transformOrigin: '150px 30px' }}>
+            <circle cx={150} cy={28} r={8} fill="url(#gi-glow)" />
+          </g>
+          <text x={10} y={20} className="gi-label">SWING</text>
+        </>
+      )}
+      {kind === 'seed' && (
+        <>
+          {/* upper hand, palm DOWN */}
+          <g className="anim-clap-l">
+            <path d="M58 34 Q100 22 142 34 L150 38 Q100 30 52 40 Z" className="gi-petal" style={{ fill: 'rgba(243,201,105,0.16)' }} />
+            <path d="M58 38 Q100 28 146 36" className="motion-path" />
+          </g>
+          {/* the seed */}
+          <g className="anim-ring" style={{ transformOrigin: '100px 64px' }}>
+            <circle cx={100} cy={64} r={16} fill="url(#gi-glow)" />
+            <ellipse cx={100} cy={64} rx={4} ry={5.5} fill="#e9d27a" />
+          </g>
+          {/* lower hand, palm UP */}
+          <g className="anim-clap-r">
+            <path d="M52 96 Q100 108 148 96 L150 92 Q100 100 54 90 Z" className="gi-petal" style={{ fill: 'rgba(243,201,105,0.16)' }} />
+            <path d="M56 92 Q100 102 146 94" className="motion-path" />
+          </g>
+          <text x={8} y={30} className="gi-label">PALM DOWN</text>
+          <text x={8} y={118} className="gi-label">PALM UP</text>
+        </>
+      )}
       {kind === 'circle' && (
         <>
           <Hand x={100} y={92} fingers={POINT} left />

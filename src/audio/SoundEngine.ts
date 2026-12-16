@@ -21,7 +21,39 @@ export type Sfx =
   | 'stars'
   | 'element'
   | 'zap'
-  | 'finale';
+  | 'finale'
+  | 'giggle'
+  | 'poke'
+  | 'chirp'
+  | 'gasp'
+  | 'hat-pop'
+  | 'poof'
+  | 'hat-fail'
+  | 'phoenix'
+  | 'dragon'
+  | 'flap';
+
+/** every animal of the Never-Ending Hat has its own synthesised call */
+export type AnimalVoice =
+  | 'cat'
+  | 'duck'
+  | 'rabbit'
+  | 'tiger'
+  | 'panda'
+  | 'bear'
+  | 'dog'
+  | 'pig'
+  | 'frog'
+  | 'monkey'
+  | 'lion'
+  | 'dinosaur'
+  | 'elephant'
+  | 'gorilla'
+  | 'whale'
+  | 'cow'
+  | 'llama'
+  | 'butterfly'
+  | 'koala';
 
 // D major pentatonic-ish palette for a dreamy, consonant sound world
 const SCALE = [293.66, 329.63, 369.99, 440.0, 493.88, 587.33, 659.25, 739.99, 880.0, 987.77, 1174.66];
@@ -260,6 +292,146 @@ export class SoundEngine {
     notes.forEach((f, i) => this.bell(f, when + i * step, vol, decay, this.sfxBus!));
   }
 
+  /**
+   * A voiced call: an oscillator gliding through pitch keyframes, shaped by
+   * band-pass "formants" (vowel-like resonances), with optional vibrato or
+   * growl (fast vibrato) — enough to make a meow, moo or quack recognisable.
+   */
+  private call(
+    when: number,
+    dur: number,
+    pitch: number[],
+    formants: [number, number][],
+    vol: number,
+    type: OscillatorType = 'sawtooth',
+    vib: [number, number] = [0, 0],
+    am: [number, number] = [0, 0],
+  ) {
+    const ctx = this.ctx!;
+    const o = ctx.createOscillator();
+    o.type = type;
+    o.frequency.setValueAtTime(pitch[0], when);
+    pitch.forEach((f, i) => i && o.frequency.linearRampToValueAtTime(f, when + (dur * i) / (pitch.length - 1)));
+    if (vib[0] > 0) {
+      const l = ctx.createOscillator();
+      l.frequency.value = vib[0];
+      const lg = ctx.createGain();
+      lg.gain.value = vib[1];
+      l.connect(lg).connect(o.frequency);
+      l.start(when);
+      l.stop(when + dur + 0.05);
+    }
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0, when);
+    env.gain.linearRampToValueAtTime(vol, when + Math.min(0.04, dur * 0.2));
+    env.gain.setValueAtTime(vol, when + dur * 0.7);
+    env.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    let out: AudioNode = env;
+    if (am[0] > 0) {
+      // amplitude flutter (frog croak, snore)
+      const trem = ctx.createGain();
+      trem.gain.value = 1 - am[1];
+      const l = ctx.createOscillator();
+      l.frequency.value = am[0];
+      const lg = ctx.createGain();
+      lg.gain.value = am[1];
+      l.connect(lg).connect(trem.gain);
+      l.start(when);
+      l.stop(when + dur + 0.05);
+      env.connect(trem);
+      out = trem;
+    }
+    for (const [f, q] of formants) {
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = f;
+      bp.Q.value = q;
+      o.connect(bp).connect(env);
+    }
+    if (!formants.length) o.connect(env);
+    out.connect(this.sfxBus!);
+    o.start(when);
+    o.stop(when + dur + 0.05);
+    o.onended = () => out.disconnect();
+  }
+
+  /** the animal's own call (each one distinct) */
+  animal(name: AnimalVoice, intensity = 1) {
+    const ctx = this.ensure();
+    if (!ctx || this.muted) return;
+    const t = ctx.currentTime + 0.02;
+    const v = Math.min(Math.max(intensity, 0.2), 1.5);
+    switch (name) {
+      case 'cat':
+        this.call(t, 0.6, [520, 780, 640, 430], [[900, 5], [2400, 7]], 0.3 * v, 'sawtooth', [6, 14]);
+        break;
+      case 'duck':
+        for (const d of [0, 0.26]) this.call(t + d, 0.2, [300, 260], [[1100, 4], [2700, 6]], 0.32 * v, 'square', [0, 0], [45, 0.5]);
+        break;
+      case 'rabbit':
+        this.tone(320, t, 0.32, 0.06 * v, 'sine', 980);
+        this.tone(1900, t + 0.28, 0.08, 0.03 * v, 'sine', 2400);
+        this.tone(1900, t + 0.38, 0.08, 0.03 * v, 'sine', 2600);
+        break;
+      case 'tiger':
+        this.call(t, 0.55, [170, 210, 120], [[600, 3], [1300, 5]], 0.35 * v, 'sawtooth', [28, 12]);
+        this.noiseSweep(t, 0.5, 900, 300, 0.05 * v, 1.5);
+        break;
+      case 'panda':
+        this.call(t, 0.38, [420, 540, 380], [[900, 5], [2000, 6]], 0.26 * v, 'sawtooth', [9, 28]);
+        break;
+      case 'bear':
+        this.call(t, 0.7, [120, 135, 95], [[420, 3], [950, 5]], 0.45 * v, 'sawtooth', [24, 7]);
+        break;
+      case 'dog':
+        for (const d of [0, 0.22]) this.call(t + d, 0.13, [520, 360], [[850, 4], [1900, 6]], 0.38 * v, 'sawtooth');
+        break;
+      case 'pig':
+        for (const d of [0, 0.3]) this.call(t + d, 0.24, [240, 200], [[700, 7], [1500, 9]], 0.36 * v, 'square', [0, 0], [30, 0.4]);
+        break;
+      case 'frog':
+        for (const d of [0, 0.2]) this.call(t + d, 0.14, [190, 170], [[600, 4], [1400, 5]], 0.42 * v, 'square', [0, 0], [38, 0.85]);
+        break;
+      case 'monkey':
+        this.call(t, 0.15, [480, 720], [[800, 5]], 0.3 * v, 'triangle');
+        this.call(t + 0.18, 0.15, [500, 760], [[800, 5]], 0.3 * v, 'triangle');
+        this.call(t + 0.38, 0.3, [700, 1050, 900], [[1200, 4], [2600, 6]], 0.3 * v, 'sawtooth');
+        break;
+      case 'lion':
+        this.call(t, 0.9, [150, 190, 110], [[500, 3], [1100, 4]], 0.42 * v, 'sawtooth', [30, 14]);
+        this.noiseSweep(t, 0.8, 1200, 250, 0.08 * v, 1.2);
+        break;
+      case 'dinosaur':
+        this.call(t, 0.5, [300, 520, 260], [[800, 4], [1800, 5]], 0.32 * v, 'sawtooth', [20, 20]);
+        break;
+      case 'elephant':
+        this.call(t, 0.7, [420, 900, 720], [[1200, 3], [2600, 4]], 0.32 * v, 'sawtooth', [7, 18]);
+        break;
+      case 'gorilla':
+        for (let i = 0; i < 4; i++) this.tone(95, t + i * 0.13, 0.12, 0.16 * v, 'sine', 50);
+        this.call(t + 0.6, 0.3, [330, 460], [[700, 4]], 0.28 * v, 'triangle');
+        break;
+      case 'whale':
+        this.call(t, 1.6, [280, 620, 380, 520], [], 0.12 * v, 'sine', [4, 10]);
+        this.call(t + 0.15, 1.4, [560, 1240, 760], [], 0.04 * v, 'sine', [4, 16]);
+        break;
+      case 'cow':
+        this.call(t, 1.0, [150, 172, 128], [[480, 4], [1000, 6]], 0.48 * v, 'sawtooth', [5, 3]);
+        break;
+      case 'llama':
+        this.call(t, 0.6, [340, 360, 300], [[700, 6], [1700, 7]], 0.26 * v, 'triangle', [6, 10], [12, 0.3]);
+        break;
+      case 'butterfly':
+        this.noiseSweep(t, 0.3, 3000, 7000, 0.04 * v, 6);
+        this.arpeggio(t + 0.05, [2349.3, 2793.8, 3520], 0.06, 0.03 * v, 0.7);
+        break;
+      case 'koala':
+        this.call(t, 0.5, [95, 85], [[300, 3], [700, 4]], 0.45 * v, 'sawtooth', [0, 0], [16, 0.6]);
+        this.noiseSweep(t + 0.1, 0.4, 400, 250, 0.05 * v, 2);
+        break;
+    }
+  }
+
   play(name: Sfx, intensity = 1) {
     const ctx = this.ensure();
     if (!ctx || this.muted) return;
@@ -339,6 +511,52 @@ export class SoundEngine {
         this.onPercussive?.(200);
         this.noiseSweep(t, 0.25, 6000, 1500, 0.12 * v, 0.7);
         this.tone(880, t, 0.2, 0.04 * v, 'square', 220);
+        break;
+      case 'giggle':
+        // the fairy's laugh: quick bright blips falling in pitch, with a wobble
+        for (let i = 0; i < 6; i++) this.tone(1650 - i * 95 + (i % 2) * 120, t + i * 0.075, 0.08, 0.03 * v, 'sine', 1500 - i * 95);
+        break;
+      case 'poke':
+        this.bell(2637, t, 0.05 * v, 0.35, this.sfxBus!);
+        this.bell(3520, t + 0.09, 0.035 * v, 0.3, this.sfxBus!);
+        break;
+      case 'chirp':
+        this.tone(1320, t, 0.09, 0.025 * v, 'sine', 1760);
+        this.tone(1760, t + 0.08, 0.1, 0.022 * v, 'sine', 2350);
+        break;
+      case 'gasp':
+        this.tone(900, t, 0.22, 0.03 * v, 'triangle', 1650);
+        this.noiseSweep(t, 0.2, 3000, 6000, 0.03 * v, 3);
+        break;
+      case 'hat-pop':
+        this.onPercussive?.(200);
+        this.noiseSweep(t, 0.08, 2500, 900, 0.22 * v, 1.2);
+        this.tone(520, t, 0.12, 0.08 * v, 'sine', 1300);
+        this.arpeggio(t + 0.08, [1760, 2349.3, 2637], 0.04, 0.03 * v, 0.7);
+        break;
+      case 'poof':
+        this.noiseSweep(t, 0.4, 1500, 300, 0.12 * v, 0.8);
+        break;
+      case 'hat-fail':
+        // sputter… clunk… and a sad slide whistle
+        this.onPercussive?.(800);
+        for (let i = 0; i < 5; i++) this.noiseSweep(t + i * 0.09, 0.07, 1800, 600, 0.12 * v, 2);
+        this.tone(90, t + 0.5, 0.25, 0.18 * v, 'sine', 45);
+        this.tone(1300, t + 0.7, 1.1, 0.05 * v, 'sine', 180);
+        break;
+      case 'phoenix':
+        this.call(t, 1.1, [1100, 2300, 1700, 2100], [[2200, 3]], 0.14 * v, 'sawtooth', [11, 60]);
+        this.noiseSweep(t, 1.6, 400, 5000, 0.12 * v, 0.6);
+        this.arpeggio(t + 0.4, [587.33, 880, 1174.66, 1760, 2349.3], 0.1, 0.05 * v, 2.5);
+        break;
+      case 'dragon':
+        this.onPercussive?.(1600);
+        this.call(t, 1.6, [95, 130, 70], [[350, 2], [800, 3]], 0.5 * v, 'sawtooth', [26, 10]);
+        this.noiseSweep(t, 1.5, 1600, 200, 0.16 * v, 0.7);
+        this.tone(48, t, 1.4, 0.2 * v, 'sine', 36);
+        break;
+      case 'flap':
+        this.noiseSweep(t, 0.22, 900, 300, 0.07 * v, 1);
         break;
       case 'finale':
         this.onPercussive?.(400);
