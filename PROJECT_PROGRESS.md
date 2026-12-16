@@ -9,7 +9,7 @@ _Last updated: 2026-12-16_
 
 ## STOPPED AT
 
-**Phase 3, P3-3 Elemental Awakening: FIRE (AURELION), ICE (GLACIARCH), WATER (THALASSA) and NATURE (SYLVARYN) are done and committed. Next: LIGHTNING (thunderbird) as `src/show/awakening/lightningScene.ts` (both open palms raised and held); then P3-4 Pocket Universe.** Branch `phase3-awakening`.
+**Phase 3, P3-3 Elemental Awakening: P3-3 Elemental Awakening is COMPLETE (all five legends committed). Next: P3-4 Pocket-Sized Universe (palms facing → tiny galaxy → Pip chant → flash → ~20 cosmic scenes with parallax, meteors behind the user).** Branch `phase3-awakening`.
 
 ---
 
@@ -108,7 +108,10 @@ Strawberry-blonde/copper wavy bob with fringe; flower crown (pink and white blos
   - Measured after (headless, CPU only, fps / render ms): ritual 50 / 11.4, vanish 58.5 / 4.1, butterflies 60 / 4.4, portal 59.5 / 5.1, heart 60 / 4.7, elements 32.9 / 7.7, finale 60 / 3.8, living 57.6 / 7.4, hat 60 / 4.2, ghost 60 / 4.7. Heap 21 MB. No errors; phone/tablet/desktop no overflow.
   - Still unknown: the user's own lag (waiting for their `P` meter numbers).
 
-- [ ] **P3-3 Elemental Awakening**: IN PROGRESS. Fire, ice, water and nature done; lightning to do.
+- [x] **P3-3 Elemental Awakening**: DONE (fire, ice, water, nature, lightning).
+  - LIGHTNING: raise BOTH open palms into the top half of the picture and hold ~1.4 s (one hand alone does nothing: tested). Storm sky, two layers of rolling clouds lit from inside by each strike, forked lightning in the background (with a soft `thunder` crack + rumble), slanting rain, a brief white flash per strike (much weaker with Reduced motion). An electric portal opens above the user; THE THUNDERBIRD (the phoenix painter with a new storm palette: indigo plumage, electric-blue tips, gold beak and eye) bursts out, dives past the user and climbs back into the clouds, electricity crackling over its wings.
+  - `aurelion.ts` now takes a `BirdPalette` (PHOENIX, THUNDERBIRD); the fire legend was re-run after the change.
+  - Tested: scripted both-palms hold → surge → emerge → flight → after, Pip lines in order, 54 fps CPU headless (render 4–5 ms), 0 errors; real-camera feed: mask only during the scene, ~31 fps during flight in CPU headless (mask model 19 ms + bird), 60 after.
   - NATURE: lift the casting palm from low to high (a climb of ~1/3 of the picture). A twilight forest: trunks rise behind the user at two depths, a canopy, gold-green light through the leaves, fireflies and drifting leaves, vines climbing both edges and flowers blooming along the ground (edges only). A light opens between the trees; SYLVARYN, a stag with luminous spots, moss on the shoulders and great glowing antlers, walks out (walk cycle), stops, bows (antlers burst into blossom, petals fly, `bloom` sfx) and walks away. New sfx `guardian` (soft horn + wind chimes).
   - Tested: scripted lift → surge → emerge → walk → bow → leave, Pip lines in order, 54–57 fps CPU headless, 0 errors; real-camera feed: mask only during the scene, person in front of the forest.
   - WATER: wave the casting hand side to side (4 sweeps = 2 full waves). The room sinks under a moonlit sea: swaying light shafts, a shimmering surface, rising bubbles, a whirlpool opening behind the user, waves rolling along the bottom edge (low, translucent: never over the face). THALASSA, a slim celestial sea serpent (dorsal fin ribbon, pectoral and tail fins, drifting whiskers, star-speckled back, gentle gold eye), spirals out of the whirlpool and swims one full circle around the user, then away. New sfx `serpent` (whale-like glides over surf).

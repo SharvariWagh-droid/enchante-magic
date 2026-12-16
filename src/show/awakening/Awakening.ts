@@ -16,6 +16,7 @@ import type { FrameContext, TrickStatus } from '../types';
 import type { TrackedHand } from '../../vision/types';
 import { FireScene } from './fireScene';
 import { IceScene } from './iceScene';
+import { LightningScene } from './lightningScene';
 import { NatureScene } from './natureScene';
 import { WaterScene } from './waterScene';
 import { PalmTrail, swipe } from './motion';
@@ -38,7 +39,7 @@ const SURGE_TEXT: Record<AwakenElement, string> = {
 };
 
 export class Awakening {
-  private scenes: Partial<Record<AwakenElement, AwakenScene>> = { fire: new FireScene(), ice: new IceScene(), water: new WaterScene(), nature: new NatureScene() };
+  private scenes: Partial<Record<AwakenElement, AwakenScene>> = { fire: new FireScene(), ice: new IceScene(), water: new WaterScene(), nature: new NatureScene(), lightning: new LightningScene() };
   phase: AwakenPhase = 'idle';
   private phaseAt = 0;
   private scene: AwakenScene | null = null;
