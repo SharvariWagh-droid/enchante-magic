@@ -123,7 +123,7 @@ export class ElementsTrick implements Trick {
     this.roots = this.roots.filter((v) => t - v.born < 4200);
     this.splashes = this.splashes.filter((sp) => t - sp.born < 900);
     // the frost spreads while ice is cast and melts away otherwise
-    const icing = active && this.casting && this.element === 'ice';
+    const icing = active && this.casting && this.element === 'ice' && !this.awakening.engaged;
     this.frost = clamp(this.frost + ctx.dt * (icing ? 0.35 : -0.5));
     if (this.frost === 0) this.frostBranches = [];
     if (!(active && this.casting && this.element === 'lightning')) this.charge = Math.max(0, this.charge - ctx.dt * 2);
@@ -150,7 +150,7 @@ export class ElementsTrick implements Trick {
       ctx.sfx(this.element === 'lightning' ? 'zap' : 'element');
     }
     if (!h) this.casting = false;
-    if ((!h || this.element !== 'ice') && this.shards.length) this.shatterIce(ctx);
+    if ((!h || this.element !== 'ice' || this.awakening.engaged) && this.shards.length) this.shatterIce(ctx);
     if (!h) return;
     this.lastPalm = ctx.map(h.palm);
     this.palmSize = ctx.view.len(h.size);

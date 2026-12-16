@@ -9,7 +9,7 @@ _Last updated: 2026-12-16_
 
 ## STOPPED AT
 
-**Phase 3, P3-3 Elemental Awakening: FIRE (AURELION) is done and committed. Next: ICE (Frost Dragon) as `src/show/awakening/iceScene.ts`, registered in `Awakening.scenes`; then water, nature, lightning.** Branch `phase3-awakening`.
+**Phase 3, P3-3 Elemental Awakening: FIRE (AURELION) and ICE (GLACIARCH) are done and committed. Next: WATER (celestial sea serpent) as `src/show/awakening/waterScene.ts`, reusing `serpent.ts`; then nature, lightning.** Branch `phase3-awakening`.
 
 ---
 
@@ -108,7 +108,9 @@ Strawberry-blonde/copper wavy bob with fringe; flower crown (pink and white blos
   - Measured after (headless, CPU only, fps / render ms): ritual 50 / 11.4, vanish 58.5 / 4.1, butterflies 60 / 4.4, portal 59.5 / 5.1, heart 60 / 4.7, elements 32.9 / 7.7, finale 60 / 3.8, living 57.6 / 7.4, hat 60 / 4.2, ghost 60 / 4.7. Heap 21 MB. No errors; phone/tablet/desktop no overflow.
   - Still unknown: the user's own lag (waiting for their `P` meter numbers).
 
-- [ ] **P3-3 Elemental Awakening**: IN PROGRESS. Fire done; ice, water, nature, lightning to do.
+- [ ] **P3-3 Elemental Awakening**: IN PROGRESS. Fire and ice done; water, nature, lightning to do.
+  - ICE: push the casting palm slowly toward the camera (palm grows ≥ ~30%). Frozen night, ice spires rise, a crystal formation glows, cracks and shatters; GLACIARCH (a serpentine ice dragon with ice-membrane wings, crystal spikes, glowing eye) bursts out and makes one wide swoop out of the frame. Frost grows on the screen edges. Shared `serpent.ts` (spine from trail + scaled body) for the ice dragon and the water serpent. The normal Ice spell's frost layer and hand crystals switch off while the legend is awake.
+  - Tested: scripted push → tease → surge → emerge → flight → after, Pip lines in order, 43–48 fps (CPU headless), 0 errors; real-camera feed: mask on only during the scene (15–22 ms), person drawn in front of the ice world.
   - Architecture (done): `src/show/awakening/`:
     - `motion.ts`: palm-trajectory gestures (circleTurns, waveCount, riseAmount, pushRatio, swipe), unit-relative; 5 unit tests in `tests/awakeningMotion.test.ts`.
     - `types.ts`: `AwakenScene` interface (title, movement progress, surge/emerge/flight timings, needsCut, update/renderBehind/renderFront).

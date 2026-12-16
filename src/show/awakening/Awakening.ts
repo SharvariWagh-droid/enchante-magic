@@ -15,6 +15,7 @@ import type { AwakenElement } from '../fairy/personality';
 import type { FrameContext, TrickStatus } from '../types';
 import type { TrackedHand } from '../../vision/types';
 import { FireScene } from './fireScene';
+import { IceScene } from './iceScene';
 import { PalmTrail, swipe } from './motion';
 import type { AwakenFrame, AwakenPhase, AwakenScene } from './types';
 
@@ -26,8 +27,16 @@ const COOLDOWN = 25;
 const AUTO_CUT = 12;
 const AFTER_S = 3;
 
+const SURGE_TEXT: Record<AwakenElement, string> = {
+  fire: 'The flames are out of control…',
+  ice: 'Everything is freezing… something stirs inside the ice!',
+  water: 'The water is swirling all by itself…',
+  nature: 'The forest is waking up around you…',
+  lightning: 'A storm is gathering…',
+};
+
 export class Awakening {
-  private scenes: Partial<Record<AwakenElement, AwakenScene>> = { fire: new FireScene() };
+  private scenes: Partial<Record<AwakenElement, AwakenScene>> = { fire: new FireScene(), ice: new IceScene() };
   phase: AwakenPhase = 'idle';
   private phaseAt = 0;
   private scene: AwakenScene | null = null;
@@ -265,7 +274,7 @@ export class Awakening {
       case 'tease':
         return { text: sc.hint, progress: this.moveProgress, step: 3, done: true };
       case 'surge':
-        return { text: `The ${sc.element === 'fire' ? 'flames are' : 'magic is'} out of control…`, progress: null, step: 3, done: true };
+        return { text: SURGE_TEXT[sc.element], progress: null, step: 3, done: true };
       case 'cut':
         return { text: 'CUT through the flames: swipe your hand across, fast!', progress: null, step: 3, done: true };
       case 'split':
