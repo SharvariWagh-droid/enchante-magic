@@ -9,7 +9,7 @@ _Last updated: 2026-12-16_
 
 ## STOPPED AT
 
-**Phase 3, P3-3 Elemental Awakening: FIRE (AURELION), ICE (GLACIARCH) and WATER (THALASSA) are done and committed. Next: NATURE (forest-guardian stag) as `src/show/awakening/natureScene.ts` (raise the palm low → high); then lightning.** Branch `phase3-awakening`.
+**Phase 3, P3-3 Elemental Awakening: FIRE (AURELION), ICE (GLACIARCH), WATER (THALASSA) and NATURE (SYLVARYN) are done and committed. Next: LIGHTNING (thunderbird) as `src/show/awakening/lightningScene.ts` (both open palms raised and held); then P3-4 Pocket Universe.** Branch `phase3-awakening`.
 
 ---
 
@@ -108,7 +108,9 @@ Strawberry-blonde/copper wavy bob with fringe; flower crown (pink and white blos
   - Measured after (headless, CPU only, fps / render ms): ritual 50 / 11.4, vanish 58.5 / 4.1, butterflies 60 / 4.4, portal 59.5 / 5.1, heart 60 / 4.7, elements 32.9 / 7.7, finale 60 / 3.8, living 57.6 / 7.4, hat 60 / 4.2, ghost 60 / 4.7. Heap 21 MB. No errors; phone/tablet/desktop no overflow.
   - Still unknown: the user's own lag (waiting for their `P` meter numbers).
 
-- [ ] **P3-3 Elemental Awakening**: IN PROGRESS. Fire, ice and water done; nature, lightning to do.
+- [ ] **P3-3 Elemental Awakening**: IN PROGRESS. Fire, ice, water and nature done; lightning to do.
+  - NATURE: lift the casting palm from low to high (a climb of ~1/3 of the picture). A twilight forest: trunks rise behind the user at two depths, a canopy, gold-green light through the leaves, fireflies and drifting leaves, vines climbing both edges and flowers blooming along the ground (edges only). A light opens between the trees; SYLVARYN, a stag with luminous spots, moss on the shoulders and great glowing antlers, walks out (walk cycle), stops, bows (antlers burst into blossom, petals fly, `bloom` sfx) and walks away. New sfx `guardian` (soft horn + wind chimes).
+  - Tested: scripted lift → surge → emerge → walk → bow → leave, Pip lines in order, 54–57 fps CPU headless, 0 errors; real-camera feed: mask only during the scene, person in front of the forest.
   - WATER: wave the casting hand side to side (4 sweeps = 2 full waves). The room sinks under a moonlit sea: swaying light shafts, a shimmering surface, rising bubbles, a whirlpool opening behind the user, waves rolling along the bottom edge (low, translucent: never over the face). THALASSA, a slim celestial sea serpent (dorsal fin ribbon, pectoral and tail fins, drifting whiskers, star-speckled back, gentle gold eye), spirals out of the whirlpool and swims one full circle around the user, then away. New sfx `serpent` (whale-like glides over surf).
   - The normal Water streams, Fire heat haze and Lightning charge orb switch off while a legend is awake.
   - Tested: scripted waves → tease (progress 0.5, 0.75, 1) → surge → emerge → flight → after, Pip lines in order, 54–59 fps CPU headless, 0 errors; real-camera feed: mask only during the scene (15–19 ms), person in front of the sea.

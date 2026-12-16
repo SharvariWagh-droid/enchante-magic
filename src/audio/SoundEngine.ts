@@ -38,7 +38,8 @@ export type Sfx =
   | 'vortex'
   | 'slash'
   | 'awaken'
-  | 'serpent';
+  | 'serpent'
+  | 'guardian';
 
 /** every animal of the Never-Ending Hat has its own synthesised call */
 export type AnimalVoice =
@@ -592,6 +593,14 @@ export class SoundEngine {
         this.tone(130.8, t, 1.6, 0.12 * v, 'sine', 196);
         this.tone(196, t + 0.9, 1.3, 0.09 * v, 'triangle', 146.8);
         this.tone(261.6, t + 0.2, 1.8, 0.04 * v, 'sine', 392);
+        break;
+      case 'guardian':
+        // a soft, ancient horn swelling under a shimmer of wind chimes
+        this.onPercussive?.(2400);
+        this.tone(98, t, 2.2, 0.1 * v, 'sawtooth', 110);
+        this.tone(147, t + 0.15, 2, 0.07 * v, 'triangle');
+        this.tone(196, t + 0.3, 1.8, 0.05 * v, 'sine');
+        this.arpeggio(t + 0.6, [1175, 1568, 1319, 1760, 2093], 0.13, 0.05 * v, 1.8);
         break;
       case 'slash':
         this.onPercussive?.(500);

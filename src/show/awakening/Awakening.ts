@@ -16,6 +16,7 @@ import type { FrameContext, TrickStatus } from '../types';
 import type { TrackedHand } from '../../vision/types';
 import { FireScene } from './fireScene';
 import { IceScene } from './iceScene';
+import { NatureScene } from './natureScene';
 import { WaterScene } from './waterScene';
 import { PalmTrail, swipe } from './motion';
 import type { AwakenFrame, AwakenPhase, AwakenScene } from './types';
@@ -37,7 +38,7 @@ const SURGE_TEXT: Record<AwakenElement, string> = {
 };
 
 export class Awakening {
-  private scenes: Partial<Record<AwakenElement, AwakenScene>> = { fire: new FireScene(), ice: new IceScene(), water: new WaterScene() };
+  private scenes: Partial<Record<AwakenElement, AwakenScene>> = { fire: new FireScene(), ice: new IceScene(), water: new WaterScene(), nature: new NatureScene() };
   phase: AwakenPhase = 'idle';
   private phaseAt = 0;
   private scene: AwakenScene | null = null;
@@ -226,6 +227,7 @@ export class Awakening {
     ctx.sfx('awaken', 1);
     if (sc.element === 'fire') ctx.sfx('phoenix', 1.1);
     if (sc.element === 'water') ctx.sfx('serpent', 1);
+    if (sc.element === 'nature') ctx.sfx('guardian', 1);
     ctx.fairy({ kind: 'awaken', element: sc.element, beat: 'emerge' });
   }
 
