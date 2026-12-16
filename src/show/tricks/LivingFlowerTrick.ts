@@ -326,7 +326,7 @@ export class LivingFlowerTrick implements Trick {
   // ------------------------------------------------------------ render
   render(g: CanvasRenderingContext2D, ctx: FrameContext, active: boolean) {
     const now = ctx.t / 1000;
-    if (this.flash > 0) radialGlow(g, ctx.view.w / 2, ctx.view.h * 0.42, ctx.view.unit * 0.9, '#fff0f6', this.flash * 0.55);
+    if (this.flash > 0) radialGlow(g, ctx.view.w / 2, ctx.view.h * 0.42, ctx.view.unit * 0.9, '#fff0f6', this.flash * (ctx.reducedMotion ? 0.2 : 0.55));
     if (this.phase === 'raining') {
       // the floral atmosphere: a soft rose light that lingers while petals fall
       const k = clamp((this.rainUntil + 3 - now) / 3);

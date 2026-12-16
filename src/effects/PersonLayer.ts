@@ -1,0 +1,90 @@
+import type { SegmentationFrame } from '../vision/VisionEngine';
+
+/**
+ * The live performer, cut out of the camera image with the segmentation mask.
+ *
+ * Used for "behind the user" magic: a spell paints a scene over the camera,
+ * then this layer is drawn on top so the person stays in front of it.
+ *
+ * Cheap by design: the mask is box-averaged into a small alpha canvas (at
+ * most MASK_W wide) and upscaled with smoothing, which also feathers the edge.
+ * The cut-out is rebuilt only when a new mask or frame arrives.
+ */
+const MASK_W = 192;
+
+export class PersonLayer {
+  private out = document.createElement('canvas');
+  private outG = this.out.getContext('2d')!;
+  private mask = document.createElement('canvas');
+  private maskG = this.mask.getContext('2d')!;
+  private data: ImageData | null = null;
+  private lastSeg: SegmentationFrame | null = null;
+  private lastSrc: unknown = null;
+  /** fraction of the frame that is person, from the last mask (0..1) */
+  coverage = 0;
+
+  /**
+   * The cut-out at camera resolution (un-mirrored, like the video), or null
+   * when there is no mask yet.
+   */
+  get(seg: SegmentationFrame | null, src: HTMLVideoElement | ImageBitmap, vw: number, vh: number): HTMLCanvasElement | null {
+    if (!seg || !vw || !vh) return null;
+    if (seg === this.lastSeg && src === this.lastSrc && this.out.width === vw) return this.out;
+    this.lastSeg = seg;
+    this.lastSrc = src;
+    this.buildMask(seg);
+    if (this.out.width !== vw || this.out.height !== vh) {
+      this.out.width = vw;
+      this.out.height = vh;
+    }
+    const g = this.outG;
+    g.globalCompositeOperation = 'source-over';
+    g.clearRect(0, 0, vw, vh);
+    g.imageSmoothingEnabled = true;
+    g.drawImage(this.mask, 0, 0, vw, vh);
+    g.globalCompositeOperation = 'source-in';
+    g.drawImage(src, 0, 0, vw, vh);
+    g.globalCompositeOperation = 'source-over';
+    return this.out;
+  }
+
+  private buildMask(seg: SegmentationFrame) {
+    const f = Math.max(1, Math.ceil(seg.width / MASK_W));
+    const w = Math.floor(seg.width / f);
+    const h = Math.floor(seg.height / f);
+    if (this.mask.width !== w || this.mask.height !== h) {
+      this.mask.width = w;
+      this.mask.height = h;
+      this.data = null;
+    }
+    if (!this.data) this.data = this.maskG.createImageData(w, h);
+    const px = this.data.data;
+    const src = seg.mask;
+    const inv = 1 / (f * f);
+    let sum = 0;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        let acc = 0;
+        for (let j = 0; j < f; j++) {
+          const row = (y * f + j) * seg.width + x * f;
+          for (let i = 0; i < f; i++) acc += src[row + i];
+        }
+        const a = acc * inv;
+        sum += a;
+        // a gentle curve: confident pixels solid, the soft rim kept soft
+        const k = a < 0.15 ? 0 : a > 0.65 ? 1 : (a - 0.15) / 0.5;
+        const o = (y * w + x) * 4;
+        px[o] = px[o + 1] = px[o + 2] = 255;
+        px[o + 3] = Math.round(k * 255);
+      }
+    }
+    this.coverage = sum / (w * h);
+    this.maskG.putImageData(this.data, 0, 0);
+  }
+
+  reset() {
+    this.lastSeg = null;
+    this.lastSrc = null;
+    this.coverage = 0;
+  }
+}

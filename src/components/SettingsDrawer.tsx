@@ -35,6 +35,7 @@ function Choice<K extends keyof GestureSettings>({
 export function SettingsDrawer({ engine, onClose }: { engine: ShowEngine; onClose: () => void }) {
   const debug = useShow(engine, (s) => s.debug);
   const perfHud = useShow(engine, (s) => s.perfHud);
+  const reducedMotion = useShow(engine, (s) => s.reducedMotion);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
@@ -81,6 +82,17 @@ export function SettingsDrawer({ engine, onClose }: { engine: ShowEngine; onClos
             </button>
             <button className={debug ? 'active' : ''} onClick={() => engine.setDebug(true)}>
               Show skeleton &amp; metrics
+            </button>
+          </div>
+        </fieldset>
+        <fieldset className="setting">
+          <legend>Motion</legend>
+          <div className="seg">
+            <button className={!reducedMotion ? 'active' : ''} onClick={() => engine.setReducedMotion(false)}>
+              Full cinematic
+            </button>
+            <button className={reducedMotion ? 'active' : ''} onClick={() => engine.setReducedMotion(true)}>
+              Reduced motion (no flashes or shakes)
             </button>
           </div>
         </fieldset>

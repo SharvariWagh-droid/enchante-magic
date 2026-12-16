@@ -721,7 +721,7 @@ export class ElementsTrick implements Trick {
     if (flash > 0 && active) {
       g.save();
       g.globalCompositeOperation = 'lighter';
-      g.fillStyle = `rgba(170,150,255,${flash * (this.bigFlash ? 0.32 : 0.12)})`;
+      g.fillStyle = `rgba(170,150,255,${flash * (this.bigFlash ? 0.32 : 0.12) * (ctx.reducedMotion ? 0.25 : 1)})`;
       g.fillRect(0, 0, ctx.view.w, ctx.view.h);
       g.restore();
     } else this.bigFlash = false;

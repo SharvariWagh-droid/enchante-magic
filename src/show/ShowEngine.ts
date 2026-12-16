@@ -1,8 +1,10 @@
 import { Store } from '../core/store';
 import { clamp, rand, pick } from '../core/math';
+import type { Vec2 } from '../core/math';
 import { sound, type Sfx } from '../audio/SoundEngine';
 import { MicListener } from '../audio/MicListener';
 import { PipVoice } from '../audio/PipVoice';
+import { PersonLayer } from '../effects/PersonLayer';
 import { ParticleSystem } from '../effects/ParticleSystem';
 import { View } from '../effects/View';
 import { glowSprite, starSprite } from '../effects/sprites';
@@ -33,7 +35,7 @@ import { filterName, type FilterId } from './ghost/faceFilters';
 import { FaceTracker } from '../vision/FaceTracker';
 import type { FaceFrame } from '../vision/VisionEngine';
 import { FairyCompanion } from './fairy/FairyCompanion';
-import type { FairyMode } from './fairy/personality';
+import type { FairyCue, FairyMode } from './fairy/personality';
 
 export type Quality = 'low' | 'medium' | 'high';
 /** 'auto' adapts between the fixed levels from the measured frame rate */
@@ -68,6 +70,8 @@ export interface ShowState {
   fairyMode: FairyMode;
   /** Pip speaks her lines aloud (browser speech synthesis) */
   pipVoice: boolean;
+  /** less motion: no flashes or shakes (defaults to the OS setting) */
+  reducedMotion: boolean;
   fairyLine: string | null;
   /** Pip is showing the gesture demonstration card */
   fairyDemo: boolean;
@@ -119,6 +123,9 @@ export class ShowEngine {
   private segSource: ImageBitmap | HTMLVideoElement | null = null;
   private mic = new MicListener();
   private voice = new PipVoice();
+  private person = new PersonLayer();
+  private readonly cueFairy = (c: FairyCue) => this.fairy.cue(c);
+  private readonly mapView = (p: Vec2) => this.view.map(p);
   private handTracker: HandTracker;
   private poseTracker = new PoseTracker();
   readonly gestures: GestureEngine;
@@ -176,7 +183,7 @@ export class ShowEngine {
 
   constructor() {
     const settings = loadJSON(SETTINGS_KEY, DEFAULT_GESTURE_SETTINGS);
-    const prefs = loadJSON(PREFS_KEY, { intensity: 'auto' as Intensity, soundOn: true, debug: false, perfHud: false, fairyMode: 'mischief' as FairyMode, pipVoice: true });
+    const prefs = loadJSON(PREFS_KEY, { intensity: 'auto' as Intensity, soundOn: true, debug: false, perfHud: false, fairyMode: 'mischief' as FairyMode, pipVoice: true, reducedMotion: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false });
     this.quality = prefs.intensity === 'auto' ? 'high' : prefs.intensity;
     this.handTracker = new HandTracker({ swapHands: settings.swapHands, occlusionGraceMs: THRESHOLDS.occlusionGraceMs });
     this.gestures = new GestureEngine(settings);
@@ -218,6 +225,7 @@ export class ShowEngine {
       perfHud: prefs.perfHud,
       fairyMode: prefs.fairyMode === 'guide' ? 'guide' : 'mischief',
       pipVoice: prefs.pipVoice !== false,
+      reducedMotion: !!prefs.reducedMotion,
       fairyLine: null,
       fairyDemo: false,
       fps: 0,
@@ -252,7 +260,7 @@ export class ShowEngine {
   private savePrefs() {
     const s = this.store.get();
     try {
-      localStorage.setItem(PREFS_KEY, JSON.stringify({ intensity: s.intensity, soundOn: s.soundOn, debug: s.debug, perfHud: s.perfHud, fairyMode: s.fairyMode, pipVoice: s.pipVoice }));
+      localStorage.setItem(PREFS_KEY, JSON.stringify({ intensity: s.intensity, soundOn: s.soundOn, debug: s.debug, perfHud: s.perfHud, fairyMode: s.fairyMode, pipVoice: s.pipVoice, reducedMotion: s.reducedMotion }));
       localStorage.setItem(SETTINGS_KEY, JSON.stringify(s.settings));
     } catch {
       /* storage unavailable (private mode) */
@@ -427,6 +435,11 @@ export class ShowEngine {
   setPaused(p: boolean) {
     this.store.set({ paused: p });
     if (p) this.voice.stop();
+  }
+
+  setReducedMotion(on: boolean) {
+    this.store.set({ reducedMotion: on });
+    this.savePrefs();
   }
 
   /** Pip's spoken voice on/off (captions always show) */
@@ -746,8 +759,9 @@ export class ShowEngine {
       segSource: this.segSource ?? this.video!,
       video: this.video!,
       face: this.face,
-      fairy: (c) => this.fairy.cue(c),
-      map: (p) => this.view.map(p),
+      fairy: this.cueFairy,
+      map: this.mapView,
+      reducedMotion: this.store.get().reducedMotion,
     };
   }
 
@@ -818,7 +832,7 @@ export class ShowEngine {
       const caps = this.vision.caps;
       const ritual = this.tricks.ritual;
       const needHead = trick === 'finale' || ritual.tiara.running || (trick === 'ritual' && (ritual.stage === 'crown' || ritual.stage === 'done'));
-      const wantSeg = !!caps?.segmentation && this.tricks.vanish.needsSegmentation(trick === 'vanish');
+      const wantSeg = !!caps?.segmentation && this.trickList.some((tr) => tr.wantsSegmentation?.(tr.id === trick) ?? (tr.id === 'vanish' && this.tricks.vanish.needsSegmentation(trick === 'vanish')));
       if (video.currentTime !== this.lastVideoTime && !this.vision.busy) {
         const wantFace = this.wantsFace(trick);
         // with a face in view the face landmarks place the tiara, so the pose model only runs now and then
@@ -914,7 +928,7 @@ export class ShowEngine {
         handsCount: n,
         headTracked: !!this.head && now - this.head.lastSeen < 1000,
         gesture: last && now - last.t < 2500 ? last.label : null,
-        trickStatus: (this.liveStatus = this.tricks[trick].status(ctx)),
+        trickStatus: (this.liveStatus = sameStatus(this.store.get().trickStatus, this.tricks[trick].status(ctx))),
         inferenceMs: Math.round(this.infMs * 10) / 10,
         bgCoverage: Math.round(this.tricks.vanish.comp.coverage * 100) / 100,
         capturing: now < this.capturingUntil ? Math.ceil((this.capturingUntil - now) / 1000) : null,
@@ -1019,6 +1033,25 @@ export class ShowEngine {
     // blending (a soft-light pass needs a destination read on the GPU, which
     // is costly over the whole stage on integrated graphics)
     g.drawImage(this.overlay(), 0, 0, v.w, v.h);
+
+    // scenes behind the performer, then the performer back on top
+    let behind = false;
+    for (const tr of this.trickList) {
+      if (!tr.renderBehind) continue;
+      g.save();
+      if (tr.renderBehind(g, ctx, tr.id === trick)) behind = true;
+      g.restore();
+    }
+    if (behind && cameraLive) {
+      const cut = this.person.get(this.seg, this.segSource ?? this.video!, v.videoW, v.videoH);
+      if (cut) {
+        g.save();
+        g.translate(v.ox + v.videoW * v.scale, v.oy);
+        g.scale(-v.scale, v.scale);
+        g.drawImage(cut, 0, 0, v.videoW, v.videoH);
+        g.restore();
+      }
+    }
 
     for (const tr of this.trickList) {
       if (tr.id === 'butterflies') continue;
@@ -1209,4 +1242,21 @@ export class ShowEngine {
       canvas: this.canvas && { w: this.canvas.width, h: this.canvas.height },
     };
   }
+}
+
+/** the previous status object when nothing a user can see has changed (avoids React re-renders) */
+function sameStatus(prev: TrickStatus, next: TrickStatus): TrickStatus {
+  const a = prev as unknown as Record<string, unknown>;
+  const b = next as unknown as Record<string, unknown>;
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  for (const k of keys) {
+    const x = a[k];
+    const y = b[k];
+    if (k === 'progress' && typeof x === 'number' && typeof y === 'number') {
+      if (Math.abs(x - y) > 0.01) return next;
+    } else if (typeof x === 'object' && x !== null && typeof y === 'object' && y !== null) {
+      if (JSON.stringify(x) !== JSON.stringify(y)) return next;
+    } else if (!Object.is(x, y)) return next;
+  }
+  return prev;
 }

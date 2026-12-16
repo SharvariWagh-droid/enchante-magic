@@ -9,7 +9,7 @@ _Last updated: 2026-12-16_
 
 ## STOPPED AT
 
-**Phase 3, stage P3-1 (Pip v2) is done and committed. Next: P3-2 (performance + shared foundations), then P3-3 Elemental Awakening.** Branch `phase3-awakening`. Plan in the Phase 3 section below.
+**Phase 3: P3-1 and P3-2 done and committed. Next: P3-3 Elemental Awakening (start with Fire → AURELION).** Branch `phase3-awakening`.
 
 ---
 
@@ -98,7 +98,16 @@ Strawberry-blonde/copper wavy bob with fringe; flower crown (pink and white blos
   - Tests: `tests/pipVoice.test.ts` (2). 78/78 pass; tsc, lint, build pass. Browser: speech calls recorded (hello, mode lines spoken; none when voice off or muted), demo card shown/hidden on time, fairy regression OK, no console errors.
   - Needs a real check on your PC: how the voice sounds with your system voices (Windows: Microsoft Aria/Zira/Jenny).
 
-- [ ] **P3-2 Performance + shared foundations**: perf audit (React re-renders, per-frame allocations, listener/stream cleanup); reduced-motion setting; a `SceneLayer` helper for behind-the-person compositing; a generic `Creature` flight-path helper; gesture helper for circular hand motion and "cut" swipes.
+- [x] **P3-2 Performance + shared foundations**, done and measured:
+  - `src/effects/PersonLayer.ts` (new): the performer cut out of the camera with the segmentation mask (box-averaged to ≤192 cells wide, soft edge, rebuilt only on a new mask).
+  - Trick hooks: `wantsSegmentation(active)` (the mask model runs only while some spell asks) and `renderBehind(g, ctx, active)`: the engine draws camera → behind-scenes → the person cut-out → normal effects. Without a mask the person layer is skipped (spells keep such scenes translucent). Will be exercised first by P3-3/P3-4.
+  - Reduced motion: `reducedMotion` pref (defaults to the OS setting), Settings → Motion; `ctx.reducedMotion` damps the lightning flash, the Living Flower burst flash and the Hat fail shake. New effects must honour it.
+  - Fewer React renders: the status object is reused when nothing visible changed (`sameStatus`). Measured: 0 status changes in 5 s with a still hand (was ~33).
+  - Per-frame allocations: the context no longer creates two closures per frame.
+  - Audit notes (the brief's 12 points): camera rendering is one drawImage; React state is throttled (150 ms) and sliced; particles are pooled (cap 2500); sprites cached; models in a Web Worker (vision never blocks drawing); face/segmentation/pose models only run on demand; camera stream, mic, worker, voice and listeners are released in `destroy()`; quality Auto/Low/Medium/High with a pixel budget. New heavy scenes must lazy-build their art.
+  - Measured after (headless, CPU only, fps / render ms): ritual 50 / 11.4, vanish 58.5 / 4.1, butterflies 60 / 4.4, portal 59.5 / 5.1, heart 60 / 4.7, elements 32.9 / 7.7, finale 60 / 3.8, living 57.6 / 7.4, hat 60 / 4.2, ghost 60 / 4.7. Heap 21 MB. No errors; phone/tablet/desktop no overflow.
+  - Still unknown: the user's own lag (waiting for their `P` meter numbers).
+
 - [ ] **P3-3 Elemental Awakening** (inside Elements): per element a charge-up taunt from Pip, a special movement, an environment takeover and a named legendary creature:
   - Fire → circle motion → flame vortex → cut gesture → phoenix **AURELION**;
   - Ice → frost world → ice dragon (crystal formation);

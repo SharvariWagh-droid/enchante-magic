@@ -512,7 +512,7 @@ export class HatTrick implements Trick {
     const now = this.now;
     // the hat (with its shake when the magic misfires)
     if (this.phase !== 'none') {
-      const shake = this.phase === 'failing' ? Math.sin(now * 60) * this.hatW * 0.05 * clamp((now - this.failAt) / 0.3) * (1 - clamp((now - this.failAt - 1.5) / 1.5)) : 0;
+      const shake = this.phase === 'failing' && !ctx.reducedMotion ? Math.sin(now * 60) * this.hatW * 0.05 * clamp((now - this.failAt) / 0.3) * (1 - clamp((now - this.failAt - 1.5) / 1.5)) : 0;
       if (this.glow > 0.05) radialGlow(g, this.hatPos.x, this.hatPos.y, this.hatW * 1.2, '#c9a7ff', 0.4 * this.glow);
       g.save();
       g.translate(this.hatPos.x + shake, this.hatPos.y);

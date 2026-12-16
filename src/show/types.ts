@@ -56,6 +56,8 @@ export interface FrameContext {
   fairy: (cue: FairyCue) => void;
   /** map video px → stage px */
   map: (p: Vec2) => Vec2;
+  /** the user asked for less motion: no flashes, shakes or fast strobing; gentler movement */
+  reducedMotion: boolean;
 }
 
 export interface Trick {
@@ -72,4 +74,14 @@ export interface Trick {
   render(g: CanvasRenderingContext2D, ctx: FrameContext, active: boolean): void;
   status(ctx: FrameContext): TrickStatus;
   reset(): void;
+  /** ask for the person segmentation mask (it costs model time, so only while needed) */
+  wantsSegmentation?(active: boolean): boolean;
+  /**
+   * Paint a scene BEHIND the performer: drawn after the camera, then the
+   * performer (cut out with the segmentation mask) is drawn back on top.
+   * Return true if anything was drawn. Without a mask the person layer is
+   * skipped, so spells should keep such scenes translucent then
+   * (`ctx.segmentation === null`).
+   */
+  renderBehind?(g: CanvasRenderingContext2D, ctx: FrameContext, active: boolean): boolean;
 }
