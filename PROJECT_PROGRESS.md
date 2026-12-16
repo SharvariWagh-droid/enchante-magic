@@ -9,7 +9,7 @@ _Last updated: 2026-12-16_
 
 ## STOPPED AT
 
-**Phase 2, task #19: Ghost behind you and 10 face filters. Not started.** Tasks #14 to #18 are done (all uncommitted on `phase2-universe`).
+**Phase 2, task #19: Ghost behind you and 10 face filters. Not started.** Tasks #14 to #18 are done (committed as `2d6ff04` and pushed to `phase2-universe`).
 
 Planned steps for #19:
 1. Lazy-load MediaPipe FaceLandmarker in the vision worker, only while the ghost spell is active.
@@ -29,7 +29,7 @@ Planned steps for #19:
 |---|---|
 | `main` | Original export (29313d3) |
 | `phase1-ritual` | Phase 1 refinement, commit `8a6caf7`. Pushed. PR https://github.com/SharvariWagh-droid/enchante-magic/pull/1 is open, not merged. |
-| `phase2-universe` | Phase 2 work, branched from `phase1-ritual`. **Not committed or pushed yet.** |
+| `phase2-universe` | Phase 2 work, branched from `phase1-ritual`. Commit `2d6ff04` (#14–#18) pushed. |
 
 ---
 
