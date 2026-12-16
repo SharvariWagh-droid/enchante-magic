@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { palmFacing, palmNormal, seedHold } from '../src/gestures/palmOrientation';
+import { palmFacing, palmNormal, palmsFacing, seedHold } from '../src/gestures/palmOrientation';
 import type { HandSide, TrackedHand } from '../src/vision/types';
 import { makeHand } from './helpers';
 
@@ -59,5 +59,44 @@ describe('seed hold (palms facing each other)', () => {
   it('refuses hands far apart sideways, and palms shown to the camera', () => {
     expect(seedHold(up('left', 100, 420), down('right', 900, 250)).ok).toBe(false);
     expect(seedHold(makeHand('open', 'left', 500, 420), makeHand('open', 'right', 520, 250)).ok).toBe(false);
+  });
+});
+
+/** rotate a hand's landmarks about the vertical (y) axis through its palm centre */
+function turnY(h: TrackedHand, deg: number): TrackedHand {
+  const a = (deg * Math.PI) / 180;
+  const c = h.palm;
+  const lm = h.lm.map((p) => {
+    const x = p.x - c.x;
+    return { x: c.x + x * Math.cos(a) - p.z * Math.sin(a), y: p.y, z: x * Math.sin(a) + p.z * Math.cos(a) };
+  });
+  return { ...h, lm };
+}
+
+describe('palms facing (the Pocket Universe)', () => {
+  // turning the thumb side away from the camera points the palm at the other hand
+  const inL = (x: number, y: number) => turnY(makeHand('open', 'left', x, y, 90), 90);
+  const inR = (x: number, y: number) => turnY(makeHand('open', 'right', x, y, 90), -90);
+
+  it('palms turned toward each other, side by side and close → ok', () => {
+    const l = inL(500, 300);
+    const r = inR(700, 300);
+    expect(palmNormal(l.lm, 'left').x).toBeGreaterThan(0.3);
+    expect(palmNormal(r.lm, 'right').x).toBeLessThan(-0.3);
+    expect(palmsFacing(l, r).ok).toBe(true);
+  });
+
+  it('palms shown flat to the camera do not count', () => {
+    expect(palmsFacing(makeHand('open', 'left', 500, 300, 90), makeHand('open', 'right', 700, 300, 90)).ok).toBe(false);
+  });
+
+  it('refuses hands far apart, at different heights, or crossed', () => {
+    expect(palmsFacing(inL(100, 300), inR(1000, 300)).ok).toBe(false);
+    expect(palmsFacing(inL(500, 100), inR(700, 450)).ok).toBe(false);
+    expect(palmsFacing(inL(700, 300), inR(500, 300)).ok).toBe(false);
+  });
+
+  it('needs both hands', () => {
+    expect(palmsFacing(inL(500, 300), null).hint).toMatch(/both hands/);
   });
 });

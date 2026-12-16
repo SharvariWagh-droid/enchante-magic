@@ -967,6 +967,12 @@ kbd {
 .anim-orbit {
   animation: spin 2.4s linear infinite;
 }
+.anim-spin {
+  animation: spin 3.2s linear infinite;
+}
+.gi-dot {
+  fill: #fff1ff;
+}
 .anim-push {
   animation: push 2.4s ease-in-out infinite;
   transform-origin: 100px 90px;

@@ -30,6 +30,7 @@ import { ElementsTrick, type Element } from './tricks/ElementsTrick';
 import { FinaleTrick } from './tricks/FinaleTrick';
 import { LivingFlowerTrick } from './tricks/LivingFlowerTrick';
 import { HatTrick } from './tricks/HatTrick';
+import { UniverseTrick } from './tricks/UniverseTrick';
 import { GhostTrick } from './tricks/GhostTrick';
 import { filterName, type FilterId } from './ghost/faceFilters';
 import { FaceTracker } from '../vision/FaceTracker';
@@ -177,6 +178,7 @@ export class ShowEngine {
     living: LivingFlowerTrick;
     hat: HatTrick;
     ghost: GhostTrick;
+    universe: UniverseTrick;
   };
   /** face landmarks (only requested while the Ghost spell is selected) */
   readonly face = new FaceTracker();
@@ -199,6 +201,7 @@ export class ShowEngine {
       living: new LivingFlowerTrick(),
       hat: new HatTrick(),
       ghost: new GhostTrick(),
+      universe: new UniverseTrick(),
     };
     this.tricks.elements.onElementChange = (e) => this.store.set({ element: e });
     this.particles.max = INTENSITY[this.quality].maxParticles;
@@ -722,6 +725,14 @@ export class ShowEngine {
       }
       case 'awaken-cut':
         return this.tricks.elements.awakening.cut(now) ? done('You cut through the flames!') : fail('There is nothing to cut yet: wait for the flame vortex.');
+      case 'universe-open':
+      case 'universe-next':
+      case 'universe-close': {
+        if (this.store.get().trick !== 'universe') return fail('Select the Pocket-Sized Universe first.');
+        const u = this.tricks.universe;
+        const err = cmd.type === 'universe-open' ? u.commandOpen(ctx) : cmd.type === 'universe-next' ? u.commandNext(ctx) : u.commandClose(ctx);
+        return err ? fail(err) : done(cmd.type === 'universe-open' ? 'The universe blooms around you…' : cmd.type === 'universe-next' ? `Flying on to ${u.place.name}.` : 'Flying home…');
+      }
       case 'set-quality':
         this.setIntensity(cmd.quality);
         return done(`Effects quality: ${cmd.quality}.`);
@@ -1239,6 +1250,7 @@ export class ShowEngine {
       hat: { phase: this.tricks.hat.phase, swings: this.tricks.hat.swings, animals: this.tricks.hat.animalNames },
       living: { phase: this.tricks.living.phase, grown: this.tricks.living.grown, bloom: this.tricks.living.bloom, species: this.tricks.living.speciesName },
       vanish: this.tricks.vanish.phase,
+      universe: { phase: this.tricks.universe.phase, scene: this.tricks.universe.scene, name: this.tricks.universe.place.name, built: this.tricks.universe.builtCount, ready: this.tricks.universe.readyCount },
       awaken: { phase: this.tricks.elements.awakening.phase, progress: Math.round(this.tricks.elements.awakening.progress * 100) / 100 },
       fairy: { mode: this.fairy.mode, line: this.fairy.currentLine, activity: this.fairy.currentActivity, x: this.fairy.pos.x, y: this.fairy.pos.y },
       particles: this.particles.count,

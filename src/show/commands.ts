@@ -39,6 +39,10 @@ export type ShowCommand =
   | { type: 'set-element'; element: Element }
   | { type: 'awaken'; element: Element }
   | { type: 'awaken-cut' }
+  /** The Pocket-Sized Universe (the spell must be selected) */
+  | { type: 'universe-open' }
+  | { type: 'universe-next' }
+  | { type: 'universe-close' }
   | { type: 'set-quality'; quality: Intensity }
   | { type: 'pause'; paused: boolean };
 
@@ -50,7 +54,7 @@ export interface CommandResult {
 
 /** a machine-readable description of the vocabulary (for an assistant's tool definition) */
 export const COMMAND_SCHEMA = {
-  'select-spell': { spell: ['ritual', 'vanish', 'butterflies', 'portal', 'heart', 'elements', 'finale', 'living', 'hat', 'ghost'] },
+  'select-spell': { spell: ['ritual', 'vanish', 'butterflies', 'portal', 'heart', 'elements', 'finale', 'living', 'hat', 'ghost', 'universe'] },
   'summon-wand': {},
   'dismiss-wand': {},
   'summon-flower': {},
@@ -75,6 +79,9 @@ export const COMMAND_SCHEMA = {
   'set-element': { element: ['fire', 'ice', 'water', 'nature', 'lightning'] },
   awaken: { element: ['fire', 'ice', 'water', 'nature', 'lightning'] },
   'awaken-cut': {},
+  'universe-open': {},
+  'universe-next': {},
+  'universe-close': {},
   'set-quality': { quality: ['auto', 'low', 'medium', 'high'] },
   pause: { paused: 'boolean' },
 } as const;

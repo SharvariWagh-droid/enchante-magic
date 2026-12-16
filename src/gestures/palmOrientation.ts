@@ -83,3 +83,41 @@ export function seedHold(left: TrackedHand | null, right: TrackedHand | null): S
   if (gap > size * 5) return { ...none('Bring your hands a little closer'), center, gap, lower };
   return { ok: true, center, gap, lower, hint: 'Holding the seed…' };
 }
+
+export interface PalmsFacing {
+  /** both palms face each other side by side, close together (holding a small ball) */
+  ok: boolean;
+  /** point between the palms (video px) */
+  center: Vec2;
+  /** palm-to-palm distance (video px) */
+  gap: number;
+  /** average palm size (video px) */
+  size: number;
+  hint: string;
+}
+
+/**
+ * "Holding a tiny ball": both hands side by side at the same height, palms
+ * turned toward each other, a few centimetres apart. Forgiving: a hand only
+ * has to be turned mostly sideways (not shown flat to the camera), so small
+ * errors in the landmark depth never block it.
+ */
+export function palmsFacing(left: TrackedHand | null, right: TrackedHand | null): PalmsFacing {
+  const none = (hint: string, center: Vec2 = { x: 0, y: 0 }, gap = 0, size = 0): PalmsFacing => ({ ok: false, center, gap, size, hint });
+  if (!left || !right || left.stale || right.stale) return none('Show both hands');
+  const center = { x: (left.palm.x + right.palm.x) / 2, y: (left.palm.y + right.palm.y) / 2 };
+  const gap = Math.hypot(left.palm.x - right.palm.x, left.palm.y - right.palm.y);
+  const size = (left.size + right.size) / 2;
+  if (left.features.shape === 'fist' || right.features.shape === 'fist') return none('Open both hands', center, gap, size);
+  const nl = palmNormal(left.lm, 'left');
+  const nr = palmNormal(right.lm, 'right');
+  // the left hand (on the left of the mirrored picture) faces right (+x), the right hand faces left (−x)
+  const toward = nl.x > 0.3 && nr.x < -0.3;
+  const sideways = Math.abs(nl.z) < 0.6 && Math.abs(nr.z) < 0.6 && Math.abs(nl.y) < 0.75 && Math.abs(nr.y) < 0.75;
+  if (!toward && !sideways) return none('Turn your palms to face each other, like holding a ball', center, gap, size);
+  if (right.palm.x < left.palm.x) return none('Hold your hands side by side', center, gap, size);
+  if (Math.abs(left.palm.y - right.palm.y) > size * 1.6) return none('Hold both hands at the same height', center, gap, size);
+  if (gap > size * 4.5) return none('Bring your palms closer together', center, gap, size);
+  if (gap < size * 0.45) return none('Leave a little space between your palms', center, gap, size);
+  return { ok: true, center, gap, size, hint: 'A tiny galaxy is forming…' };
+}

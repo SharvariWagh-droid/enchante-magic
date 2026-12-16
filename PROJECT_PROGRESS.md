@@ -9,7 +9,7 @@ _Last updated: 2026-12-16_
 
 ## STOPPED AT
 
-**Phase 3, P3-3 Elemental Awakening: P3-3 Elemental Awakening is COMPLETE (all five legends committed). Next: P3-4 Pocket-Sized Universe (palms facing → tiny galaxy → Pip chant → flash → ~20 cosmic scenes with parallax, meteors behind the user).** Branch `phase3-awakening`.
+**Phase 3, P3-4 Pocket-Sized Universe is COMPLETE (real NASA photos). Next: P3-5 Dragon Egg.** Branch `phase3-awakening`.
 
 ---
 
@@ -135,7 +135,17 @@ Strawberry-blonde/copper wavy bob with fringe; flower crown (pink and white blos
   - [ ] NATURE: raise the palm low → high → blooming ground, vines, swirling leaves → forest-guardian stag with glowing antlers.
   - [ ] LIGHTNING: raise both open palms and hold → storm clouds, rain, electric portal → thunderbird.
 
-- [ ] **P3-4 Pocket-Sized Universe** (new view): palms facing → tiny galaxy → Pip chant → flash → universe; 20 scenes with parallax, nebulae, planets with rings, shooting stars, meteors behind the user, aurora, celestial flowers; Pip comments.
+- [x] **P3-4 Pocket-Sized Universe** (key U): palms close together, facing each other → a tiny real galaxy (Hubble photo of M63, `hand-galaxy.webp`) turns slowly between the hands → Pip chants → flash → the universe opens from the galaxy in a growing circle, BEHIND the user (person cut-out in front).
+  - At the user's request ("in universe i want real images dataset!", "not animated") the places are **20 real photographs** from the NASA Image and Video Library (Webb, Hubble, Cassini, Juno, ISS, Artemis II, Spitzer), not painted scenes. Files in `public/universe/*.webp` (5.2 MB total, ≤1920 px); list and credits in `src/show/universe/photos.ts` and `docs/UNIVERSE_CREDITS.md`. The earlier painted version (painters.ts/scenes.ts) was deleted.
+  - Still images: no zoom or drift; only a small parallax shift that follows the user's head or hand, a 2.2 s cross-fade between places, and an occasional thin shooting star over five dark-sky photos (Saturn, Earth, Helix, Sombrero, Deep Field).
+  - Lazy loading: a photo is fetched and decoded (`img.decode()`) just before it is shown; at most 3 are held (fading out, shown, next); all freed on close.
+  - Controls: swipe a hand sideways = next or previous; auto-advance every 9 s; two fists for 0.8 s = come home. Pip has a line for each photo.
+  - Credit shown small at bottom-left; the ribbon names the place (n/20).
+  - Commands: `universe-open`, `universe-next`, `universe-close`; inspect `universe {phase, scene, name, built, ready}`.
+  - Gesture: `palmsFacing()` in `src/gestures/palmOrientation.ts` (+4 unit tests).
+  - Network: the photos were fetched once through a personal cloud environment "enchante-magic" (hosts images-api.nasa.gov, images-assets.nasa.gov). The app itself needs no network for them; they ship in `public/`.
+  - **Tested (sim, empty room):** no hands / palms-to-camera refused with hint; sideways palms → forming 1 s, chant 2.5 s, open 4.8 s; swipe → next; all 20 photos loaded and drawn with built ≤ 3, ready = 3; close → built 0, Pip "home" line; 0 errors; 48–57 fps, render 4–6 ms. **Real-feed private check:** segmentation on only while open, person drawn in front of the photo, 0 errors, 50–57 fps.
+  - **Needs your camera to verify:** the palms-facing detection on real hands, the swipe, and the two-fist exit.
 - [ ] **P3-5 Dragon Egg** (new view): cupped hands → scaled glowing egg reacts to movement → cracks → light → baby dragon hatches, looks at camera, blinks, flaps, plays; colour variants; hatching sounds; Pip lines.
 - [ ] **P3-6 Enchanted Rose** (new view): palm → rose under a glass dome rotates; hand approaches → blooms → petals fall one by one with a petal counter; castle atmosphere behind the user.
 - [ ] **P3-7 Umbrella + Butterflies** (extends the Butterflies view): one raised hand → umbrella; wrist rotation opens it; glowing rain bounces off; both palms → butterflies land on hands and shoulders; gesture → butterfly garden with hundreds of butterflies.

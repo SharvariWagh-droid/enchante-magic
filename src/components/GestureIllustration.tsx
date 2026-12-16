@@ -237,6 +237,17 @@ export function GestureIllustration({ kind }: { kind: IllustrationKind }) {
           <circle cx={100} cy={70} r={20} className="gi-ring anim-grow" style={{ transformOrigin: '100px 70px' }} />
         </>
       )}
+      {kind === 'galaxy' && (
+        <>
+          <Hand x={62} y={82} fingers={OPEN} left rotate={78} scale={0.8} />
+          <Hand x={138} y={82} fingers={OPEN} rotate={-78} scale={0.8} />
+          <g className="anim-spin" style={{ transformOrigin: '100px 70px' }}>
+            <ellipse cx={100} cy={70} rx={20} ry={9} className="gi-ring" />
+            <path d="M100 70 q10 -9 19 -2 M100 70 q-10 9 -19 2" className="gi-ring" />
+          </g>
+          <circle cx={100} cy={70} r={4} className="gi-dot anim-pulse" />
+        </>
+      )}
       {kind === 'heart' && (
         <>
           <path d="M100 108 C60 82 58 42 80 38 C92 36 98 46 100 52 C102 46 108 36 120 38 C142 42 140 82 100 108Z" className="gi-heart anim-pulse" />

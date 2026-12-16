@@ -15,7 +15,8 @@ export type IllustrationKind =
   | 'raise'
   | 'seed'
   | 'hat'
-  | 'ghost';
+  | 'ghost'
+  | 'galaxy';
 
 export interface TrickInfo {
   id: TrickId;
@@ -175,6 +176,25 @@ export const TRICKS: TrickInfo[] = [
     ],
     illustration: 'ghost',
     key: '9',
+  },
+  {
+    id: 'universe',
+    name: 'Pocket-Sized Universe',
+    tagline: 'Hold a tiny galaxy in your hands — and let it bloom into a whole universe',
+    hands: 'BOTH HANDS · palms facing each other',
+    steps: [
+      'Hold your hands side by side, palms facing each other, a little apart — as if holding a small ball.',
+      'Hold still: a tiny galaxy appears and spins between your palms.',
+      'Keep holding while Pip chants… a flash, and the universe opens all around you.',
+      'Enjoy 20 cosmic places. Swipe a hand sideways to fly to the next one; make two fists to come home.',
+    ],
+    tips: [
+      'Turn your palms sideways toward each other (not flat to the camera), about a hand-width apart.',
+      'Once Pip starts chanting you can relax a little: the galaxy holds on for a moment if you slip.',
+      'Move your head gently: the stars and planets shift with you (parallax).',
+    ],
+    illustration: 'galaxy',
+    key: 'U',
   },
   {
     id: 'finale',

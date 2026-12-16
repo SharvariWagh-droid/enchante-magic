@@ -92,7 +92,7 @@ export function StageNotices({ engine }: { engine: ShowEngine }) {
       )}
       {camera === 'live' && !paused && (
         <div className={`stage-ribbon ${status.done ? 'done' : ''}`} aria-hidden>
-          <span>{handsCount === 0 && !faceSpell ? 'Raise your hands into view ✋' : status.text}</span>
+          <span>{handsCount === 0 && !faceSpell && !status.done ? 'Raise your hands into view ✋' : status.text}</span>
           {status.progress !== null && (
             <div className="ribbon-progress">
               <div style={{ width: `${Math.round(status.progress * 100)}%` }} />

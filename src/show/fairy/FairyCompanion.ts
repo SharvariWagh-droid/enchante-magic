@@ -55,6 +55,7 @@ const PRIORITY: Record<FairyCue['kind'], number> = {
   fail: 8,
   ghost: 8,
   awaken: 9,
+  universe: 8,
   hello: 7,
   animal: 6,
   legend: 8,
@@ -495,8 +496,8 @@ export class FairyCompanion {
       if (this.mode === 'mischief') this.cue({ kind: 'struggle', instruction: s.text });
       if (s.expect) this.markGuide(s.expect.side, s.expect.label, 4);
     }
-    // the hands left the picture
-    if (info.cameraLive && !anyHand) {
+    // the hands left the picture (not a problem once the spell is done: you may just be watching)
+    if (info.cameraLive && !anyHand && !s?.done) {
       this.handsGoneSince ??= now;
       if (now - this.handsGoneSince > 7) {
         this.handsGoneSince = now;

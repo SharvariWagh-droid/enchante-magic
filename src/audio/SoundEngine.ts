@@ -40,7 +40,9 @@ export type Sfx =
   | 'awaken'
   | 'serpent'
   | 'guardian'
-  | 'thunder';
+  | 'thunder'
+  | 'chant'
+  | 'cosmos';
 
 /** every animal of the Never-Ending Hat has its own synthesised call */
 export type AnimalVoice =
@@ -609,6 +611,20 @@ export class SoundEngine {
         this.noiseSweep(t, 0.12, 6000, 2500, 0.25 * v, 1.5);
         this.noiseSweep(t + 0.05, 1.9, 900, 50, 0.3 * v, 0.4);
         this.tone(42, t + 0.05, 1.6, 0.16 * v, 'sine', 30);
+        break;
+      case 'chant':
+        // a hushed, sparkling incantation: a soft pad under rising bells
+        this.onPercussive?.(3200);
+        this.tone(220, t, 3.2, 0.05 * v, 'triangle', 247);
+        this.tone(330, t + 0.2, 3, 0.035 * v, 'sine', 370);
+        this.arpeggio(t + 0.1, [880, 1047, 1175, 1319, 1568, 1760, 2093, 2349], 0.32, 0.045 * v, 1.4);
+        break;
+      case 'cosmos':
+        // the universe blooms: a great whoosh and a shimmering major chord
+        this.onPercussive?.(2600);
+        this.noiseSweep(t, 1.6, 200, 6000, 0.2 * v, 0.7);
+        this.tone(65.4, t, 2.4, 0.14 * v, 'sine', 98);
+        this.arpeggio(t + 0.25, [523, 659, 784, 1047, 1319, 1568], 0.06, 0.07 * v, 2.6);
         break;
       case 'slash':
         this.onPercussive?.(500);

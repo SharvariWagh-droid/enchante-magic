@@ -30,11 +30,14 @@ export type FairyCue =
   | { kind: 'mode'; mode: FairyMode }
   | { kind: 'help'; instruction: string } // the user explicitly asked
   | { kind: 'ghost'; beat: GhostBeat; at?: { x: number; y: number; r: number }; filter?: string }
-  | { kind: 'awaken'; element: AwakenElement; beat: AwakenBeat };
+  | { kind: 'awaken'; element: AwakenElement; beat: AwakenBeat }
+  | { kind: 'universe'; beat: UniverseBeat; line?: string };
 
 /** the Elemental Awakening's beats (a secret second level of each element) */
 export type AwakenBeat = 'tease' | 'hint' | 'surge' | 'cut' | 'split' | 'emerge' | 'after' | 'auto';
 export type AwakenElement = 'fire' | 'ice' | 'water' | 'nature' | 'lightning';
+/** the moments of the Pocket-Sized Universe */
+export type UniverseBeat = 'galaxy' | 'chant' | 'scene' | 'home' | 'dropped';
 
 /** what each element's special movement is, in Pip's words */
 const AWAKEN_HINT: Record<AwakenElement, string> = {
@@ -191,6 +194,27 @@ const POOLS: Record<FairyCueKind, Pool> = {
     const action = a.beat === 'after' ? 'celebrate' : a.beat === 'surge' ? undefined : 'surprise';
     return [{ text, mood, action, hold: a.beat === 'cut' ? 5 : 3.6 }];
   },
+  universe: (c) => {
+    const u = c as { beat: UniverseBeat; line?: string };
+    switch (u.beat) {
+      case 'galaxy':
+        return [
+          { text: 'Ooh! A baby galaxy! Hold it gently… don’t drop it!', mood: 'excited', action: 'surprise', hold: 3 },
+          { text: 'LOOK! It’s spinning! Keep holding, I’ll say the magic words!', mood: 'excited', action: 'point', hold: 3 },
+        ];
+      case 'chant':
+        return [{ text: 'Tiny stars and tiny moons, twirl and spin and hum your tunes… UNIVERSE, BLOOM!', mood: 'sly', action: 'celebrate', hold: 4.2 }];
+      case 'scene':
+        return u.line ? [{ text: u.line, mood: 'excited', action: 'point', hold: 3.8 }] : [];
+      case 'dropped':
+        return [{ text: 'Oops, you let go! Galaxies are slippery. Try again!', mood: 'worried', hold: 3 }];
+      case 'home':
+        return [
+          { text: 'Back home! Space is big and my wings are tired. Again?', mood: 'happy', hold: 3.5 },
+          { text: 'Phew, back on Earth! Did you bring me a souvenir? No? Hmph.', mood: 'sly', hold: 3.5 },
+        ];
+    }
+  },
   ghost: (c) => {
     const g = c as { beat: GhostBeat; filter?: string };
     switch (g.beat) {
@@ -248,7 +272,10 @@ export class ScriptedPersonality implements FairyPersonality {
 
   respond(cue: FairyCue, ctx: PersonalityContext): FairyLine | null {
     // story beats are part of the act, so even the Guide says them (but never the mischievous tease)
-    const story = (cue.kind === 'ghost' && GHOST_STORY.has(cue.beat)) || (cue.kind === 'awaken' && cue.beat !== 'tease');
+    const story =
+      (cue.kind === 'ghost' && GHOST_STORY.has(cue.beat)) ||
+      (cue.kind === 'awaken' && cue.beat !== 'tease') ||
+      (cue.kind === 'universe' && (cue.beat === 'galaxy' || cue.beat === 'chant'));
     if (ctx.mode === 'guide' && !GUIDE_ALLOWED.has(cue.kind) && !story) return null;
     const cd = COOLDOWN[cue.kind] ?? 0;
     const last = this.lastAt.get(cue.kind);
