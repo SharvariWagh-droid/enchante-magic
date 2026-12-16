@@ -258,6 +258,15 @@ export function GestureIllustration({ kind }: { kind: IllustrationKind }) {
           </g>
         </>
       )}
+      {kind === 'rose' && (
+        <>
+          <Hand x={62} y={96} fingers={OPEN} left scale={0.8} />
+          <path d="M112 96 V44 a18 18 0 0 1 36 0 V96" className="gi-ring" />
+          <ellipse cx={130} cy={97} rx={24} ry={5} className="gi-ring" />
+          <path d="M130 70 c-8 -4 -8 -14 0 -16 c8 2 8 12 0 16 Z" className="gi-heart anim-pulse" />
+          <path d="M130 70 V92" className="gi-ring" />
+        </>
+      )}
       {kind === 'heart' && (
         <>
           <path d="M100 108 C60 82 58 42 80 38 C92 36 98 46 100 52 C102 46 108 36 120 38 C142 42 140 82 100 108Z" className="gi-heart anim-pulse" />

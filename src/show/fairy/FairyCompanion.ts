@@ -57,6 +57,7 @@ const PRIORITY: Record<FairyCue['kind'], number> = {
   awaken: 9,
   universe: 8,
   dragon: 8,
+  rose: 8,
   hello: 7,
   animal: 6,
   legend: 8,
@@ -114,6 +115,8 @@ export class FairyCompanion {
   private avoidCircles: Circle[] = [];
   /** the tracked face (stage px), which her speech bubble must not cover */
   private faceCircle: Circle | null = null;
+  /** what her speech bubble must not cover: the face, and the spell's magical object */
+  private bubbleAvoid: Circle[] = [];
   private avoidRects: Rect[] = [];
   private lastSpokeAt = 0;
   private started = false;
@@ -311,6 +314,9 @@ export class FairyCompanion {
     }
     const f = info.status?.focus;
     if (f) circles.push({ x: f.x, y: f.y, r: f.r + this.S * 0.4 });
+    this.bubbleAvoid = [];
+    if (this.faceCircle) this.bubbleAvoid.push(this.faceCircle);
+    if (f) this.bubbleAvoid.push({ x: f.x, y: f.y, r: f.r });
     this.avoidCircles = circles;
     this.avoidRects = info.avoid;
   }
@@ -734,19 +740,17 @@ export class FairyCompanion {
     const S = this.S;
     let bx = this.pos.x - bw / 2;
     let tail = true;
+    // the stage's top buttons (Pip mode, Ask Pip, Voice) sit in the first ~44px
+    const TOP = 48;
     let by = this.pos.y - S * 0.62 - bh - 10;
-    const below = by < 6;
+    const below = by < TOP;
     if (below) by = this.pos.y + S * 0.6 + 10;
     bx = clamp(bx, 8, v.w - bw - 8);
-    by = clamp(by, 6, v.h - bh - 6);
-    const fc = this.faceCircle;
-    const hits = (x: number, y: number) => {
-      if (!fc) return false;
-      const nx = clamp(fc.x, x, x + bw);
-      const ny = clamp(fc.y, y, y + bh);
-      return Math.hypot(nx - fc.x, ny - fc.y) < fc.r;
-    };
-    if (hits(bx, by) && fc) {
+    by = clamp(by, TOP, v.h - bh - 6);
+    const hitOne = (c: Circle, x: number, y: number) => Math.hypot(clamp(c.x, x, x + bw) - c.x, clamp(c.y, y, y + bh) - c.y) < c.r;
+    const hits = (x: number, y: number) => this.bubbleAvoid.some((c) => hitOne(c, x, y));
+    const fc = this.bubbleAvoid.find((c) => hitOne(c, bx, by));
+    if (fc) {
       // slide the bubble beside the face (on her side), else above it, else below it
       const side = this.pos.x >= fc.x ? 1 : -1;
       const cands: [number, number][] = [
@@ -757,7 +761,7 @@ export class FairyCompanion {
       ];
       for (const [cx, cy] of cands) {
         const x = clamp(cx, 8, v.w - bw - 8);
-        const y = clamp(cy, 6, v.h - bh - 6);
+        const y = clamp(cy, TOP, v.h - bh - 6);
         if (!hits(x, y)) {
           bx = x;
           by = y;

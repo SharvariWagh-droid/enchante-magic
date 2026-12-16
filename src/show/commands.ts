@@ -48,6 +48,11 @@ export type ShowCommand =
   | { type: 'dragon-hatch' }
   | { type: 'dragon-next' }
   | { type: 'dragon-magic' }
+  /** The Enchanted Rose (the spell must be selected) */
+  | { type: 'rose-show' }
+  | { type: 'rose-bloom' }
+  | { type: 'rose-fall' }
+  | { type: 'rose-fade' }
   | { type: 'set-quality'; quality: Intensity }
   | { type: 'pause'; paused: boolean };
 
@@ -59,7 +64,7 @@ export interface CommandResult {
 
 /** a machine-readable description of the vocabulary (for an assistant's tool definition) */
 export const COMMAND_SCHEMA = {
-  'select-spell': { spell: ['ritual', 'vanish', 'butterflies', 'portal', 'heart', 'elements', 'finale', 'living', 'hat', 'ghost', 'universe', 'dragon'] },
+  'select-spell': { spell: ['ritual', 'vanish', 'butterflies', 'portal', 'heart', 'elements', 'finale', 'living', 'hat', 'ghost', 'universe', 'dragon', 'rose'] },
   'summon-wand': {},
   'dismiss-wand': {},
   'summon-flower': {},
@@ -91,6 +96,10 @@ export const COMMAND_SCHEMA = {
   'dragon-hatch': {},
   'dragon-next': {},
   'dragon-magic': {},
+  'rose-show': {},
+  'rose-bloom': {},
+  'rose-fall': {},
+  'rose-fade': {},
   'set-quality': { quality: ['auto', 'low', 'medium', 'high'] },
   pause: { paused: 'boolean' },
 } as const;

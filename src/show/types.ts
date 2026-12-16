@@ -17,6 +17,8 @@ export interface TrickStatus {
   /** which instruction step the user is on (0-based) */
   step: number;
   done?: boolean;
+  /** the spell carries on by itself: the ribbon shows `text` even with no hands in view */
+  handsFree?: boolean;
   /** flower species currently shown (ritual) */
   species?: string | null;
   /** true when `species` is the flower on stage, false when it is the one the next bud will be */

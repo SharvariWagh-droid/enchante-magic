@@ -32,13 +32,16 @@ export type FairyCue =
   | { kind: 'ghost'; beat: GhostBeat; at?: { x: number; y: number; r: number }; filter?: string }
   | { kind: 'awaken'; element: AwakenElement; beat: AwakenBeat }
   | { kind: 'universe'; beat: UniverseBeat; line?: string }
-  | { kind: 'dragon'; beat: DragonBeat; stage?: number; line?: string };
+  | { kind: 'dragon'; beat: DragonBeat; stage?: number; line?: string }
+  | { kind: 'rose'; beat: RoseBeat };
 
 /** the Elemental Awakening's beats (a secret second level of each element) */
 export type AwakenBeat = 'tease' | 'hint' | 'surge' | 'cut' | 'split' | 'emerge' | 'after' | 'auto';
 export type AwakenElement = 'fire' | 'ice' | 'water' | 'nature' | 'lightning';
 /** the moments of the Pocket-Sized Universe */
 export type UniverseBeat = 'galaxy' | 'chant' | 'scene' | 'home' | 'dropped';
+/** the moments of the Enchanted Rose */
+export type RoseBeat = 'appear' | 'touch' | 'bloom' | 'petal' | 'castle' | 'half' | 'last' | 'broken' | 'gone';
 /** the moments of the Dragon Egg */
 export type DragonBeat = 'appear' | 'crack' | 'hatch' | 'play' | 'poke' | 'dropped' | 'bye';
 
@@ -197,6 +200,35 @@ const POOLS: Record<FairyCueKind, Pool> = {
     const action = a.beat === 'after' ? 'celebrate' : a.beat === 'surge' ? undefined : 'surprise';
     return [{ text, mood, action, hold: a.beat === 'cut' ? 5 : 3.6 }];
   },
+  rose: (c) => {
+    switch ((c as { beat: RoseBeat }).beat) {
+      case 'appear':
+        return [
+          { text: 'The enchanted rose! Isn’t it beautiful? Go on, touch the glass!', mood: 'excited', action: 'point', hold: 3.6 },
+          { text: 'Ooh, a rose under glass. Very fancy. Very mysterious. Touch it!', mood: 'sly', action: 'point', hold: 3.6 },
+        ];
+      case 'touch':
+        return [{ text: 'It feels you! Keep your hand there… it’s waking up!', mood: 'excited', hold: 3.2 }];
+      case 'bloom':
+        return [{ text: 'It bloomed! Look at those petals… so velvety!', mood: 'excited', action: 'celebrate', hold: 3.4 }];
+      case 'petal':
+        return [{ text: 'Oh! A petal fell… and look behind you! Something’s changing!', mood: 'surprised', action: 'surprise', hold: 3.8 }];
+      case 'castle':
+        return [
+          { text: 'We’re in a CASTLE! Is that candlestick… winking at me?', mood: 'surprised', action: 'surprise', hold: 3.8 },
+          { text: 'A whole enchanted castle! I call the tallest tower!', mood: 'excited', action: 'celebrate', hold: 3.6 },
+        ];
+      case 'half':
+        return [{ text: 'Only four petals left… hold your breath!', mood: 'worried', hold: 3.2 }];
+      case 'last':
+        return [{ text: 'The last petal… here it goes…', mood: 'worried', hold: 3 }];
+      case 'broken':
+        return [{ text: 'The spell is BROKEN! Look how it shines! I’m not crying, it’s pollen!', mood: 'excited', action: 'celebrate', hold: 4 }];
+      case 'gone':
+        return [{ text: 'And the castle is gone. Was it a dream? I can still smell roses.', mood: 'happy', hold: 3.6 }];
+    }
+    return [];
+  },
   dragon: (c) => {
     const d = c as { beat: DragonBeat; stage?: number; line?: string };
     switch (d.beat) {
@@ -324,7 +356,8 @@ export class ScriptedPersonality implements FairyPersonality {
       (cue.kind === 'ghost' && GHOST_STORY.has(cue.beat)) ||
       (cue.kind === 'awaken' && cue.beat !== 'tease') ||
       (cue.kind === 'universe' && (cue.beat === 'galaxy' || cue.beat === 'chant')) ||
-      (cue.kind === 'dragon' && (cue.beat === 'appear' || cue.beat === 'crack' || cue.beat === 'hatch'));
+      (cue.kind === 'dragon' && (cue.beat === 'appear' || cue.beat === 'crack' || cue.beat === 'hatch')) ||
+      (cue.kind === 'rose' && cue.beat !== 'gone');
     if (ctx.mode === 'guide' && !GUIDE_ALLOWED.has(cue.kind) && !story) return null;
     const cd = COOLDOWN[cue.kind] ?? 0;
     const last = this.lastAt.get(cue.kind);

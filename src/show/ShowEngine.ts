@@ -32,6 +32,7 @@ import { LivingFlowerTrick } from './tricks/LivingFlowerTrick';
 import { HatTrick } from './tricks/HatTrick';
 import { UniverseTrick } from './tricks/UniverseTrick';
 import { DragonEggTrick } from './tricks/DragonEggTrick';
+import { RoseTrick } from './tricks/RoseTrick';
 import { GhostTrick } from './tricks/GhostTrick';
 import { filterName, type FilterId } from './ghost/faceFilters';
 import { FaceTracker } from '../vision/FaceTracker';
@@ -181,6 +182,7 @@ export class ShowEngine {
     ghost: GhostTrick;
     universe: UniverseTrick;
     dragon: DragonEggTrick;
+    rose: RoseTrick;
   };
   /** face landmarks (only requested while the Ghost spell is selected) */
   readonly face = new FaceTracker();
@@ -205,6 +207,7 @@ export class ShowEngine {
       ghost: new GhostTrick(),
       universe: new UniverseTrick(),
       dragon: new DragonEggTrick(),
+      rose: new RoseTrick(),
     };
     this.tricks.elements.onElementChange = (e) => this.store.set({ element: e });
     this.particles.max = INTENSITY[this.quality].maxParticles;
@@ -728,6 +731,15 @@ export class ShowEngine {
       }
       case 'awaken-cut':
         return this.tricks.elements.awakening.cut(now) ? done('You cut through the flames!') : fail('There is nothing to cut yet: wait for the flame vortex.');
+      case 'rose-show':
+      case 'rose-bloom':
+      case 'rose-fall':
+      case 'rose-fade': {
+        if (this.store.get().trick !== 'rose') return fail('Select the Enchanted Rose first.');
+        const r = this.tricks.rose;
+        const err = cmd.type === 'rose-show' ? r.commandShow(ctx) : cmd.type === 'rose-bloom' ? r.commandBloom(ctx) : cmd.type === 'rose-fall' ? r.commandFall(ctx) : r.commandFade(ctx);
+        return err ? fail(err) : done(cmd.type === 'rose-show' ? 'The enchanted rose appears.' : cmd.type === 'rose-bloom' ? 'The rose blooms.' : cmd.type === 'rose-fall' ? 'A petal falls.' : 'The rose fades away.');
+      }
       case 'dragon-egg':
       case 'dragon-hatch':
       case 'dragon-next':
@@ -1263,6 +1275,7 @@ export class ShowEngine {
       living: { phase: this.tricks.living.phase, grown: this.tricks.living.grown, bloom: this.tricks.living.bloom, species: this.tricks.living.speciesName },
       vanish: this.tricks.vanish.phase,
       universe: { phase: this.tricks.universe.phase, scene: this.tricks.universe.scene, name: this.tricks.universe.place.name, built: this.tricks.universe.builtCount, ready: this.tricks.universe.readyCount },
+      rose: { phase: this.tricks.rose.phase, fallen: this.tricks.rose.fallen, bloom: Math.round(this.tricks.rose.bloom * 100) / 100, castle: Math.round(this.tricks.rose.castleK * 100) / 100 },
       dragon: { phase: this.tricks.dragon.phase, warmth: Math.round(this.tricks.dragon.warmth * 100) / 100, stage: this.tricks.dragon.stage, variant: this.tricks.dragon.variant.name, action: this.tricks.dragon.action },
       awaken: { phase: this.tricks.elements.awakening.phase, progress: Math.round(this.tricks.elements.awakening.progress * 100) / 100 },
       fairy: { mode: this.fairy.mode, line: this.fairy.currentLine, activity: this.fairy.currentActivity, x: this.fairy.pos.x, y: this.fairy.pos.y },

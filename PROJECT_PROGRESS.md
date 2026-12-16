@@ -9,7 +9,7 @@ _Last updated: 2026-12-16_
 
 ## STOPPED AT
 
-**Phase 3, P3-5 Dragon Egg is COMPLETE. Next: P3-6 Enchanted Rose.** Branch `phase3-awakening`.
+**Phase 3, P3-6 Enchanted Rose is COMPLETE. Next: P3-7 Umbrella + Butterflies.** Branch `phase3-awakening`.
 
 ---
 
@@ -153,7 +153,14 @@ Strawberry-blonde/copper wavy bob with fringe; flower crown (pink and white blos
   - New sfx: crack, hatch, baby, sneeze. Commands: `dragon-egg`, `dragon-hatch`, `dragon-magic`, `dragon-next`; inspect `dragon {phase, warmth, stage, variant, action}`.
   - **Tested (sim):** no hands / palms down refused with hints; palms-up hands → egg at 0.5 s, cracks 1–3, hatch, alive; moving hands rock it; letting go floats it; all 5 species hatch and cast their magic; 0 errors; 60 fps, render 3.5–5.8 ms. Real-feed private check: 53–55 fps, 0 errors.
   - **Needs your camera:** holding real hands as an egg cup, the finger boop, two fists to say goodbye.
-- [ ] **P3-6 Enchanted Rose** (new view): palm → rose under a glass dome rotates; hand approaches → blooms → petals fall one by one with a petal counter; castle atmosphere behind the user.
+- [x] **P3-6 Enchanted Rose** (key O). User asked mid-build: "make good graphics of rose too more realistic".
+  - Rose (`src/show/rose/roseArt.ts` + the hero mode of `FlowerRenderer`, `pose.detail`): the ritual's 3D cupped, lit, depth-sorted rose, recoloured deep velvet crimson and seen at three-quarter view, each petal with soft shadows cast on the petals behind, cupped shading across its width, ambient occlusion at its base, fine fanning veins, velvet grain and a lit rolled lip. Real stem: tapered, cylinder-shaded, curved thorns; true rose leaves (three serrated leaflets, veins, waxy sheen, red-blushed edges). Falling petals: a painted velvet petal that flutters (turns edge-on) as it falls and lies flat on the plinth.
+  - Dome (`dome.ts`, painted once per size): glass cylinder + hemisphere cap in back/front layers (fresnel edges, specular streaks, a reflected window, gold finial), carved wood plinth with gold bands, 12 gems as the petal countdown.
+  - Castle (`castle.ts`, painted once per size, drawn *behind* the user via segmentation): stone masonry, three gothic moonlit windows with stained-glass roses, pillars, red velvet drapes, marble floor and red carpet, candelabras; live moonbeams, flickering candles; grows in with each fallen petal (full at 4).
+  - Flow: open palm toward the camera held 0.8 s → dome appears above it (letterbox bars, halo). Touch the glass with palm or fingertip → it blooms while you touch (3.5 s). Then a petal falls every ~1.7 s (outer ring first, never neighbours: `dropOrder`, +2 unit tests), a gem goes dark for each, the castle rises. Last petal → the spell breaks (flash, petals rise back, candles blaze gold, finale sfx). Two fists 0.8 s → it fades. Pip has lines for every beat. New sfx: petal, castle. Commands: `rose-show`, `rose-bloom`, `rose-fall`, `rose-fade`; inspect `rose {phase, fallen, bloom, castle}`.
+  - Also: Pip's speech bubble now stays below the top buttons and moves off the spell's object (not only the face); a trick can mark its status `handsFree` so the ribbon keeps its countdown with no hands in view.
+  - **Tested (sim):** no hands → hint; palm → dome → waiting; hand reaching up touches the glass → bloom (holds when the hand leaves) → 12 petals fall, castle 0→1 → breaking → restored; `rose-fade` → home; 0 errors; render 4–5 ms. Real-feed private check: the person is cut out in front of the castle, rose in front; 0 errors. vitest 93/93, tsc + eslint clean.
+  - **Needs your camera:** raising a real palm, touching the glass with your real hand, two fists to fade.
 - [ ] **P3-7 Umbrella + Butterflies** (extends the Butterflies view): one raised hand → umbrella; wrist rotation opens it; glowing rain bounces off; both palms → butterflies land on hands and shoulders; gesture → butterfly garden with hundreds of butterflies.
 - [ ] **P3-8 Heart category: Lantern Festival + Friendly Cloud** (inside Heart): lanterns at depth behind the user; a cute living cloud that follows the palm, grows, rainbows and heart raindrops.
 - [ ] **P3-9 Magical Mirror** (new view): ornate gold mirror at the side (never over the face); shows the user's reflection (segmentation) transformed into fantasy worlds; reacts to hands.

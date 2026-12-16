@@ -15,6 +15,73 @@ export interface FlowerPose {
   /** draw a short stem + leaf */
   stem: boolean;
   seed?: number;
+  /** petals that have fallen off, counted from the outermost ring inward (the Enchanted Rose) */
+  fallen?: number;
+  /** hero close-up: velvet grain, fine veins, cupped shading, rolled lit edges and soft
+   *  petal-on-petal shadows (costlier: for one large flower, e.g. the Enchanted Rose) */
+  detail?: boolean;
+}
+
+let grainCanvas: HTMLCanvasElement | null = null;
+/** a small tileable velvet grain (soft mottling + fine streaks) */
+function grain(): HTMLCanvasElement {
+  if (grainCanvas) return grainCanvas;
+  const N = 96;
+  const c = document.createElement('canvas');
+  c.width = c.height = N;
+  const g = c.getContext('2d')!;
+  const img = g.createImageData(N, N);
+  let seed = 9;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const lo: number[] = [];
+  for (let i = 0; i < 64; i++) lo.push(rnd());
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      // low-frequency mottling (tileable 8x8 bilinear) + fine noise + vertical streaks
+      const fx = (x / N) * 8;
+      const fy = (y / N) * 8;
+      const x0 = Math.floor(fx);
+      const y0 = Math.floor(fy);
+      const tx = fx - x0;
+      const ty = fy - y0;
+      const at = (a: number, b: number) => lo[(b & 7) * 8 + (a & 7)];
+      const m = at(x0, y0) * (1 - tx) * (1 - ty) + at(x0 + 1, y0) * tx * (1 - ty) + at(x0, y0 + 1) * (1 - tx) * ty + at(x0 + 1, y0 + 1) * tx * ty;
+      const v = 128 + (m - 0.5) * 60 + (rnd() - 0.5) * 30;
+      const o = (y * N + x) * 4;
+      img.data[o] = img.data[o + 1] = img.data[o + 2] = Math.max(0, Math.min(255, v));
+      img.data[o + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  grainCanvas = c;
+  return c;
+}
+
+/**
+ * The order petals fall in: outermost ring first, spread around the flower
+ * (never two neighbours in a row). Returns, for ring `li` and petal `i`,
+ * its place in that order (0 = falls first).
+ */
+export function dropOrder(species: FlowerSpecies): (li: number, i: number) => number {
+  const start: number[] = [];
+  let n = 0;
+  for (let li = species.layers.length - 1; li >= 0; li--) {
+    start[li] = n;
+    n += species.layers[li].count;
+  }
+  return (li, i) => {
+    const c = species.layers[li].count;
+    // a stride coprime with the ring size walks around it without neighbours
+    const stride = c % 3 === 0 ? (c % 2 === 0 ? 5 : 2) : 3;
+    let k = 0;
+    for (let j = 0, p = 0; j < c; j++, p = (p + stride) % c) {
+      if (p === i) {
+        k = j;
+        break;
+      }
+    }
+    return start[li] + k;
+  };
 }
 
 const LIGHT: V3 = (() => {
@@ -126,6 +193,7 @@ export function drawFlowerAt(g: CanvasRenderingContext2D, species: FlowerSpecies
   const layers: { layer: PetalLayer; li: number }[] = species.layers.map((layer, li) => ({ layer, li }));
   if (species.sepals) layers.unshift({ layer: species.sepals, li: -1 });
 
+  const order = pose.fallen ? dropOrder(species) : null;
   for (const { layer, li } of layers) {
     const stg = layer.stagger ?? 0;
     // each ring unfolds over most of the bloom, outer rings first and inner ones
@@ -133,9 +201,10 @@ export function drawFlowerAt(g: CanvasRenderingContext2D, species: FlowerSpecies
     const lb = smoothstep(stg * 0.55, Math.min(stg * 0.55 + 0.7, 1), pose.bloom);
     const breathe = Math.sin(pose.time * 1.3 + li) * 0.025 * (0.3 + lb);
     for (let i = 0; i < layer.count; i++) {
+      if (order && li >= 0 && order(li, i) < pose.fallen!) continue;
       const j = (layer.jitter ?? 0) * (hash(li, i, seed) - 0.5);
       const az = (layer.azimuths ? layer.azimuths[i] : (i / layer.count) * Math.PI * 2 + (layer.offset ?? 0) + j * 0.3) + pose.spin;
-      const item = buildPetal(layer, li, i, az, lb, breathe, j, proj, toView, R, seed);
+      const item = buildPetal(layer, li, i, az, lb, breathe, j, proj, toView, R, seed, pose.detail === true);
       if (item) items.push(item);
     }
   }
@@ -159,6 +228,7 @@ function buildPetal(
   toView: (v: V3) => V3,
   R: number,
   seed: number,
+  detail = false,
 ): DrawItem | null {
   const S = 10;
   const rX = Math.cos(az);
@@ -250,7 +320,17 @@ function buildPetal(
         grad.addColorStop(1, css(shade(mix(back, tip, 0.5), light * 1.02)));
       }
       g.fillStyle = grad;
-      g.fill(path);
+      if (detail) {
+        // a soft shadow cast on the petals behind this one: real depth between layers
+        g.save();
+        g.shadowColor = 'rgba(18,0,4,0.55)';
+        g.shadowBlur = R * 0.07;
+        g.shadowOffsetX = -R * 0.012;
+        g.shadowOffsetY = R * 0.025;
+        g.fill(path);
+        g.restore();
+        drawDetail(g, path, left, right, b0, b1, base, tip, front, light, R, W, S, li, i);
+      } else g.fill(path);
 
       if (layer.stripe && front) {
         g.save();
@@ -282,6 +362,7 @@ function buildPetal(
           g.fill();
         }
       }
+      if (detail) return;
       // rim light / edge definition
       g.strokeStyle = css(layer.edge ? hex(layer.edge) : shade(front ? tip : back, 1.25), layer.edge ? 0.7 : 0.35);
       g.lineWidth = Math.max(0.6, R * (layer.edge ? 0.018 : 0.008));
@@ -298,6 +379,108 @@ function buildPetal(
       g.stroke();
     },
   };
+}
+
+/** the hero-petal finish: cupped shading, base occlusion, veins, velvet grain, rolled edge */
+function drawDetail(
+  g: CanvasRenderingContext2D,
+  path: Path2D,
+  left: [number, number, number][],
+  right: [number, number, number][],
+  b0: [number, number, number],
+  b1: [number, number, number],
+  base: RGB,
+  tip: RGB,
+  front: boolean,
+  light: number,
+  R: number,
+  W: number,
+  S: number,
+  li: number,
+  i: number,
+) {
+  const mk = Math.round(S * 0.55);
+  const L0 = left[mk];
+  const R0 = right[mk];
+  g.save();
+  g.clip(path);
+  // across the width: a cupped petal is deep in the middle and catches light on its rims
+  const wg = g.createLinearGradient(L0[0], L0[1], R0[0], R0[1]);
+  if (front) {
+    wg.addColorStop(0, 'rgba(255,70,90,0.18)');
+    wg.addColorStop(0.22, 'rgba(0,0,0,0)');
+    wg.addColorStop(0.5, 'rgba(30,0,6,0.34)');
+    wg.addColorStop(0.78, 'rgba(0,0,0,0)');
+    wg.addColorStop(1, 'rgba(255,70,90,0.14)');
+  } else {
+    // the outside bulges toward us: lit across the middle, falling off at the sides
+    wg.addColorStop(0, 'rgba(20,0,4,0.38)');
+    wg.addColorStop(0.45, 'rgba(255,60,80,0.1)');
+    wg.addColorStop(1, 'rgba(20,0,4,0.42)');
+  }
+  g.fillStyle = wg;
+  g.fill(path);
+  // ambient occlusion where the petal tucks into the flower
+  const ox = b0[0] + (b1[0] - b0[0]) * 0.55;
+  const oy = b0[1] + (b1[1] - b0[1]) * 0.55;
+  const ag = g.createLinearGradient(b0[0], b0[1], ox, oy);
+  ag.addColorStop(0, 'rgba(12,0,3,0.75)');
+  ag.addColorStop(0.5, 'rgba(18,0,4,0.3)');
+  ag.addColorStop(1, 'rgba(18,0,4,0)');
+  g.fillStyle = ag;
+  g.fill(path);
+  // fine veins fanning from the base toward the upper edge
+  g.strokeStyle = css(shade(base, 0.45), 0.13);
+  g.lineWidth = Math.max(0.4, R * 0.0045);
+  g.beginPath();
+  const nv = 7;
+  for (let v = 1; v < nv; v++) {
+    const f = v / nv;
+    const sway = (hash(li, i, v) - 0.5) * 0.06;
+    for (let k = 0; k <= Math.round(S * 0.86); k++) {
+      const t = k / S;
+      // veins start bundled at the base and spread toward the edge
+      const ff = 0.5 + (f - 0.5) * Math.min(1, 0.25 + t * 1.1) + sway * t;
+      const a = left[k];
+      const b = right[k];
+      const x = a[0] + (b[0] - a[0]) * ff;
+      const y = a[1] + (b[1] - a[1]) * ff;
+      if (k === 0) g.moveTo(x, y);
+      else g.lineTo(x, y);
+    }
+  }
+  g.stroke();
+  // velvet grain
+  g.globalCompositeOperation = 'soft-light';
+  g.globalAlpha = 0.5;
+  const pat = g.createPattern(grain(), 'repeat');
+  if (pat) {
+    const sc = Math.max(0.2, (R * W) / 140);
+    pat.setTransform(new DOMMatrix().rotate((Math.atan2(b1[1] - b0[1], b1[0] - b0[0]) * 180) / Math.PI + 90).scale(sc));
+    g.fillStyle = pat;
+    g.fill(path);
+  }
+  g.globalCompositeOperation = 'source-over';
+  g.globalAlpha = 1;
+  g.restore();
+  // the rolled upper lip: a thin bright edge where the petal turns over and catches light
+  const lip = new Path2D();
+  const k0 = Math.round(S * 0.5);
+  lip.moveTo(left[k0][0], left[k0][1]);
+  for (let k = k0 + 1; k <= S; k++) lip.lineTo(left[k][0], left[k][1]);
+  const tx = (left[S][0] + right[S][0]) / 2;
+  const ty = (left[S][1] + right[S][1]) / 2;
+  lip.quadraticCurveTo(left[S][0], left[S][1], tx, ty);
+  lip.quadraticCurveTo(right[S][0], right[S][1], right[S][0], right[S][1]);
+  for (let k = S - 1; k >= k0; k--) lip.lineTo(right[k][0], right[k][1]);
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  g.strokeStyle = css(shade(base, 0.35), 0.55);
+  g.lineWidth = Math.max(0.6, R * 0.012);
+  g.stroke(path);
+  g.strokeStyle = css(shade(mix(tip, [255, 90, 110], 0.3), light * 1.2), front ? 0.55 : 0.4);
+  g.lineWidth = Math.max(0.7, R * 0.016);
+  g.stroke(lip);
 }
 
 function buildCenter(species: FlowerSpecies, R: number, pose: FlowerPose, proj: (v: V3) => [number, number, number]): DrawItem {

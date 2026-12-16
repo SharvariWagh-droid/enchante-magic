@@ -17,7 +17,8 @@ export type IllustrationKind =
   | 'hat'
   | 'ghost'
   | 'galaxy'
-  | 'egg';
+  | 'egg'
+  | 'rose';
 
 export interface TrickInfo {
   id: TrickId;
@@ -215,6 +216,25 @@ export const TRICKS: TrickInfo[] = [
     ],
     illustration: 'egg',
     key: 'E',
+  },
+  {
+    id: 'rose',
+    name: 'The Enchanted Rose',
+    tagline: 'A rose under glass, a falling petal at a time — and a castle wakes around you',
+    hands: 'ONE HAND · open palm, then touch the glass',
+    steps: [
+      'Raise one open palm toward the camera and hold it: an enchanted rose under a glass dome appears.',
+      'Reach out and touch the glass with your hand or a finger: the rose blooms.',
+      'Watch: its petals fall one by one (the gems on the stand count them) and the room becomes an enchanted castle.',
+      'When the last petal falls, the spell breaks. Make two fists to let it all fade away.',
+    ],
+    tips: [
+      'Keep your hand on the glass while the rose blooms; you can take it away and come back.',
+      'The castle appears behind you, so stay where you are and let it build up.',
+      'Press R to start again.',
+    ],
+    illustration: 'rose',
+    key: 'O',
   },
   {
     id: 'finale',

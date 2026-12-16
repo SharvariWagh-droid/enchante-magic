@@ -46,7 +46,9 @@ export type Sfx =
   | 'crack'
   | 'hatch'
   | 'baby'
-  | 'sneeze';
+  | 'sneeze'
+  | 'petal'
+  | 'castle';
 
 /** every animal of the Never-Ending Hat has its own synthesised call */
 export type AnimalVoice =
@@ -629,6 +631,18 @@ export class SoundEngine {
         this.noiseSweep(t, 1.6, 200, 6000, 0.2 * v, 0.7);
         this.tone(65.4, t, 2.4, 0.14 * v, 'sine', 98);
         this.arpeggio(t + 0.25, [523, 659, 784, 1047, 1319, 1568], 0.06, 0.07 * v, 2.6);
+        break;
+      case 'petal':
+        // a petal falls: one soft, high bell and a breath of air
+        this.bell(1568, t, 0.05 * v, 2.2, this.sfxBus!);
+        this.bell(2093, t + 0.12, 0.025 * v, 1.8, this.sfxBus!);
+        this.noiseSweep(t, 0.5, 2400, 1200, 0.015 * v, 1);
+        break;
+      case 'castle':
+        // the castle wakes: a deep, warm organ chord swelling in
+        this.onPercussive?.(3500);
+        [65.4, 98, 130.8, 155.6, 196].forEach((f, i) => this.tone(f, t + i * 0.08, 3.4, 0.05 * v, i % 2 ? 'triangle' : 'sawtooth', f));
+        this.noiseSweep(t, 2.5, 200, 900, 0.04 * v, 0.6);
         break;
       case 'crack':
         // eggshell giving way: two dry clicks and a tiny creak
