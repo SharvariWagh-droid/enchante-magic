@@ -9,7 +9,7 @@ _Last updated: 2026-12-16_
 
 ## STOPPED AT
 
-**Phase 3, P3-4 Pocket-Sized Universe is COMPLETE (real NASA photos). Next: P3-5 Dragon Egg.** Branch `phase3-awakening`.
+**Phase 3, P3-5 Dragon Egg is COMPLETE. Next: P3-6 Enchanted Rose.** Branch `phase3-awakening`.
 
 ---
 
@@ -146,7 +146,13 @@ Strawberry-blonde/copper wavy bob with fringe; flower crown (pink and white blos
   - Network: the photos were fetched once through a personal cloud environment "enchante-magic" (hosts images-api.nasa.gov, images-assets.nasa.gov). The app itself needs no network for them; they ship in `public/`.
   - **Tested (sim, empty room):** no hands / palms-to-camera refused with hint; sideways palms → forming 1 s, chant 2.5 s, open 4.8 s; swipe → next; all 20 photos loaded and drawn with built ≤ 3, ready = 3; close → built 0, Pip "home" line; 0 errors; 48–57 fps, render 4–6 ms. **Real-feed private check:** segmentation on only while open, person drawn in front of the photo, 0 errors, 50–57 fps.
   - **Needs your camera to verify:** the palms-facing detection on real hands, the swipe, and the two-fist exit.
-- [ ] **P3-5 Dragon Egg** (new view): cupped hands → scaled glowing egg reacts to movement → cracks → light → baby dragon hatches, looks at camera, blinks, flaps, plays; colour variants; hatching sounds; Pip lines.
+- [x] **P3-5 Dragon Egg** (key E). User asked for realistic graphics ("make graphics real") and chose *realistic rendered* (no photos of dragons exist), then: "make egg look dirty… dark colour", "dragon look beautiful with each dragon having special magic effect", "5 dragon species".
+  - Art (`src/show/dragon/`): painted once per species into offscreen sprites, then animated. `texture.ts` (overlapping shaded scales on curved surfaces, volume lighting with multiply/sheen/rim, grain, AO). `eggArt.ts` (dark, dirty egg: darkened scales, earthy stains, soil at the bottom, caked mud, speckles, scuffs; engraved swirl patterns + a separate glow layer pulsing with a heartbeat; 3 stages of jagged glowing cracks ending on the hatching line; cap/cup halves with a pale shell edge). `babyDragon.ts` (body with belly plates, head with horns, crest, cheek frills, brows, snout with nostrils, backlit veined wings, iris with fibres, pearly sheen; live eyes with slit pupils, reflections and eyelids, mouth, arms gripping the rim, tail with a spade).
+  - 5 species with their own magic (`variants.ts`, `magic.ts`): Amethyst (rune circle at the hands + rose-gold motes), Ember (embers, flame fans), Frost (snowflakes, frost breath), Verdant (petals and leaves), Celestial (twinkling stars, stardust). Ambient particles, a signature burst (when it shows off, when booped, at hatching) and a halo.
+  - Flow: `handsCupped()` (both hands open, together, same height; palms not down; +4 unit tests) for 0.5 s → egg appears (Pip "Don't drop it! THAT'S A DRAGON EGG!") → rests on the palms with spring physics, rocks with your movement; warms over 7.5 s held, heartbeat speeds up; cracks at 32/60/86% (crack sfx, shake, Pip lines); let go → it floats (Pip). Hatch: shake, pop (cap flies off, shards, flash, sfx), dragon rises with eyes closed, opens them, spreads its wings, squeaks, casts its magic, Pip says its species line. Alive: breathes, blinks, saccades, looks at a pointing finger, tilts/turns its head, yawns, sneezes, hops, flaps (also when you move fast), shows its magic; boop = finger near its nose. Two fists 0.8 s → flies away; the next egg is the next species.
+  - New sfx: crack, hatch, baby, sneeze. Commands: `dragon-egg`, `dragon-hatch`, `dragon-magic`, `dragon-next`; inspect `dragon {phase, warmth, stage, variant, action}`.
+  - **Tested (sim):** no hands / palms down refused with hints; palms-up hands → egg at 0.5 s, cracks 1–3, hatch, alive; moving hands rock it; letting go floats it; all 5 species hatch and cast their magic; 0 errors; 60 fps, render 3.5–5.8 ms. Real-feed private check: 53–55 fps, 0 errors.
+  - **Needs your camera:** holding real hands as an egg cup, the finger boop, two fists to say goodbye.
 - [ ] **P3-6 Enchanted Rose** (new view): palm → rose under a glass dome rotates; hand approaches → blooms → petals fall one by one with a petal counter; castle atmosphere behind the user.
 - [ ] **P3-7 Umbrella + Butterflies** (extends the Butterflies view): one raised hand → umbrella; wrist rotation opens it; glowing rain bounces off; both palms → butterflies land on hands and shoulders; gesture → butterfly garden with hundreds of butterflies.
 - [ ] **P3-8 Heart category: Lantern Festival + Friendly Cloud** (inside Heart): lanterns at depth behind the user; a cute living cloud that follows the palm, grows, rainbows and heart raindrops.

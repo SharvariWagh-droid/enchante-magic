@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { palmFacing, palmNormal, palmsFacing, seedHold } from '../src/gestures/palmOrientation';
+import { handsCupped, palmFacing, palmNormal, palmsFacing, seedHold } from '../src/gestures/palmOrientation';
 import type { HandSide, TrackedHand } from '../src/vision/types';
 import { makeHand } from './helpers';
 
@@ -98,5 +98,28 @@ describe('palms facing (the Pocket Universe)', () => {
 
   it('needs both hands', () => {
     expect(palmsFacing(inL(500, 300), null).hint).toMatch(/both hands/);
+  });
+});
+
+describe('hands cupped (the Dragon Egg)', () => {
+  it('both palms up, side by side and close → holding the egg', () => {
+    const c = handsCupped(up('left', 560, 400), up('right', 660, 400));
+    expect(c.ok).toBe(true);
+    expect(c.center.x).toBeCloseTo(610, 0);
+  });
+
+  it('palms shown to the camera also count (forgiving)', () => {
+    expect(handsCupped(makeHand('open', 'left', 560, 400, 90), makeHand('open', 'right', 660, 400, 90)).ok).toBe(true);
+  });
+
+  it('refuses palms turned down, fists, hands far apart or at different heights', () => {
+    expect(handsCupped(down('left', 560, 400), down('right', 660, 400)).hint).toMatch(/palms up/);
+    expect(handsCupped(makeHand('fist', 'left', 560, 400, 90), up('right', 660, 400)).ok).toBe(false);
+    expect(handsCupped(up('left', 200, 400), up('right', 900, 400)).ok).toBe(false);
+    expect(handsCupped(up('left', 560, 250), up('right', 660, 450)).ok).toBe(false);
+  });
+
+  it('needs both hands', () => {
+    expect(handsCupped(up('left', 560, 400), null).hint).toMatch(/both hands/);
   });
 });

@@ -43,6 +43,11 @@ export type ShowCommand =
   | { type: 'universe-open' }
   | { type: 'universe-next' }
   | { type: 'universe-close' }
+  /** The Dragon Egg (the spell must be selected) */
+  | { type: 'dragon-egg' }
+  | { type: 'dragon-hatch' }
+  | { type: 'dragon-next' }
+  | { type: 'dragon-magic' }
   | { type: 'set-quality'; quality: Intensity }
   | { type: 'pause'; paused: boolean };
 
@@ -54,7 +59,7 @@ export interface CommandResult {
 
 /** a machine-readable description of the vocabulary (for an assistant's tool definition) */
 export const COMMAND_SCHEMA = {
-  'select-spell': { spell: ['ritual', 'vanish', 'butterflies', 'portal', 'heart', 'elements', 'finale', 'living', 'hat', 'ghost', 'universe'] },
+  'select-spell': { spell: ['ritual', 'vanish', 'butterflies', 'portal', 'heart', 'elements', 'finale', 'living', 'hat', 'ghost', 'universe', 'dragon'] },
   'summon-wand': {},
   'dismiss-wand': {},
   'summon-flower': {},
@@ -82,6 +87,10 @@ export const COMMAND_SCHEMA = {
   'universe-open': {},
   'universe-next': {},
   'universe-close': {},
+  'dragon-egg': {},
+  'dragon-hatch': {},
+  'dragon-next': {},
+  'dragon-magic': {},
   'set-quality': { quality: ['auto', 'low', 'medium', 'high'] },
   pause: { paused: 'boolean' },
 } as const;

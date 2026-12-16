@@ -11,7 +11,8 @@ export type TrickId =
   | 'living'
   | 'hat'
   | 'ghost'
-  | 'universe';
+  | 'universe'
+  | 'dragon';
 
 /** How the Vanishing Spell is cast. */
 export type SnapMode =
@@ -139,6 +140,7 @@ export const TRICK_GESTURES: Record<TrickId, string[]> = {
   finale: ['both hands raised above head'],
   ghost: ['face looks away (turn around), then back → the ghost', 'pinch (either hand) → next face filter'],
   hat: ['open right palm → hat', 'circle (wand hand, index finger) → wand', 'quick wand swing → an animal (then the fail, the phoenix, the dragon)'],
+  dragon: ['both hands together, palms up (holding an egg) → egg; hold it warm → cracks → hatch', 'point a finger near its nose → boop', 'both fists → it flies away (next egg)'],
   universe: ['palms close together, facing each other (holding a tiny ball) → galaxy → universe', 'quick sideways swipe (either hand) → next place', 'both fists → home'],
   living: ['palms facing (one up, one down, stacked) → seed', 'both hands → move / turn / squeeze', 'both hands thrust toward the camera → release'],
 };

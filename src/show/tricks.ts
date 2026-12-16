@@ -16,7 +16,8 @@ export type IllustrationKind =
   | 'seed'
   | 'hat'
   | 'ghost'
-  | 'galaxy';
+  | 'galaxy'
+  | 'egg';
 
 export interface TrickInfo {
   id: TrickId;
@@ -195,6 +196,25 @@ export const TRICKS: TrickInfo[] = [
     ],
     illustration: 'galaxy',
     key: 'U',
+  },
+  {
+    id: 'dragon',
+    name: 'The Dragon Egg',
+    tagline: 'Hold a real dragon egg, keep it warm, and meet the baby that hatches',
+    hands: 'BOTH HANDS · together, palms up',
+    steps: [
+      'Hold both hands together, palms up, as if holding an egg.',
+      'Keep it warm: hold your hands still under it. Its heart beats faster, it glows, it shakes and cracks.',
+      'It hatches! A baby dragon climbs out and looks at you.',
+      'Play: move your hands gently, point a finger near its nose to boop it. Make two fists to let it fly away and get a new egg.',
+    ],
+    tips: [
+      'Keep your hands close together, side by side, at the same height, like a little bowl.',
+      'If you let go, the egg floats where it is (magic eggs float). Put your hands back under it to keep warming it.',
+      'Every new egg is a different dragon, each with its own magic: Amethyst (arcane runes), Ember (fire), Frost (snow), Verdant (blossoms) and Celestial (starlight).',
+    ],
+    illustration: 'egg',
+    key: 'E',
   },
   {
     id: 'finale',

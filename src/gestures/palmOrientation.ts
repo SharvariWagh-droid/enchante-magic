@@ -121,3 +121,36 @@ export function palmsFacing(left: TrackedHand | null, right: TrackedHand | null)
   if (gap < size * 0.45) return none('Leave a little space between your palms', center, gap, size);
   return { ok: true, center, gap, size, hint: 'A tiny galaxy is forming…' };
 }
+
+export interface CuppedHands {
+  /** both hands held together, open, side by side at the same height (holding an egg) */
+  ok: boolean;
+  /** point between the palms (video px) */
+  center: Vec2;
+  /** average hand size (video px) */
+  size: number;
+  /** slope of the line from the left palm to the right palm (radians) */
+  tilt: number;
+  hint: string;
+}
+
+/**
+ * "Holding an egg": both hands open and close together, side by side, at
+ * about the same height. Forgiving on purpose: palms up (cupped) is the
+ * natural pose, but sideways or toward the camera also counts; only palms
+ * turned down (and fists) are refused, since nothing could rest on them.
+ */
+export function handsCupped(left: TrackedHand | null, right: TrackedHand | null): CuppedHands {
+  const none = (hint: string, center: Vec2 = { x: 0, y: 0 }, size = 0, tilt = 0): CuppedHands => ({ ok: false, center, size, tilt, hint });
+  if (!left || !right || left.stale || right.stale) return none('Show both hands');
+  const center = { x: (left.palm.x + right.palm.x) / 2, y: (left.palm.y + right.palm.y) / 2 };
+  const size = (left.size + right.size) / 2;
+  const tilt = Math.atan2(right.palm.y - left.palm.y, Math.abs(right.palm.x - left.palm.x) || 1);
+  const gap = Math.hypot(left.palm.x - right.palm.x, left.palm.y - right.palm.y);
+  if (left.features.shape === 'fist' || right.features.shape === 'fist') return none('Open both hands, like a little bowl', center, size, tilt);
+  const down = palmFacing(palmNormal(left.lm, 'left'), 0.55) === 'down' && palmFacing(palmNormal(right.lm, 'right'), 0.55) === 'down';
+  if (down) return none('Turn your palms up, as if holding an egg', center, size, tilt);
+  if (gap > size * 2.8) return none('Bring your hands together, side by side', center, size, tilt);
+  if (Math.abs(left.palm.y - right.palm.y) > size * 1.2) return none('Hold both hands at the same height', center, size, tilt);
+  return { ok: true, center, size, tilt, hint: 'Holding the egg…' };
+}

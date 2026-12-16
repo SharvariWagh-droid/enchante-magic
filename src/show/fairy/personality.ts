@@ -31,13 +31,16 @@ export type FairyCue =
   | { kind: 'help'; instruction: string } // the user explicitly asked
   | { kind: 'ghost'; beat: GhostBeat; at?: { x: number; y: number; r: number }; filter?: string }
   | { kind: 'awaken'; element: AwakenElement; beat: AwakenBeat }
-  | { kind: 'universe'; beat: UniverseBeat; line?: string };
+  | { kind: 'universe'; beat: UniverseBeat; line?: string }
+  | { kind: 'dragon'; beat: DragonBeat; stage?: number; line?: string };
 
 /** the Elemental Awakening's beats (a secret second level of each element) */
 export type AwakenBeat = 'tease' | 'hint' | 'surge' | 'cut' | 'split' | 'emerge' | 'after' | 'auto';
 export type AwakenElement = 'fire' | 'ice' | 'water' | 'nature' | 'lightning';
 /** the moments of the Pocket-Sized Universe */
 export type UniverseBeat = 'galaxy' | 'chant' | 'scene' | 'home' | 'dropped';
+/** the moments of the Dragon Egg */
+export type DragonBeat = 'appear' | 'crack' | 'hatch' | 'play' | 'poke' | 'dropped' | 'bye';
 
 /** what each element's special movement is, in Pip's words */
 const AWAKEN_HINT: Record<AwakenElement, string> = {
@@ -194,6 +197,51 @@ const POOLS: Record<FairyCueKind, Pool> = {
     const action = a.beat === 'after' ? 'celebrate' : a.beat === 'surge' ? undefined : 'surprise';
     return [{ text, mood, action, hold: a.beat === 'cut' ? 5 : 3.6 }];
   },
+  dragon: (c) => {
+    const d = c as { beat: DragonBeat; stage?: number; line?: string };
+    switch (d.beat) {
+      case 'appear':
+        return [
+          { text: 'Don’t drop it! THAT’S A DRAGON EGG!', mood: 'surprised', action: 'surprise', hold: 3.2 },
+          { text: 'Careful… careful… it’s warm! Keep it cosy in your hands.', mood: 'excited', action: 'point', hold: 3.4 },
+        ];
+      case 'crack':
+        return [
+          d.stage === 1
+            ? { text: 'It moved! IT MOVED!', mood: 'surprised', action: 'surprise', hold: 2.8 }
+            : d.stage === 2
+              ? { text: 'Somebody’s knocking from the inside! Should we answer?', mood: 'excited', action: 'point', hold: 3.2 }
+              : { text: 'Here it comes… here it comes… don’t blink!', mood: 'excited', action: 'surprise', hold: 3 },
+        ];
+      case 'hatch':
+        if (d.line) return [{ text: d.line, mood: 'excited', action: 'celebrate', hold: 4 }];
+        return [
+          { text: 'A BABY DRAGON!!! Look at its little face!', mood: 'excited', action: 'celebrate', hold: 3.6 },
+          { text: 'It’s looking at you! I think it thinks you’re its mum!', mood: 'excited', action: 'celebrate', hold: 3.6 },
+        ];
+      case 'play':
+        return [
+          { text: 'It sneezed glitter on me. I’m honoured.', mood: 'sly', hold: 3.2 },
+          { text: 'Don’t let it chew your fingers. Baby teeth are sharp!', mood: 'worried', hold: 3.2 },
+          { text: 'Who’s a tiny terrifying beast? YOU ARE!', mood: 'excited', action: 'celebrate', hold: 3 },
+          { text: 'It’s practising flying. Ten out of ten for effort!', mood: 'happy', hold: 3.2 },
+          { text: 'Point a finger near its nose. Go on, boop it!', mood: 'sly', action: 'point', hold: 3.4 },
+        ];
+      case 'poke':
+        return [
+          { text: 'Aww, it likes you! Gentle boops only!', mood: 'happy', action: 'celebrate', hold: 3 },
+          { text: 'BOOP! It made a happy noise! Do it again!', mood: 'excited', hold: 2.8 },
+        ];
+      case 'dropped':
+        return [{ text: 'Don’t drop it! …Oh. It’s floating. Magic eggs float. Phew!', mood: 'worried', action: 'surprise', hold: 3.6 }];
+      case 'bye':
+        return [
+          { text: 'Bye bye, little one! Send us a postcard!', mood: 'happy', hold: 3.2 },
+          { text: 'It flew off! Another egg? I’ll pretend to be calm this time.', mood: 'sly', hold: 3.4 },
+        ];
+    }
+    return [];
+  },
   universe: (c) => {
     const u = c as { beat: UniverseBeat; line?: string };
     switch (u.beat) {
@@ -275,7 +323,8 @@ export class ScriptedPersonality implements FairyPersonality {
     const story =
       (cue.kind === 'ghost' && GHOST_STORY.has(cue.beat)) ||
       (cue.kind === 'awaken' && cue.beat !== 'tease') ||
-      (cue.kind === 'universe' && (cue.beat === 'galaxy' || cue.beat === 'chant'));
+      (cue.kind === 'universe' && (cue.beat === 'galaxy' || cue.beat === 'chant')) ||
+      (cue.kind === 'dragon' && (cue.beat === 'appear' || cue.beat === 'crack' || cue.beat === 'hatch'));
     if (ctx.mode === 'guide' && !GUIDE_ALLOWED.has(cue.kind) && !story) return null;
     const cd = COOLDOWN[cue.kind] ?? 0;
     const last = this.lastAt.get(cue.kind);

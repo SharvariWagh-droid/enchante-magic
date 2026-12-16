@@ -42,7 +42,11 @@ export type Sfx =
   | 'guardian'
   | 'thunder'
   | 'chant'
-  | 'cosmos';
+  | 'cosmos'
+  | 'crack'
+  | 'hatch'
+  | 'baby'
+  | 'sneeze';
 
 /** every animal of the Never-Ending Hat has its own synthesised call */
 export type AnimalVoice =
@@ -625,6 +629,30 @@ export class SoundEngine {
         this.noiseSweep(t, 1.6, 200, 6000, 0.2 * v, 0.7);
         this.tone(65.4, t, 2.4, 0.14 * v, 'sine', 98);
         this.arpeggio(t + 0.25, [523, 659, 784, 1047, 1319, 1568], 0.06, 0.07 * v, 2.6);
+        break;
+      case 'crack':
+        // eggshell giving way: two dry clicks and a tiny creak
+        this.noiseSweep(t, 0.05, 5200, 2600, 0.2 * v, 3);
+        this.noiseSweep(t + 0.07, 0.04, 4200, 2000, 0.14 * v, 3);
+        this.tone(170, t, 0.09, 0.04 * v, 'square', 95);
+        break;
+      case 'hatch':
+        // the shell bursts, a shower of clicks, then a sparkle of bells
+        this.onPercussive?.(1500);
+        this.noiseSweep(t, 0.35, 3200, 600, 0.22 * v, 1.2);
+        for (let i = 0; i < 6; i++) this.noiseSweep(t + 0.05 + i * 0.045, 0.03, 5000, 2500, 0.1 * v, 3);
+        this.arpeggio(t + 0.15, [1047, 1319, 1568, 2093, 2637], 0.07, 0.05 * v, 1.6);
+        break;
+      case 'baby':
+        // a baby dragon's squeak: a rising chirp, a little purr
+        this.tone(700, t, 0.16, 0.06 * v, 'triangle', 1180);
+        this.tone(1150, t + 0.14, 0.24, 0.05 * v, 'triangle', 820);
+        this.noiseSweep(t, 0.3, 1800, 1100, 0.03 * v, 2);
+        break;
+      case 'sneeze':
+        this.noiseSweep(t, 0.06, 1500, 3000, 0.05 * v, 1.5);
+        this.noiseSweep(t + 0.08, 0.22, 2600, 6500, 0.12 * v, 1.2);
+        this.tone(950, t + 0.08, 0.12, 0.035 * v, 'triangle', 1500);
         break;
       case 'slash':
         this.onPercussive?.(500);
