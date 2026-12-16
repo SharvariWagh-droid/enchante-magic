@@ -701,7 +701,7 @@ export class ElementsTrick implements Trick {
       g.restore();
     }
     // ---- water: streams spiralling around the hand + ripples
-    if (active && this.casting && this.element === 'water' && this.lastPalm) {
+    if (active && this.casting && this.element === 'water' && this.lastPalm && !this.awakening.engaged) {
       const p = this.lastPalm;
       const S = this.palmSize;
       for (const r of this.ripples) {
@@ -726,7 +726,7 @@ export class ElementsTrick implements Trick {
       }
     }
     // ---- fire: heat haze above the flames (shimmering slices of the picture)
-    if (active && this.casting && this.element === 'fire' && this.lastPalm && ctx.intensity >= 0.6) this.heatHaze(g, ctx, this.lastPalm, this.palmSize);
+    if (active && this.casting && this.element === 'fire' && this.lastPalm && ctx.intensity >= 0.6 && !this.awakening.engaged) this.heatHaze(g, ctx, this.lastPalm, this.palmSize);
     // ---- lightning
     for (const b of this.bolts) {
       const a = 1 - (t - b.born) / b.life;
@@ -753,7 +753,7 @@ export class ElementsTrick implements Trick {
         const size = ctx.view.len(r.size);
         const c = ELEMENTS.find((e) => e.id === this.element)!.color;
         radialGlow(g, p.x, p.y - size * 0.4, size * 1.6, c, this.element === 'fire' ? 0.32 : 0.18);
-        if (this.element === 'lightning') this.chargeOrb(g, ctx, p, size);
+        if (this.element === 'lightning' && !this.awakening.engaged) this.chargeOrb(g, ctx, p, size);
       }
     }
     // element change banner near the left hand
