@@ -9,17 +9,13 @@ _Last updated: 2026-12-16_
 
 ## STOPPED AT
 
-**Phase 2, task #19: Ghost behind you and 10 face filters. Not started.** Tasks #14 to #18 are done (committed as `2d6ff04` and pushed to `phase2-universe`).
+**Phase 2, task #20: Royal floral tiara upgrade. Not started.** Tasks #14 to #19 are done.
 
-Planned steps for #19:
-1. Lazy-load MediaPipe FaceLandmarker in the vision worker, only while the ghost spell is active.
-2. `src/show/tricks/GhostTrick.ts`:
-   - the fairy acts suspicious (3 lines);
-   - turn-around detection (face absent for more than about 0.8 s, then back);
-   - a cute translucent ghost appears beside the face;
-   - skip and replay.
-3. 10 face filters drawn from face landmarks, with a filter picker in the instruction panel.
-4. Commands, catalogue (key 9), icon, then a test with a real face image feed plus commands.
+Planned steps for #20:
+1. Read `src/show/ritual/` (current tiara) and how it is fitted to the head (PoseTracker `HeadState`; the face tracker could give a better fit).
+2. Redraw as a royal floral tiara: pink roses, white lilies, pink peonies, leaves, a gold band, gems and falling petals, with front and back layers for depth.
+3. 3D fit: follow head roll, scale and yaw; keep it stable (smoothing).
+4. Test with scripted head and a real image feed, then do a visual check.
 
 ---
 
@@ -164,11 +160,32 @@ The in-app performance meter toggles with the `P` key or in Settings → Perform
   - Commands `summon-hat`, `swing-wand` and `hat-animal`. Fairy `legend` cue.
   - Measured: 60 fps with vision bypassed; all 19 animals spawn with no console errors.
   - Needs manual testing with a real camera: the swing speed threshold and how reliably the open right palm is held.
-- [ ] **#19 Ghost behind you and 10 face filters**
-  - Lazy-loaded FaceLandmarker.
-  - Turn-around detection.
-  - A cute ghost.
-  - Skip and replay.
+- [x] **#19 The Ghost Behind You (key 9)**, done and tested in the browser, including with the REAL face model on a real photo feed (MediaPipe's public test portrait; that image is never shown in deliverables):
+  - Vision:
+    - `VisionEngine.ts` lazy-loads FaceLandmarker (with GPU→CPU and local→CDN fallback) the first time the Ghost spell asks for it, and runs it only while that spell is selected (pose is paused meanwhile);
+    - the worker transfers the landmark buffer;
+    - `scripts/prepare-assets.mjs` downloads `face_landmarker.task` (3.7 MB).
+  - `src/vision/FaceTracker.ts`: mirrors the landmarks and eases them toward each new result every frame (the filters glide), and derives eyes (open/blink), iris, nose, mouth (open), cheeks, roll, yaw and smile.
+  - `src/show/tricks/GhostTrick.ts`, the story:
+    1. wait for a face (1 s);
+    2. Pip whispers "Psst! Hey, magician…", "Don’t panic, but I think something is behind you.", "Turn around for a second. Go on!" from beside your head, eyes darting, while the ghost peeks in from the edge and ducks away;
+    3. turning: the face is gone for more than 0.5 s, or yaw is above 0.62;
+    4. while you're away the ghost sneaks in, faint;
+    5. when you're back (face present 0.25 s, yaw below 0.4): BOO! plus Pip's laugh;
+    6. the ghost zips to your face and gives you a filter;
+    7. filters stage: pinch either hand to cycle; the ghost mimics your smile and open mouth.
+    Pip nudges every 12 s if you don't turn. Skip and Replay buttons. Clear messages while the face model loads or fails.
+  - `src/show/ghost/ghostArt.ts`: the cute translucent ghost "Boo" (glow, wavy hem, blush, moods) and its little speech bubble.
+  - `src/show/ghost/faceFilters.ts`: 10 filters anchored to real landmarks and scaled by eye distance. Big Eyes (pupils follow the iris; blinks), Tiny Nose, Moustache (curls with a smile), Bunny Ears (one flops), Cat Ears + whiskers, Chubby Cheeks, Big Smile (opens with your mouth), Tiny Crown (floats), Ghost Face (eyes and mouth follow yours), Alien (antennae).
+  - Pip:
+    - `ghost` cue beats (psst, behind, turn, nudge, away, reveal, filter); the story beats also play in Quiet Guide mode;
+    - `whisper` activity;
+    - she now avoids the tracked face, and her speech bubble slides off the face (no stray tail).
+  - UI: filter picker, Skip and Replay in the instruction panel; the ribbon no longer says "Raise your hands" during this spell.
+  - Commands `ghost-skip`, `ghost-replay` and `face-filter`; debug seam `simulateFace`.
+  - Tests: `tests/faceTracker.test.ts` (5 tests). 76/76 unit tests pass, plus tsc, lint and the vite build.
+  - Measured (headless, CPU only): face model 30 ms per frame in the worker, render 4.7 ms, 56.7 fps, heap 18 MB.
+  - Needs manual testing with a real camera: turning around for real (and turning your head far to the side), the filters on your own face in your lighting, and pinch cycling with real hands.
 - [ ] **#20 Royal floral tiara upgrade**
   - Roses, lilies, peonies, leaves, gold, gems.
   - A 3D ring with depth.
@@ -200,6 +217,9 @@ The in-app performance meter toggles with the `P` key or in Settings → Perform
 - Living Flower:
   - new: `src/gestures/palmOrientation.ts`, `src/show/tricks/LivingFlowerTrick.ts`, `tests/palmOrientation.test.ts`;
   - edited: `gestureConfig.ts` (TrickId `living`), `tricks.ts` (catalogue), `GestureIllustration.tsx` ('seed' diagram), `Icons.tsx`, `commands.ts`, `ShowEngine.ts` (spell, commands, `simulateHands`, inspect).
+- Ghost:
+  - new: `src/vision/FaceTracker.ts`, `src/show/ghost/ghostArt.ts`, `src/show/ghost/faceFilters.ts`, `src/show/tricks/GhostTrick.ts`, `tests/faceTracker.test.ts`;
+  - edited: `VisionEngine.ts`, `VisionClient.ts`, `vision.worker.ts`, `scripts/prepare-assets.mjs`, `types.ts`, `personality.ts`, `FairyCompanion.ts`, `gestureConfig.ts`, `tricks.ts`, `commands.ts`, `ShowEngine.ts`, `InstructionPanel.tsx`, `StageOverlays.tsx`, `GestureIllustration.tsx`, `Icons.tsx`, `SoundEngine.ts`, `global.css`.
 - Hat:
   - new: `src/show/hat/animals.ts`, `src/show/hat/creatures.ts`, `src/show/tricks/HatTrick.ts`;
   - edited: `SoundEngine.ts`, `gestureConfig.ts`, `tricks.ts`, `GestureIllustration.tsx` ('hat'), `Icons.tsx`, `commands.ts`, `ShowEngine.ts`, `FairyCompanion.ts` (`legend` priority).
@@ -210,6 +230,9 @@ The in-app performance meter toggles with the `P` key or in Settings → Perform
 - The fairy called the dragon "fluffy": added a `legend` cue with its own lines.
 - Phoenix wings washed out on a bright background: they are now opaque feather fans.
 - Dragon body segments came apart during fast flight: the body is now spaced by arc length.
+- Pip's generic "success" line talked over the ghost's filter line; another of her lines blocked the reveal line. The cue priority rules were fixed (things you ask for always get through).
+- Pip and her speech bubble could cover the face during face filters: she now avoids the tracked face.
+- The "Raise your hands into view" ribbon showed during the face-only Ghost spell.
 
 ### Known limitations and notes
 

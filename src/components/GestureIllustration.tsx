@@ -71,6 +71,27 @@ export function GestureIllustration({ kind }: { kind: IllustrationKind }) {
           <path d="M0 0 10 5 0 10Z" fill="#f3c969" />
         </marker>
       </defs>
+      {kind === 'ghost' && (
+        <>
+          {/* a face turning away and back */}
+          <g className="anim-sweep" style={{ transformOrigin: '70px 66px' }}>
+            <ellipse cx={70} cy={64} rx={24} ry={30} className="gi-petal" />
+            <circle cx={62} cy={58} r={3} fill="#f3c969" />
+            <circle cx={78} cy={58} r={3} fill="#f3c969" />
+            <path d="M62 76 Q70 82 78 76" className="motion-path" />
+          </g>
+          <path d="M40 112 Q70 124 100 112" className="motion-path" markerEnd="url(#gi-arrow)" />
+          {/* the little ghost */}
+          <g className="anim-ring" style={{ transformOrigin: '150px 60px' }}>
+            <circle cx={150} cy={58} r={30} fill="url(#gi-glow)" />
+            <path d="M134 70 V52 a16 16 0 0 1 32 0 V70 l-5.3 -5 -5.3 5 -5.4 -5 -5.3 5 -5.4 -5 Z" fill="rgba(255,255,255,0.85)" />
+            <circle cx={144} cy={53} r={2.6} fill="#2a2240" />
+            <circle cx={156} cy={53} r={2.6} fill="#2a2240" />
+          </g>
+          <text x={8} y={20} className="gi-label">TURN AROUND</text>
+          <text x={128} y={118} className="gi-label">BOO!</text>
+        </>
+      )}
       {kind === 'hat' && (
         <>
           <Hand x={150} y={104} fingers={OPEN} scale={0.75} />

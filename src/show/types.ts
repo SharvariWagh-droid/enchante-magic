@@ -7,6 +7,7 @@ import type { GestureSettings, TrickId } from '../gestures/gestureConfig';
 import type { HandShape, HandSide, HeadState, TrackedHand } from '../vision/types';
 import type { SegmentationFrame } from '../vision/VisionEngine';
 import type { WandSystem } from './wand/WandSystem';
+import type { FaceTracker } from '../vision/FaceTracker';
 import type { FairyCue } from './fairy/personality';
 
 export interface TrickStatus {
@@ -22,6 +23,8 @@ export interface TrickStatus {
   speciesLive?: boolean;
   /** the hand + shape this step expects (lets the fairy spot "wrong hand" and guide) */
   expect?: { side: HandSide; shapes: HandShape[]; label: string };
+  /** Ghost spell: id of the face filter (on the face, or the one the ghost will give) */
+  filter?: string;
   /** the magical object of this step, in stage px (the fairy may fly around it) */
   focus?: { x: number; y: number; r: number } | null;
 }
@@ -47,6 +50,8 @@ export interface FrameContext {
   /** the exact frame `segmentation` was computed from (falls back to the live video) */
   segSource: HTMLVideoElement | ImageBitmap;
   video: HTMLVideoElement;
+  /** the face (landmarks only flow while a spell asks for them: the Ghost) */
+  face: FaceTracker;
   /** tell the fairy companion about something that just happened */
   fairy: (cue: FairyCue) => void;
   /** map video px → stage px */

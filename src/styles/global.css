@@ -1393,3 +1393,13 @@ kbd {
     animation-iteration-count: 1 !important;
   }
 }
+
+.ghost-box .species-picker button span {
+  margin-right: 0.15em;
+}
+.ghost-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}

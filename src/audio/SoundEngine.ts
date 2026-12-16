@@ -31,7 +31,10 @@ export type Sfx =
   | 'hat-fail'
   | 'phoenix'
   | 'dragon'
-  | 'flap';
+  | 'flap'
+  | 'boo'
+  | 'ghost-woo'
+  | 'filter';
 
 /** every animal of the Never-Ending Hat has its own synthesised call */
 export type AnimalVoice =
@@ -554,6 +557,19 @@ export class SoundEngine {
         this.call(t, 1.6, [95, 130, 70], [[350, 2], [800, 3]], 0.5 * v, 'sawtooth', [26, 10]);
         this.noiseSweep(t, 1.5, 1600, 200, 0.16 * v, 0.7);
         this.tone(48, t, 1.4, 0.2 * v, 'sine', 36);
+        break;
+      case 'boo':
+        // a soft, friendly "boo!" — a round vowel that slides down, no scary rumble
+        this.call(t, 0.55, [420, 520, 330], [[600, 4], [1000, 6]], 0.16 * v, 'triangle', [6, 18]);
+        this.arpeggio(t + 0.35, [1318.5, 1567.98, 2093], 0.05, 0.025 * v, 0.6);
+        break;
+      case 'ghost-woo':
+        // a playful "woooOOOooo" with a wobbly vibrato
+        this.call(t, 1.3, [300, 460, 620, 380], [[700, 5], [1100, 7]], 0.08 * v, 'sine', [9, 35]);
+        break;
+      case 'filter':
+        this.noiseSweep(t, 0.18, 4000, 9000, 0.04 * v, 2);
+        this.arpeggio(t + 0.04, [1567.98, 2093, 2637], 0.05, 0.035 * v, 0.6);
         break;
       case 'flap':
         this.noiseSweep(t, 0.22, 900, 300, 0.07 * v, 1);

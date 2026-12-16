@@ -1,4 +1,5 @@
 import {
+  FaceLandmarker,
   FilesetResolver,
   HandLandmarker,
   ImageSegmenter,
@@ -22,7 +23,24 @@ const MODELS = {
     local: 'models/selfie_segmenter.tflite',
     cdn: 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite',
   },
+  face: {
+    local: 'models/face_landmarker.task',
+    cdn: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task',
+  },
 };
+
+/** Blendshapes the face filters react to (a small subset of MediaPipe's 52). */
+export const FACE_BLENDS = ['eyeBlinkLeft', 'eyeBlinkRight', 'jawOpen', 'mouthSmileLeft', 'mouthSmileRight', 'browInnerUp', 'mouthPucker'] as const;
+export type FaceBlend = (typeof FACE_BLENDS)[number];
+
+/** off = never requested · loading = lazily loading on first request · ready · failed */
+export type FaceModelState = 'off' | 'loading' | 'ready' | 'failed';
+
+export interface FaceFrame {
+  /** 478 landmarks × (x, y, z), normalised like hand landmarks, un-mirrored */
+  lm: Float32Array;
+  blend: Record<FaceBlend, number>;
+}
 
 export type Delegate = 'GPU' | 'CPU';
 export type LoadStep = 'runtime' | 'hands' | 'pose' | 'segmenter';
@@ -50,6 +68,8 @@ export interface VisionOptions {
 export interface FrameRequest {
   pose: boolean;
   seg: boolean;
+  /** run the face landmarker (loaded lazily the first time this is true) */
+  face?: boolean;
 }
 
 export interface RawHandData {
@@ -65,7 +85,10 @@ export interface VisionResult {
   pose: { x: number; y: number; z: number; visibility?: number }[] | null;
   poseRequested: boolean;
   seg: SegmentationFrame | null;
-  ms: { hands: number; pose: number; seg: number };
+  /** null = not requested, not loaded yet, or no face found */
+  face: FaceFrame | null;
+  faceState: FaceModelState;
+  ms: { hands: number; pose: number; seg: number; face: number };
 }
 
 export interface SegmentationFrame {
@@ -106,6 +129,10 @@ export class VisionEngine {
   hands: HandLandmarker | null = null;
   pose: PoseLandmarker | null = null;
   segmenter: ImageSegmenter | null = null;
+  face: FaceLandmarker | null = null;
+  faceState: FaceModelState = 'off';
+  /** set by load(): builds a task with the same GPU→CPU / local→CDN fallbacks */
+  private makeFace: (() => Promise<FaceLandmarker>) | null = null;
   caps: VisionCapabilities = { hands: false, pose: false, segmentation: false, delegate: 'GPU', warnings: [] };
   private lastTs = -1;
   private disposed = false;
@@ -150,6 +177,24 @@ export class VisionEngine {
       }
       return firstOk(attempts);
     };
+
+    // The face model is only needed by one spell, so it is loaded on demand.
+    this.makeFace = async () =>
+      (
+        await withDelegates(
+          (delegate, modelAssetPath) =>
+            FaceLandmarker.createFromOptions(fileset, {
+              baseOptions: { modelAssetPath, delegate },
+              runningMode: 'VIDEO',
+              numFaces: 1,
+              outputFaceBlendshapes: true,
+              minFaceDetectionConfidence: 0.5,
+              minFacePresenceConfidence: 0.5,
+              minTrackingConfidence: 0.5,
+            }),
+          await urls(MODELS.face),
+        )
+      ).task;
 
     onStep('hands');
     const handRes = await withDelegates(
@@ -213,6 +258,23 @@ export class VisionEngine {
     return this.caps;
   }
 
+  /** Starts loading the face model in the background (once). */
+  private ensureFace() {
+    if (this.faceState !== 'off' || !this.makeFace) return;
+    this.faceState = 'loading';
+    this.makeFace().then(
+      (task) => {
+        if (this.disposed) return task.close();
+        this.face = task;
+        this.faceState = 'ready';
+      },
+      (e) => {
+        console.warn('[enchanté] face model failed to load', e);
+        this.faceState = 'failed';
+      },
+    );
+  }
+
   /** MediaPipe requires strictly increasing timestamps in VIDEO mode. */
   private ts(t: number) {
     const v = Math.max(Math.floor(t), this.lastTs + 1);
@@ -235,12 +297,17 @@ export class VisionEngine {
     const t2 = performance.now();
     const seg = want.seg ? this.segment(src, t) : null;
     const t3 = performance.now();
+    if (want.face) this.ensureFace();
+    const face = want.face && this.face ? this.detectFace(src, t) : null;
+    const t4 = performance.now();
     return {
       hands,
       pose: pose && pose.map((p) => ({ x: p.x, y: p.y, z: p.z, visibility: p.visibility })),
       poseRequested,
       seg,
-      ms: { hands: t1 - t0, pose: t2 - t1, seg: t3 - t2 },
+      face,
+      faceState: this.faceState,
+      ms: { hands: t1 - t0, pose: t2 - t1, seg: t3 - t2, face: want.face && this.face ? t4 - t3 : 0 },
     };
   }
 
@@ -255,6 +322,22 @@ export class VisionEngine {
     const lm = res.landmarks[0] ?? null;
     res.close();
     return lm;
+  }
+
+  detectFace(video: FrameSource, t: number): FaceFrame | null {
+    if (!this.face) return null;
+    const res = this.face.detectForVideo(video, this.ts(t));
+    const pts = res.faceLandmarks[0];
+    if (!pts) return null;
+    const lm = new Float32Array(pts.length * 3);
+    for (let i = 0; i < pts.length; i++) {
+      lm[i * 3] = pts[i].x;
+      lm[i * 3 + 1] = pts[i].y;
+      lm[i * 3 + 2] = pts[i].z;
+    }
+    const blend = Object.fromEntries(FACE_BLENDS.map((k) => [k, 0])) as Record<FaceBlend, number>;
+    for (const c of res.faceBlendshapes[0]?.categories ?? []) if (c.categoryName in blend) blend[c.categoryName as FaceBlend] = c.score;
+    return { lm, blend };
   }
 
   segment(video: FrameSource, t: number): SegmentationFrame | null {
@@ -272,7 +355,7 @@ export class VisionEngine {
 
   dispose() {
     this.disposed = true;
-    for (const task of [this.hands, this.pose, this.segmenter]) {
+    for (const task of [this.hands, this.pose, this.segmenter, this.face]) {
       try {
         task?.close();
       } catch {
@@ -280,5 +363,6 @@ export class VisionEngine {
       }
     }
     this.hands = this.pose = this.segmenter = null;
+    this.face = null;
   }
 }

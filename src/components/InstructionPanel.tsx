@@ -3,6 +3,7 @@ import { RITUAL_ILLUSTRATIONS, trickInfoFor } from '../show/tricks';
 import { ELEMENTS } from '../show/tricks/ElementsTrick';
 import { RITUAL_STEPS } from '../show/tricks/RitualTrick';
 import { SPECIES } from '../effects/flowers/species';
+import { FILTERS } from '../show/ghost/faceFilters';
 import { GestureIllustration } from './GestureIllustration';
 import { TrickIcon, UiIcon } from './Icons';
 import { useShow } from './useShow';
@@ -86,6 +87,28 @@ export function InstructionPanel({ engine }: { engine: ShowEngine }) {
                   {sp.name.replace(' Bouquet', '')}
                 </button>
               ))}
+            </div>
+          </div>
+        )}
+        {trick === 'ghost' && (
+          <div className="species-box ghost-box">
+            <p className="species-current" aria-live="polite">
+              {status.done ? 'Face filter' : 'The ghost will give you'}: <strong>{FILTERS.find((f) => f.id === status.filter)?.name ?? '—'}</strong>
+            </p>
+            <div className="species-picker" role="group" aria-label="Choose a face filter">
+              {FILTERS.map((f) => (
+                <button key={f.id} className={f.id === status.filter ? 'active' : ''} aria-pressed={f.id === status.filter} onClick={() => engine.chooseFilter(f.id)}>
+                  <span aria-hidden>{f.icon}</span> {f.name}
+                </button>
+              ))}
+            </div>
+            <div className="ghost-actions">
+              <button className="soft-btn" onClick={() => engine.perform({ type: 'ghost-skip' })} disabled={status.step >= 3}>
+                Skip to the ghost
+              </button>
+              <button className="soft-btn" onClick={() => engine.perform({ type: 'ghost-replay' })}>
+                Replay the surprise
+              </button>
             </div>
           </div>
         )}

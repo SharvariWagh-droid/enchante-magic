@@ -29,7 +29,10 @@ export type FairyCue =
   | { kind: 'poke' }
   | { kind: 'mode'; mode: FairyMode }
   | { kind: 'help'; instruction: string } // the user explicitly asked
-  | { kind: 'ghost' };
+  | { kind: 'ghost'; beat: GhostBeat; at?: { x: number; y: number; r: number }; filter?: string };
+
+/** the moments of the Ghost spell's little play */
+export type GhostBeat = 'psst' | 'behind' | 'turn' | 'nudge' | 'away' | 'reveal' | 'filter';
 
 export type FairyCueKind = FairyCue['kind'];
 
@@ -124,13 +127,41 @@ const POOLS: Record<FairyCueKind, Pool> = {
       ? [{ text: 'Quiet Guide mode. I’ll only help when you ask. Shhh!', mood: 'helpful', hold: 3.5 }]
       : [{ text: 'Mischief mode! Hehehe, I’m BACK!', mood: 'laughing', action: 'laugh', hold: 3 }],
   help: (c) => [{ text: (c as { instruction: string }).instruction, mood: 'helpful', action: 'point', hold: 6 }],
-  ghost: () => [
-    { text: 'Psst! Hey, magician…', mood: 'sly' },
-  ],
+  ghost: (c) => {
+    const g = c as { beat: GhostBeat; filter?: string };
+    switch (g.beat) {
+      case 'psst':
+        return [{ text: 'Psst! Hey, magician…', mood: 'sly', hold: 2.6 }];
+      case 'behind':
+        return [{ text: 'Don’t panic, but I think something is behind you.', mood: 'worried', hold: 3 }];
+      case 'turn':
+        return [{ text: 'Turn around for a second. Go on!', mood: 'sly', action: 'point', hold: 4 }];
+      case 'nudge':
+        return [
+          { text: 'Go on, take a peek behind you! I’ll wait right here.', mood: 'sly' },
+          { text: 'Just a quick look behind you… it’s fine. Probably. Hehe.', mood: 'laughing' },
+        ];
+      case 'away':
+        return [{ text: '…oh! Oh my stars. Okay, you can turn back now!', mood: 'surprised', hold: 3.5 }];
+      case 'reveal':
+        return [
+          { text: 'BOO! Hehehe! Meet Boo — the friendliest ghost in the whole castle!', mood: 'laughing', action: 'laugh', hold: 4 },
+          { text: 'SURPRISE! Don’t worry, Boo only haunts people with cookies.', mood: 'laughing', action: 'laugh', hold: 4 },
+        ];
+      case 'filter':
+        return [
+          { text: `${g.filter}! Boo gave you a makeover!`, mood: 'excited' },
+          { text: `Ooh, ${g.filter}! Very you.`, mood: 'happy' },
+          { text: `${g.filter}! Hehe, I can’t stop looking!`, mood: 'laughing' },
+        ];
+    }
+  },
 };
 
 /** Cues the fairy may voice in Quiet Guide mode (everything else is unsolicited). */
 const GUIDE_ALLOWED: ReadonlySet<FairyCueKind> = new Set(['help', 'mode']);
+/** the Ghost spell's story beats are part of the act, so even the Quiet Guide says them */
+const GHOST_STORY: ReadonlySet<GhostBeat> = new Set(['psst', 'behind', 'turn', 'away', 'reveal']);
 
 /** Minimum seconds between two lines of the same kind (keeps her from nagging). */
 const COOLDOWN: Partial<Record<FairyCueKind, number>> = {
@@ -152,7 +183,8 @@ export class ScriptedPersonality implements FairyPersonality {
   constructor(private rand: () => number = Math.random) {}
 
   respond(cue: FairyCue, ctx: PersonalityContext): FairyLine | null {
-    if (ctx.mode === 'guide' && !GUIDE_ALLOWED.has(cue.kind)) return null;
+    const story = cue.kind === 'ghost' && GHOST_STORY.has(cue.beat);
+    if (ctx.mode === 'guide' && !GUIDE_ALLOWED.has(cue.kind) && !story) return null;
     const cd = COOLDOWN[cue.kind] ?? 0;
     const last = this.lastAt.get(cue.kind);
     if (last !== undefined && ctx.time - last < cd) return null;

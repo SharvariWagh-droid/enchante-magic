@@ -14,7 +14,8 @@ export type IllustrationKind =
   | 'fingers'
   | 'raise'
   | 'seed'
-  | 'hat';
+  | 'hat'
+  | 'ghost';
 
 export interface TrickInfo {
   id: TrickId;
@@ -155,6 +156,25 @@ export const TRICKS: TrickInfo[] = [
     ],
     illustration: 'hat',
     key: '8',
+  },
+  {
+    id: 'ghost',
+    name: 'The Ghost Behind You',
+    tagline: 'Pip is acting suspicious… is something behind you?',
+    hands: 'YOUR FACE · then a pinch with either hand',
+    steps: [
+      'Look at the camera so Pip can see your face.',
+      'Listen to Pip… she has something to tell you.',
+      'Turn around and look behind you (away from the camera), then turn back.',
+      'Enjoy your face filter! Pinch your thumb and index finger to change it, or pick one below.',
+    ],
+    tips: [
+      'Face the camera in good light, about an arm’s length away.',
+      '“Turning around” means your face leaves the picture (or turns far to the side) for a moment.',
+      'Skip goes straight to the ghost; Replay plays the surprise again.',
+    ],
+    illustration: 'ghost',
+    key: '9',
   },
   {
     id: 'finale',

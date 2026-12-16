@@ -107,7 +107,7 @@ export class VisionClient {
   /** Starts processing the video's current frame. Returns false if still busy. */
   submit(video: HTMLVideoElement, t: number, req: SubmitRequest): boolean {
     if (this.busy || this.disposed) return false;
-    const want: FrameRequest = { pose: req.pose, seg: req.seg };
+    const want: FrameRequest = { pose: req.pose, seg: req.seg, face: req.face };
     if (this.mode === 'main' && this.engine) {
       this.setLatest({ ...this.engine.process(video, t, want), t, frame: req.keepFrame ? video : null });
       return true;

@@ -60,6 +60,8 @@ export function StageNotices({ engine }: { engine: ShowEngine }) {
   const paused = useShow(engine, (s) => s.paused);
   const running = useShow(engine, (s) => s.phase === 'running');
   const status = useShow(engine, (s) => s.trickStatus);
+  // the Ghost spell is driven by the face; hands only matter for its last step
+  const faceSpell = useShow(engine, (s) => s.trick === 'ghost');
   const handsCount = useShow(engine, (s) => s.handsCount);
   const capturing = useShow(engine, (s) => s.capturing);
   if (!running) return null;
@@ -90,7 +92,7 @@ export function StageNotices({ engine }: { engine: ShowEngine }) {
       )}
       {camera === 'live' && !paused && (
         <div className={`stage-ribbon ${status.done ? 'done' : ''}`} aria-hidden>
-          <span>{handsCount === 0 ? 'Raise your hands into view ✋' : status.text}</span>
+          <span>{handsCount === 0 && !faceSpell ? 'Raise your hands into view ✋' : status.text}</span>
           {status.progress !== null && (
             <div className="ribbon-progress">
               <div style={{ width: `${Math.round(status.progress * 100)}%` }} />

@@ -35,7 +35,10 @@ self.onmessage = async (e: MessageEvent<InMsg>) => {
     try {
       if (!engine) throw new Error('vision worker not initialised');
       const result = engine.process(m.bitmap, m.t, m.want);
-      self.postMessage({ type: 'result', id: m.id, result }, result.seg ? [result.seg.mask.buffer] : []);
+      const transfer: Transferable[] = [];
+      if (result.seg) transfer.push(result.seg.mask.buffer);
+      if (result.face) transfer.push(result.face.lm.buffer);
+      self.postMessage({ type: 'result', id: m.id, result }, transfer);
     } catch (err) {
       self.postMessage({ type: 'frame-error', id: m.id, message: String((err as Error)?.message ?? err) });
     } finally {

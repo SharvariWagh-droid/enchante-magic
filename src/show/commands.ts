@@ -2,6 +2,7 @@ import type { TrickId } from '../gestures/gestureConfig';
 import type { Element } from './tricks/ElementsTrick';
 import type { Intensity } from './ShowEngine';
 import type { AnimalId } from './hat/animals';
+import type { FilterId } from './ghost/faceFilters';
 
 /**
  * The show's command API: every spell a gesture can cast can also be cast by
@@ -27,6 +28,10 @@ export type ShowCommand =
   | { type: 'swing-wand' }
   | { type: 'hat-animal'; animal: AnimalId }
   | { type: 'release-living-flower' }
+  /** The Ghost Behind You (the spell must be selected) */
+  | { type: 'ghost-skip' }
+  | { type: 'ghost-replay' }
+  | { type: 'face-filter'; filter: FilterId }
   /** Vanishing spell (the vanish spell must be selected) */
   | { type: 'vanish' }
   | { type: 'reappear' }
@@ -43,7 +48,7 @@ export interface CommandResult {
 
 /** a machine-readable description of the vocabulary (for an assistant's tool definition) */
 export const COMMAND_SCHEMA = {
-  'select-spell': { spell: ['ritual', 'vanish', 'butterflies', 'portal', 'heart', 'elements', 'finale', 'living', 'hat'] },
+  'select-spell': { spell: ['ritual', 'vanish', 'butterflies', 'portal', 'heart', 'elements', 'finale', 'living', 'hat', 'ghost'] },
   'summon-wand': {},
   'dismiss-wand': {},
   'summon-flower': {},
@@ -59,6 +64,9 @@ export const COMMAND_SCHEMA = {
   'hat-animal': {
     animal: ['cat', 'duck', 'rabbit', 'tiger', 'panda', 'bear', 'dog', 'pig', 'frog', 'monkey', 'lion', 'dinosaur', 'elephant', 'gorilla', 'whale', 'cow', 'llama', 'butterfly', 'koala'],
   },
+  'ghost-skip': {},
+  'ghost-replay': {},
+  'face-filter': { filter: ['big-eyes', 'tiny-nose', 'moustache', 'bunny', 'cat', 'cheeks', 'big-smile', 'crown', 'ghost-face', 'alien'] },
   vanish: {},
   reappear: {},
   reset: {},

@@ -17,7 +17,7 @@ import { ScriptedPersonality, type FairyCue, type FairyLine, type FairyMode, typ
  * this class decides where she flies, how she moves and when she reacts.
  */
 
-type Activity = 'arrive' | 'hover' | 'perch' | 'visit' | 'poke' | 'celebrate' | 'laugh' | 'surprise' | 'guide';
+type Activity = 'arrive' | 'hover' | 'perch' | 'visit' | 'poke' | 'celebrate' | 'laugh' | 'surprise' | 'guide' | 'whisper';
 
 interface Circle {
   x: number;
@@ -100,7 +100,11 @@ export class FairyCompanion {
   private pending: FairyCue[] = [];
   private ripples: { x: number; y: number; t0: number }[] = [];
   private guideMark: { x: number; y: number; until: number; label: string } | null = null;
+  /** the head she whispers to (Ghost spell), stage px */
+  private whisperAt: { x: number; y: number; r: number } | null = null;
   private avoidCircles: Circle[] = [];
+  /** the tracked face (stage px), which her speech bubble must not cover */
+  private faceCircle: Circle | null = null;
   private avoidRects: Rect[] = [];
   private lastSpokeAt = 0;
   private started = false;
@@ -213,6 +217,11 @@ export class FairyCompanion {
     // where she looks: the user's hands, else the camera
     const h = ctx.hands.right ?? ctx.hands.left;
     this.look = h ? ctx.map(h.palm) : { x: v.w / 2, y: v.h / 2 };
+    if (this.activity === 'whisper' && this.whisperAt) {
+      // eyes dart between the magician and "whatever is behind them"
+      const a = this.whisperAt;
+      this.look = Math.sin(now * 2.2) > 0 ? { x: a.x, y: a.y } : { x: a.x < v.w / 2 ? v.w : 0, y: a.y - a.r };
+    }
 
     // fairy dust
     const moving = Math.min(1, sp / (v.unit * 0.6));
@@ -248,6 +257,15 @@ export class FairyCompanion {
     if (ctx.head) {
       const p = ctx.map(ctx.head.center);
       circles.push({ x: p.x, y: p.y, r: ctx.view.len(ctx.head.width) * 0.7 + this.S * 0.4 });
+    }
+    const face = ctx.face.info;
+    this.faceCircle = null;
+    if (face) {
+      const p = ctx.map(face.center);
+      const r = ctx.view.len(Math.max(face.width, face.height)) * 0.8;
+      this.faceCircle = { x: p.x, y: p.y + r * 0.1, r };
+      // never sit on the magician's face (the face filters live there) — except to whisper
+      if (this.activity !== 'whisper') circles.push({ x: p.x, y: p.y, r: r + this.S * 0.6 });
     }
     const f = info.status?.focus;
     if (f) circles.push({ x: f.x, y: f.y, r: f.r + this.S * 0.4 });
@@ -387,6 +405,16 @@ export class FairyCompanion {
       case 'surprise':
         this.target = { x: this.actAnchor.x + Math.sign(this.actAnchor.x - v.w / 2 || 1) * S * 0.7, y: this.actAnchor.y - S * 0.4 };
         break;
+      case 'whisper': {
+        const a = this.whisperAt;
+        if (!a) {
+          this.setActivity('hover', 3);
+          break;
+        }
+        const side = a.x < v.w / 2 ? -1 : 1;
+        this.target = { x: a.x + side * (a.r + S * 0.75), y: a.y - a.r * 0.35 + Math.sin(e * 5) * S * 0.05 };
+        break;
+      }
       case 'guide': {
         const g = this.guideMark;
         this.target = g ? { x: g.x + (g.x < v.w / 2 ? 1 : -1) * S * 1.6, y: g.y - S * 1.3 } : home;
@@ -460,10 +488,21 @@ export class FairyCompanion {
     cues.sort((a, b) => PRIORITY[b.kind] - PRIORITY[a.kind]);
     for (const c of cues) {
       // don't talk over a more important line that has only just started
-      if (this.line && this.lineKind && PRIORITY[this.lineKind] > PRIORITY[c.kind] && this.time - this.line.t0 < 1.8) continue;
+      // (a different cue of equal priority waits too, so two big moments don't cut each other off;
+      // the next beat of the same story — e.g. the ghost's — may follow straight away)
+      const lp = this.lineKind ? PRIORITY[this.lineKind] : -1;
+      const p = PRIORITY[c.kind];
+      // (what the user asks for — help, a mode switch — always gets through)
+      const asked = c.kind === 'help' || c.kind === 'mode';
+      if (!asked && this.line && (lp > p || (lp === p && c.kind !== this.lineKind)) && this.time - this.line.t0 < 1.8) continue;
       const line = this.personality.respond(c, { mode: this.mode, time: this.time });
       if (!line) continue;
       this.say(ctx, line, c.kind);
+      if (c.kind === 'ghost' && c.at) {
+        // sneak up next to the magician's ear to whisper
+        this.whisperAt = c.at;
+        this.setActivity('whisper', (line.hold ?? 3) + 0.4);
+      }
       break;
     }
   }
@@ -783,11 +822,40 @@ export class FairyCompanion {
     const fade = clamp((this.time - l.t0) / 0.2) * clamp((l.until - this.time) / 0.3);
     const S = this.S;
     let bx = this.pos.x - bw / 2;
+    let tail = true;
     let by = this.pos.y - S * 0.62 - bh - 10;
     const below = by < 6;
     if (below) by = this.pos.y + S * 0.6 + 10;
     bx = clamp(bx, 8, v.w - bw - 8);
     by = clamp(by, 6, v.h - bh - 6);
+    const fc = this.faceCircle;
+    const hits = (x: number, y: number) => {
+      if (!fc) return false;
+      const nx = clamp(fc.x, x, x + bw);
+      const ny = clamp(fc.y, y, y + bh);
+      return Math.hypot(nx - fc.x, ny - fc.y) < fc.r;
+    };
+    if (hits(bx, by) && fc) {
+      // slide the bubble beside the face (on her side), else above it, else below it
+      const side = this.pos.x >= fc.x ? 1 : -1;
+      const cands: [number, number][] = [
+        [side > 0 ? fc.x + fc.r + 8 : fc.x - fc.r - 8 - bw, by],
+        [side > 0 ? fc.x - fc.r - 8 - bw : fc.x + fc.r + 8, by],
+        [bx, fc.y - fc.r - bh - 8],
+        [bx, fc.y + fc.r + 8],
+      ];
+      for (const [cx, cy] of cands) {
+        const x = clamp(cx, 8, v.w - bw - 8);
+        const y = clamp(cy, 6, v.h - bh - 6);
+        if (!hits(x, y)) {
+          bx = x;
+          by = y;
+          // far from her now: a tail would be a long stray line
+          tail = Math.abs(this.pos.x - clamp(this.pos.x, bx, bx + bw)) < 4 && (this.pos.y < by ? by - this.pos.y : this.pos.y - by - bh) < S * 1.2;
+          break;
+        }
+      }
+    }
     g.save();
     g.globalAlpha = fade;
     g.translate(0, (1 - fade) * 6);
@@ -798,7 +866,9 @@ export class FairyCompanion {
     g.roundRect(bx, by, bw, bh, Math.min(14, bh / 2));
     // tail toward her
     const tx = clamp(this.pos.x, bx + 14, bx + bw - 14);
-    if (below) {
+    if (!tail) {
+      // no tail
+    } else if (below) {
       g.moveTo(tx - 7, by + 0.5);
       g.lineTo(this.pos.x, by - 9);
       g.lineTo(tx + 7, by + 0.5);

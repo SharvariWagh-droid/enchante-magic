@@ -27,6 +27,10 @@ import { ElementsTrick, type Element } from './tricks/ElementsTrick';
 import { FinaleTrick } from './tricks/FinaleTrick';
 import { LivingFlowerTrick } from './tricks/LivingFlowerTrick';
 import { HatTrick } from './tricks/HatTrick';
+import { GhostTrick } from './tricks/GhostTrick';
+import type { FilterId } from './ghost/faceFilters';
+import { FaceTracker } from '../vision/FaceTracker';
+import type { FaceFrame } from '../vision/VisionEngine';
 import { FairyCompanion } from './fairy/FairyCompanion';
 import type { FairyMode } from './fairy/personality';
 
@@ -159,7 +163,10 @@ export class ShowEngine {
     finale: FinaleTrick;
     living: LivingFlowerTrick;
     hat: HatTrick;
+    ghost: GhostTrick;
   };
+  /** face landmarks (only requested while the Ghost spell is selected) */
+  readonly face = new FaceTracker();
 
   constructor() {
     const settings = loadJSON(SETTINGS_KEY, DEFAULT_GESTURE_SETTINGS);
@@ -178,6 +185,7 @@ export class ShowEngine {
       finale: new FinaleTrick(butterflies),
       living: new LivingFlowerTrick(),
       hat: new HatTrick(),
+      ghost: new GhostTrick(),
     };
     this.tricks.elements.onElementChange = (e) => this.store.set({ element: e });
     this.particles.max = INTENSITY[this.quality].maxParticles;
@@ -513,6 +521,11 @@ export class ShowEngine {
     return ok;
   }
 
+  /** Ghost spell: the filter picker */
+  chooseFilter(id: FilterId) {
+    return this.perform({ type: 'face-filter', filter: id });
+  }
+
   setFairyMode(m: FairyMode) {
     this.fairy.setMode(m);
     this.store.set({ fairyMode: m });
@@ -616,6 +629,22 @@ export class ShowEngine {
         const err = this.tricks.living.commandRelease(ctx);
         return err ? fail(err) : done('The flower flies out and bursts into a rain of petals.');
       }
+      case 'ghost-skip':
+      case 'ghost-replay':
+      case 'face-filter': {
+        if (this.store.get().trick !== 'ghost') return fail('Select The Ghost Behind You first.');
+        const gh = this.tricks.ghost;
+        if (cmd.type === 'ghost-replay') {
+          gh.replay(ctx);
+          return done('The surprise starts again.');
+        }
+        if (cmd.type === 'face-filter') {
+          gh.chooseFilter(ctx, cmd.filter);
+          return done(gh.filterLive ? `Face filter: ${cmd.filter}.` : `The ghost will give you: ${cmd.filter}.`);
+        }
+        const err = gh.skip(ctx);
+        return err ? fail(err) : done('BOO! The ghost appears.');
+      }
       case 'summon-hat':
       case 'swing-wand':
       case 'hat-animal': {
@@ -682,6 +711,7 @@ export class ShowEngine {
       segmentation: this.seg,
       segSource: this.segSource ?? this.video!,
       video: this.video!,
+      face: this.face,
       fairy: (c) => this.fairy.cue(c),
       map: (p) => this.view.map(p),
     };
@@ -756,8 +786,10 @@ export class ShowEngine {
       const needHead = trick === 'finale' || ritual.tiara.running || (trick === 'ritual' && (ritual.stage === 'crown' || ritual.stage === 'done'));
       const wantSeg = !!caps?.segmentation && this.tricks.vanish.needsSegmentation(trick === 'vanish');
       if (video.currentTime !== this.lastVideoTime && !this.vision.busy) {
-        const wantPose = !!caps?.pose && (needHead || this.poseTick++ % 4 === 0);
-        if (this.vision.submit(video, now, { pose: wantPose, seg: wantSeg, keepFrame: wantSeg })) this.lastVideoTime = video.currentTime;
+        const wantFace = trick === 'ghost';
+        // the face model replaces the occasional pose check while it runs (one model's worth of time)
+        const wantPose = !!caps?.pose && (needHead || (!wantFace && this.poseTick++ % 4 === 0));
+        if (this.vision.submit(video, now, { pose: wantPose, seg: wantSeg, face: wantFace, keepFrame: wantSeg })) this.lastVideoTime = video.currentTime;
       }
       const res = this.vision.take();
       if (res) {
@@ -765,10 +797,12 @@ export class ShowEngine {
         this.ema('hands', res.ms.hands);
         if (res.poseRequested) this.ema('pose', res.ms.pose);
         if (res.seg) this.ema('seg', res.ms.seg);
+        if (res.ms.face > 0) this.ema('face', res.ms.face);
+        if (trick === 'ghost' && !this.simFace) this.face.ingest(res.face, res.faceState, frame, res.t);
         this.perf.visionFrames++;
         this.visionT.push(now);
         while (this.visionT.length && now - this.visionT[0] > 2000) this.visionT.shift();
-        this.infMs = this.infMs * 0.9 + (res.ms.hands + res.ms.pose + res.ms.seg) * 0.1;
+        this.infMs = this.infMs * 0.9 + (res.ms.hands + res.ms.pose + res.ms.seg + res.ms.face) * 0.1;
         const raw: RawHand[] = res.hands.map((h) => ({ landmarks: h.landmarks, label: h.label, score: h.score }));
         this.hands = this.handTracker.update(raw, frame, res.t);
         // the shared wand: its summoning circle is recognised in every wand-based spell
@@ -800,6 +834,13 @@ export class ShowEngine {
       this.hands = { left: null, right: null };
     }
     this.pendingEvents = events;
+    if (trick === 'ghost') {
+      if (this.simFace !== undefined && !state.paused) {
+        const frame = { width: video.videoWidth || 1280, height: video.videoHeight || 720 };
+        this.face.ingest(this.simFace, 'ready', frame, now);
+      }
+      this.face.tick(state.paused ? 0 : dt, now);
+    } else if (this.face.info || this.face.present) this.face.reset();
 
     const ctx = this.context(now, state.paused ? 0 : dt, events);
     const tl = performance.now();
@@ -1083,6 +1124,16 @@ export class ShowEngine {
   simulateHands(hands: RawHand[] | null) {
     this.simHands = hands;
   }
+  /** scripted face landmarks for automated tests (undefined = use the camera, null = no face) */
+  private simFace: FaceFrame | null | undefined = undefined;
+  simulateFace(face: { lm: number[]; blend?: Partial<FaceFrame['blend']> } | null | undefined) {
+    if (face === undefined || face === null) {
+      this.simFace = face;
+      return;
+    }
+    const blend = { eyeBlinkLeft: 0, eyeBlinkRight: 0, jawOpen: 0, mouthSmileLeft: 0, mouthSmileRight: 0, browInnerUp: 0, mouthPucker: 0, ...face.blend };
+    this.simFace = { lm: Float32Array.from(face.lm), blend };
+  }
 
   /** read-only snapshot for automated tests (enabled with ?debug) */
   inspect() {
@@ -1102,6 +1153,11 @@ export class ShowEngine {
       flower: this.tricks.ritual.speciesName,
       bloom: this.tricks.ritual.bloomProgress,
       tiara: this.tricks.ritual.tiara.running,
+      ghost: {
+        phase: this.tricks.ghost.phase,
+        filter: this.tricks.ghost.filter,
+        face: { model: this.face.modelState, present: this.face.present, yaw: this.face.info?.yaw ?? null, eyeDist: this.face.info?.eyeDist ?? null },
+      },
       hat: { phase: this.tricks.hat.phase, swings: this.tricks.hat.swings, animals: this.tricks.hat.animalNames },
       living: { phase: this.tricks.living.phase, grown: this.tricks.living.grown, bloom: this.tricks.living.bloom, species: this.tricks.living.speciesName },
       vanish: this.tricks.vanish.phase,
