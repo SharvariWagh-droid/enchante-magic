@@ -1,7 +1,8 @@
-# Preparing for a future AI Magic Assistant
+# Preparing for a future AI Magic Assistant (and an AI Pip)
 
 There is **no AI in ENCHANTÉ today**: no model calls, no backend, no fake
-assistant. This document describes the seam that is already in the code, so a
+assistant. **Pip, the fairy companion, is scripted**: she picks hand-written
+lines from pools, with cooldowns and no repeats. This document describes the seam that is already in the code, so a
 voice or chat "magic assistant" can be added later without touching the
 tracking, gestures or effects.
 
@@ -31,13 +32,21 @@ plain words, so an assistant can say it back to the performer as it is
 
 | `type` | Arguments | Does |
 |---|---|---|
-| `select-spell` | `spell`: `ritual`, `vanish`, `butterflies`, `portal`, `heart`, `elements`, `finale` | Switch the active spell. |
+| `select-spell` | `spell`: `ritual`, `vanish`, `butterflies`, `portal`, `heart`, `elements`, `living`, `hat`, `ghost`, `finale` | Switch the active spell. |
 | `summon-wand` | – | The royal wand appears in the wand hand (spells that use the wand). |
 | `dismiss-wand` | – | The wand fades away. |
 | `summon-flower` | – | Ritual stage 2: a closed bud appears. |
 | `transform-flower` | `species?`: `red-rose` … `lavender` (12 ids) | Ritual stage 3: next species, or a named one. |
 | `bloom-flower` | – | Ritual stage 4: unfold the flower fully. |
 | `crown` | – | Ritual stage 5: the petal explosion and the royal tiara. |
+| `grow-living-flower` | – | Living Flower: plant the seed between the hands. |
+| `release-living-flower` | – | Living Flower: send it flying into a petal rain. |
+| `summon-hat` | – | Never-Ending Hat: the hat appears. |
+| `swing-wand` | – | Never-Ending Hat: one swing (next animal, the fail, Phoenix, Dragon…). |
+| `hat-animal` | `animal`: one of the 19 animal ids | Pull a named animal out of the hat. |
+| `ghost-skip` | – | Ghost: go straight to the reveal. |
+| `ghost-replay` | – | Ghost: play the surprise again. |
+| `face-filter` | `filter`: `big-eyes`, `tiny-nose`, `moustache`, `bunny`, `cat`, `cheeks`, `big-smile`, `crown`, `ghost-face`, `alien` | Choose the ghost's face filter. |
 | `vanish` | – | Start the Vanishing spell (needs that spell selected). |
 | `reappear` | – | Return from invisibility. |
 | `reset` | – | Reset the whole stage (wand, ritual, effects). |
@@ -87,6 +96,50 @@ model returns two tool calls:
 
 and the page answers "The flower becomes a Lotus." / "The flower unfolds."
 
+## Making Pip an AI fairy (future)
+
+Pip is split into a **body** and a **voice**, so the voice can be replaced
+without touching her animation:
+
+```
+show events ──► FairyCue ──► FairyPersonality.respond(cue, ctx) ──► FairyLine ──► FairyCompanion
+(steps, fails,   (typed,        today: ScriptedPersonality            {text, mood,    (flies, speaks,
+ wrong hand…)     small)        future: an AI personality             action, hold}   acts it out)
+```
+
+- `src/show/fairy/personality.ts` defines `FairyCue` (what happened: `step`,
+  `success`, `fail`, `wrong-hand`, `struggle`, `animal`, `legend`, `ghost`,
+  `help`…), `FairyLine` (what she says, her mood and a physical action) and
+  the interface:
+
+  ```ts
+  interface FairyPersonality {
+    respond(cue: FairyCue, ctx: PersonalityContext): FairyLine | null;
+  }
+  ```
+- `FairyCompanion.ts` is the body. It decides **when** she may speak (priority
+  and cooldowns, so a story line is never cut off), where she flies, and keeps
+  her off your face and hands. It only ever reads finished lines.
+
+An AI personality would:
+1. Implement `FairyPersonality`. Because `respond` is synchronous and the frame
+   loop must never wait, it returns a scripted line immediately (or `null`)
+   and sends the cue plus `engine.inspect()` state to a **server endpoint**
+   that holds the API key. When the model's answer arrives, it is queued and
+   handed to the companion on the next cue or idle moment.
+2. Ask the model for **structured output** matching `FairyLine`
+   (`text` ≤ 90 characters, `mood` and `action` from the fixed enums), and
+   validate it before use. Anything invalid falls back to the scripted line.
+3. Keep the two modes as hard rules outside the model: in **Quiet Guide** the
+   AI is only asked for `help` cues.
+4. Optionally let Pip *act*: give the same model the `cast_spell` tool above,
+   so "Pip, turn it into a lotus!" goes through `engine.perform()` with all the
+   stage rules.
+5. Never send camera frames. Cues and state are small text; that keeps it
+   private and cheap. Make the AI voice opt-in and say so in the UI.
+
+The scripted personality stays as the offline fallback, so the show always works.
+
 ## Adding a new spell later
 
 1. Implement the `Trick` interface (`src/show/types.ts`) in `src/show/tricks/`.
@@ -110,5 +163,11 @@ __enchante.perform({ type: 'bloom-flower' })
 __enchante.perform({ type: 'crown' })   // → { ok: false, message: 'The flower is still blooming — wait for the clap…' }
 // a few seconds later:
 __enchante.perform({ type: 'crown' })   // → { ok: true, message: 'Petals rise to crown you.' }
+__enchante.perform({ type: 'select-spell', spell: 'hat' })
+__enchante.perform({ type: 'summon-hat' })
+__enchante.perform({ type: 'hat-animal', animal: 'panda' })
+__enchante.perform({ type: 'select-spell', spell: 'ghost' })
+__enchante.perform({ type: 'ghost-skip' })
+__enchante.perform({ type: 'face-filter', filter: 'bunny' })
 __enchante.perform({ type: 'fly-to-the-moon' })   // → { ok: false, message: 'Unknown command type …' }
 ```

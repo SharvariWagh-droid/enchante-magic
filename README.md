@@ -13,6 +13,15 @@ heart is one continuous performance, the **Enchanted Flower Ritual**:
 Around it: a vanishing spell that burns you away into flame, elemental magic,
 butterflies, a portal, a floral heart and a grand finale.
 
+**Phase 2 (The Living Fantasy Universe)** adds:
+- **Pip**, a mischievous fairy companion who reacts to everything you do (or a quiet guide, if you prefer);
+- **The Living Flower**: grow a flower from an invisible seed between your palms;
+- **The Never-Ending Hat**: 19 animals, a staged failure, a Phoenix and a Dragon;
+- **The Ghost Behind You**: Pip tricks you into turning around, and a ghost gives you one of 10 face filters;
+- a 3D **royal floral tiara** fitted to your face;
+- cinematic **elements** with a hand aura, frost, splashes, roots and a charged lightning strike;
+- a live **performance meter** (`P`).
+
 ---
 
 ## 1. What you need
@@ -200,14 +209,33 @@ the camera for a moment, the wand fades out and returns with your hand.
 | 4 | **Magic Portal** | Both | Bring both **open palms together**, hold, then **slowly pull them apart** to open a galaxy portal between them. |
 | 5 | **Floral Heart** | Both | Index fingertips touching at the top and thumb tips touching at the bottom, then hold still. |
 | 6 | **Elemental Magic** | Left chooses · Right casts | Hold up **1–5 fingers on your left hand** (1 Fire · 2 Ice · 3 Water · 4 Nature · 5 Lightning), then **open your right palm** to cast and move it to aim. A fist stops casting. The panel buttons also pick the element. |
+| 7 | **The Living Flower** | Both | Hold an **invisible seed**: one palm facing **up** underneath, the other facing **down** above it, about a hand-width apart. A seed sprouts, grows a stem and leaves, and blooms. Move, turn, squeeze or stretch it with your hands. **Thrust both hands toward the camera** to release it: it bursts into a rain of petals. |
+| 8 | **The Never-Ending Hat** | Right holds the hat · Left holds the wand | **Open your right palm**: a top hat appears on it. Summon the wand (left index circle), then **swing the wand quickly**: an animal jumps out. Swing again for more (19 animals). Swing 4 goes wrong on purpose; swing 5 brings the **Phoenix**, swing 6 the **Dragon**. |
+| 9 | **The Ghost Behind You** | Your face, then a pinch | Look at the camera. Pip whispers that something is behind you. **Turn around** (face out of the picture, or far to the side), then turn back: **BOO!** A ghost gives you a face filter. **Pinch** thumb and index to change it (Big Eyes, Tiny Nose, Moustache, Bunny Ears, Cat Ears, Chubby Cheeks, Big Smile, Tiny Crown, Ghost Face, Alien). |
 | F | **Grand Finale** | Both | Face visible, **raise both hands above your head** and hold. |
 
-What each element looks like:
-- **Fire:** layered flame tongues (white-hot core, orange body, red tips), rising embers, smoke and heat shimmer.
-- **Ice:** translucent faceted crystals that grow in a fan, frost flakes and cold mist. They shatter when you stop.
-- **Water:** spiralling water ribbons, droplets and ripples.
-- **Nature:** vines that grow and unfurl leaves, flowers blooming at their tips, and drifting petals.
-- **Lightning:** branching arcs from your fingertips and strikes with purple-blue flashes.
+What each element looks like (both hands glow with an **aura** in the element's colours):
+- **Fire:** tall layered flame tongues (white-hot core, orange body, red tips), rising embers, smoke and heat shimmer.
+- **Ice:** faceted crystals growing in a fan, **frost ferns** spreading from your palm and frost creeping in from the stage edges, flakes and mist. It shatters and melts when you stop.
+- **Water:** spiralling ribbons, droplets, ripples and **splashes** where the water lands.
+- **Nature:** vines that unfurl leaves and flowers, **roots** digging down from your hand, and drifting petals.
+- **Lightning:** a **charge** builds in your palm as a crackling orb (shown as progress). Strikes start at half charge; at full charge comes a triple **great strike** with a big flash.
+
+### Pip, your fairy companion
+
+Pip flies around the stage, cheers your successes, laughs at your failures,
+pokes the screen, and tells you which hand to use when you get it wrong.
+She is **scripted, not AI** (see `docs/AI_ASSISTANT.md`).
+- **Click Pip**, the `Pip · …` badge or press `G` to switch between **Mischievous** and **Quiet Guide** (only speaks when asked).
+- **Ask Pip** (or `A`) shows the current instruction and points at where to act.
+- She keeps away from your hands and face.
+
+### The royal tiara
+
+At the end of the ritual the petals form a 3D circlet of pink roses, white
+lilies, blush peonies, leaves, a gold band with pearls, filigree spires and
+gems. It is fitted to your face (forehead, width, tilt and head turn): the far
+side hides behind your head and the sides foreshorten as you turn.
 
 ### Snap alternatives (Settings ⚙)
 
@@ -234,12 +262,15 @@ For reappearing you can also choose **Both palms open**.
 
 | Key | Action |
 |---|---|
-| `1`–`6`, `F` | Select a spell |
+| `1`–`9`, `F` | Select a spell |
 | `Space` | Pause / resume |
 | `R` | Reset the scene (restarts the ritual) |
 | `M` | Sound on / off |
 | `H` | Replay the tutorial |
 | `D` | Debug overlay: hand skeletons, head box, wand aim, FPS |
+| `P` | Performance meter: fps, frame time, vision time per model, particles, memory |
+| `G` | Pip: Mischievous / Quiet Guide |
+| `A` | Ask Pip for help |
 
 ---
 
@@ -268,6 +299,18 @@ Please try them in front of your own webcam.
 | 11 | Elements | Each of the 5 elements, by finger count and by the buttons. |
 | 12 | Other spells and controls | Butterflies, portal, heart and finale each react only while selected. Also check pause, reset, sound, camera off/on, quality, fullscreen, help and exit (the camera light turns off). |
 | 13 | Tablet | Portrait and landscape: no scrollbars; in portrait the instructions sit below the stage. |
+
+**Phase 2 checks** (press `P` to watch the fps while you test):
+
+| # | Check | Expected |
+|---|---|---|
+| 14 | Pip | She greets you, cheers each completed step, laughs on the Hat's failed swing. Use your **wrong hand** on a step (e.g. hold your left palm open for 2 s in ritual stage 2, which needs the right): she tells you the right hand. Click her: the badge turns teal (Quiet Guide) and she stops chatting; **Ask Pip** still answers. She should never sit on your face or hands for long. |
+| 15 | Living Flower (`7`) | Right palm up under, left palm down above (then the other way round). A seed glows, then grows and blooms in about 6 s. Move, rotate and squeeze it. Thrust both hands quickly toward the camera: it flies out and bursts into a petal rain. **Report if palm-up/down is not recognised** (the status shows the palm directions). |
+| 16 | Hat (`8`) | Open right palm → hat. Left index circle → wand. Quick wand flicks with a pause between: one animal per flick. Flick 4: smoke and a broken hat, Pip laughs. Flick 5: Phoenix repairs the hat. Flick 6: Dragon. **Report if slow swings count or fast ones don't.** |
+| 17 | Ghost (`9`) | Face the camera; Pip whispers three lines. Turn fully around for 1–2 s and back: BOO, a filter appears on your face. Pinch to cycle filters; blink and smile (Big Eyes blinks, Moustache curls, Big Smile opens with your mouth). Also try turning your head far to the side instead of turning around. |
+| 18 | Tiara | Finish the ritual. Tilt your head, turn left and right, walk closer and farther: the tiara stays on your forehead, the far side hides, and it does not jitter when you stand still. |
+| 19 | Elements | Watch the aura on both hands. Ice: frost ferns from the palm. Lightning: hold the palm open; the orb charges, strikes start, then a big flash at full charge. Fire over a bright background keeps its shape. |
+| 20 | Performance | With `P`, note the fps of each spell on your machine. The vision line shows the model times. |
 
 ---
 
@@ -307,7 +350,36 @@ The fake webcam was built from MediaPipe's public test photos (`scripts/e2e/`):
 - the portal, heart and finale gestures;
 - performance on your hardware.
 
-### Measured performance
+### Phase 2 verification
+
+- `npm test`: **76 unit tests** pass (adds palm orientation, fairy personality and face tracker tests). Type-check, lint and build pass.
+- In headless Chromium, with the real app:
+  - **Ghost:** the real FaceLandmarker on a photo feed (face for 9 s, empty for 3 s, face again): the whisper beats, the "away" detection, the BOO reveal and the filters all ran. All 10 filters, pinch cycling, Skip and Replay were checked on real face landmarks.
+  - **Tiara:** fitted with the real face model on a real portrait, and with simulated faces: roll, turn and movement were followed, with 0 px jitter when still.
+  - **Living Flower** and **Hat**: scripted hands through the real hand tracker and wand: growth, squeeze, release and petal rain; all 19 animals, the fail, Phoenix and Dragon.
+  - **Elements:** all 5 cast from a real open palm, no errors.
+  - **Responsive:** phone 390×844, tablet 820×1180, desktop 1440×900: no horizontal overflow.
+- Not verifiable without you: real palm-up/down, thrust, swing speed, turning around, pinch, the tiara on a live head, and the wrong-hand / struggle hints. See checks 14–20.
+
+**Phase 2 performance** (same CPU-only headless machine, High quality, every spell run with the real vision pipeline, `final_pass`):
+
+| Spell | fps | render ms/frame |
+|---|---|---|
+| Ritual | 43.6 | 13.8 |
+| Vanish | 55 | 4.9 |
+| Butterflies | 59 | 5.6 |
+| Portal | 60 | 3.8 |
+| Heart | 60 | 3.8 |
+| Elements | 32.7 | 8.3 |
+| Living Flower | 55 | 7.6 |
+| Hat | 57.6 | 4.0 |
+| Ghost (face model 9–30 ms in the worker) | 57.1 | 4.2 |
+| Finale | 57.6 | 4.6 |
+
+JS heap about 16 MB. Elements per element: fire 26–30 (Phase 1: 20–24), ice 26, water 42, nature 55, lightning 37.
+The face model runs only during the Ghost spell and while the tiara is on, so it never slows hand gestures.
+
+### Measured performance (Phase 1)
 
 Measured on the test machine: no GPU, software WebGL, MediaPipe on the CPU,
 headless Chromium, 862×780 stage. `node scripts/e2e/perf.mjs <feed> <modes> 10`.
@@ -345,6 +417,10 @@ vision rate.
 - **Fast palms-together** can merge your two hands into one detection. That case is handled, but keep your hands in front of your chest.
 - **Photos and posters:** a hand in a picture behind you can be detected as a real hand.
 - **One performer at a time.** Other people's hands in view can take a tracked hand slot.
+- **Pip is scripted**, not AI: her lines come from hand-written pools with cooldowns.
+- **Face filters and the tiara** need your face visible and reasonably lit; with glasses, a hat or a beard the fit may shift slightly. The face model is a 3.7 MB download the first time.
+- **Living Flower** relies on MediaPipe's depth estimate to tell palm up from palm down, which is noisier on real hands than in tests.
+- **Turning around** is detected as "the face is gone for half a second" or a strong head turn; someone else's face in view can confuse it.
 - **Performance:** on slow machines, keep Effects on Auto or Low. Add `?cpu` to the URL to force the CPU path if a GPU driver misbehaves, or `?mainthread` to disable the vision worker.
 
 ---
@@ -354,7 +430,7 @@ vision rate.
 ```
 src/
   core/        math helpers (One Euro filters, vectors), tiny store
-  vision/      camera, MediaPipe engine (runs in vision.worker.ts), hand & pose trackers
+  vision/      camera, MediaPipe engine (runs in vision.worker.ts), hand, pose & face trackers
   gestures/    hand features, temporal detectors, ritual stage gating
     detectors/ circle, stroke, palms-together, snap, portal, heart, raise, finger count…
   audio/       synthesized music + SFX (Web Audio), microphone transient analyser
@@ -363,13 +439,16 @@ src/
     wand/      the royal wand artwork (pre-rendered sprite)
   show/        ShowEngine (main loop, adaptive quality, command API)
     wand/      WandSystem: the one shared wand (summon, pose, aim, twirl, beam)
-    ritual/    tiara effect used by the ritual
+    ritual/    3D floral tiara used by the ritual
+    fairy/     Pip: FairyCompanion (the character) + personality.ts (her lines)
+    hat/       the 19 animals, the hat, the Phoenix and the Dragon
+    ghost/     the ghost art and the 10 face filters
     tricks/    one file per spell (RitualTrick, VanishTrick, ElementsTrick…)
     commands.ts  the command vocabulary + validation (see docs/AI_ASSISTANT.md)
   components/  React UI: welcome garden, top bar, spell rail, instruction panel, tutorial, settings
   styles/      theme and responsive layout
 tests/         Vitest unit tests
-docs/          AI_ASSISTANT.md: how a future voice/AI assistant plugs into the command API
+docs/          AI_ASSISTANT.md: how a future AI fairy / voice assistant plugs in
 scripts/       asset preparation (MediaPipe wasm + models); e2e/ holds optional
                developer tools (need Python + a global Playwright, not used to run the app)
 gallery.html   developer gallery of all flower species (npm run dev → /gallery.html)
@@ -377,11 +456,11 @@ wand.html      developer preview of the wand artwork
 ```
 
 **Technologies:** React 19, Vite 7, TypeScript 5.9 (strict), MediaPipe Tasks
-Vision 1.3 (HandLandmarker, PoseLandmarker lite, ImageSegmenter selfie),
+Vision 1.3 (HandLandmarker, PoseLandmarker lite, ImageSegmenter selfie, FaceLandmarker),
 Canvas 2D, Web Audio API, Web Workers, Vitest, ESLint. No other runtime libraries.
 
 **Assets:** `npm run dev` and `npm run build` first run `scripts/prepare-assets.mjs`,
-which copies the MediaPipe WebAssembly runtime and downloads the three models
+which copies the MediaPipe WebAssembly runtime and downloads the four models
 into `public/`. If that download fails, the app loads them from the official
 CDN at runtime.
 

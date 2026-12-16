@@ -28,7 +28,7 @@ import { FinaleTrick } from './tricks/FinaleTrick';
 import { LivingFlowerTrick } from './tricks/LivingFlowerTrick';
 import { HatTrick } from './tricks/HatTrick';
 import { GhostTrick } from './tricks/GhostTrick';
-import type { FilterId } from './ghost/faceFilters';
+import { filterName, type FilterId } from './ghost/faceFilters';
 import { FaceTracker } from '../vision/FaceTracker';
 import type { FaceFrame } from '../vision/VisionEngine';
 import { FairyCompanion } from './fairy/FairyCompanion';
@@ -521,6 +521,14 @@ export class ShowEngine {
     return ok;
   }
 
+  /** face landmarks are needed by the Ghost spell and to fit the tiara on the head */
+  private wantsFace(trick: TrickId) {
+    if (trick === 'ghost') return true;
+    const r = this.tricks.ritual;
+    // only once the tiara has started, so the palms-together gesture keeps the full hand-tracking rate
+    return trick === 'ritual' && r.tiara.running;
+  }
+
   /** Ghost spell: the filter picker */
   chooseFilter(id: FilterId) {
     return this.perform({ type: 'face-filter', filter: id });
@@ -640,7 +648,7 @@ export class ShowEngine {
         }
         if (cmd.type === 'face-filter') {
           gh.chooseFilter(ctx, cmd.filter);
-          return done(gh.filterLive ? `Face filter: ${cmd.filter}.` : `The ghost will give you: ${cmd.filter}.`);
+          return done(gh.filterLive ? `Face filter: ${filterName(cmd.filter)}.` : `The ghost will give you: ${filterName(cmd.filter)}.`);
         }
         const err = gh.skip(ctx);
         return err ? fail(err) : done('BOO! The ghost appears.');
@@ -786,9 +794,10 @@ export class ShowEngine {
       const needHead = trick === 'finale' || ritual.tiara.running || (trick === 'ritual' && (ritual.stage === 'crown' || ritual.stage === 'done'));
       const wantSeg = !!caps?.segmentation && this.tricks.vanish.needsSegmentation(trick === 'vanish');
       if (video.currentTime !== this.lastVideoTime && !this.vision.busy) {
-        const wantFace = trick === 'ghost';
-        // the face model replaces the occasional pose check while it runs (one model's worth of time)
-        const wantPose = !!caps?.pose && (needHead || (!wantFace && this.poseTick++ % 4 === 0));
+        const wantFace = this.wantsFace(trick);
+        // with a face in view the face landmarks place the tiara, so the pose model only runs now and then
+        const faceGood = wantFace && this.face.present;
+        const wantPose = !!caps?.pose && ((needHead && !faceGood) || this.poseTick++ % 4 === 0);
         if (this.vision.submit(video, now, { pose: wantPose, seg: wantSeg, face: wantFace, keepFrame: wantSeg })) this.lastVideoTime = video.currentTime;
       }
       const res = this.vision.take();
@@ -798,7 +807,7 @@ export class ShowEngine {
         if (res.poseRequested) this.ema('pose', res.ms.pose);
         if (res.seg) this.ema('seg', res.ms.seg);
         if (res.ms.face > 0) this.ema('face', res.ms.face);
-        if (trick === 'ghost' && !this.simFace) this.face.ingest(res.face, res.faceState, frame, res.t);
+        if (this.wantsFace(trick) && this.simFace === undefined) this.face.ingest(res.face, res.faceState, frame, res.t);
         this.perf.visionFrames++;
         this.visionT.push(now);
         while (this.visionT.length && now - this.visionT[0] > 2000) this.visionT.shift();
@@ -834,7 +843,7 @@ export class ShowEngine {
       this.hands = { left: null, right: null };
     }
     this.pendingEvents = events;
-    if (trick === 'ghost') {
+    if (this.wantsFace(trick)) {
       if (this.simFace !== undefined && !state.paused) {
         const frame = { width: video.videoWidth || 1280, height: video.videoHeight || 720 };
         this.face.ingest(this.simFace, 'ready', frame, now);
@@ -1153,6 +1162,7 @@ export class ShowEngine {
       flower: this.tricks.ritual.speciesName,
       bloom: this.tricks.ritual.bloomProgress,
       tiara: this.tricks.ritual.tiara.running,
+      tiaraFit: { face: this.tricks.ritual.tiara.fittedToFace, fit: this.tricks.ritual.tiara.fitState, formed: this.tricks.ritual.tiara.formed },
       ghost: {
         phase: this.tricks.ghost.phase,
         filter: this.tricks.ghost.filter,

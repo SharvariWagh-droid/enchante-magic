@@ -16,6 +16,15 @@ export const ELEMENTS: { id: Element; name: string; color: string; glyph: string
   { id: 'lightning', name: 'Lightning', color: '#9d7bff', glyph: 'ϟ' },
 ];
 
+/** aura colours per element: glow, motes */
+const AURA: Record<Element, [string, string]> = {
+  fire: ['#ff7a2a', '#ffd27a'],
+  ice: ['#9fdcff', '#ffffff'],
+  water: ['#3fa8ff', '#bfe8ff'],
+  nature: ['#58c46a', '#e2ffb8'],
+  lightning: ['#8c6bff', '#e3d9ff'],
+};
+
 interface Vine {
   pts: Vec2[];
   born: number;
@@ -51,6 +60,17 @@ export class ElementsTrick implements Trick {
   private vines: Vine[] = [];
   private lastVine = 0;
   private casting = false;
+  /** lightning: charge built up in the palm (0..1) */
+  private charge = 0;
+  /** ice: how far the frost has spread (0..1) */
+  private frost = 0;
+  private frostBranches: { pts: Vec2[]; at: number }[] = [];
+  private frostAnchor: Vec2 | null = null;
+  private frostEdge: HTMLCanvasElement | null = null;
+  private roots: Vine[] = [];
+  private lastRoot = 0;
+  private splashes: { x: number; y: number; born: number; r: number }[] = [];
+  private lastSplash = 0;
   onElementChange: ((e: Element) => void) | null = null;
 
   setElement(e: Element, t: number) {
@@ -65,6 +85,11 @@ export class ElementsTrick implements Trick {
     this.casting = false;
   }
   reset() {
+    this.charge = 0;
+    this.frost = 0;
+    this.frostBranches = [];
+    this.roots = [];
+    this.splashes = [];
     this.bolts = [];
     this.vines = [];
     this.shards = [];
@@ -81,6 +106,13 @@ export class ElementsTrick implements Trick {
     this.vines = this.vines.filter((v) => t - v.born < 4200);
     this.bolts = this.bolts.filter((b) => t - b.born < b.life);
     this.ripples = this.ripples.filter((r) => t - r.born < 1400);
+    this.roots = this.roots.filter((v) => t - v.born < 4200);
+    this.splashes = this.splashes.filter((sp) => t - sp.born < 900);
+    // the frost spreads while ice is cast and melts away otherwise
+    const icing = active && this.casting && this.element === 'ice';
+    this.frost = clamp(this.frost + ctx.dt * (icing ? 0.35 : -0.5));
+    if (this.frost === 0) this.frostBranches = [];
+    if (!(active && this.casting && this.element === 'lightning')) this.charge = Math.max(0, this.charge - ctx.dt * 2);
     if (!active) {
       this.casting = false;
       return;
@@ -145,14 +177,16 @@ export class ElementsTrick implements Trick {
         x: palm.x + rand(-spread, spread),
         y: palm.y - size * 0.35 + rand(-size * 0.1, size * 0.1),
         vx: rand(-20, 20) + hv.x,
-        vy: -(temp === 2 ? rand(110, 190) : temp === 1 ? rand(200, 330) : rand(230, 380)) + hv.y,
-        size: size * (temp === 2 ? rand(0.32, 0.5) : temp === 1 ? rand(0.5, 0.75) : rand(0.6, 0.95)),
+        vy: -(temp === 2 ? rand(110, 190) : temp === 1 ? rand(220, 350) : rand(260, 420)) + hv.y,
+        size: size * (temp === 2 ? rand(0.32, 0.5) : temp === 1 ? rand(0.55, 0.8) : rand(0.7, 1.05)),
         grow: temp === 2 ? 0.3 : 0.4,
-        max: temp === 2 ? rand(0.22, 0.34) : temp === 1 ? rand(0.45, 0.7) : rand(0.6, 0.95),
+        max: temp === 2 ? rand(0.22, 0.34) : temp === 1 ? rand(0.5, 0.75) : rand(0.7, 1.05),
         drag: 1.2,
         turb: 240,
         rot: rand(-0.12, 0.12),
-        alpha: temp === 2 ? 0.6 : temp === 1 ? 0.55 : 0.48,
+        // the outer red tongues are painted (not added as light), so the fire keeps its shape over bright rooms
+        additive: temp !== 0,
+        alpha: temp === 2 ? 0.6 : temp === 1 ? 0.55 : 0.34,
       });
     }
     // rising embers
@@ -168,6 +202,8 @@ export class ElementsTrick implements Trick {
   // ---------------------------------------------------------------- ice
   private castIce(ctx: FrameContext, palm: Vec2, size: number, k: number) {
     const t = ctx.t;
+    this.frostAnchor = palm;
+    if (!this.frostBranches.length) this.frostBranches = this.growFrost(size);
     // crystals grow out of the palm in a fan
     if (this.shards.length < 11 && t - this.lastShard > 110) {
       this.lastShard = t;
@@ -211,6 +247,18 @@ export class ElementsTrick implements Trick {
       this.lastRipple = t;
       this.ripples.push({ born: t });
     }
+    // splashes where the falling water lands, below and beside the hand
+    if (t - this.lastSplash > 230) {
+      this.lastSplash = t;
+      const x = palm.x + rand(-size * 2.2, size * 2.2);
+      const y = Math.min(ctx.view.h - 8, palm.y + size * rand(1.6, 2.6));
+      this.splashes.push({ x, y, born: t, r: size * rand(0.35, 0.6) });
+      for (let i = 0; i < 7 * k + 2; i++) {
+        const a = -Math.PI / 2 + rand(-0.9, 0.9);
+        const v = rand(140, 320);
+        ctx.particles.spawn({ sprite: dropSprite(pick(['#7fd1ff', '#bfe8ff', '#ffffff'])), x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, gravity: 900, size: rand(3, 7), max: rand(0.4, 0.7), drag: 0.2 });
+      }
+    }
   }
 
   // ---------------------------------------------------------------- nature
@@ -234,6 +282,11 @@ export class ElementsTrick implements Trick {
         drag: 0.8,
       });
     }
+    // roots reach down from the hand and dig into the ground
+    if (t - this.lastRoot > 520 && this.roots.length < 5) {
+      this.lastRoot = t;
+      this.roots.push({ pts: this.growRoot({ x: palm.x + rand(-size * 0.3, size * 0.3), y: palm.y + size * 0.4 }, size * rand(2.2, 3.4)), born: t, flower: '', width: size * rand(0.08, 0.12) });
+    }
     if (t - this.lastVine > 380 && this.vines.length < 8) {
       this.lastVine = t;
       this.vines.push({ pts: this.growVine(palm, size * rand(2.8, 4.4)), born: t, flower: pick(['pink-rose', 'white-lily', 'peony', 'pink-lily', 'white-rose']), width: size * rand(0.07, 0.11) });
@@ -243,13 +296,28 @@ export class ElementsTrick implements Trick {
   // ---------------------------------------------------------------- lightning
   private castLightning(ctx: FrameContext, h: TrackedHand, palm: Vec2, size: number, k: number) {
     const t = ctx.t;
+    // the palm charges up; strikes only reach out once it holds enough charge
+    const before = this.charge;
+    this.charge = Math.min(1, this.charge + ctx.dt * 1.1);
+    if (before < 1 && this.charge >= 1) {
+      // fully charged: one great strike, a big flash, and the charge drops
+      for (let i = 0; i < 3; i++) {
+        const a = -Math.PI / 2 + rand(-0.9, 0.9);
+        const len = rand(size * 6, size * 9);
+        this.bolts.push({ paths: lightningTree(palm, { x: palm.x + Math.cos(a) * len, y: palm.y + Math.sin(a) * len }, len * 0.32, 4 + Math.round(3 * k), Math.random), born: t, life: 260, w: 3.4 });
+      }
+      this.flashAt = t;
+      this.bigFlash = true;
+      ctx.sfx('zap', 1);
+      this.charge = 0.35;
+    }
     if (t - this.lastBolt < 90) return;
     this.lastBolt = t;
     const tips = FINGER_TIPS.map((i) => ctx.map(h.lm[i]));
     // crackling arcs between the fingertips
     for (let i = 0; i < tips.length - 1; i++) if (Math.random() < 0.7) this.bolts.push({ paths: lightningTree(tips[i], tips[i + 1], size * 0.35, 0, Math.random, 3), born: t, life: 110, w: 1.4 });
     // branching strikes reaching out
-    if (Math.random() < 0.55 + 0.3 * k) {
+    if (this.charge > 0.5 && Math.random() < 0.55 + 0.3 * k) {
       const from = pick(tips);
       const a = -Math.PI / 2 + rand(-1.3, 1.3);
       const len = rand(size * 3, size * 6.5);
@@ -259,6 +327,148 @@ export class ElementsTrick implements Trick {
     }
     if (Math.random() < 0.8 * k)
       ctx.particles.spawn({ sprite: starSprite(pick(['#b49bff', '#9ad7ff', '#ffffff'])), x: palm.x + rand(-size, size), y: palm.y + rand(-size, size * 0.3), vx: rand(-140, 140), vy: rand(-140, 140), size: rand(4, 9), max: rand(0.15, 0.4) });
+  }
+
+  private bigFlash = false;
+
+  /** a root: heads downward, wandering, pulled by gravity */
+  private growRoot(from: Vec2, len: number): Vec2[] {
+    const pts: Vec2[] = [from];
+    let a = Math.PI / 2 + rand(-0.8, 0.8);
+    let p = from;
+    const steps = 22;
+    for (let i = 0; i < steps; i++) {
+      a += rand(-0.35, 0.35);
+      a += (Math.PI / 2 - a) * 0.15; // gravity
+      p = { x: p.x + Math.cos(a) * (len / steps), y: p.y + Math.sin(a) * (len / steps) };
+      pts.push(p);
+    }
+    return pts;
+  }
+
+  /** frost dendrites spreading from the palm (relative to it), each with side twigs */
+  private growFrost(size: number) {
+    const out: { pts: Vec2[]; at: number }[] = [];
+    const mains = 7;
+    for (let m = 0; m < mains; m++) {
+      let a = (m / mains) * Math.PI * 2 + rand(-0.3, 0.3);
+      let p = { x: 0, y: 0 };
+      const pts: Vec2[] = [p];
+      const len = size * rand(1.6, 2.8);
+      const steps = 16;
+      for (let i = 0; i < steps; i++) {
+        a += rand(-0.18, 0.18);
+        p = { x: p.x + Math.cos(a) * (len / steps), y: p.y + Math.sin(a) * (len / steps) };
+        pts.push(p);
+        // side twigs at ±60°, like a real frost crystal
+        if (i > 2 && i % 3 === 0) {
+          for (const s of [-1, 1]) {
+            const ta = a + s * (Math.PI / 3);
+            const tl = (len / steps) * rand(1.5, 3) * (1 - i / steps);
+            out.push({ pts: [p, { x: p.x + Math.cos(ta) * tl, y: p.y + Math.sin(ta) * tl }], at: i / steps });
+          }
+        }
+      }
+      out.push({ pts, at: 0 });
+    }
+    return out;
+  }
+
+  /** frost creeping in from the edges of the picture (drawn once per stage size) */
+  private frostEdgeSprite(w: number, h: number) {
+    const c = this.frostEdge;
+    if (c && c.width === Math.round(w) && c.height === Math.round(h)) return c;
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(w);
+    cv.height = Math.round(h);
+    const g = cv.getContext('2d')!;
+    const u = Math.min(w, h);
+    // icy rim
+    for (const [x0, y0, x1, y1] of [
+      [0, 0, 0, u * 0.22],
+      [0, h, 0, h - u * 0.22],
+      [0, 0, u * 0.22, 0],
+      [w, 0, w - u * 0.22, 0],
+    ]) {
+      const gr = g.createLinearGradient(x0, y0, x1, y1);
+      gr.addColorStop(0, 'rgba(225,245,255,0.55)');
+      gr.addColorStop(1, 'rgba(225,245,255,0)');
+      g.fillStyle = gr;
+      g.fillRect(0, 0, w, h);
+    }
+    // crystal feathers growing inward from the edges
+    g.strokeStyle = 'rgba(240,252,255,0.75)';
+    g.lineCap = 'round';
+    const feather = (x: number, y: number, a: number, len: number, depth: number) => {
+      const ex = x + Math.cos(a) * len;
+      const ey = y + Math.sin(a) * len;
+      g.lineWidth = Math.max(0.6, depth * 0.7);
+      g.beginPath();
+      g.moveTo(x, y);
+      g.lineTo(ex, ey);
+      g.stroke();
+      if (depth <= 0) return;
+      for (let i = 1; i <= 3; i++) {
+        const k = i / 4;
+        const px = x + Math.cos(a) * len * k;
+        const py = y + Math.sin(a) * len * k;
+        for (const s of [-1, 1]) feather(px, py, a + s * (Math.PI / 3), len * 0.38 * (1 - k * 0.5), depth - 1);
+      }
+    };
+    const n = Math.round((w + h) / (u * 0.09));
+    for (let i = 0; i < n; i++) {
+      const side = i % 4;
+      const along = Math.random();
+      const [x, y, a] =
+        side === 0 ? [along * w, 0, Math.PI / 2] : side === 1 ? [along * w, h, -Math.PI / 2] : side === 2 ? [0, along * h, 0] : [w, along * h, Math.PI];
+      feather(x, y, a + rand(-0.5, 0.5), u * rand(0.06, 0.14), 2);
+    }
+    this.frostEdge = cv;
+    return cv;
+  }
+
+  /** an aura that clings to the whole hand, in the element's colours */
+  private aura(g: CanvasRenderingContext2D, ctx: FrameContext, h: TrackedHand, strength: number) {
+    const [c1, c2] = AURA[this.element];
+    const size = ctx.view.len(h.size);
+    const time = ctx.t / 1000;
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    const glow = glowSprite(c1);
+    for (let i = 0; i < h.lm.length; i++) {
+      const p = ctx.map(h.lm[i]);
+      const tip = i % 4 === 0 && i > 0;
+      const s = size * (tip ? 0.55 : 0.42) * (1 + Math.sin(time * 6 + i) * 0.08);
+      g.globalAlpha = 0.22 * strength;
+      g.drawImage(glow, p.x - s / 2, p.y - s / 2, s, s);
+    }
+    // motes circling the hand
+    const palm = ctx.map(h.palm);
+    const star = starSprite(c2);
+    for (let i = 0; i < 7; i++) {
+      const a = time * (1.6 + (i % 3) * 0.4) + (i * Math.PI * 2) / 7;
+      const r = size * (1.1 + 0.25 * Math.sin(time * 2 + i));
+      const s = size * 0.16;
+      g.globalAlpha = 0.75 * strength;
+      g.drawImage(star, palm.x + Math.cos(a) * r - s / 2, palm.y + Math.sin(a) * r * 0.8 - s / 2, s, s);
+    }
+    g.restore();
+  }
+
+  /** lightning: a crackling ball of plasma in the palm that grows with the charge */
+  private chargeOrb(g: CanvasRenderingContext2D, ctx: FrameContext, palm: Vec2, size: number) {
+    const c = this.charge;
+    if (c <= 0.02) return;
+    const r = size * (0.25 + 0.45 * c);
+    const time = ctx.t / 1000;
+    radialGlow(g, palm.x, palm.y, r * 3, '#9d7bff', 0.35 * c);
+    radialGlow(g, palm.x, palm.y, r * 1.2, '#ffffff', 0.5 * c);
+    const n = 3 + Math.round(4 * c);
+    for (let i = 0; i < n; i++) {
+      const a = time * 7 + (i * Math.PI * 2) / n + Math.random() * 0.6;
+      const end = { x: palm.x + Math.cos(a) * r * 1.6, y: palm.y + Math.sin(a) * r * 1.6 };
+      for (const path of lightningTree(palm, end, r * 0.5, 0, Math.random, 3)) strokeArc(g, path, 1.2, '#c9b8ff', 0.8 * c);
+    }
   }
 
   private growVine(from: Vec2, len: number): Vec2[] {
@@ -379,6 +589,79 @@ export class ElementsTrick implements Trick {
       }
       g.restore();
     }
+    // ---- nature: roots digging down from the hand
+    for (const v of this.roots) {
+      const age = (t - v.born) / 1000;
+      const grow = clamp(age / 1.4);
+      const n = Math.max(2, Math.floor(v.pts.length * grow));
+      g.save();
+      g.globalAlpha = 1 - clamp((age - 3) / 1.2);
+      g.lineCap = 'round';
+      for (let i = 1; i < n; i++) {
+        const k = i / v.pts.length;
+        g.strokeStyle = k < 0.4 ? '#6b4a2b' : '#87603a';
+        g.lineWidth = Math.max(0.8, v.width * (1 - k * 0.85));
+        g.beginPath();
+        g.moveTo(v.pts[i - 1].x, v.pts[i - 1].y);
+        g.lineTo(v.pts[i].x, v.pts[i].y);
+        g.stroke();
+        // fine rootlets
+        if (i % 4 === 0) {
+          const p = v.pts[i];
+          const side = i % 8 ? 1 : -1;
+          g.lineWidth = Math.max(0.6, v.width * 0.3 * (1 - k));
+          g.beginPath();
+          g.moveTo(p.x, p.y);
+          g.quadraticCurveTo(p.x + side * v.width * 3, p.y + v.width * 2, p.x + side * v.width * 5, p.y + v.width * 5);
+          g.stroke();
+        }
+      }
+      g.restore();
+    }
+    // ---- ice: frost creeping in from the edges, and frost ferns spreading from the palm
+    if (this.frost > 0) {
+      // the full-stage frost layer costs fill-rate: only at medium quality and up
+      if (ctx.intensity >= 0.6) {
+        g.save();
+        g.globalAlpha = this.frost * 0.85;
+        g.drawImage(this.frostEdgeSprite(ctx.view.w, ctx.view.h), 0, 0, ctx.view.w, ctx.view.h);
+        g.restore();
+      }
+      const a = this.frostAnchor;
+      if (a && this.frostBranches.length) {
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        g.strokeStyle = 'rgba(215,242,255,0.55)';
+        g.lineCap = 'round';
+        for (const b of this.frostBranches) {
+          const k = clamp((this.frost - b.at * 0.8) / 0.5);
+          if (k <= 0) continue;
+          const n = Math.max(2, Math.ceil(b.pts.length * k));
+          g.lineWidth = b.at ? 0.7 : 1.2;
+          g.beginPath();
+          g.moveTo(a.x + b.pts[0].x, a.y + b.pts[0].y);
+          for (let i = 1; i < n; i++) g.lineTo(a.x + b.pts[i].x, a.y + b.pts[i].y);
+          if (b.pts.length === 2 && k < 1) {
+            const q = b.pts[1];
+            const p0 = b.pts[0];
+            g.lineTo(a.x + p0.x + (q.x - p0.x) * k, a.y + p0.y + (q.y - p0.y) * k);
+          }
+          g.stroke();
+        }
+        g.restore();
+      }
+    }
+    // ---- water: splash rings where the water lands
+    for (const sp of this.splashes) {
+      const k = (t - sp.born) / 900;
+      g.save();
+      g.strokeStyle = `rgba(190,232,255,${(1 - k) * 0.7})`;
+      g.lineWidth = 1.5 * (1 - k) + 0.5;
+      g.beginPath();
+      g.ellipse(sp.x, sp.y, sp.r * (0.4 + k * 1.6), sp.r * (0.12 + k * 0.45), 0, 0, Math.PI * 2);
+      g.stroke();
+      g.restore();
+    }
     // ---- ice: crystals attached to the casting hand
     if (this.shards.length && this.lastPalm) {
       const p = this.lastPalm;
@@ -433,20 +716,27 @@ export class ElementsTrick implements Trick {
       const flicker = Math.random() < 0.2 ? 0.4 : 1;
       b.paths.forEach((pts, i) => strokeArc(g, pts, b.w * (i ? 0.55 : 1), '#a98bff', a * flicker));
     }
-    const flash = 1 - (t - this.flashAt) / 120;
+    const flashLen = this.bigFlash ? 260 : 120;
+    const flash = 1 - (t - this.flashAt) / flashLen;
     if (flash > 0 && active) {
       g.save();
       g.globalCompositeOperation = 'lighter';
-      g.fillStyle = `rgba(150,130,255,${flash * 0.12})`;
+      g.fillStyle = `rgba(170,150,255,${flash * (this.bigFlash ? 0.32 : 0.12)})`;
       g.fillRect(0, 0, ctx.view.w, ctx.view.h);
       g.restore();
-    }
-    if (active && this.casting) {
-      const h = ctx.hands.right;
-      if (h) {
-        const p = ctx.map(h.palm);
+    } else this.bigFlash = false;
+    if (active) {
+      const r = ctx.hands.right;
+      const l = ctx.hands.left;
+      // the element's aura clings to the casting hand (and, faintly, to the choosing hand)
+      if (r && !r.stale) this.aura(g, ctx, r, this.casting ? 1 : 0.35);
+      if (l && !l.stale) this.aura(g, ctx, l, 0.3);
+      if (this.casting && r) {
+        const p = ctx.map(r.palm);
+        const size = ctx.view.len(r.size);
         const c = ELEMENTS.find((e) => e.id === this.element)!.color;
-        radialGlow(g, p.x, p.y - ctx.view.len(h.size) * 0.4, ctx.view.len(h.size) * 1.6, c, this.element === 'fire' ? 0.32 : 0.18);
+        radialGlow(g, p.x, p.y - size * 0.4, size * 1.6, c, this.element === 'fire' ? 0.32 : 0.18);
+        if (this.element === 'lightning') this.chargeOrb(g, ctx, p, size);
       }
     }
     // element change banner near the left hand
@@ -469,6 +759,8 @@ export class ElementsTrick implements Trick {
 
   status(ctx: FrameContext): TrickStatus {
     const el = ELEMENTS.find((e) => e.id === this.element)!;
+    if (this.casting && this.element === 'lightning')
+      return { text: this.charge > 0.5 ? 'Lightning! Hold your palm open to charge a great strike' : 'Charging lightning in your palm…', progress: this.charge, step: 3, done: true };
     if (this.casting) return { text: `Casting ${el.name}! Move your right hand to direct it`, progress: null, step: 3, done: true };
     if (ctx.gestures.holdProgress > 0 && ctx.gestures.holdProgress < 1 && ctx.hands.left)
       return { text: `Choosing… (${ctx.hands.left.features.fingerCount} finger${ctx.hands.left.features.fingerCount === 1 ? '' : 's'})`, progress: ctx.gestures.holdProgress, step: 1 };

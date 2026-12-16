@@ -9,13 +9,9 @@ _Last updated: 2026-12-16_
 
 ## STOPPED AT
 
-**Phase 2, task #20: Royal floral tiara upgrade. Not started.** Tasks #14 to #19 are done.
+**Phase 2 is complete (#14 to #22).** All work is in the working tree; the last step is the commit and push of #20, #21 and #22 to `phase2-universe` (needs the user's approval). If that commit is missing on resume, commit and push it; nothing else is pending.
 
-Planned steps for #20:
-1. Read `src/show/ritual/` (current tiara) and how it is fitted to the head (PoseTracker `HeadState`; the face tracker could give a better fit).
-2. Redraw as a royal floral tiara: pink roses, white lilies, pink peonies, leaves, a gold band, gems and falling petals, with front and back layers for depth.
-3. 3D fit: follow head roll, scale and yaw; keep it stable (smoothing).
-4. Test with scripted head and a real image feed, then do a visual check.
+Possible next steps (only if the user asks): fixes from the user's real-webcam tests (README checks 14–20), and merging the PRs.
 
 ---
 
@@ -25,7 +21,7 @@ Planned steps for #20:
 |---|---|
 | `main` | Original export (29313d3) |
 | `phase1-ritual` | Phase 1 refinement, commit `8a6caf7`. Pushed. PR https://github.com/SharvariWagh-droid/enchante-magic/pull/1 is open, not merged. |
-| `phase2-universe` | Phase 2 work, branched from `phase1-ritual`. Commit `2d6ff04` (#14–#18) pushed. |
+| `phase2-universe` | Phase 2 work, branched from `phase1-ritual`. Commits `2d6ff04` (#14–#18), `78f5ac8`, `74da8a5` (#19) pushed; #20–#22 in the final commit. |
 
 ---
 
@@ -186,16 +182,34 @@ The in-app performance meter toggles with the `P` key or in Settings → Perform
   - Tests: `tests/faceTracker.test.ts` (5 tests). 76/76 unit tests pass, plus tsc, lint and the vite build.
   - Measured (headless, CPU only): face model 30 ms per frame in the worker, render 4.7 ms, 56.7 fps, heap 18 MB.
   - Needs manual testing with a real camera: turning around for real (and turning your head far to the side), the filters on your own face in your lighting, and pinch cycling with real hands.
-- [ ] **#20 Royal floral tiara upgrade**
-  - Roses, lilies, peonies, leaves, gold, gems.
-  - A 3D ring with depth.
-- [ ] **#21 Elements cinematic upgrade and hand aura**
-- [ ] **#22 Testing and documentation**
-  - Tests, e2e, responsive check, build.
-  - README.
-  - AI fairy architecture doc.
-  - Performance report.
-  - Final report.
+- [x] **#20 Royal floral tiara upgrade**, done and tested in the browser (simulated face plus the real face model on a photo feed):
+  - `src/show/ritual/TiaraEffect.ts`: the petal storm is kept; the tiara itself is new. It is a 3D circlet around the head with these layers, drawn back to front:
+    - a gold band with pearls;
+    - five gold filigree spires with pink and aqua jewels;
+    - pink roses, white lilies, blush-pink peonies (a paler peony made for the tiara);
+    - white roses, buds and a leaf garland;
+    - teardrop gems with glints.
+  - Depth: the sides are foreshortened and get smaller and fainter, the parts behind the head are hidden, and the ring is slightly tilted. Petals now and then drift down from the flowers.
+  - Fit: the face landmarks place it (forehead, face width, roll, head turn), with the body pose as a fallback. It is smoothed adaptively: measured jitter is 0 px when still, and it follows a move within about 150 ms.
+  - The face model is requested only once the tiara starts, so the palms-together gesture keeps full hand-tracking speed.
+  - Measured: 57–60 fps (headless, CPU), render 4.5 ms.
+  - Note: the headless `palms.y4m` gesture probe did not form the tiara in 2 runs, with OR without the face model (a hand drops out in the synthetic feed). The palms gesture code is unchanged since Phase 1. Needs a check with a real camera.
+- [x] **#21 Elements cinematic upgrade and hand aura**, done and tested in the browser with a real open-palm feed (all 5 elements, no errors). Added to `src/show/tricks/ElementsTrick.ts`:
+  - **Hand aura** in each element's colours: a glow along all 21 hand landmarks plus 7 motes circling the palm. It is strong on the casting hand and faint on the choosing hand.
+  - **Fire**: taller, layered tongues. The outer red layer is painted rather than added as light, so the fire keeps its shape over bright rooms. The existing embers, smoke and heat haze stay.
+  - **Ice**: frost ferns spread from the palm (branches with twigs at 60°), and frost feathers creep in from the stage edges (drawn once per stage size, only at medium quality and up). Both melt when you stop. The crystals and shatter stay.
+  - **Water**: splashes (droplet crowns and rings) where the water lands, plus the existing ribbons, drops and ripples.
+  - **Nature**: brown roots with rootlets dig down from the hand, plus the existing vines, leaves, flowers and petals.
+  - **Lightning**: a charge builds in the palm as a crackling plasma orb, shown as a progress bar. Strikes reach out only after half charge. At full charge comes a triple great strike with a big flash, then the charge drops back. The arcs between fingertips stay.
+  - Measured (headless, CPU-only, High): fire 26–30 fps (Phase 1: 20–24), ice 26, water 42, nature 55, lightning 37. Render is 4–9 ms per frame; the rest is the software compositor and CPU vision. Auto quality lowers the load on slow machines.
+- [x] **#22 Testing and documentation**, done:
+  - tsc, lint, 76/76 vitest and the vite build pass.
+  - Regression pass of all 10 spells in the browser with the real vision pipeline: no console errors. All Phase 2 commands checked (`cmd_p2`).
+  - Responsive: phone 390×844, tablet 820×1180, desktop 1440×900, with no horizontal overflow.
+  - Performance table per spell in the README (section 5, "Phase 2 performance"). Heap about 16 MB.
+  - README: Phase 2 features, Pip, the tiara, keys 7/8/9/P/G/A, manual webcam checks 14–20, limitations, structure.
+  - `docs/AI_ASSISTANT.md`: Phase 2 commands, plus "Making Pip an AI fairy" (body/voice split, async server design, structured `FairyLine` output, modes as hard rules, no camera frames). States that Pip is scripted today.
+  - Small fix: the `face-filter` command now replies with the filter's name ("Bunny Ears").
 
 ### Files modified or created in Phase 2 so far
 
