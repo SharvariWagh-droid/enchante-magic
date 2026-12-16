@@ -34,7 +34,10 @@ export type Sfx =
   | 'flap'
   | 'boo'
   | 'ghost-woo'
-  | 'filter';
+  | 'filter'
+  | 'vortex'
+  | 'slash'
+  | 'awaken';
 
 /** every animal of the Never-Ending Hat has its own synthesised call */
 export type AnimalVoice =
@@ -573,6 +576,26 @@ export class SoundEngine {
         break;
       case 'flap':
         this.noiseSweep(t, 0.22, 900, 300, 0.07 * v, 1);
+        break;
+      case 'vortex':
+        // a rising, roaring swirl of power
+        this.onPercussive?.(2600);
+        this.noiseSweep(t, 2.6, 120, 2400, 0.18 * v, 0.6);
+        this.tone(55, t, 2.6, 0.18 * v, 'sawtooth', 110);
+        this.tone(82.4, t + 0.3, 2.3, 0.08 * v, 'triangle', 165);
+        break;
+      case 'slash':
+        this.onPercussive?.(500);
+        this.noiseSweep(t, 0.28, 7000, 900, 0.22 * v, 2.5);
+        this.tone(1800, t, 0.2, 0.05 * v, 'sine', 400);
+        break;
+      case 'awaken':
+        // a cinematic swell: a deep boom, then a bright rising chord
+        this.onPercussive?.(3000);
+        this.tone(40, t, 2.2, 0.32 * v, 'sine', 30);
+        this.noiseSweep(t, 1.2, 300, 80, 0.2 * v, 0.7);
+        CHORDS[0].forEach((f, i) => this.tone(f, t + 0.25 + i * 0.06, 3.2, 0.05 * v, 'triangle', f * 2));
+        this.arpeggio(t + 0.6, [440, 659.25, 880, 1318.5, 1760], 0.12, 0.05 * v, 2.5);
         break;
       case 'finale':
         this.onPercussive?.(400);

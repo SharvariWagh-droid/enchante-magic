@@ -37,6 +37,8 @@ export type ShowCommand =
   | { type: 'reappear' }
   | { type: 'reset' }
   | { type: 'set-element'; element: Element }
+  | { type: 'awaken'; element: Element }
+  | { type: 'awaken-cut' }
   | { type: 'set-quality'; quality: Intensity }
   | { type: 'pause'; paused: boolean };
 
@@ -71,6 +73,8 @@ export const COMMAND_SCHEMA = {
   reappear: {},
   reset: {},
   'set-element': { element: ['fire', 'ice', 'water', 'nature', 'lightning'] },
+  awaken: { element: ['fire', 'ice', 'water', 'nature', 'lightning'] },
+  'awaken-cut': {},
   'set-quality': { quality: ['auto', 'low', 'medium', 'high'] },
   pause: { paused: 'boolean' },
 } as const;

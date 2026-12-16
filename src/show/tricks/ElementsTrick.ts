@@ -6,6 +6,7 @@ import { speciesById } from '../../effects/flowers/species';
 import { crystalSprite, dropSprite, glowSprite, leafSprite, petalSprite, starSprite } from '../../effects/sprites';
 import { FINGER_TIPS, type TrackedHand } from '../../vision/types';
 import type { FrameContext, Trick, TrickStatus } from '../types';
+import { Awakening } from '../awakening/Awakening';
 
 export type Element = 'fire' | 'ice' | 'water' | 'nature' | 'lightning';
 export const ELEMENTS: { id: Element; name: string; color: string; glyph: string }[] = [
@@ -73,6 +74,17 @@ export class ElementsTrick implements Trick {
   private lastSplash = 0;
   onElementChange: ((e: Element) => void) | null = null;
 
+  /** the secret second level of each element */
+  readonly awakening = new Awakening();
+
+  wantsSegmentation(active: boolean) {
+    return active && this.awakening.wantsSegmentation;
+  }
+
+  renderBehind(g: CanvasRenderingContext2D, ctx: FrameContext, active: boolean) {
+    return active && this.awakening.renderBehind(g, ctx);
+  }
+
   setElement(e: Element, t: number) {
     if (e === this.element) return;
     this.element = e;
@@ -85,6 +97,7 @@ export class ElementsTrick implements Trick {
     this.casting = false;
   }
   reset() {
+    this.awakening.reset();
     this.charge = 0;
     this.frost = 0;
     this.frostBranches = [];
@@ -103,6 +116,7 @@ export class ElementsTrick implements Trick {
 
   update(ctx: FrameContext, active: boolean) {
     const { t } = ctx;
+    this.awakening.update(ctx, active, this.element, active ? this.castHand(ctx) : null);
     this.vines = this.vines.filter((v) => t - v.born < 4200);
     this.bolts = this.bolts.filter((b) => t - b.born < b.life);
     this.ripples = this.ripples.filter((r) => t - r.born < 1400);
@@ -118,7 +132,8 @@ export class ElementsTrick implements Trick {
       return;
     }
     for (const e of ctx.events) {
-      if (e.type === 'fingers' && e.count >= 1 && e.count <= 5) {
+      // the element is locked while its legend is awake
+      if (e.type === 'fingers' && e.count >= 1 && e.count <= 5 && !this.awakening.engaged) {
         const el = ELEMENTS[e.count - 1].id;
         if (el !== this.element) {
           if (this.shards.length) this.shatterIce(ctx);
@@ -144,6 +159,8 @@ export class ElementsTrick implements Trick {
     const size = ctx.view.len(h.size);
     const hv = { x: h.vel.x * ctx.view.scale * 0.35, y: h.vel.y * ctx.view.scale * 0.35 };
     const k = ctx.intensity;
+    // while a legend is awake the normal spell steps back (the aura stays)
+    if (this.awakening.engaged) return;
     switch (this.element) {
       case 'fire':
         this.castFire(ctx, palm, size, hv, k);
@@ -755,9 +772,12 @@ export class ElementsTrick implements Trick {
       g.fillText(el.name.toUpperCase(), p.x, p.y - ctx.view.unit * 0.12 - since * 20);
       g.restore();
     }
+    if (active) this.awakening.render(g, ctx);
   }
 
   status(ctx: FrameContext): TrickStatus {
+    const aw = this.awakening.status();
+    if (aw) return aw;
     const el = ELEMENTS.find((e) => e.id === this.element)!;
     if (this.casting && this.element === 'lightning')
       return { text: this.charge > 0.5 ? 'Lightning! Hold your palm open to charge a great strike' : 'Charging lightning in your palm…', progress: this.charge, step: 3, done: true };

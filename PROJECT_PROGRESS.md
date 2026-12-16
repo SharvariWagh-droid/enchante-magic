@@ -9,7 +9,7 @@ _Last updated: 2026-12-16_
 
 ## STOPPED AT
 
-**Phase 3: P3-1 and P3-2 done and committed. Next: P3-3 Elemental Awakening (start with Fire → AURELION).** Branch `phase3-awakening`.
+**Phase 3, P3-3 Elemental Awakening: FIRE (AURELION) is done and committed. Next: ICE (Frost Dragon) as `src/show/awakening/iceScene.ts`, registered in `Awakening.scenes`; then water, nature, lightning.** Branch `phase3-awakening`.
 
 ---
 
@@ -108,13 +108,23 @@ Strawberry-blonde/copper wavy bob with fringe; flower crown (pink and white blos
   - Measured after (headless, CPU only, fps / render ms): ritual 50 / 11.4, vanish 58.5 / 4.1, butterflies 60 / 4.4, portal 59.5 / 5.1, heart 60 / 4.7, elements 32.9 / 7.7, finale 60 / 3.8, living 57.6 / 7.4, hat 60 / 4.2, ghost 60 / 4.7. Heap 21 MB. No errors; phone/tablet/desktop no overflow.
   - Still unknown: the user's own lag (waiting for their `P` meter numbers).
 
-- [ ] **P3-3 Elemental Awakening** (inside Elements): per element a charge-up taunt from Pip, a special movement, an environment takeover and a named legendary creature:
-  - Fire → circle motion → flame vortex → cut gesture → phoenix **AURELION**;
-  - Ice → frost world → ice dragon (crystal formation);
-  - Water → vortex + waves → celestial sea serpent;
-  - Nature → blooming ground → forest-guardian stag with glowing antlers;
-  - Lightning → storm + portal → thunderbird.
-  Distinct palette, environment, creature, motion and sounds for each.
+- [ ] **P3-3 Elemental Awakening**: IN PROGRESS. Fire done; ice, water, nature, lightning to do.
+  - Architecture (done): `src/show/awakening/`:
+    - `motion.ts`: palm-trajectory gestures (circleTurns, waveCount, riseAmount, pushRatio, swipe), unit-relative; 5 unit tests in `tests/awakeningMotion.test.ts`.
+    - `types.ts`: `AwakenScene` interface (title, movement progress, surge/emerge/flight timings, needsCut, update/renderBehind/renderFront).
+    - `Awakening.ts`: the director inside ElementsTrick: idle → (cast 4 s) tease (Pip dares, hint after 2.6 s, progress bar) → surge → [cut] → split → emerge → flight → after → idle (25 s cooldown). Forgiving: dropping the hand for 6 s cancels quietly; a missing cut is done automatically after 12 s. While engaged, the element is locked and normal casting effects step back (aura stays). Segmentation only while a world is painted behind the user. Film-style title card.
+    - Pip `awaken` cue with beats tease/hint/surge/cut/split/emerge/after/auto and per-element lines from the brief (story beats also in Guide Mode, never the tease). Priority 9.
+    - Sounds: `vortex`, `slash`, `awaken` (+ the existing `phoenix` cry).
+    - Commands: `awaken {element}` (forces the surge, needs Elements selected), `awaken-cut`. `inspect().awaken` = {phase, progress}.
+    - Dev preview: `legends.html` (`dev/legends.ts`, `?l=aurelion`).
+  - [x] FIRE: circle the casting palm (1.25 turns) → dark burning sky + flame wall + a spiral fire vortex behind the user → swipe to cut → the vortex splits on a blade of light → **AURELION** (`aurelion.ts`: side-on phoenix, 3 feather rows from one cached feather sprite, wing mass, flame crest, almond gold eye, hooked beak; flame-ribbon tail along her path) unfolds from the light, flies a big arc across the stage and away, trailing fire and gold.
+    - Tested: full flow through the real gesture pipeline with scripted hands (tease → hint → circle → surge → cut prompt → swipe → split → emerge → flight → after; all Pip lines in order; no errors). Real-camera path via commands on a person feed: the person stays in front of the fire world (segmentation on only during the awakening, 16–24 ms in the worker); fps 30–34 headless CPU during the scene (55 after).
+    - Needs a real check: the circle and the swipe with your real hand.
+  - [ ] ICE: push palm toward the camera → frost world + ice spires → Frost Dragon from a crystal formation.
+  - [ ] WATER: wave side to side → underwater light, vortex, waves → celestial sea serpent.
+  - [ ] NATURE: raise the palm low → high → blooming ground, vines, swirling leaves → forest-guardian stag with glowing antlers.
+  - [ ] LIGHTNING: raise both open palms and hold → storm clouds, rain, electric portal → thunderbird.
+
 - [ ] **P3-4 Pocket-Sized Universe** (new view): palms facing → tiny galaxy → Pip chant → flash → universe; 20 scenes with parallax, nebulae, planets with rings, shooting stars, meteors behind the user, aurora, celestial flowers; Pip comments.
 - [ ] **P3-5 Dragon Egg** (new view): cupped hands → scaled glowing egg reacts to movement → cracks → light → baby dragon hatches, looks at camera, blinks, flaps, plays; colour variants; hatching sounds; Pip lines.
 - [ ] **P3-6 Enchanted Rose** (new view): palm → rose under a glass dome rotates; hand approaches → blooms → petals fall one by one with a petal counter; castle atmosphere behind the user.

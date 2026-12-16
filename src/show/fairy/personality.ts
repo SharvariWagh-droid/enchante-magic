@@ -29,7 +29,52 @@ export type FairyCue =
   | { kind: 'poke' }
   | { kind: 'mode'; mode: FairyMode }
   | { kind: 'help'; instruction: string } // the user explicitly asked
-  | { kind: 'ghost'; beat: GhostBeat; at?: { x: number; y: number; r: number }; filter?: string };
+  | { kind: 'ghost'; beat: GhostBeat; at?: { x: number; y: number; r: number }; filter?: string }
+  | { kind: 'awaken'; element: AwakenElement; beat: AwakenBeat };
+
+/** the Elemental Awakening's beats (a secret second level of each element) */
+export type AwakenBeat = 'tease' | 'hint' | 'surge' | 'cut' | 'split' | 'emerge' | 'after' | 'auto';
+export type AwakenElement = 'fire' | 'ice' | 'water' | 'nature' | 'lightning';
+
+/** what each element's special movement is, in Pip's words */
+const AWAKEN_HINT: Record<AwakenElement, string> = {
+  fire: 'Move your hand in a big circle',
+  ice: 'Push your palm toward me, slowly',
+  water: 'Wave your hand side to side, like the sea',
+  nature: 'Lift your palm from low to high, like a growing tree',
+  lightning: 'Raise BOTH open palms and hold them up',
+};
+
+const AWAKEN_LINES: Record<AwakenElement, Partial<Record<AwakenBeat, string>>> = {
+  fire: {
+    surge: 'Oh no…',
+    cut: 'Now CUT through the flames! Swipe your hand across, fast!',
+    split: 'WAIT. WAIT. WHAT DID YOU DO?!',
+    emerge: 'YOU WOKE UP THE ANCIENT PHOENIX!',
+    after: 'AURELION! She hasn’t flown in a thousand years… Again? Hehe.',
+    auto: 'Fine, fine, I’ll cut it myself! Swish!',
+  },
+  ice: {
+    surge: 'Brrr… is it just me, or is it getting COLD in here?',
+    emerge: 'Umm… I said a little magic, not an entire ice age!',
+    after: 'That was the Frost Dragon. I’m keeping my wings warm in your pocket now.',
+  },
+  water: {
+    surge: 'Whoa… the water is swirling all by itself!',
+    emerge: 'OH! THE OCEAN SPIRIT! I thought it was sleeping!',
+    after: 'Splashy AND majestic. I’m soaked, but worth it!',
+  },
+  nature: {
+    surge: 'Ooh, flowers everywhere! See?! I told you plants were interesting!',
+    emerge: 'Wait… THAT’S THE FOREST GUARDIAN!',
+    after: 'The Forest Guardian bowed to you! Plants: 1, boring people: 0.',
+  },
+  lightning: {
+    surge: 'Uh-oh. Those clouds look… excited.',
+    emerge: 'Okay. I may have encouraged you a LITTLE too much!',
+    after: 'The Thunderbird! My hair is standing up. Like, MORE than usual.',
+  },
+};
 
 /** the moments of the Ghost spell's little play */
 export type GhostBeat = 'psst' | 'behind' | 'turn' | 'nudge' | 'away' | 'reveal' | 'filter';
@@ -132,6 +177,20 @@ const POOLS: Record<FairyCueKind, Pool> = {
       ? [{ text: 'Guide mode! No more mischief, promise. Watch my little card: I’ll show you how.', mood: 'helpful', hold: 4.5 }]
       : [{ text: 'Mischief mode! Hehehe, I’m BACK!', mood: 'laughing', action: 'laugh', hold: 3 }],
   help: (c) => [{ text: (c as { instruction: string }).instruction, mood: 'helpful', action: 'point', hold: 6 }],
+  awaken: (c) => {
+    const a = c as { element: AwakenElement; beat: AwakenBeat };
+    if (a.beat === 'tease')
+      return [
+        { text: 'Ohhh, look who’s becoming a powerful magician! Think you can handle a little more?', mood: 'sly', action: 'poke', hold: 4.5 },
+        { text: 'Ooh, you’re good at this… want to see what’s REALLY inside that magic? Hehe.', mood: 'sly', action: 'poke', hold: 4.5 },
+      ];
+    if (a.beat === 'hint') return [{ text: `Go on! ${AWAKEN_HINT[a.element]}. I promise nothing terrible will happen!`, mood: 'sly', action: 'point', hold: 5.5 }];
+    const text = AWAKEN_LINES[a.element][a.beat];
+    if (!text) return [];
+    const mood: FairyMood = a.beat === 'after' ? 'excited' : a.beat === 'surge' ? 'worried' : 'surprised';
+    const action = a.beat === 'after' ? 'celebrate' : a.beat === 'surge' ? undefined : 'surprise';
+    return [{ text, mood, action, hold: a.beat === 'cut' ? 5 : 3.6 }];
+  },
   ghost: (c) => {
     const g = c as { beat: GhostBeat; filter?: string };
     switch (g.beat) {
@@ -188,7 +247,8 @@ export class ScriptedPersonality implements FairyPersonality {
   constructor(private rand: () => number = Math.random) {}
 
   respond(cue: FairyCue, ctx: PersonalityContext): FairyLine | null {
-    const story = cue.kind === 'ghost' && GHOST_STORY.has(cue.beat);
+    // story beats are part of the act, so even the Guide says them (but never the mischievous tease)
+    const story = (cue.kind === 'ghost' && GHOST_STORY.has(cue.beat)) || (cue.kind === 'awaken' && cue.beat !== 'tease');
     if (ctx.mode === 'guide' && !GUIDE_ALLOWED.has(cue.kind) && !story) return null;
     const cd = COOLDOWN[cue.kind] ?? 0;
     const last = this.lastAt.get(cue.kind);

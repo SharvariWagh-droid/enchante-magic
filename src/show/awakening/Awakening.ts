@@ -1,0 +1,279 @@
+/**
+ * The Elemental Awakening: a secret second level inside Elemental Magic.
+ *
+ * idle ── cast an element for a while ──► tease (Pip dares you; the movement
+ * is measured) ── movement done ──► surge (the world changes behind you)
+ * ── [fire only: cut] ──► split ──► emerge (the legend appears) ──► flight
+ * ──► after (the world fades back) ──► idle, with a cooldown.
+ *
+ * Forgiving by design: the movement only needs to be roughly right, a missing
+ * cut is done for you after a while, and putting your hand down during the
+ * tease just quietly cancels it.
+ */
+import { clamp } from '../../core/math';
+import type { AwakenElement } from '../fairy/personality';
+import type { FrameContext, TrickStatus } from '../types';
+import type { TrackedHand } from '../../vision/types';
+import { FireScene } from './fireScene';
+import { PalmTrail, swipe } from './motion';
+import type { AwakenFrame, AwakenPhase, AwakenScene } from './types';
+
+/** seconds of casting before Pip dares you */
+const TEASE_AFTER = 4;
+/** seconds after an awakening before the same dare comes again */
+const COOLDOWN = 25;
+/** a cut that never comes is done for you after this many seconds */
+const AUTO_CUT = 12;
+const AFTER_S = 3;
+
+export class Awakening {
+  private scenes: Partial<Record<AwakenElement, AwakenScene>> = { fire: new FireScene() };
+  phase: AwakenPhase = 'idle';
+  private phaseAt = 0;
+  private scene: AwakenScene | null = null;
+  private castTime = 0;
+  private lostFor = 0;
+  private readyAt = 0;
+  private env = 0;
+  private trail = new PalmTrail(3200);
+  private cutTrail = new PalmTrail(600);
+  private moveProgress = 0;
+  private hinted = false;
+  private titleAt = -1;
+
+  /** an awakening is under way (the normal element effects should step back) */
+  get engaged() {
+    return this.phase !== 'idle' && this.phase !== 'tease';
+  }
+
+  /** the person mask is needed while a world is painted behind them */
+  get wantsSegmentation() {
+    return this.phase !== 'idle' && this.phase !== 'tease';
+  }
+
+  /** for tests and the command API */
+  get progress() {
+    return this.moveProgress;
+  }
+
+  reset() {
+    this.go('idle', 0);
+    this.castTime = 0;
+    this.env = 0;
+    this.readyAt = 0;
+    this.trail.clear();
+    for (const s of Object.values(this.scenes)) s?.reset();
+    this.scene = null;
+  }
+
+  private go(p: AwakenPhase, t: number) {
+    this.phase = p;
+    this.phaseAt = t;
+  }
+
+  /** start the awakening of `el` straight away (command API / tests) */
+  force(el: AwakenElement, t: number): boolean {
+    const sc = this.scenes[el];
+    if (!sc) return false;
+    this.scene = sc;
+    sc.reset();
+    this.go('surge', t);
+    return true;
+  }
+
+  /** do the cut now (command API / tests) */
+  cut(t: number) {
+    if (this.phase === 'cut') {
+      this.go('split', t);
+      return true;
+    }
+    return false;
+  }
+
+  private frame(ctx: FrameContext, palm: { x: number; y: number } | null): AwakenFrame {
+    return {
+      ctx,
+      phase: this.phase,
+      pt: (ctx.t - this.phaseAt) / 1000,
+      env: this.env,
+      behind: ctx.segmentation ? 1 : 0.55,
+      palm,
+    };
+  }
+
+  update(ctx: FrameContext, active: boolean, element: AwakenElement, cast: TrackedHand | null) {
+    const t = ctx.t;
+    const dt = ctx.dt;
+    if (!active && this.phase !== 'idle') {
+      this.reset();
+      return;
+    }
+    const palm = cast ? ctx.map(cast.palm) : null;
+    if (palm && cast) this.trail.push({ t, x: palm.x, y: palm.y, size: ctx.view.len(cast.size) });
+    // the cut may be made with either hand, in any shape
+    for (const h of [ctx.hands.left, ctx.hands.right]) {
+      if (h && !h.stale) {
+        const p = ctx.map(h.palm);
+        this.cutTrail.push({ t, x: p.x, y: p.y, size: 0 });
+      }
+    }
+    const pt = (t - this.phaseAt) / 1000;
+    const sc = this.scene;
+    // the world fades in with the surge and out afterwards
+    const wantEnv = this.phase === 'idle' || this.phase === 'tease' ? 0 : this.phase === 'after' ? 0 : 1;
+    this.env = clamp(this.env + dt * (wantEnv > this.env ? 0.7 : -0.45));
+
+    switch (this.phase) {
+      case 'idle': {
+        const own = this.scenes[element];
+        if (cast && own) this.castTime += dt;
+        else this.castTime = Math.max(0, this.castTime - dt * 0.5);
+        if (own && this.castTime > TEASE_AFTER && t > this.readyAt) {
+          this.scene = own;
+          own.reset();
+          this.trail.clear();
+          this.moveProgress = 0;
+          this.hinted = false;
+          this.lostFor = 0;
+          this.go('tease', t);
+          ctx.fairy({ kind: 'awaken', element, beat: 'tease' });
+        }
+        break;
+      }
+      case 'tease': {
+        if (!sc || sc.element !== element) {
+          this.go('idle', t);
+          break;
+        }
+        if (!this.hinted && pt > 2.6) {
+          this.hinted = true;
+          ctx.fairy({ kind: 'awaken', element, beat: 'hint' });
+        }
+        this.lostFor = cast ? 0 : this.lostFor + dt;
+        if (this.lostFor > 6) {
+          // quietly give up; the dare comes back later
+          this.castTime = 0;
+          this.readyAt = t + 8000;
+          this.go('idle', t);
+          break;
+        }
+        // movement progress only counts while casting; it decays gently otherwise
+        const p = cast ? sc.progress(this.trail, this.frame(ctx, palm)) : 0;
+        this.moveProgress = Math.max(p, this.moveProgress - dt * 0.15);
+        if (this.moveProgress >= 1) {
+          this.go('surge', t);
+          ctx.sfx('vortex', 1);
+          ctx.fairy({ kind: 'awaken', element, beat: 'surge' });
+        }
+        break;
+      }
+      case 'surge':
+        if (sc && pt > sc.surgeS) {
+          if (sc.needsCut) {
+            this.go('cut', t);
+            this.cutTrail.clear();
+            ctx.fairy({ kind: 'awaken', element: sc.element, beat: 'cut' });
+          } else this.emerge(ctx, sc);
+        }
+        break;
+      case 'cut': {
+        if (!sc) break;
+        const dir = swipe(this.cutTrail.samples, ctx.view.unit);
+        if (dir !== 0 || pt > AUTO_CUT) {
+          if (dir === 0) ctx.fairy({ kind: 'awaken', element: sc.element, beat: 'auto' });
+          else ctx.fairy({ kind: 'awaken', element: sc.element, beat: 'split' });
+          ctx.sfx('slash', 1);
+          this.go('split', t);
+        }
+        break;
+      }
+      case 'split':
+        if (sc && pt > 0.9) this.emerge(ctx, sc);
+        break;
+      case 'emerge':
+        if (sc && pt > sc.emergeS) this.go('flight', t);
+        break;
+      case 'flight':
+        if (sc && pt > sc.flightS) {
+          this.go('after', t);
+          ctx.fairy({ kind: 'awaken', element: sc.element, beat: 'after' });
+        }
+        break;
+      case 'after':
+        if (pt > AFTER_S) {
+          this.readyAt = t + COOLDOWN * 1000;
+          this.castTime = 0;
+          this.go('idle', t);
+        }
+        break;
+    }
+    if (sc && this.phase !== 'idle') sc.update(this.frame(ctx, palm));
+  }
+
+  private emerge(ctx: FrameContext, sc: AwakenScene) {
+    this.go('emerge', ctx.t);
+    this.titleAt = ctx.t;
+    ctx.sfx('awaken', 1);
+    if (sc.element === 'fire') ctx.sfx('phoenix', 1.1);
+    ctx.fairy({ kind: 'awaken', element: sc.element, beat: 'emerge' });
+  }
+
+  renderBehind(g: CanvasRenderingContext2D, ctx: FrameContext): boolean {
+    const sc = this.scene;
+    if (!sc || (this.phase === 'idle' && this.env <= 0.001) || this.phase === 'tease') return false;
+    sc.renderBehind(g, this.frame(ctx, null));
+    return true;
+  }
+
+  render(g: CanvasRenderingContext2D, ctx: FrameContext) {
+    const sc = this.scene;
+    if (!sc || this.phase === 'idle' || this.phase === 'tease') return;
+    sc.renderFront(g, this.frame(ctx, null));
+    this.renderTitle(g, ctx, sc);
+  }
+
+  /** the legend's name, like a film title card */
+  private renderTitle(g: CanvasRenderingContext2D, ctx: FrameContext, sc: AwakenScene) {
+    if (this.titleAt < 0) return;
+    const e = (ctx.t - this.titleAt) / 1000;
+    if (e < 0.4 || e > 5.2) return;
+    const a = clamp((e - 0.4) / 0.6) * (1 - clamp((e - 4.2) / 1));
+    const v = ctx.view;
+    const fs = Math.round(clamp(v.unit * 0.085, 30, 78));
+    g.save();
+    g.globalAlpha = a;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = `600 ${fs}px "Cormorant Garamond", Georgia, serif`;
+    g.shadowColor = sc.color;
+    g.shadowBlur = fs * 0.5;
+    g.fillStyle = '#fff6dc';
+    const spaced = sc.title.split('').join(String.fromCharCode(8202));
+    g.fillText(spaced, v.w / 2, v.h * 0.14);
+    g.shadowBlur = 0;
+    g.font = `italic ${Math.round(fs * 0.34)}px "Cormorant Garamond", Georgia, serif`;
+    g.fillStyle = sc.color;
+    g.fillText(sc.subtitle, v.w / 2, v.h * 0.14 + fs * 0.72);
+    g.restore();
+  }
+
+  /** what the panel should say while the awakening is under way, or null */
+  status(): TrickStatus | null {
+    const sc = this.scene;
+    if (!sc) return null;
+    switch (this.phase) {
+      case 'tease':
+        return { text: sc.hint, progress: this.moveProgress, step: 3, done: true };
+      case 'surge':
+        return { text: `The ${sc.element === 'fire' ? 'flames are' : 'magic is'} out of control…`, progress: null, step: 3, done: true };
+      case 'cut':
+        return { text: 'CUT through the flames: swipe your hand across, fast!', progress: null, step: 3, done: true };
+      case 'split':
+      case 'emerge':
+      case 'flight':
+        return { text: `${sc.title} has awakened!`, progress: null, step: 3, done: true };
+      default:
+        return null;
+    }
+  }
+}

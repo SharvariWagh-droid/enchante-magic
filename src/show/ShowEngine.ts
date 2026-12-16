@@ -715,6 +715,13 @@ export class ShowEngine {
       case 'set-element':
         this.setElement(cmd.element);
         return done(`Element: ${cmd.element}.`);
+      case 'awaken': {
+        if (this.store.get().trick !== 'elements') return fail('Select Elemental Magic first.');
+        this.setElement(cmd.element);
+        return this.tricks.elements.awakening.force(cmd.element, now) ? done(`The ${cmd.element} awakens…`) : fail(`The ${cmd.element} awakening is not ready yet.`);
+      }
+      case 'awaken-cut':
+        return this.tricks.elements.awakening.cut(now) ? done('You cut through the flames!') : fail('There is nothing to cut yet: wait for the flame vortex.');
       case 'set-quality':
         this.setIntensity(cmd.quality);
         return done(`Effects quality: ${cmd.quality}.`);
@@ -1232,6 +1239,7 @@ export class ShowEngine {
       hat: { phase: this.tricks.hat.phase, swings: this.tricks.hat.swings, animals: this.tricks.hat.animalNames },
       living: { phase: this.tricks.living.phase, grown: this.tricks.living.grown, bloom: this.tricks.living.bloom, species: this.tricks.living.speciesName },
       vanish: this.tricks.vanish.phase,
+      awaken: { phase: this.tricks.elements.awakening.phase, progress: Math.round(this.tricks.elements.awakening.progress * 100) / 100 },
       fairy: { mode: this.fairy.mode, line: this.fairy.currentLine, activity: this.fairy.currentActivity, x: this.fairy.pos.x, y: this.fairy.pos.y },
       particles: this.particles.count,
       segmentation: !!this.seg,
