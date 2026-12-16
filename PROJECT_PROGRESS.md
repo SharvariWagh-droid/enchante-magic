@@ -9,9 +9,7 @@ _Last updated: 2026-12-16_
 
 ## STOPPED AT
 
-**Phase 2 is complete (#14 to #22).** All work is in the working tree; the last step is the commit and push of #20, #21 and #22 to `phase2-universe` (needs the user's approval). If that commit is missing on resume, commit and push it; nothing else is pending.
-
-Possible next steps (only if the user asks): fixes from the user's real-webcam tests (README checks 14–20), and merging the PRs.
+**Phase 3 ("The Awakening of Magic"), stage P3-1: Pip redesign + voice. In progress.** Branch `phase3-awakening` (from `phase2-universe` @ 36526fa). The plan is in the Phase 3 section below. Phase 2 is complete and pushed.
 
 ---
 
@@ -63,6 +61,52 @@ URL flags:
 - `?mainthread` turns off the vision worker.
 
 The in-app performance meter toggles with the `P` key or in Settings → Performance meter.
+
+---
+
+## Phase 3: The Awakening of Magic (plan)
+
+The user's brief (Dec 16) calls this "Phase 2 development", but it continues our Phase 2. To keep the log clear it is called **Phase 3** here. Branch: `phase3-awakening`.
+
+### Ground rules from the brief
+- Do not rebuild: keep every working spell, tracking, navigation and animation.
+- Each experience stays in ONE view (awakenings inside Elements; lanterns + cloud inside Heart; umbrella + butterflies together).
+- Pip must match the reference image `docs/reference/pip-reference.webp` and stay consistent everywhere.
+- Gestures simple and forgiving; confidence/hold, cooldowns, no double triggers; recovery hints.
+- Performance first; lazy-load heavy scenes; reduced-motion support; quality settings.
+- Never pretend: test each feature; name any missing asset and its fallback.
+- Commit at tested milestones.
+
+### Pip reference (for future sessions, in case the image is unavailable)
+Strawberry-blonde/copper wavy bob with fringe; flower crown (pink and white blossoms, green leaves); pointed elf ears; big violet-blue eyes with long lashes; freckles; rosy cheeks; wide open happy smile. Off-shoulder pale-pink collar; magenta/rose bodice with gold filigree and a heart-shaped gold motif; leaf-green waist with gold edges; layered ruffled pink tutu skirt with magenta petal-shaped panels edged in gold; sheer pale-pink flared sleeves; iridescent dragonfly wings (pink/gold/green/blue sheen, white veins); gold lace-up ballet slippers; gold twisted wand with a crystal star-flower tip. Pink glitter trails, bubbles, golden sparkles.
+
+### Technical approach and honest limits
+- Everything stays procedural Canvas 2D (no image assets can be downloaded here, and it keeps the app light). Creatures and scenes are painted in layers with gradients, sprites and animated skeletons: a rich storybook/film-painting look, not photoreal 3D.
+- "Behind the user" effects (meteors, lanterns, the castle, the butterfly garden) use the existing person segmentation mask: background layer → live person → foreground layer.
+- Pip's voice: browser `speechSynthesis` (high pitch, slightly fast). Voices differ by browser/OS; captions always show; a voice toggle; it respects mute; one utterance at a time.
+- Universe: 20 scene recipes, each rendered lazily to an offscreen canvas only when about to be shown, at most 2 alive, cross-faded.
+
+### Stages (in order) — each is built, tested, logged and committed before the next
+- [ ] **P3-1 Pip v2**: redraw Pip from the reference (hair, crown, ears, eyes, freckles, dress, tutu, sleeves, iridescent wings, slippers, twisted crystal wand; glitter trail); voice + toggle + caption fallback; elegant Guide-mode indicator; guide mode explains and *demonstrates* the gesture (ghost-hand demo); more teasing lines from the brief.
+- [ ] **P3-2 Performance + shared foundations**: perf audit (React re-renders, per-frame allocations, listener/stream cleanup); reduced-motion setting; a `SceneLayer` helper for behind-the-person compositing; a generic `Creature` flight-path helper; gesture helper for circular hand motion and "cut" swipes.
+- [ ] **P3-3 Elemental Awakening** (inside Elements): per element a charge-up taunt from Pip, a special movement, an environment takeover and a named legendary creature:
+  - Fire → circle motion → flame vortex → cut gesture → phoenix **AURELION**;
+  - Ice → frost world → ice dragon (crystal formation);
+  - Water → vortex + waves → celestial sea serpent;
+  - Nature → blooming ground → forest-guardian stag with glowing antlers;
+  - Lightning → storm + portal → thunderbird.
+  Distinct palette, environment, creature, motion and sounds for each.
+- [ ] **P3-4 Pocket-Sized Universe** (new view): palms facing → tiny galaxy → Pip chant → flash → universe; 20 scenes with parallax, nebulae, planets with rings, shooting stars, meteors behind the user, aurora, celestial flowers; Pip comments.
+- [ ] **P3-5 Dragon Egg** (new view): cupped hands → scaled glowing egg reacts to movement → cracks → light → baby dragon hatches, looks at camera, blinks, flaps, plays; colour variants; hatching sounds; Pip lines.
+- [ ] **P3-6 Enchanted Rose** (new view): palm → rose under a glass dome rotates; hand approaches → blooms → petals fall one by one with a petal counter; castle atmosphere behind the user.
+- [ ] **P3-7 Umbrella + Butterflies** (extends the Butterflies view): one raised hand → umbrella; wrist rotation opens it; glowing rain bounces off; both palms → butterflies land on hands and shoulders; gesture → butterfly garden with hundreds of butterflies.
+- [ ] **P3-8 Heart category: Lantern Festival + Friendly Cloud** (inside Heart): lanterns at depth behind the user; a cute living cloud that follows the palm, grows, rainbows and heart raindrops.
+- [ ] **P3-9 Magical Mirror** (new view): ornate gold mirror at the side (never over the face); shows the user's reflection (segmentation) transformed into fantasy worlds; reacts to hands.
+- [ ] **P3-10 Pip's Revenge** (secret): 2–3 harmless pranks (fake malfunction that swaps the environment, objects in odd places, "magic failed… surprise!"); click Pip → instantly innocent.
+- [ ] **P3-11 Navigation + visual polish**: rail grouped for ~14 experiences with keys; animated icons; panel polish; one view per experience.
+- [ ] **P3-12 Full test pass + docs**: every spell, console errors, memory (heap over time), perf table, mobile/desktop, build, README and manual test steps.
+
+Estimated effort: about 25–35 working hours over several sessions.
 
 ---
 
