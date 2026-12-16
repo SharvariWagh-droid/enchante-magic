@@ -44,7 +44,7 @@ export function SettingsDrawer({ engine, onClose }: { engine: ShowEngine; onClos
       <div className="modal drawer" role="dialog" aria-modal="true" aria-labelledby="settings-title" onClick={(e) => e.stopPropagation()}>
         <h2 id="settings-title">Gesture settings</h2>
         <Choice engine={engine} k="wandHand" label="Wand hand" options={[{ value: 'left', label: 'Left' }, { value: 'right', label: 'Right' }]} />
-        <Choice engine={engine} k="flowerHand" label="Flower hand" options={[{ value: 'right', label: 'Right' }, { value: 'left', label: 'Left' }]} help="The other hand strokes the flower to change its species." />
+        <Choice engine={engine} k="flowerHand" label="Flower hand" options={[{ value: 'right', label: 'Right' }, { value: 'left', label: 'Left' }]} help="In the Flower Ritual the wand hand holds the wand; this hand holds the flower." />
         <Choice
           engine={engine}
           k="snapMode"
@@ -65,7 +65,6 @@ export function SettingsDrawer({ engine, onClose }: { engine: ShowEngine; onClos
             { value: 'both-palms', label: 'Both palms open (1 s)' },
           ]}
         />
-        <Choice engine={engine} k="clapRequiresSound" label="Clap must be audible" options={[{ value: false, label: 'No' }, { value: true, label: 'Yes (fewer false claps)' }]} />
         <Choice
           engine={engine}
           k="swapHands"

@@ -17,6 +17,7 @@ export function TopBar({ engine, onHelp, onSettings, onExit, onFullscreen, panel
   const soundOn = useShow(engine, (s) => s.soundOn);
   const camera = useShow(engine, (s) => s.camera);
   const intensity = useShow(engine, (s) => s.intensity);
+  const quality = useShow(engine, (s) => s.quality);
   const running = useShow(engine, (s) => s.phase === 'running');
 
   return (
@@ -49,9 +50,10 @@ export function TopBar({ engine, onHelp, onSettings, onExit, onFullscreen, panel
           <UiIcon name={camera === 'live' ? 'camera' : 'camera-off'} />
           <span>{camera === 'live' ? 'Camera' : 'Camera off'}</span>
         </button>
-        <label className="ctl ctl-select" title="Effects intensity — choose Low on slower laptops">
+        <label className="ctl ctl-select" title="Effects quality — Auto adapts to your computer's speed">
           <span>Effects</span>
           <select value={intensity} onChange={(e) => engine.setIntensity(e.target.value as Intensity)} aria-label="Effects intensity">
+            <option value="auto">Auto{intensity === 'auto' ? ` (${quality})` : ''}</option>
             <option value="low">Low (reduced)</option>
             <option value="medium">Medium</option>
             <option value="high">High</option>

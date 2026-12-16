@@ -14,14 +14,13 @@ export type Sfx =
   | 'appear'
   | 'burst'
   | 'tiara'
+  | 'clap'
   | 'portal'
   | 'heart'
   | 'flutter'
   | 'stars'
   | 'element'
   | 'zap'
-  | 'grab'
-  | 'throw'
   | 'finale';
 
 // D major pentatonic-ish palette for a dreamy, consonant sound world
@@ -215,6 +214,32 @@ export class SoundEngine {
     src.onended = () => g.disconnect();
   }
 
+  /** one realistic hand clap: a few micro-bursts of band-passed noise with a short room tail */
+  private clapHit(when: number, vol: number) {
+    const ctx = this.ctx!;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise;
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 700;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 1500 + Math.random() * 300;
+    bp.Q.value = 0.9;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, when);
+    // palms meet in several tiny slaps a few ms apart
+    for (const [dt, k] of [[0, 1], [0.011, 0.75], [0.022, 0.55]] as const) {
+      g.gain.setValueAtTime(vol * k, when + dt);
+      g.gain.exponentialRampToValueAtTime(vol * k * 0.12, when + dt + 0.009);
+    }
+    g.gain.exponentialRampToValueAtTime(0.0001, when + 0.2);
+    src.connect(hp).connect(bp).connect(g).connect(this.sfxBus!);
+    src.start(when, Math.random());
+    src.stop(when + 0.25);
+    src.onended = () => g.disconnect();
+  }
+
   private tone(freq: number, when: number, dur: number, vol: number, type: OscillatorType = 'sine', slideTo?: number) {
     const ctx = this.ctx!;
     const o = ctx.createOscillator();
@@ -286,6 +311,13 @@ export class SoundEngine {
       case 'tiara':
         this.arpeggio(t, [587.33, 739.99, 880, 1174.66, 1479.98, 1760, 2349.3], 0.1, 0.07 * v, 3);
         break;
+      case 'clap':
+        // a sound effect only — the mic ignores it, and the tiara needs the two-palm gesture
+        this.onPercussive?.(900);
+        this.clapHit(t, 0.55 * v);
+        this.clapHit(t + 0.34, 0.6 * v);
+        this.arpeggio(t + 0.45, [1174.66, 1479.98, 1760, 2349.3], 0.06, 0.035 * v, 1.6);
+        break;
       case 'portal':
         this.tone(73.4, t, 3, 0.12 * v, 'sine', 110);
         this.noiseSweep(t, 2.5, 200, 2400, 0.08 * v, 4);
@@ -307,12 +339,6 @@ export class SoundEngine {
         this.onPercussive?.(200);
         this.noiseSweep(t, 0.25, 6000, 1500, 0.12 * v, 0.7);
         this.tone(880, t, 0.2, 0.04 * v, 'square', 220);
-        break;
-      case 'grab':
-        this.tone(660, t, 0.3, 0.05 * v, 'sine', 990);
-        break;
-      case 'throw':
-        this.noiseSweep(t, 0.45, 1200, 5000, 0.1 * v);
         break;
       case 'finale':
         this.onPercussive?.(400);

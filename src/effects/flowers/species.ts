@@ -154,10 +154,10 @@ export const SPECIES: FlowerSpecies[] = [
     id: 'tulip',
     name: 'Tulip',
     latin: 'Tulipa ‘Coral Dream’',
-    tilt: 0.42,
+    tilt: 0.62,
     layers: [
-      { count: 3, length: 0.95, width: 0.62, open: [0.04, 0.32], curl: [-0.15, 0.1], cup: 0.9, shape: 'cup', base: '#ffd36e', tip: '#ff4f7b', back: '#ff8a8a', ring: 0.06, stagger: 0.15, offset: Math.PI / 3 },
-      { count: 3, length: 1.0, width: 0.66, open: [0.05, 0.42], curl: [-0.15, 0.18], cup: 0.85, shape: 'cup', base: '#ffcf66', tip: '#ff3f70', back: '#ff8080', ring: 0.08, stagger: 0.0 },
+      { count: 3, length: 1.12, width: 0.78, open: [0.03, 0.26], curl: [-0.22, 0.02], cup: 0.8, shape: 'cup', base: '#ffd36e', tip: '#ff4f7b', back: '#ff7d8c', ring: 0.06, stagger: 0.25, offset: Math.PI / 3, bias: 0.3 },
+      { count: 3, length: 1.18, width: 0.84, open: [0.04, 0.38], curl: [-0.2, 0.14], cup: 0.75, shape: 'cup', base: '#ffcf66', tip: '#ff3f70', back: '#ff7488', ring: 0.08, stagger: 0.0 },
     ],
     center: 'tulip',
     centerColor: '#2b1a2e',

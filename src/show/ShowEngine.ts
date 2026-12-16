@@ -9,24 +9,26 @@ import { GestureEngine, describeShape, type GestureEvent } from '../gestures/Ges
 import { DEFAULT_GESTURE_SETTINGS, THRESHOLDS, type GestureSettings, type TrickId } from '../gestures/gestureConfig';
 import { HandTracker, type RawHand } from '../vision/HandTracker';
 import { PoseTracker } from '../vision/PoseTracker';
-import { VisionEngine, type LoadStep, type SegmentationFrame, type VisionCapabilities } from '../vision/VisionEngine';
+import { type LoadStep, type SegmentationFrame, type VisionCapabilities } from '../vision/VisionEngine';
+import { VisionClient } from '../vision/VisionClient';
 import { MediaAccessError, attachStream, describeMediaError, openCamera, stopStream } from '../vision/camera';
 import { HAND_CONNECTIONS, type HeadState, type TrackedHand } from '../vision/types';
 import { trickInfo } from './tricks';
 import type { FrameContext, Trick, TrickStatus } from './types';
-import { WandTrick } from './tricks/WandTrick';
-import { FlowerTrick } from './tricks/FlowerTrick';
-import { TiaraTrick } from './tricks/TiaraTrick';
+import { RitualTrick } from './tricks/RitualTrick';
+import { parseCommand, type CommandResult, type ShowCommand } from './commands';
+import { SPECIES } from '../effects/flowers/species';
+import { WandSystem } from './wand/WandSystem';
 import { VanishTrick } from './tricks/VanishTrick';
 import { ButterflyTrick } from './tricks/ButterflyTrick';
-import { StardustTrick } from './tricks/StardustTrick';
 import { PortalTrick } from './tricks/PortalTrick';
 import { HeartTrick } from './tricks/HeartTrick';
 import { ElementsTrick, type Element } from './tricks/ElementsTrick';
-import { TelekinesisTrick } from './tricks/TelekinesisTrick';
 import { FinaleTrick } from './tricks/FinaleTrick';
 
-export type Intensity = 'low' | 'medium' | 'high';
+export type Quality = 'low' | 'medium' | 'high';
+/** 'auto' adapts between the fixed levels from the measured frame rate */
+export type Intensity = Quality | 'auto';
 export type InitStep = 'camera' | LoadStep | 'ready';
 export type MicState = 'off' | 'requesting' | 'listening' | 'denied' | 'unavailable';
 
@@ -48,6 +50,8 @@ export interface ShowState {
   paused: boolean;
   soundOn: boolean;
   intensity: Intensity;
+  /** the level actually in use (differs from `intensity` only in auto mode) */
+  quality: Quality;
   debug: boolean;
   fps: number;
   inferenceMs: number;
@@ -70,7 +74,7 @@ function loadJSON<T>(key: string, fallback: T): T {
   }
 }
 
-const INTENSITY: Record<Intensity, { k: number; dpr: number; maxParticles: number }> = {
+const INTENSITY: Record<Quality, { k: number; dpr: number; maxParticles: number }> = {
   low: { k: 0.35, dpr: 1, maxParticles: 1400 },
   medium: { k: 0.7, dpr: 1.5, maxParticles: 3200 },
   high: { k: 1, dpr: 2, maxParticles: 5000 },
@@ -87,11 +91,13 @@ export class ShowEngine {
   private canvas: HTMLCanvasElement | null = null;
   private g: CanvasRenderingContext2D | null = null;
   private stream: MediaStream | null = null;
-  private vision: VisionEngine | null = null;
+  private vision: VisionClient | null = null;
+  /** the exact frame the current segmentation mask belongs to (vanish compositing) */
+  private segSource: ImageBitmap | HTMLVideoElement | null = null;
   private mic = new MicListener();
   private handTracker: HandTracker;
   private poseTracker = new PoseTracker();
-  private gestures: GestureEngine;
+  readonly gestures: GestureEngine;
   private view = new View();
   private particles = new ParticleSystem(INTENSITY.high.maxParticles);
   private raf: number | null = null;
@@ -103,6 +109,11 @@ export class ShowEngine {
   private fpsT = 0;
   private lastStoreT = 0;
   private infMs = 0;
+  /** exponential moving averages (ms) of each part of a frame, for profiling */
+  readonly perf = { hands: 0, pose: 0, seg: 0, logic: 0, render: 0, frame: 0, visionFrames: 0, frames: 0 };
+  private ema(key: 'hands' | 'pose' | 'seg' | 'logic' | 'render' | 'frame', ms: number) {
+    this.perf[key] = this.perf[key] * 0.92 + ms * 0.08;
+  }
   private hands: { left: TrackedHand | null; right: TrackedHand | null } = { left: null, right: null };
   private head: HeadState | null = null;
   private seg: SegmentationFrame | null = null;
@@ -117,41 +128,36 @@ export class ShowEngine {
     else if (this.store.get().soundOn && this.store.get().phase === 'running') sound.startMusic();
   };
 
+  /** the one shared wand, used by every wand-based spell */
+  readonly wand = new WandSystem();
   readonly tricks: {
-    wand: WandTrick;
-    flower: FlowerTrick;
-    tiara: TiaraTrick;
+    ritual: RitualTrick;
     vanish: VanishTrick;
     butterflies: ButterflyTrick;
-    stardust: StardustTrick;
     portal: PortalTrick;
     heart: HeartTrick;
     elements: ElementsTrick;
-    telekinesis: TelekinesisTrick;
     finale: FinaleTrick;
   };
 
   constructor() {
     const settings = loadJSON(SETTINGS_KEY, DEFAULT_GESTURE_SETTINGS);
-    const prefs = loadJSON(PREFS_KEY, { intensity: 'high' as Intensity, soundOn: true, debug: false });
+    const prefs = loadJSON(PREFS_KEY, { intensity: 'auto' as Intensity, soundOn: true, debug: false });
+    this.quality = prefs.intensity === 'auto' ? 'high' : prefs.intensity;
     this.handTracker = new HandTracker({ swapHands: settings.swapHands, occlusionGraceMs: THRESHOLDS.occlusionGraceMs });
     this.gestures = new GestureEngine(settings);
     const butterflies = new ButterflyTrick();
     this.tricks = {
-      wand: new WandTrick(),
-      flower: new FlowerTrick(),
-      tiara: new TiaraTrick(),
+      ritual: new RitualTrick(),
       vanish: new VanishTrick(),
       butterflies,
-      stardust: new StardustTrick(),
       portal: new PortalTrick(),
       heart: new HeartTrick(),
       elements: new ElementsTrick(),
-      telekinesis: new TelekinesisTrick(),
       finale: new FinaleTrick(butterflies),
     };
     this.tricks.elements.onElementChange = (e) => this.store.set({ element: e });
-    this.particles.max = INTENSITY[prefs.intensity].maxParticles;
+    this.particles.max = INTENSITY[this.quality].maxParticles;
     this.store = new Store<ShowState>({
       phase: 'idle',
       initStep: null,
@@ -165,11 +171,12 @@ export class ShowEngine {
       handsCount: 0,
       headTracked: false,
       gesture: null,
-      trick: 'wand',
+      trick: 'ritual',
       trickStatus: { text: '', progress: null, step: 0 },
       paused: false,
       soundOn: prefs.soundOn,
       intensity: prefs.intensity,
+      quality: this.quality,
       debug: prefs.debug,
       fps: 0,
       inferenceMs: 0,
@@ -181,6 +188,10 @@ export class ShowEngine {
     });
     sound.setMuted(!prefs.soundOn);
     sound.onPercussive = (ms) => this.mic.suppress(ms);
+  }
+
+  private trick(id: TrickId): Trick {
+    return this.tricks[id];
   }
 
   private get trickList(): Trick[] {
@@ -214,14 +225,17 @@ export class ShowEngine {
       return;
     }
     this.store.set({ phase: 'starting', initStep: 'camera', error: null });
-    let vision: VisionEngine | null = null;
+    let vision: VisionClient | null = null;
     try {
       if (typeof WebAssembly === 'undefined') throw new Error('This browser does not support WebAssembly, which the hand-tracking models need.');
       const stream = await openCamera();
       if (stale()) return stopStream(stream);
       await this.useStream(stream);
       if (stale()) return;
-      vision = new VisionEngine();
+      vision = new VisionClient({
+        baseUrl: new URL(import.meta.env.BASE_URL, location.href).href,
+        forceCpu: new URLSearchParams(location.search).has('cpu'),
+      });
       const caps = await vision.load((step) => !stale() && this.store.set({ initStep: step }));
       if (stale()) return vision.dispose();
       this.vision = vision;
@@ -323,6 +337,8 @@ export class ShowEngine {
     this.mic.stop();
     this.vision?.dispose();
     this.vision = null;
+    this.setSegSource(null);
+    this.seg = null;
     this.particles.clear();
     this.trickList.forEach((t) => t.reset());
     this.handTracker.reset();
@@ -337,15 +353,15 @@ export class ShowEngine {
     const prev = this.store.get().trick;
     const ctx = this.context(performance.now(), 0, []);
     if (prev !== id || silent) {
-      this.tricks[prev].exit(ctx);
+      this.trick(prev).exit(ctx);
       this.gestures.reset();
-      this.tricks[id].enter(ctx);
+      this.trick(id).enter(ctx);
       this.trickSwitchAt = performance.now();
       if (!silent) sound.play('select');
     }
     this.store.set({ trick: id });
     const needs = trickInfo(id).needs ?? [];
-    if (needs.includes('mic') || id === 'tiara') void this.enableMicrophone();
+    if (needs.includes('mic')) void this.enableMicrophone();
   }
 
   setPaused(p: boolean) {
@@ -355,9 +371,10 @@ export class ShowEngine {
   resetScene() {
     this.particles.clear();
     this.trickList.forEach((t) => t.reset());
+    this.wand.reset();
     this.gestures.reset();
     const id = this.store.get().trick;
-    this.tricks[id].enter(this.context(performance.now(), 0, []));
+    this.trick(id).enter(this.context(performance.now(), 0, []));
     sound.play('whoosh', 0.6);
   }
 
@@ -369,10 +386,42 @@ export class ShowEngine {
   }
 
   setIntensity(level: Intensity) {
-    this.particles.max = INTENSITY[level].maxParticles;
-    this.needsResize = true;
     this.store.set({ intensity: level });
+    this.applyQuality(level === 'auto' ? 'high' : level);
     this.savePrefs();
+  }
+
+  private quality: Quality;
+  private applyQuality(q: Quality) {
+    this.quality = q;
+    this.particles.max = INTENSITY[q].maxParticles;
+    this.needsResize = true;
+    this.autoQ = { since: performance.now(), sum: 0, n: 0, goodFor: 0 };
+    this.store.set({ quality: q });
+  }
+
+  /** Auto quality: step down when frames get slow, step back up after a long smooth stretch. */
+  private autoQ = { since: 0, sum: 0, n: 0, goodFor: 0 };
+  private adaptQuality(now: number, frameMs: number) {
+    if (this.store.get().intensity !== 'auto') return;
+    const a = this.autoQ;
+    a.sum += frameMs;
+    a.n++;
+    if (now - a.since < 2000) return;
+    const avg = a.sum / a.n;
+    const levels: Quality[] = ['low', 'medium', 'high'];
+    const i = levels.indexOf(this.quality);
+    a.since = now;
+    a.sum = 0;
+    a.n = 0;
+    if (avg > 25 && i > 0) {
+      this.applyQuality(levels[i - 1]); // under ~40 fps
+    } else if (avg < 18.5) {
+      a.goodFor += 2000;
+      if (a.goodFor >= 8000 && i < levels.length - 1) this.applyQuality(levels[i + 1]);
+    } else {
+      a.goodFor = 0;
+    }
   }
 
   setDebug(on: boolean) {
@@ -400,6 +449,82 @@ export class ShowEngine {
     this.tricks.vanish.captureBackground(t);
   }
 
+  // ------------------------------------------------------------ command API
+  /** Cast a spell by name (see commands.ts). The same rules apply as for gestures. */
+  execute(cmd: ShowCommand): CommandResult {
+    const now = performance.now();
+    const ctx = this.context(now, 0, []);
+    const ritual = this.tricks.ritual;
+    const fail = (message: string): CommandResult => ({ ok: false, message });
+    const done = (message: string): CommandResult => ({ ok: true, message });
+    switch (cmd.type) {
+      case 'select-spell':
+        if (!(cmd.spell in this.tricks)) return fail(`Unknown spell “${cmd.spell}”.`);
+        this.selectTrick(cmd.spell);
+        return done(`${trickInfo(cmd.spell).name} selected.`);
+      case 'summon-wand':
+        if (!this.trick(this.store.get().trick).usesWand) return fail('The current spell does not use the wand.');
+        if (this.wand.active) return fail('The wand is already in your hand.');
+        this.wand.summonNow(now);
+        sound.play('summon');
+        return done('The wand appears.');
+      case 'dismiss-wand':
+        if (!this.wand.active) return fail('There is no wand to put away.');
+        this.wand.dismiss(now);
+        return done('The wand fades away.');
+      case 'summon-flower': {
+        if (this.store.get().trick !== 'ritual') return fail('Flowers belong to the Enchanted Flower Ritual.');
+        const err = ritual.commandSummonFlower(ctx);
+        return err ? fail(err) : done('A closed bud appears.');
+      }
+      case 'transform-flower': {
+        const to = cmd.species ? SPECIES.findIndex((s) => s.id === cmd.species) : undefined;
+        if (to === -1) return fail(`Unknown species “${cmd.species}”.`);
+        return ritual.transform(ctx, to) ? done(`The flower becomes a ${ritual.speciesName}.`) : fail('There is no flower to transform right now.');
+      }
+      case 'bloom-flower': {
+        const err = ritual.commandBloom();
+        return err ? fail(err) : done('The flower unfolds.');
+      }
+      case 'crown': {
+        const err = ritual.commandCrown(ctx);
+        return err ? fail(err) : done('Petals rise to crown you.');
+      }
+      case 'vanish': {
+        if (this.store.get().trick !== 'vanish') return fail('Select the Vanishing spell first.');
+        const err = this.tricks.vanish.commandVanish(ctx);
+        return err ? fail(err) : done('You dissolve into flame and petals.');
+      }
+      case 'reappear': {
+        const err = this.tricks.vanish.commandReappear(ctx);
+        return err ? fail(err) : done('You return in a shower of gold.');
+      }
+      case 'reset':
+        this.resetScene();
+        return done('The stage is reset.');
+      case 'set-element':
+        this.setElement(cmd.element);
+        return done(`Element: ${cmd.element}.`);
+      case 'set-quality':
+        this.setIntensity(cmd.quality);
+        return done(`Effects quality: ${cmd.quality}.`);
+      case 'pause':
+        this.setPaused(cmd.paused);
+        return done(cmd.paused ? 'Paused.' : 'Resumed.');
+      default:
+        return fail('Unknown command.');
+    }
+  }
+
+  /**
+   * Entry point for untrusted callers (a future voice / AI assistant): the
+   * input is validated against COMMAND_SCHEMA first, then executed.
+   */
+  perform(input: unknown): CommandResult {
+    const cmd = parseCommand(input);
+    return typeof cmd === 'string' ? { ok: false, message: cmd } : this.execute(cmd);
+  }
+
   // ------------------------------------------------------------ frame
   private sfx = (s: Sfx, v?: number) => sound.play(s, v);
 
@@ -411,7 +536,7 @@ export class ShowEngine {
       dt,
       view: this.view,
       particles: this.particles,
-      intensity: INTENSITY[this.store.get().intensity].k,
+      intensity: INTENSITY[this.quality].k,
       hands: this.hands,
       head: this.head,
       frame: { width: vw, height: vh },
@@ -419,7 +544,9 @@ export class ShowEngine {
       gestures: this.gestures,
       settings: this.store.get().settings,
       sfx: this.sfx,
+      wand: this.wand,
       segmentation: this.seg,
+      segSource: this.segSource ?? this.video!,
       video: this.video!,
       map: (p) => this.view.map(p),
     };
@@ -428,7 +555,7 @@ export class ShowEngine {
   private resize() {
     const c = this.canvas!;
     const rect = c.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, INTENSITY[this.store.get().intensity].dpr);
+    const dpr = Math.min(window.devicePixelRatio || 1, INTENSITY[this.quality].dpr);
     const w = Math.max(1, Math.round(rect.width * dpr));
     const h = Math.max(1, Math.round(rect.height * dpr));
     if (c.width !== w || c.height !== h) {
@@ -454,7 +581,13 @@ export class ShowEngine {
   };
   private lastErrorT = 0;
 
+  private setSegSource(src: ImageBitmap | HTMLVideoElement | null) {
+    if (this.segSource instanceof ImageBitmap && this.segSource !== src) this.segSource.close();
+    this.segSource = src;
+  }
+
   private step(now: number) {
+    if (this.lastNow) this.adaptQuality(now, Math.min(now - this.lastNow, 100));
     const dt = clamp((now - this.lastNow) / 1000, 0, 0.05);
     this.lastNow = now;
     const video = this.video!;
@@ -466,52 +599,72 @@ export class ShowEngine {
     this.pendingTransients.push(...this.mic.poll(now));
     this.pendingTransients = this.pendingTransients.filter((t) => now - t < 1200);
 
-    // ---- vision (only on new camera frames)
+    // ---- vision: frames go to the models (in a worker) without blocking drawing
     let events: GestureEvent[] = [];
-    if (cameraLive && this.vision && !state.paused && video.currentTime !== this.lastVideoTime) {
-      this.lastVideoTime = video.currentTime;
-      const t0 = performance.now();
-      const frame = { width: video.videoWidth, height: video.videoHeight };
-      const hr = this.vision.detectHands(video, now);
-      const raw: RawHand[] = [];
-      if (hr) {
-        hr.landmarks.forEach((lm, i) => {
-          const c = hr.handedness[i]?.[0];
-          raw.push({ landmarks: lm, label: c?.categoryName ?? 'Right', score: c?.score ?? 0 });
+    if (cameraLive && this.vision && !state.paused) {
+      const caps = this.vision.caps;
+      const ritual = this.tricks.ritual;
+      const needHead = trick === 'finale' || ritual.tiara.running || (trick === 'ritual' && (ritual.stage === 'crown' || ritual.stage === 'done'));
+      const wantSeg = !!caps?.segmentation && this.tricks.vanish.needsSegmentation(trick === 'vanish');
+      if (video.currentTime !== this.lastVideoTime && !this.vision.busy) {
+        const wantPose = !!caps?.pose && (needHead || this.poseTick++ % 4 === 0);
+        if (this.vision.submit(video, now, { pose: wantPose, seg: wantSeg, keepFrame: wantSeg })) this.lastVideoTime = video.currentTime;
+      }
+      const res = this.vision.take();
+      if (res) {
+        const frame = { width: video.videoWidth, height: video.videoHeight };
+        this.ema('hands', res.ms.hands);
+        if (res.poseRequested) this.ema('pose', res.ms.pose);
+        if (res.seg) this.ema('seg', res.ms.seg);
+        this.perf.visionFrames++;
+        this.infMs = this.infMs * 0.9 + (res.ms.hands + res.ms.pose + res.ms.seg) * 0.1;
+        const raw: RawHand[] = res.hands.map((h) => ({ landmarks: h.landmarks, label: h.label, score: h.score }));
+        this.hands = this.handTracker.update(raw, frame, res.t);
+        // the shared wand: its summoning circle is recognised in every wand-based spell
+        const usesWand = !!this.trick(trick).usesWand;
+        if (this.wand.track(this.hands, frame.height, res.t, state.settings.wandHand, usesWand)) this.gestures.note('Wand circle ✦ wand summoned', res.t);
+        this.gestures.wandTip = usesWand && this.wand.ready ? (this.wand.poseV?.tip ?? null) : null;
+        if (res.poseRequested) this.head = this.poseTracker.update(res.pose, frame, res.t);
+        if (res.seg) {
+          this.seg = res.seg;
+          this.setSegSource(res.frame);
+        } else {
+          if (res.frame instanceof ImageBitmap) res.frame.close();
+          if (!wantSeg) {
+            this.seg = null;
+            this.setSegSource(null);
+          }
+        }
+        events = this.gestures.update(trick, {
+          hands: this.hands,
+          head: this.head,
+          frame,
+          t: res.t,
+          transients: this.pendingTransients,
+          micActive: this.mic.active,
         });
+        this.pendingTransients = [];
       }
-      this.hands = this.handTracker.update(raw, frame, now);
-      const needHead = trick === 'tiara' || trick === 'finale' || trick === 'flower' || this.tricks.tiara.running;
-      if (this.vision.pose && (needHead || this.poseTick++ % 4 === 0)) {
-        this.head = this.poseTracker.update(this.vision.detectPose(video, now), frame, now);
-      }
-      if (this.vision.segmenter && this.tricks.vanish.needsSegmentation(trick === 'vanish')) {
-        this.seg = this.vision.segment(video, now);
-      } else {
-        this.seg = null;
-      }
-      this.infMs = this.infMs * 0.9 + (performance.now() - t0) * 0.1;
-      events = this.gestures.update(trick, {
-        hands: this.hands,
-        head: this.head,
-        frame,
-        t: now,
-        transients: this.pendingTransients,
-        micActive: this.mic.active,
-      });
-      this.pendingTransients = [];
     } else if (!cameraLive) {
       this.hands = { left: null, right: null };
     }
     this.pendingEvents = events;
 
     const ctx = this.context(now, state.paused ? 0 : dt, events);
+    const tl = performance.now();
     if (!state.paused) {
+      this.wand.update(ctx, !!this.trick(trick).usesWand);
       for (const tr of this.trickList) tr.update(ctx, tr.id === trick);
       this.ambient(ctx);
       this.particles.update(dt);
     }
+    const tr0 = performance.now();
+    this.ema('logic', tr0 - tl);
     this.render(ctx, trick, cameraLive);
+    const tEnd = performance.now();
+    this.ema('render', tEnd - tr0);
+    this.ema('frame', tEnd - now);
+    this.perf.frames++;
 
     // ---- throttled UI state
     this.frameCount++;
@@ -559,6 +712,57 @@ export class ShowEngine {
     }
   }
 
+  private backdrop: HTMLCanvasElement | null = null;
+  /**
+   * Portrait screens: fill the area the camera does not cover with the same
+   * camera, blurred (a 40×22 copy stretched up — no ctx.filter needed) and
+   * darkened, so the stage reads as one picture instead of black bars.
+   */
+  private drawBackdrop(g: CanvasRenderingContext2D, layer: CanvasImageSource) {
+    const v = this.view;
+    if (!this.backdrop) {
+      this.backdrop = document.createElement('canvas');
+      this.backdrop.width = 40;
+      this.backdrop.height = 22;
+    }
+    const b = this.backdrop.getContext('2d')!;
+    b.drawImage(layer, 0, 0, 40, 22);
+    const cover = Math.max(v.w / v.videoW, v.h / v.videoH);
+    const w = v.videoW * cover;
+    const h = v.videoH * cover;
+    g.save();
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = 'high';
+    g.translate((v.w + w) / 2, (v.h - h) / 2);
+    g.scale(-1, 1);
+    g.drawImage(this.backdrop, 0, 0, w, h);
+    g.restore();
+    g.fillStyle = 'rgba(11,6,24,0.55)';
+    g.fillRect(0, 0, v.w, v.h);
+  }
+
+  /** soften the seam between the camera and the backdrop */
+  private featherEdges(g: CanvasRenderingContext2D) {
+    const v = this.view;
+    const top = v.oy;
+    const bottom = v.oy + v.videoH * v.scale;
+    const f = Math.min(60, v.h * 0.06);
+    if (top > 1) {
+      const gr = g.createLinearGradient(0, top, 0, top + f);
+      gr.addColorStop(0, 'rgba(11,6,24,0.6)');
+      gr.addColorStop(1, 'rgba(11,6,24,0)');
+      g.fillStyle = gr;
+      g.fillRect(0, top, v.w, f);
+    }
+    if (bottom < v.h - 1) {
+      const gr = g.createLinearGradient(0, bottom, 0, bottom - f);
+      gr.addColorStop(0, 'rgba(11,6,24,0.6)');
+      gr.addColorStop(1, 'rgba(11,6,24,0)');
+      g.fillStyle = gr;
+      g.fillRect(0, bottom - f, v.w, f);
+    }
+  }
+
   private render(ctx: FrameContext, trick: TrickId, cameraLive: boolean) {
     const g = this.g!;
     const v = this.view;
@@ -571,27 +775,21 @@ export class ShowEngine {
 
     if (cameraLive) {
       const layer = this.tricks.vanish.videoLayer(ctx) ?? this.video!;
+      if (v.letterboxed) this.drawBackdrop(g, layer);
       g.save();
       // mirror: like looking into a magic mirror
       g.translate(v.ox + v.videoW * v.scale, v.oy);
       g.scale(-v.scale, v.scale);
       g.drawImage(layer, 0, 0, v.videoW, v.videoH);
       g.restore();
+      if (v.letterboxed) this.featherEdges(g);
     }
-    // fantasy colour grade + vignette
-    const grade = g.createLinearGradient(0, 0, v.w, v.h);
-    grade.addColorStop(0, 'rgba(91,33,182,0.35)');
-    grade.addColorStop(0.5, 'rgba(255,111,168,0.12)');
-    grade.addColorStop(1, 'rgba(30,10,80,0.4)');
+    // fantasy colour grade + vignette (pre-rendered once per resize)
+    const { grade, vignette } = this.overlays();
     g.globalCompositeOperation = 'soft-light';
-    g.fillStyle = grade;
-    g.fillRect(0, 0, v.w, v.h);
+    g.drawImage(grade, 0, 0, v.w, v.h);
     g.globalCompositeOperation = 'source-over';
-    const vig = g.createRadialGradient(v.w / 2, v.h / 2, v.unit * 0.35, v.w / 2, v.h / 2, Math.hypot(v.w, v.h) * 0.6);
-    vig.addColorStop(0, 'rgba(8,3,20,0)');
-    vig.addColorStop(1, 'rgba(8,3,20,0.7)');
-    g.fillStyle = vig;
-    g.fillRect(0, 0, v.w, v.h);
+    g.drawImage(vignette, 0, 0, v.w, v.h);
 
     for (const tr of this.trickList) {
       if (tr.id === 'butterflies') continue;
@@ -599,12 +797,49 @@ export class ShowEngine {
       tr.render(g, ctx, tr.id === trick);
       g.restore();
     }
+    g.save();
+    this.wand.render(g, ctx, !!this.trick(trick).usesWand);
+    g.restore();
     this.particles.render(g, dpr);
     // butterflies fly above the particle haze
     this.tricks.butterflies.render(g, ctx);
 
     this.renderSwitchCard(g, ctx, trick);
     if (this.store.get().debug) this.renderDebug(g);
+  }
+
+  private overlayCache: { key: string; grade: HTMLCanvasElement; vignette: HTMLCanvasElement } | null = null;
+  /** The grade and vignette only depend on the stage size, so draw them once (at half resolution — they are smooth). */
+  private overlays() {
+    const v = this.view;
+    const w = Math.max(2, Math.round(v.w / 2));
+    const h = Math.max(2, Math.round(v.h / 2));
+    const key = `${w}x${h}`;
+    if (this.overlayCache?.key === key) return this.overlayCache;
+    const make = (paint: (g: CanvasRenderingContext2D) => void) => {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      paint(c.getContext('2d')!);
+      return c;
+    };
+    const grade = make((g) => {
+      const gr = g.createLinearGradient(0, 0, w, h);
+      gr.addColorStop(0, 'rgba(91,33,182,0.35)');
+      gr.addColorStop(0.5, 'rgba(255,111,168,0.12)');
+      gr.addColorStop(1, 'rgba(30,10,80,0.4)');
+      g.fillStyle = gr;
+      g.fillRect(0, 0, w, h);
+    });
+    const vignette = make((g) => {
+      const vg = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.hypot(w, h) * 0.6);
+      vg.addColorStop(0, 'rgba(8,3,20,0)');
+      vg.addColorStop(1, 'rgba(8,3,20,0.7)');
+      g.fillStyle = vg;
+      g.fillRect(0, 0, w, h);
+    });
+    this.overlayCache = { key, grade, vignette };
+    return this.overlayCache;
   }
 
   private renderSwitchCard(g: CanvasRenderingContext2D, ctx: FrameContext, trick: TrickId) {
@@ -675,8 +910,8 @@ export class ShowEngine {
       `fps ${s.fps}  inference ${s.inferenceMs}ms  particles ${this.particles.count}`,
       `video ${this.video?.videoWidth}×${this.video?.videoHeight}  delegate ${s.caps?.delegate ?? '-'}`,
       `mic ${s.mic} level ${this.mic.level.toFixed(3)}  snap-ready ${this.gestures.snap.ready}`,
-      `circle ${(this.gestures.circle.progress * 100).toFixed(0)}%  bloom ${(this.gestures.bloom.progress * 100).toFixed(0)}%  portal ${this.gestures.portalState.phase}`,
-      `clap d=${this.gestures.clap.lastDistance?.toFixed(2) ?? '-'}  hold ${(this.gestures.holdProgress * 100).toFixed(0)}%  events ${this.pendingEvents.map((e) => e.type).join(',')}`,
+      `wand ${this.wand.phase} circle ${(this.wand.progress * 100).toFixed(0)}% twirl ${this.wand.twirl.toFixed(2)}  ritual ${this.tricks.ritual.stage} bloom ${(this.tricks.ritual.bloomProgress * 100).toFixed(0)}%  portal ${this.gestures.portalState.phase}`,
+      `palms d=${this.gestures.palms.distance?.toFixed(2) ?? '-'} armed ${this.gestures.palms.isArmed}  hold ${(this.gestures.holdProgress * 100).toFixed(0)}%  events ${this.pendingEvents.map((e) => e.type).join(',')}`,
     ];
     g.font = '12px ui-monospace, monospace';
     g.fillStyle = 'rgba(10,4,24,0.7)';
@@ -694,15 +929,23 @@ export class ShowEngine {
         right: this.hands.right && { shape: this.hands.right.features.shape, palm: this.hands.right.palm, size: this.hands.right.size, stale: this.hands.right.stale },
       },
       head: this.head && { center: this.head.center, width: this.head.width },
-      hasWand: this.tricks.wand.hasWand,
-      flower: this.tricks.flower.speciesName,
+      wand: this.wand.phase,
+      wandTip: this.wand.pose && { x: this.wand.pose.tip.x, y: this.wand.pose.tip.y },
+      wandAngle: this.wand.pose?.angle ?? null,
+      aimed: this.tricks.ritual.isAimed,
+      ritual: this.tricks.ritual.stage,
+      ritualStep: this.tricks.ritual.stepIndex,
+      flower: this.tricks.ritual.speciesName,
+      bloom: this.tricks.ritual.bloomProgress,
+      tiara: this.tricks.ritual.tiara.running,
       vanish: this.tricks.vanish.phase,
       particles: this.particles.count,
       segmentation: !!this.seg,
-      pointer: this.gestures.pointer,
+      pointer: this.wand.pointer,
       holdProgress: this.gestures.holdProgress,
-      bloom: this.gestures.bloom.progress,
-      clapDistance: this.gestures.clap.lastDistance,
+      palmsDistance: this.gestures.palms.distance,
+      perf: { ...this.perf },
+      canvas: this.canvas && { w: this.canvas.width, h: this.canvas.height },
     };
   }
 }

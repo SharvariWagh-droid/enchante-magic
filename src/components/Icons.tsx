@@ -6,28 +6,14 @@ const P = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLineca
 export function TrickIcon({ id, size = 22 }: { id: TrickId; size?: number }) {
   const s = { width: size, height: size, viewBox: '0 0 24 24', 'aria-hidden': true };
   switch (id) {
-    case 'wand':
+    case 'ritual':
       return (
         <svg {...s}>
-          <path {...P} d="M4 20 15 9" />
-          <path {...P} d="M17 3v3M15.5 4.5h3M20 8v2M19 9h2M12 4v1.5M11.25 4.75h1.5" />
-          <circle cx="16.5" cy="7.5" r="1.4" fill="currentColor" />
-        </svg>
-      );
-    case 'flower':
-      return (
-        <svg {...s}>
-          <path {...P} d="M12 13v8M12 17c-2-2-4-2-5-1M12 18c2-2 4-2 5-1" />
-          <path {...P} d="M12 13c-3 0-5-2-5-5 2 0 3 1 3 1 0-2 1-4 2-5 1 1 2 3 2 5 0 0 1-1 3-1 0 3-2 5-5 5Z" />
-        </svg>
-      );
-    case 'tiara':
-      return (
-        <svg {...s}>
-          <path {...P} d="M3 17h18M4 17 3 8l5 4 4-7 4 7 5-4-1 9" />
-          <circle cx="12" cy="5" r="1.2" fill="currentColor" />
-          <circle cx="3" cy="8" r="1" fill="currentColor" />
-          <circle cx="21" cy="8" r="1" fill="currentColor" />
+          <path {...P} d="M3 21 11 13" />
+          <circle cx="11.6" cy="12.4" r="1" fill="currentColor" />
+          <path {...P} d="M16 14v7M16 18c-1.6-1.4-3-1.4-3.8-.8M16 19c1.6-1.4 3-1.4 3.8-.8" />
+          <path {...P} d="M16 14c-2.4 0-3.8-1.8-3.8-4 1.4 0 2.4.8 2.4.8 0-1.6.6-3 1.4-3.8.8.8 1.4 2.2 1.4 3.8 0 0 1-.8 2.4-.8 0 2.2-1.4 4-3.8 4Z" />
+          <path {...P} d="M4 6l1.6-2.4L7.2 6 9 3.4 10.6 6 12 4" />
         </svg>
       );
     case 'vanish':
@@ -41,13 +27,6 @@ export function TrickIcon({ id, size = 22 }: { id: TrickId; size?: number }) {
       return (
         <svg {...s}>
           <path {...P} d="M12 7v11M12 9C9 3 3 4 4 9c.5 3 4 3 8 2M12 9c3-6 9-5 8 0-.5 3-4 3-8 2M12 12c-3 0-6 1-5 4s4 1 5-2M12 12c3 0 6 1 5 4s-4 1-5-2" />
-        </svg>
-      );
-    case 'stardust':
-      return (
-        <svg {...s}>
-          <path {...P} d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z" />
-          <path {...P} d="M19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7ZM5 16l.5 1.2 1.2.5-1.2.5L5 19.4l-.5-1.2L3.3 17.7l1.2-.5Z" />
         </svg>
       );
     case 'portal':
@@ -69,13 +48,6 @@ export function TrickIcon({ id, size = 22 }: { id: TrickId; size?: number }) {
         <svg {...s}>
           <path {...P} d="M12 3c3 4 5 6 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5Z" />
           <path {...P} d="M18 3l-2 4h3l-2 4" />
-        </svg>
-      );
-    case 'telekinesis':
-      return (
-        <svg {...s}>
-          <path {...P} d="M12 3 17 9 12 21 7 9Z M7 9h10M12 3 10 9l2 12 2-12Z" />
-          <path {...P} strokeDasharray="1.5 2" d="M3 12a9 9 0 0 1 3-6.7M21 12a9 9 0 0 1-3 6.7" />
         </svg>
       );
     case 'finale':

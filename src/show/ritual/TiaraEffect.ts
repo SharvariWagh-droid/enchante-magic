@@ -4,12 +4,11 @@ import { drawFlowerAt } from '../../effects/flowers/FlowerRenderer';
 import { speciesById } from '../../effects/flowers/species';
 import type { Anchor, Particle } from '../../effects/ParticleSystem';
 import { glowSprite, leafSprite, petalSprite, starSprite, PETAL_COLORS } from '../../effects/sprites';
-import type { FrameContext, Trick, TrickStatus } from '../types';
+import type { FrameContext } from '../types';
 
 const T_RAIN_END = 2.2;
 const T_SWIRL_END = 4.0;
 const T_FORM_END = 5.6;
-const HOLD = 8;
 const FADE = 1.4;
 
 interface TiaraElement {
@@ -43,12 +42,15 @@ const LAYOUT: TiaraElement[] = (() => {
 })();
 
 /**
- * ROYAL TIARA — a clap releases thousands of petals that rain, swirl around
- * your head and gather into a floral tiara that sits on your real head.
+ * ROYAL TIARA — a burst of thousands of petals that rain, swirl around the
+ * head and gather into a floral tiara of roses, lilies, leaves and gold that
+ * sits on the real head (pose landmarks) and follows it.
+ * Started by the ritual (`start`); stays until `reset` or `dismiss`.
  */
-export class TiaraTrick implements Trick {
-  readonly id = 'tiara' as const;
+export class TiaraEffect {
   private t0: number | null = null;
+  private fadeAt: number | null = null;
+  private extraColors: [string, string][] = [];
   private head: Anchor = { x: 0, y: 0, scale: 100, angle: 0 };
   private crown: Anchor = { x: 0, y: 0, scale: 100, angle: 0 };
   private tag = 0;
@@ -62,12 +64,23 @@ export class TiaraTrick implements Trick {
   get running() {
     return this.t0 !== null;
   }
+  /** seconds since the burst, or null */
+  elapsed(t: number) {
+    return this.t0 === null ? null : (t - this.t0) / 1000;
+  }
+  get formed() {
+    return this.stageForm;
+  }
 
-  enter() {}
-  exit() {}
   reset() {
     this.t0 = null;
+    this.fadeAt = null;
     this.petals = [];
+  }
+
+  /** fade the tiara away */
+  dismiss(t: number) {
+    if (this.t0 !== null && this.fadeAt === null) this.fadeAt = t;
   }
 
   private sprite(kind: TiaraElement['kind']) {
@@ -132,14 +145,9 @@ export class TiaraTrick implements Trick {
     }
   }
 
-  update(ctx: FrameContext, active: boolean) {
+  update(ctx: FrameContext) {
     this.updateAnchors(ctx);
     const { t } = ctx;
-    if (active) {
-      for (const e of ctx.events) {
-        if (e.type === 'clap' && (this.t0 === null || (t - this.t0) / 1000 > T_FORM_END)) this.start(ctx, ctx.map(e.at));
-      }
-    }
     if (this.t0 === null) return;
     const s = (t - this.t0) / 1000;
     const N = Math.round(2400 * ctx.intensity);
@@ -179,7 +187,7 @@ export class TiaraTrick implements Trick {
         }
       });
     }
-    if (s > T_FORM_END && s < T_FORM_END + HOLD && Math.random() < 0.6 * ctx.intensity) {
+    if (s > T_FORM_END && this.fadeAt === null && Math.random() < 0.45 * ctx.intensity) {
       const el = pick(LAYOUT);
       const c = Math.cos(this.crown.angle);
       const sn = Math.sin(this.crown.angle);
@@ -187,7 +195,7 @@ export class TiaraTrick implements Trick {
       const y = this.crown.y + (el.x * sn + el.y * c) * this.crown.scale;
       ctx.particles.spawn({ sprite: Math.random() < 0.6 ? starSprite('#f3c969') : glowSprite('#ffd6e8'), x, y, vx: rand(-15, 15), vy: rand(-35, -5), size: rand(4, 10), max: rand(0.8, 1.6), twinkle: 10 });
     }
-    if (s > T_FORM_END + HOLD + FADE) this.t0 = null;
+    if (this.fadeAt !== null && t - this.fadeAt > FADE * 1000) this.reset();
   }
 
   private mine() {
@@ -195,7 +203,7 @@ export class TiaraTrick implements Trick {
   }
 
   private addPetal(ctx: FrameContext, x: number, y: number, vx: number, vy: number) {
-    const [b, t] = pick(PETAL_COLORS);
+    const [b, t] = this.extraColors.length && Math.random() < 0.45 ? pick(this.extraColors) : pick(PETAL_COLORS);
     const p = ctx.particles.spawn({
       sprite: petalSprite(b, t),
       additive: false,
@@ -215,8 +223,11 @@ export class TiaraTrick implements Trick {
     if (p) this.petals.push(p);
   }
 
-  private start(ctx: FrameContext, at: Vec2) {
+  /** `colors`: petal colours of the flower that becomes part of the storm */
+  start(ctx: FrameContext, at: Vec2, colors: [string, string][] = []) {
     this.t0 = ctx.t;
+    this.fadeAt = null;
+    this.extraColors = colors;
     this.tag = Math.floor(Math.random() * 1e9) + 1;
     this.petals = [];
     this.clapAt = at;
@@ -248,7 +259,7 @@ export class TiaraTrick implements Trick {
     const formStart = T_SWIRL_END + 0.4;
     if (s < formStart) return;
     const appear = clamp((s - formStart) / (T_FORM_END - formStart));
-    const fade = 1 - clamp((s - T_FORM_END - HOLD) / FADE);
+    const fade = this.fadeAt === null ? 1 : 1 - clamp((ctx.t - this.fadeAt) / (FADE * 1000));
     const alpha = appear * fade;
     if (alpha <= 0) return;
     const A = this.crown;
@@ -291,18 +302,5 @@ export class TiaraTrick implements Trick {
     }
     g.restore();
     g.globalAlpha = 1;
-  }
-
-  status(ctx: FrameContext): TrickStatus {
-    if (this.t0 !== null) {
-      const s = (ctx.t - this.t0) / 1000;
-      if (s < T_SWIRL_END) return { text: 'Petals are swirling around you…', progress: s / T_SWIRL_END, step: 3 };
-      return { text: 'Your royal floral tiara ♛', progress: null, step: 3, done: true };
-    }
-    const { left, right } = ctx.hands;
-    if (!left || !right) return { text: 'Show both hands, apart, then clap in the centre', progress: null, step: 0 };
-    const d = ctx.gestures.clap.lastDistance;
-    if (d !== null && d > 2.8) return { text: 'Now bring them together quickly — clap!', progress: null, step: 2 };
-    return { text: 'Move your hands apart (shoulder width), then clap', progress: null, step: 1 };
   }
 }

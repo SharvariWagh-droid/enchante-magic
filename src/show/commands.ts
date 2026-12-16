@@ -1,0 +1,93 @@
+import type { TrickId } from '../gestures/gestureConfig';
+import type { Element } from './tricks/ElementsTrick';
+import type { Intensity } from './ShowEngine';
+
+/**
+ * The show's command API: every spell a gesture can cast can also be cast by
+ * name. Gestures, keyboard shortcuts, tests — and, later, a voice or AI
+ * "magic assistant" — all go through the same small, validated vocabulary,
+ * so an assistant can never do anything the UI cannot.
+ *
+ * See docs/AI_ASSISTANT.md for how a future assistant plugs in.
+ */
+export type ShowCommand =
+  | { type: 'select-spell'; spell: TrickId }
+  | { type: 'summon-wand' }
+  | { type: 'dismiss-wand' }
+  | { type: 'summon-flower' }
+  /** species by id ('red-rose', 'stargazer', …) or the next one */
+  | { type: 'transform-flower'; species?: string }
+  | { type: 'bloom-flower' }
+  | { type: 'crown' }
+  /** Vanishing spell (the vanish spell must be selected) */
+  | { type: 'vanish' }
+  | { type: 'reappear' }
+  | { type: 'reset' }
+  | { type: 'set-element'; element: Element }
+  | { type: 'set-quality'; quality: Intensity }
+  | { type: 'pause'; paused: boolean };
+
+export interface CommandResult {
+  ok: boolean;
+  /** what happened, in words a person (or an assistant) can repeat */
+  message: string;
+}
+
+/** a machine-readable description of the vocabulary (for an assistant's tool definition) */
+export const COMMAND_SCHEMA = {
+  'select-spell': { spell: ['ritual', 'vanish', 'butterflies', 'portal', 'heart', 'elements', 'finale'] },
+  'summon-wand': {},
+  'dismiss-wand': {},
+  'summon-flower': {},
+  'transform-flower': {
+    species: ['red-rose', 'pink-rose', 'white-rose', 'pink-lily', 'white-lily', 'stargazer', 'tulip', 'lotus', 'orchid', 'peony', 'sunflower', 'lavender'],
+  },
+  'bloom-flower': {},
+  crown: {},
+  vanish: {},
+  reappear: {},
+  reset: {},
+  'set-element': { element: ['fire', 'ice', 'water', 'nature', 'lightning'] },
+  'set-quality': { quality: ['auto', 'low', 'medium', 'high'] },
+  pause: { paused: 'boolean' },
+} as const;
+
+type Schema = typeof COMMAND_SCHEMA;
+/** arguments that may be left out */
+const OPTIONAL = new Set(['transform-flower.species']);
+
+/**
+ * Validate untrusted input (e.g. JSON produced by a language model) into a
+ * ShowCommand. Returns the command, or a human-readable reason it was refused.
+ * Unknown types, unknown or missing arguments and out-of-vocabulary values
+ * are all refused — nothing reaches the engine that the schema does not name.
+ */
+export function parseCommand(input: unknown): ShowCommand | string {
+  if (typeof input === 'string') {
+    try {
+      input = JSON.parse(input);
+    } catch {
+      return 'Not valid JSON.';
+    }
+  }
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return 'A command must be an object with a "type".';
+  const { type, ...args } = input as Record<string, unknown>;
+  if (typeof type !== 'string' || !Object.prototype.hasOwnProperty.call(COMMAND_SCHEMA, type)) {
+    return `Unknown command type “${String(type)}”. Known: ${Object.keys(COMMAND_SCHEMA).join(', ')}.`;
+  }
+  const spec = COMMAND_SCHEMA[type as keyof Schema] as Record<string, readonly string[] | string>;
+  for (const k of Object.keys(args)) if (!(k in spec)) return `“${type}” takes no argument “${k}”.`;
+  for (const [k, allowed] of Object.entries(spec)) {
+    const v = args[k];
+    if (v === undefined) {
+      if (OPTIONAL.has(`${type}.${k}`)) continue;
+      return `“${type}” needs “${k}”.`;
+    }
+    if (allowed === 'boolean') {
+      if (typeof v !== 'boolean') return `“${k}” must be true or false.`;
+    } else if (Array.isArray(allowed) && !allowed.includes(v as string)) {
+      return `“${k}” must be one of: ${allowed.join(', ')}.`;
+    }
+  }
+  return { type, ...args } as ShowCommand;
+}

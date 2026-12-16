@@ -92,7 +92,7 @@ function butterflySprite(pi: number) {
 
 /**
  * BUTTERFLIES — spread your fingers to release butterflies from your
- * fingertips; close a fist to turn them all into stardust.
+ * fingertips; close a fist to turn them all into golden sparkles.
  */
 export class ButterflyTrick implements Trick {
   readonly id = 'butterflies' as const;
@@ -232,7 +232,7 @@ export class ButterflyTrick implements Trick {
     const n = this.butterflies.length;
     const anySpread = ['left', 'right'].some((s) => ctx.hands[s as HandSide]?.features.shape === 'spread');
     if (anySpread) return { text: `Releasing butterflies… (${n})`, progress: null, step: 2 };
-    if (n) return { text: `${n} butterfl${n === 1 ? 'y flutters' : 'ies flutter'} around you ✦ close a fist to turn them into stardust`, progress: null, step: 3, done: true };
+    if (n) return { text: `${n} butterfl${n === 1 ? 'y flutters' : 'ies flutter'} around you ✦ close a fist to turn them into golden sparkles`, progress: null, step: 3, done: true };
     if (!ctx.hands.left && !ctx.hands.right) return { text: 'Show a hand to the camera', progress: null, step: 0 };
     return { text: 'Spread your fingers wide', progress: null, step: 1 };
   }

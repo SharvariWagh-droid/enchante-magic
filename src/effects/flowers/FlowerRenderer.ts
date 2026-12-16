@@ -128,7 +128,9 @@ export function drawFlowerAt(g: CanvasRenderingContext2D, species: FlowerSpecies
 
   for (const { layer, li } of layers) {
     const stg = layer.stagger ?? 0;
-    const lb = smoothstep(stg * 0.6, stg * 0.6 + 0.5, pose.bloom);
+    // each ring unfolds over most of the bloom, outer rings first and inner ones
+    // later, so the flower opens gradually (a rose spirals open layer by layer)
+    const lb = smoothstep(stg * 0.55, Math.min(stg * 0.55 + 0.7, 1), pose.bloom);
     const breathe = Math.sin(pose.time * 1.3 + li) * 0.025 * (0.3 + lb);
     for (let i = 0; i < layer.count; i++) {
       const j = (layer.jitter ?? 0) * (hash(li, i, seed) - 0.5);
@@ -242,8 +244,10 @@ function buildPetal(
         grad.addColorStop(0.45, css(shade(mix(base, tip, 0.55), light)));
         grad.addColorStop(1, css(shade(tip, light * 1.06)));
       } else {
-        grad.addColorStop(0, css(shade(back, light * 0.7)));
-        grad.addColorStop(1, css(shade(mix(back, tip, 0.4), light * 0.95)));
+        // the outside of a petal: its own colour, slightly darker at the base (not grey)
+        grad.addColorStop(0, css(shade(back, light * 0.78)));
+        grad.addColorStop(0.6, css(shade(mix(back, tip, 0.3), light * 0.95)));
+        grad.addColorStop(1, css(shade(mix(back, tip, 0.5), light * 1.02)));
       }
       g.fillStyle = grad;
       g.fill(path);

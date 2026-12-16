@@ -6,13 +6,15 @@ const params = new URLSearchParams(location.search);
 const stages = (params.get('stages') ?? '0,0.5,1').split(',').map(Number);
 const cell = Number(params.get('cell') ?? 170);
 const canvas = document.getElementById('c') as HTMLCanvasElement;
-const cols = SPECIES.length;
+const only = params.get('only');
+const list = only ? SPECIES.filter((s) => only.split(',').includes(s.id)) : SPECIES;
+const cols = list.length;
 canvas.width = cols * cell;
 canvas.height = stages.length * cell + 30;
 const g = canvas.getContext('2d')!;
 g.fillStyle = '#120a24';
 g.fillRect(0, 0, canvas.width, canvas.height);
-SPECIES.forEach((sp, i) => {
+list.forEach((sp, i) => {
   g.fillStyle = '#f7e7c4';
   g.font = '12px Georgia';
   g.textAlign = 'center';

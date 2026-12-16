@@ -17,7 +17,7 @@ export function ShowScreen({ engine, onExit }: { engine: ShowEngine; onExit: () 
   const stageRef = useRef<HTMLDivElement>(null);
   const [tutorial, setTutorial] = useState(false);
   const [settings, setSettings] = useState(false);
-  const [panelOpen, setPanelOpen] = useState(() => window.innerWidth > 900);
+  const [panelOpen, setPanelOpen] = useState(() => window.innerWidth > 900 || (window.innerHeight > window.innerWidth && window.innerWidth >= 600));
   const phase = useShow(engine, (s) => s.phase);
 
   const start = useCallback(() => {

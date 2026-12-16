@@ -6,7 +6,7 @@ import { hex, css, mix, shade } from './color';
  */
 const cache = new Map<string, HTMLCanvasElement>();
 
-function make(key: string, size: number, draw: (g: CanvasRenderingContext2D, s: number) => void) {
+export function cachedSprite(key: string, size: number, draw: (g: CanvasRenderingContext2D, s: number) => void) {
   let c = cache.get(key);
   if (c) return c;
   c = document.createElement('canvas');
@@ -18,7 +18,7 @@ function make(key: string, size: number, draw: (g: CanvasRenderingContext2D, s: 
 }
 
 export function glowSprite(color: string) {
-  return make(`glow:${color}`, 64, (g, s) => {
+  return cachedSprite(`glow:${color}`, 64, (g, s) => {
     const rgb = hex(color);
     const gr = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
     gr.addColorStop(0, css(mix(rgb, [255, 255, 255], 0.7), 1));
@@ -31,7 +31,7 @@ export function glowSprite(color: string) {
 }
 
 export function starSprite(color: string) {
-  return make(`star:${color}`, 64, (g, s) => {
+  return cachedSprite(`star:${color}`, 64, (g, s) => {
     const rgb = hex(color);
     const c = s / 2;
     const gr = g.createRadialGradient(c, c, 0, c, c, c * 0.6);
@@ -52,7 +52,7 @@ export function starSprite(color: string) {
 }
 
 export function petalSprite(base: string, tip: string) {
-  return make(`petal:${base}:${tip}`, 64, (g, s) => {
+  return cachedSprite(`petal:${base}:${tip}`, 64, (g, s) => {
     const b = hex(base);
     const t = hex(tip);
     g.translate(s / 2, s / 2);
@@ -80,7 +80,7 @@ export function petalSprite(base: string, tip: string) {
 }
 
 export function leafSprite(color: string) {
-  return make(`leaf:${color}`, 64, (g, s) => {
+  return cachedSprite(`leaf:${color}`, 64, (g, s) => {
     const c = hex(color);
     g.translate(s / 2, s / 2);
     g.rotate(-0.4);
@@ -108,7 +108,7 @@ export function leafSprite(color: string) {
 }
 
 export function flameSprite(color: string) {
-  return make(`flame:${color}`, 64, (g, s) => {
+  return cachedSprite(`flame:${color}`, 64, (g, s) => {
     const c = hex(color);
     g.translate(s / 2, s / 2);
     const gr = g.createRadialGradient(0, s * 0.12, 0, 0, 0, s * 0.45);
@@ -126,7 +126,7 @@ export function flameSprite(color: string) {
 }
 
 export function crystalSprite(color: string) {
-  return make(`crystal:${color}`, 64, (g, s) => {
+  return cachedSprite(`crystal:${color}`, 64, (g, s) => {
     const c = hex(color);
     g.translate(s / 2, s / 2);
     g.strokeStyle = css(mix(c, [255, 255, 255], 0.6), 0.95);
@@ -151,7 +151,7 @@ export function crystalSprite(color: string) {
 }
 
 export function dropSprite(color: string) {
-  return make(`drop:${color}`, 64, (g, s) => {
+  return cachedSprite(`drop:${color}`, 64, (g, s) => {
     const c = hex(color);
     g.translate(s / 2, s / 2);
     const gr = g.createRadialGradient(-s * 0.08, s * 0.05, 0, 0, s * 0.1, s * 0.3);
@@ -168,7 +168,7 @@ export function dropSprite(color: string) {
 }
 
 export function ringSprite(color: string) {
-  return make(`ring:${color}`, 128, (g, s) => {
+  return cachedSprite(`ring:${color}`, 128, (g, s) => {
     const c = hex(color);
     const gr = g.createRadialGradient(s / 2, s / 2, s * 0.3, s / 2, s / 2, s / 2);
     gr.addColorStop(0, css(c, 0));

@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { CircleDetector } from '../src/gestures/detectors/CircleDetector';
 import { StrokeDetector } from '../src/gestures/detectors/StrokeDetector';
-import { ClapDetector } from '../src/gestures/detectors/ClapDetector';
+import { PalmsTogetherDetector } from '../src/gestures/detectors/PalmsTogetherDetector';
 import { SnapDetector } from '../src/gestures/detectors/SnapDetector';
-import { PinchDetector } from '../src/gestures/detectors/PinchDetector';
 import { PortalDetector } from '../src/gestures/detectors/PortalDetector';
 import { HeartDetector } from '../src/gestures/detectors/HeartDetector';
-import { BloomDetector } from '../src/gestures/detectors/BloomDetector';
 import { RaiseDetector } from '../src/gestures/detectors/RaiseDetector';
 import { ShapeHold } from '../src/gestures/detectors/ShapeHold';
 import { FingerCountDetector } from '../src/gestures/detectors/FingerCountDetector';
@@ -113,64 +111,6 @@ describe('StrokeDetector (left hand across the flower)', () => {
   });
 });
 
-describe('ClapDetector', () => {
-  const W = 1280;
-  const simulate = (opts: { speedFrames: number; centerX: number; transientAt?: number; requireSound?: boolean }) => {
-    const c = new ClapDetector();
-    let hit = null;
-    const frames = opts.speedFrames + 15;
-    for (let k = 0; k < frames && !hit; k++) {
-      const t = 1000 + k * dt;
-      const p = Math.min(k / opts.speedFrames, 1);
-      const half = 350 * (1 - p) + 40;
-      const L = makeHand('open', 'left', opts.centerX - half, 400, 90);
-      const R = makeHand('open', 'right', opts.centerX + half, 400, 90);
-      const tr = opts.transientAt !== undefined && Math.abs(opts.transientAt - t) < dt / 2 ? [t] : [];
-      hit = c.update(L, R, W, t, tr, opts.requireSound ?? false);
-    }
-    return hit;
-  };
-  it('detects a fast clap in the centre', () => {
-    expect(simulate({ speedFrames: 8, centerX: 640 })).not.toBeNull();
-  });
-  it('uses the sound to confirm when present', () => {
-    const hit = simulate({ speedFrames: 8, centerX: 640, transientAt: 1000 + 8 * dt });
-    expect(hit?.audio).toBe(true);
-  });
-  /** frames at ~7 fps; each hand is [x, stale] or missing. The last frame is
-   *  repeated for 0.5 s so a pending (sound-optional) clap can resolve. */
-  const mergedRun = (frames: { L?: [number, boolean]; R?: [number, boolean] }[]) => {
-    const c = new ClapDetector();
-    const mk = (side: 'left' | 'right', v?: [number, boolean]) => (v ? { ...makeHand('open', side, v[0], 400, 90), stale: v[1] } : null);
-    const seq = [...frames, ...Array(4).fill(frames[frames.length - 1])];
-    let hit: ReturnType<ClapDetector["update"]> = null;
-    seq.forEach((f, k) => {
-      hit = hit ?? c.update(mk('left', f.L), mk('right', f.R), W, 1000 + k * 140, [], false);
-    });
-    return hit;
-  };
-  it('detects a fast clap when the hands merge into one detection on contact', () => {
-    // apart, then a single detection near the middle while the other hand goes stale
-    expect(mergedRun([{ L: [240, false], R: [1040, false] }, { L: [240, true], R: [660, false] }, { R: [655, false] }])).not.toBeNull();
-  });
-  it('does not mistake one hand leaving the frame for a clap', () => {
-    // the right hand vanishes while the left stays where it was
-    expect(mergedRun([{ L: [240, false], R: [1040, false] }, { L: [240, false], R: [1040, true] }, { L: [242, false] }])).toBeNull();
-  });
-  it('does not fire when the hands were never far apart', () => {
-    expect(mergedRun([{ L: [560, false], R: [720, false] }, { L: [560, true], R: [640, false] }, { R: [640, false] }])).toBeNull();
-  });
-  it('rejects a slow approach (hands just moving together)', () => {
-    expect(simulate({ speedFrames: 90, centerX: 640 })).toBeNull();
-  });
-  it('rejects claps far from the centre', () => {
-    expect(simulate({ speedFrames: 8, centerX: 120 })).toBeNull();
-  });
-  it('requires a sound when configured', () => {
-    expect(simulate({ speedFrames: 8, centerX: 640, requireSound: true })).toBeNull();
-    expect(simulate({ speedFrames: 8, centerX: 640, requireSound: true, transientAt: 1000 + 9 * dt })).not.toBeNull();
-  });
-});
 
 describe('SnapDetector', () => {
   const frames = (seq: ('ready' | 'release' | 'fist' | 'none')[], transientFrame: number | null, mode: 'audio+hand' | 'hand' | 'flick') => {
@@ -204,26 +144,6 @@ describe('SnapDetector', () => {
     t += 150;
     const r = s.update({ left: null, right: makeHand('spread', 'right', 600, 300, 90, { shapeSince: t }) }, t, [], 'flick');
     expect(r).not.toBeNull();
-  });
-});
-
-describe('PinchDetector', () => {
-  it('starts, holds and ends with hysteresis', () => {
-    const p = new PinchDetector();
-    const pinch = makeHand('pinch', 'right', 300, 300);
-    const open = makeHand('open', 'right', 300, 300);
-    expect(p.update(pinch, 0)).toBeNull();
-    expect(p.update(pinch, 33)).toBe('start');
-    expect(p.update(pinch, 66)).toBe('hold');
-    expect(p.update(open, 99)).toBe('end');
-  });
-  it('survives a brief tracking dropout', () => {
-    const p = new PinchDetector();
-    const pinch = makeHand('pinch', 'right', 300, 300);
-    p.update(pinch, 0);
-    p.update(pinch, 33);
-    expect(p.update(null, 66)).toBe('hold');
-    expect(p.update(null, 300)).toBe('end');
   });
 });
 
@@ -267,38 +187,6 @@ describe('HeartDetector', () => {
   });
 });
 
-describe('BloomDetector', () => {
-  it('opens when the palm pushes toward the camera', () => {
-    const b = new BloomDetector();
-    b.start(makeHand('open', 'right', 900, 400, 100), 640);
-    expect(b.update(makeHand('open', 'right', 900, 400, 110))).toBeCloseTo(0.5, 1);
-    expect(b.update(makeHand('open', 'right', 900, 400, 125))).toBe(1);
-  });
-  it('opens when the palm moves inward toward the body', () => {
-    const b = new BloomDetector();
-    b.start(makeHand('open', 'right', 900, 400, 100), 640);
-    expect(b.update(makeHand('open', 'right', 1000, 400, 100))).toBe(0); // outward: nothing
-    expect(b.update(makeHand('open', 'right', 800, 400, 100))).toBeGreaterThan(0.9);
-  });
-  it('never closes again', () => {
-    const b = new BloomDetector();
-    b.start(makeHand('open', 'right', 900, 400, 100), 640);
-    b.update(makeHand('open', 'right', 900, 400, 112));
-    const p = b.progress;
-    b.update(makeHand('open', 'right', 900, 400, 90));
-    expect(b.progress).toBeCloseTo(p, 6);
-  });
-  it('several short pushes keep opening it (pulling back re-arms)', () => {
-    const b = new BloomDetector();
-    b.start(makeHand('open', 'right', 900, 400, 100), 640);
-    b.update(makeHand('open', 'right', 900, 400, 108)); // first push: ~0.4
-    const first = b.progress;
-    b.update(makeHand('open', 'right', 900, 400, 96)); // pull back
-    expect(b.progress).toBe(first);
-    b.update(makeHand('open', 'right', 900, 400, 104)); // push again from further away
-    expect(b.progress).toBeGreaterThan(first + 0.3);
-  });
-});
 
 describe('RaiseDetector, ShapeHold and FingerCount', () => {
   it('both hands above the head for a moment triggers once', () => {
@@ -326,5 +214,41 @@ describe('RaiseDetector, ShapeHold and FingerCount', () => {
     let got: number | null = null;
     for (let k = 0; k < 30 && got === null; k++) got = f.update(makeHand('point', 'left', 300, 300), k * dt);
     expect(got).toBe(1);
+  });
+});
+
+describe('PalmsTogetherDetector (royal tiara)', () => {
+  /** frames at ~15 fps; each hand is [x, stale] or missing */
+  const run = (frames: { L?: [number, boolean]; R?: [number, boolean] }[]) => {
+    const d = new PalmsTogetherDetector();
+    const mk = (side: 'left' | 'right', v?: [number, boolean]) => (v ? { ...makeHand('open', side, v[0], 400, 90), stale: v[1] } : null);
+    let hit: ReturnType<PalmsTogetherDetector['update']> = null;
+    frames.forEach((f, k) => {
+      hit = hit ?? d.update(mk('left', f.L), mk('right', f.R), 1000 + k * 66);
+    });
+    return hit;
+  };
+  const apart = { L: [300, false], R: [700, false] } as const;
+  const together = { L: [470, false], R: [560, false] } as const;
+  const hold = (f: object, n: number) => Array(n).fill(f);
+
+  it('fires after the palms come together from apart and stay together', () => {
+    expect(run([...hold(apart, 3), ...hold(together, 8)] as never)).not.toBeNull();
+  });
+  it('needs the hold: a brief touch is not enough', () => {
+    expect(run([...hold(apart, 3), ...hold(together, 3), ...hold(apart, 4)] as never)).toBeNull();
+  });
+  it('does not fire if the hands start (and stay) close together', () => {
+    expect(run(hold(together, 20) as never)).toBeNull();
+  });
+  it('ignores sounds entirely: nothing fires while the hands stay apart', () => {
+    expect(run(hold(apart, 30) as never)).toBeNull();
+  });
+  it('counts two touching hands merging into one detection', () => {
+    const near = { L: [430, false], R: [600, false] };
+    expect(run([...hold(apart, 3), near, ...hold({ R: [515, false] }, 8)] as never)).not.toBeNull();
+  });
+  it('does not mistake one hand leaving the frame for a touch', () => {
+    expect(run([...hold(apart, 3), ...hold({ L: [300, false] }, 10)] as never)).toBeNull();
   });
 });
