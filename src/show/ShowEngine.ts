@@ -2,6 +2,7 @@ import { Store } from '../core/store';
 import { clamp, rand, pick } from '../core/math';
 import { sound, type Sfx } from '../audio/SoundEngine';
 import { MicListener } from '../audio/MicListener';
+import { PipVoice } from '../audio/PipVoice';
 import { ParticleSystem } from '../effects/ParticleSystem';
 import { View } from '../effects/View';
 import { glowSprite, starSprite } from '../effects/sprites';
@@ -65,7 +66,11 @@ export interface ShowState {
   perfHud: boolean;
   /** the fairy companion's mode, and what she is saying right now */
   fairyMode: FairyMode;
+  /** Pip speaks her lines aloud (browser speech synthesis) */
+  pipVoice: boolean;
   fairyLine: string | null;
+  /** Pip is showing the gesture demonstration card */
+  fairyDemo: boolean;
   fps: number;
   inferenceMs: number;
   caps: VisionCapabilities | null;
@@ -113,6 +118,7 @@ export class ShowEngine {
   /** the exact frame the current segmentation mask belongs to (vanish compositing) */
   private segSource: ImageBitmap | HTMLVideoElement | null = null;
   private mic = new MicListener();
+  private voice = new PipVoice();
   private handTracker: HandTracker;
   private poseTracker = new PoseTracker();
   readonly gestures: GestureEngine;
@@ -170,7 +176,7 @@ export class ShowEngine {
 
   constructor() {
     const settings = loadJSON(SETTINGS_KEY, DEFAULT_GESTURE_SETTINGS);
-    const prefs = loadJSON(PREFS_KEY, { intensity: 'auto' as Intensity, soundOn: true, debug: false, perfHud: false, fairyMode: 'mischief' as FairyMode });
+    const prefs = loadJSON(PREFS_KEY, { intensity: 'auto' as Intensity, soundOn: true, debug: false, perfHud: false, fairyMode: 'mischief' as FairyMode, pipVoice: true });
     this.quality = prefs.intensity === 'auto' ? 'high' : prefs.intensity;
     this.handTracker = new HandTracker({ swapHands: settings.swapHands, occlusionGraceMs: THRESHOLDS.occlusionGraceMs });
     this.gestures = new GestureEngine(settings);
@@ -211,7 +217,9 @@ export class ShowEngine {
       debug: prefs.debug,
       perfHud: prefs.perfHud,
       fairyMode: prefs.fairyMode === 'guide' ? 'guide' : 'mischief',
+      pipVoice: prefs.pipVoice !== false,
       fairyLine: null,
+      fairyDemo: false,
       fps: 0,
       inferenceMs: 0,
       caps: null,
@@ -223,8 +231,14 @@ export class ShowEngine {
     sound.setMuted(!prefs.soundOn);
     sound.onPercussive = (ms) => this.mic.suppress(ms);
     this.fairy.mode = this.store.get().fairyMode;
-    this.fairy.onLine = (text) => this.store.set({ fairyLine: text });
+    this.voice.setMuted(!prefs.soundOn);
+    this.voice.setEnabled(prefs.pipVoice !== false);
+    this.fairy.onLine = (text) => {
+      this.store.set({ fairyLine: text });
+      if (text && this.store.get().phase === 'running' && !this.store.get().paused) this.voice.say(text);
+    };
     this.fairy.onSound = (name) => sound.play(name, 0.9);
+    this.fairy.onDemo = (on) => this.store.set({ fairyDemo: on });
   }
 
   private trick(id: TrickId): Trick {
@@ -238,7 +252,7 @@ export class ShowEngine {
   private savePrefs() {
     const s = this.store.get();
     try {
-      localStorage.setItem(PREFS_KEY, JSON.stringify({ intensity: s.intensity, soundOn: s.soundOn, debug: s.debug, perfHud: s.perfHud, fairyMode: s.fairyMode }));
+      localStorage.setItem(PREFS_KEY, JSON.stringify({ intensity: s.intensity, soundOn: s.soundOn, debug: s.debug, perfHud: s.perfHud, fairyMode: s.fairyMode, pipVoice: s.pipVoice }));
       localStorage.setItem(SETTINGS_KEY, JSON.stringify(s.settings));
     } catch {
       /* storage unavailable (private mode) */
@@ -372,6 +386,7 @@ export class ShowEngine {
     this.resizeObs = null;
     document.removeEventListener('visibilitychange', this.onVisibility);
     this.stopCamera();
+    this.voice.stop();
     this.mic.stop();
     this.vision?.dispose();
     this.vision = null;
@@ -400,6 +415,8 @@ export class ShowEngine {
       if (!silent) {
         sound.play('select');
         this.fairy.cue({ kind: 'spell-change', spell: trickInfo(id).name });
+        // in Guide Mode she demonstrates every new spell's first gesture
+        if (this.fairy.mode === 'guide') this.fairy.demo(7);
       }
     }
     this.store.set({ trick: id });
@@ -409,6 +426,14 @@ export class ShowEngine {
 
   setPaused(p: boolean) {
     this.store.set({ paused: p });
+    if (p) this.voice.stop();
+  }
+
+  /** Pip's spoken voice on/off (captions always show) */
+  setPipVoice(on: boolean) {
+    this.voice.setEnabled(on);
+    this.store.set({ pipVoice: on });
+    this.savePrefs();
   }
 
   resetScene() {
@@ -423,6 +448,7 @@ export class ShowEngine {
 
   setSound(on: boolean) {
     sound.setMuted(!on);
+    this.voice.setMuted(!on);
     if (on && this.store.get().phase === 'running') sound.startMusic();
     this.store.set({ soundOn: on });
     this.savePrefs();
@@ -858,6 +884,8 @@ export class ShowEngine {
       for (const tr of this.trickList) tr.update(ctx, tr.id === trick);
       this.liveStatus ??= this.tricks[trick].status(ctx);
       this.fairy.update(ctx, { status: this.liveStatus, avoid: this.fairyAvoid(), cameraLive });
+      // her voice comes out of the speakers: don't let the snap detector hear it
+      if (this.voice.speaking) this.mic.suppress(250);
       this.ambient(ctx);
       this.particles.update(dt);
     }

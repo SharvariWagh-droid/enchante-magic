@@ -3,7 +3,7 @@ import type { ShowEngine } from '../show/ShowEngine';
 import { TRICKS } from '../show/tricks';
 import { InstructionPanel } from './InstructionPanel';
 import { PerfMeter } from './PerfMeter';
-import { FairyBar } from './FairyBar';
+import { FairyBar, PipDemo } from './FairyBar';
 import { ErrorOverlay, InitOverlay, StageNotices } from './StageOverlays';
 import { SettingsDrawer } from './SettingsDrawer';
 import { TopBar } from './TopBar';
@@ -76,6 +76,7 @@ export function ShowScreen({ engine, onExit }: { engine: ShowEngine; onExit: () 
       else if (k === 'P') engine.setPerfHud(!s.perfHud);
       else if (k === 'G') engine.toggleFairyMode();
       else if (k === 'A') engine.askFairy();
+      else if (k === 'V') engine.setPipVoice(!s.pipVoice);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -116,6 +117,7 @@ export function ShowScreen({ engine, onExit }: { engine: ShowEngine; onExit: () 
         <StageNotices engine={engine} />
         <PerfMeter engine={engine} />
         <FairyBar engine={engine} />
+        <PipDemo engine={engine} />
       </div>
       {panelOpen && <InstructionPanel engine={engine} />}
       {showTutorial && <Tutorial onClose={closeTutorial} />}

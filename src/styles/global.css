@@ -1306,6 +1306,87 @@ kbd {
   background: #7fe3d4;
   box-shadow: 0 0 8px #7fe3d4;
 }
+/* Guide Mode demonstration card */
+.pip-demo {
+  position: absolute;
+  z-index: 3;
+  padding: 8px 10px 10px;
+  border-radius: 16px;
+  background: linear-gradient(160deg, rgba(20, 40, 48, 0.78), rgba(22, 10, 40, 0.78));
+  border: 1px solid rgba(127, 227, 212, 0.55);
+  box-shadow: 0 0 22px rgba(127, 227, 212, 0.18);
+  backdrop-filter: blur(8px);
+  color: #e9fffb;
+  animation: pip-demo-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  pointer-events: none;
+}
+.pip-demo-title {
+  margin: 0 0 4px;
+  font: 600 0.72rem var(--serif);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #7fe3d4;
+}
+.pip-demo .gesture-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.pip-demo-text {
+  margin: 6px 0 0;
+  font: 0.86rem/1.3 var(--serif);
+}
+@keyframes pip-demo-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pip-demo {
+    animation: none;
+  }
+}
+/* Guide Mode: a calm teal glow that slowly breathes */
+.fairy-bar .fairy-mode.guide {
+  border-color: rgba(127, 227, 212, 0.8);
+  color: #d9fff8;
+  animation: guide-breathe 3.2s ease-in-out infinite;
+}
+@keyframes guide-breathe {
+  0%,
+  100% {
+    box-shadow: 0 0 0 rgba(127, 227, 212, 0);
+  }
+  50% {
+    box-shadow: 0 0 14px rgba(127, 227, 212, 0.45);
+  }
+}
+.fairy-bar .fairy-voice {
+  opacity: 0.62;
+}
+.fairy-bar .fairy-voice.on {
+  opacity: 1;
+}
+.fairy-bar .fairy-voice::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  opacity: 0.5;
+}
+.fairy-bar .fairy-voice.on::before {
+  background: #ffb0dc;
+  border-color: #ffb0dc;
+  box-shadow: 0 0 8px #ffb0dc;
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fairy-bar .fairy-mode.guide {
+    animation: none;
+  }
+}
 .sr-only {
   position: absolute;
   width: 1px;

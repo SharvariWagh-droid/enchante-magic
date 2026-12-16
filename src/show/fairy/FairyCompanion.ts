@@ -1,6 +1,7 @@
 import type { Vec2 } from '../../core/math';
 import { clamp, lerp } from '../../core/math';
-import { cachedSprite, glowSprite, starSprite } from '../../effects/sprites';
+import { glowSprite, starSprite } from '../../effects/sprites';
+import { bubbleSprite, drawPip } from './pipArt';
 import type { HandSide } from '../../vision/types';
 import { heldFor } from '../../vision/HandTracker';
 import type { FrameContext, TrickStatus } from '../types';
@@ -76,6 +77,11 @@ export class FairyCompanion {
   onLine: ((text: string | null) => void) | null = null;
   /** sound hook (set by the engine) */
   onSound: ((name: 'giggle' | 'poke' | 'chirp' | 'gasp') => void) | null = null;
+  /** Guide Mode demonstration card on/off (the UI shows the gesture animation next to her) */
+  onDemo: ((on: boolean) => void) | null = null;
+  private demoUntil = 0;
+  /** where the demo card sits on the stage (bottom-left), in stage px */
+  static readonly DEMO_CARD = { left: 14, bottom: 84, w: 210, h: 205 };
 
   pos: Vec2 = { x: -80, y: 120 };
   private vel: Vec2 = { x: 0, y: 0 };
@@ -127,6 +133,11 @@ export class FairyCompanion {
     this.guideMark = null;
     if (this.activity === 'poke' || this.activity === 'visit') this.setActivity('hover', 0);
     this.cue({ kind: 'mode', mode: m });
+    if (m === 'guide') this.demo(7);
+    else {
+      this.demoUntil = 0;
+      this.onDemo?.(false);
+    }
   }
 
   toggleMode() {
@@ -145,6 +156,17 @@ export class FairyCompanion {
     const text = s?.text ?? 'Pick a spell from the library, then follow the steps on the right.';
     this.cue({ kind: 'help', instruction: text });
     if (s?.expect) this.markGuide(s.expect.side, s.expect.label, 4.5);
+    this.demo(7);
+  }
+
+  /** show the gesture demonstration card for a few seconds; she flies beside it */
+  demo(seconds: number) {
+    this.demoUntil = this.time + seconds;
+    this.onDemo?.(true);
+  }
+
+  get demoing() {
+    return this.time < this.demoUntil;
   }
 
   /** what she is saying right now (for tests / the DOM mirror) */
@@ -168,7 +190,7 @@ export class FairyCompanion {
     this.time = ctx.t / 1000;
     const now = this.time;
     const v = ctx.view;
-    this.S = clamp(v.unit * 0.1, 46, 96);
+    this.S = clamp(v.unit * 0.12, 54, 118);
     if (!this.started) {
       this.started = true;
       this.pos = { x: v.w + this.S, y: v.h * 0.2 };
@@ -228,8 +250,21 @@ export class FairyCompanion {
     const rate = (6 + 34 * moving) * ctx.intensity * (1 - this.sitting * 0.8);
     if (Math.random() < rate * dt) {
       const tip = this.wandTip();
+      const bubble = Math.random() < 0.06;
+      if (bubble) {
+        ctx.particles.spawn({
+          sprite: bubbleSprite(),
+          x: tip.x,
+          y: tip.y,
+          vx: -this.vel.x * 0.05 + (Math.random() - 0.5) * 16,
+          vy: -12 - Math.random() * 14,
+          size: this.S * (0.07 + Math.random() * 0.07),
+          max: 1.6 + Math.random(),
+          additive: false,
+        });
+      } else
       ctx.particles.spawn({
-        sprite: starSprite(Math.random() < 0.5 ? '#ffe9a8' : '#ffc8f0'),
+        sprite: starSprite(Math.random() < 0.6 ? '#ffb3e0' : '#ffe9a8'),
         x: tip.x + (Math.random() - 0.5) * 4,
         y: tip.y + (Math.random() - 0.5) * 4,
         vx: -this.vel.x * 0.1 + (Math.random() - 0.5) * 20,
@@ -244,6 +279,10 @@ export class FairyCompanion {
     }
     this.ripples = this.ripples.filter((r) => now - r.t0 < 0.9);
     if (this.guideMark && now > this.guideMark.until) this.guideMark = null;
+    if (this.demoUntil && now > this.demoUntil) {
+      this.demoUntil = 0;
+      this.onDemo?.(false);
+    }
   }
 
   private collectObstacles(ctx: FrameContext, info: FairyFrameInfo) {
@@ -421,6 +460,11 @@ export class FairyCompanion {
         break;
       }
     }
+    if (this.demoing && !this.guideMark && this.activity !== 'whisper') {
+      const c = FairyCompanion.DEMO_CARD;
+      // beside the card's top edge, so her speech bubble sits above the card, not under it
+      this.target = { x: c.left + c.w + S * 0.5, y: v.h - c.bottom - c.h + S * 0.15 + Math.sin(this.time * 2) * S * 0.06 };
+    }
     // keep her fully on the stage
     this.target.x = clamp(this.target.x, S * 0.5, v.w - S * 0.5);
     this.target.y = clamp(this.target.y, S * 0.45, v.h - S * 0.36);
@@ -558,9 +602,13 @@ export class FairyCompanion {
   }
 
   private wandTip(): Vec2 {
+    // same geometry as drawPipWandArm (ignoring her small tilt)
     const S = this.S * this.depth;
-    const sway = Math.sin(this.time * 3) * 0.04;
-    return { x: this.pos.x + this.facing * S * 0.33, y: this.pos.y - S * (0.2 + sway) };
+    const now = this.time;
+    const raised = this.activity === 'celebrate' || this.activity === 'poke';
+    const hy = raised ? -0.3 : -(0.12 + Math.sin(now * 3) * 0.04);
+    const ang = raised ? -1.25 : -1.0 + Math.sin(now * 2.2) * 0.25;
+    return { x: this.pos.x + this.facing * S * (0.17 + Math.cos(ang) * 0.2), y: this.pos.y + S * (hy + Math.sin(ang) * 0.2) };
   }
 
   // ------------------------------------------------------------ render
@@ -595,7 +643,7 @@ export class FairyCompanion {
     g.globalCompositeOperation = 'lighter';
     g.globalAlpha = 0.45;
     const gs = S * 2.2;
-    g.drawImage(glowSprite('#c9a7ff'), -gs / 2, -gs / 2 - S * 0.05, gs, gs);
+    g.drawImage(glowSprite('#ffb0dc'), -gs / 2, -gs / 2 - S * 0.05, gs, gs);
     g.globalCompositeOperation = 'source-over';
     g.globalAlpha = 1;
     g.rotate(tilt);
@@ -603,14 +651,32 @@ export class FairyCompanion {
     // squash the facing flip so it turns rather than pops
     g.scale(Math.max(0.25, Math.abs(this.facing)), 1);
 
-    this.drawWings(g, S, dpr);
-    this.drawLegs(g, S, now);
-    const body = bodySprite(Math.round(S * dpr));
-    g.drawImage(body, -S / 2, -S / 2, S, S);
-    this.drawFace(g, S, now, ctx);
-    this.drawWandArm(g, S, now);
+    drawPip(g, S, dpr, {
+      now,
+      flap: this.flap,
+      sitting: this.sitting,
+      mood: this.mood,
+      blink: now > this.blinkAt && now < this.blinkAt + 0.14,
+      laughing: this.mood === 'laughing' || this.activity === 'laugh',
+      lx: clamp(((this.look.x - this.pos.x) / ctx.view.w) * 4, -1, 1) * (this.facing >= 0 ? 1 : -1),
+      ly: clamp(((this.look.y - this.pos.y) / ctx.view.h) * 4, -1, 1),
+      raised: this.activity === 'celebrate' || this.activity === 'poke',
+    });
     g.restore();
 
+    // Guide Mode: a calm teal halo around her, so the mode is visible on stage
+    if (this.mode === 'guide') {
+      g.save();
+      const k = 0.5 + 0.5 * Math.sin(now * 2);
+      g.strokeStyle = `rgba(127,227,212,${0.35 + 0.25 * k})`;
+      g.lineWidth = Math.max(1.5, S * 0.018);
+      g.shadowColor = '#7fe3d4';
+      g.shadowBlur = 10;
+      g.beginPath();
+      g.ellipse(x, y + bobY - S * 0.05, S * 0.62, S * 0.66, 0, 0, TAU);
+      g.stroke();
+      g.restore();
+    }
     // mode badge: a tiny gem under her (pink = mischief, teal = quiet guide)
     g.save();
     g.globalAlpha = 0.85;
@@ -628,164 +694,6 @@ export class FairyCompanion {
     g.restore();
 
     if (this.line) this.renderBubble(g, ctx);
-  }
-
-  private drawWings(g: CanvasRenderingContext2D, S: number, dpr: number) {
-    const ws = wingSprite(Math.round(S * 0.8 * dpr));
-    const sz = S * 0.8;
-    const f = this.flap;
-    const open = 0.45 + 0.55 * Math.abs(Math.cos(f)); // foreshortening of the beat
-    const fold = this.sitting;
-    for (const side of [1, -1]) {
-      for (const lower of [false, true]) {
-        g.save();
-        g.translate(side * S * 0.02, -S * 0.1);
-        g.scale(side, 1);
-        const base = lower ? 0.9 : -0.25;
-        g.rotate(base + (lower ? 0.1 : -0.12) * Math.sin(f) - fold * (lower ? 0.2 : -0.35));
-        g.scale(open * (1 - fold * 0.35) * (lower ? 0.62 : 1), lower ? 0.62 : 1);
-        g.globalAlpha = lower ? 0.7 : 0.82;
-        g.drawImage(ws, -sz * 0.06, -sz * 0.94, sz, sz);
-        g.restore();
-      }
-    }
-  }
-
-  private drawLegs(g: CanvasRenderingContext2D, S: number, now: number) {
-    const sit = this.sitting;
-    g.save();
-    g.strokeStyle = '#f2c9b8';
-    g.lineCap = 'round';
-    g.lineWidth = Math.max(1.4, S * 0.035);
-    for (const side of [-1, 1]) {
-      const swing = Math.sin(now * (sit > 0.5 ? 3 : 5) + side) * 0.12;
-      const hip = { x: side * S * 0.035, y: S * 0.17 };
-      // standing: legs hang down; sitting: knees forward, feet dangling
-      const knee = { x: hip.x + side * S * 0.01 + sit * S * 0.08, y: hip.y + S * lerp(0.08, 0.04, sit) };
-      const foot = { x: knee.x + swing * S * 0.25 + sit * S * 0.02, y: knee.y + S * lerp(0.07, 0.1, sit) };
-      g.beginPath();
-      g.moveTo(hip.x, hip.y);
-      g.quadraticCurveTo(knee.x, knee.y, foot.x, foot.y);
-      g.stroke();
-      g.fillStyle = '#ff9ccf';
-      g.beginPath();
-      g.ellipse(foot.x + S * 0.015, foot.y, S * 0.03, S * 0.018, 0.2, 0, TAU);
-      g.fill();
-    }
-    g.restore();
-  }
-
-  private drawFace(g: CanvasRenderingContext2D, S: number, now: number, ctx: FrameContext) {
-    const hx = 0;
-    const hy = -S * 0.255;
-    const ex = S * 0.047;
-    const ey = hy + S * 0.005;
-    const mood = this.mood;
-    const blink = now > this.blinkAt && now < this.blinkAt + 0.14;
-    // pupils look toward the user's hand (mirrored by the facing flip)
-    const lx = clamp(((this.look.x - this.pos.x) / ctx.view.w) * 4, -1, 1) * (this.facing >= 0 ? 1 : -1);
-    const ly = clamp(((this.look.y - this.pos.y) / ctx.view.h) * 4, -1, 1);
-    g.save();
-    // cheeks
-    g.fillStyle = 'rgba(255,120,160,0.38)';
-    for (const s of [-1, 1]) {
-      g.beginPath();
-      g.ellipse(hx + s * S * 0.075, hy + S * 0.04, S * 0.025, S * 0.016, 0, 0, TAU);
-      g.fill();
-    }
-    g.lineCap = 'round';
-    g.strokeStyle = '#4a2050';
-    g.fillStyle = '#3a1446';
-    g.lineWidth = Math.max(1, S * 0.014);
-    const laughing = mood === 'laughing' || this.activity === 'laugh';
-    for (const s of [-1, 1]) {
-      const cx = hx + s * ex;
-      if (blink || laughing) {
-        // closed / happy-squint eyes: little arches
-        g.beginPath();
-        g.arc(cx, ey + S * 0.008, S * 0.022, Math.PI * 1.1, Math.PI * 1.9);
-        g.stroke();
-        continue;
-      }
-      const big = mood === 'surprised' ? 1.25 : mood === 'excited' ? 1.12 : 1;
-      const rw = S * 0.024 * big;
-      const rh = S * 0.031 * big * (mood === 'sly' && s > 0 ? 0.55 : 1);
-      g.fillStyle = '#2b0f3a';
-      g.beginPath();
-      g.ellipse(cx + lx * S * 0.006, ey + ly * S * 0.005, rw, rh, 0, 0, TAU);
-      g.fill();
-      // iris shimmer + highlights: the "charming eyes"
-      g.fillStyle = 'rgba(160,110,255,0.75)';
-      g.beginPath();
-      g.ellipse(cx + lx * S * 0.006, ey + ly * S * 0.005 + rh * 0.35, rw * 0.7, rh * 0.45, 0, 0, TAU);
-      g.fill();
-      g.fillStyle = '#fff';
-      g.beginPath();
-      g.arc(cx - rw * 0.3 + lx * S * 0.004, ey - rh * 0.38, rw * 0.38, 0, TAU);
-      g.fill();
-      g.beginPath();
-      g.arc(cx + rw * 0.35, ey + rh * 0.3, rw * 0.16, 0, TAU);
-      g.fill();
-      if (mood === 'worried') {
-        g.beginPath();
-        g.moveTo(cx - s * S * 0.022, ey - S * 0.048);
-        g.lineTo(cx + s * S * 0.014, ey - S * 0.04);
-        g.stroke();
-      }
-    }
-    // mouth
-    const my = hy + S * 0.062;
-    g.strokeStyle = '#a2365e';
-    g.fillStyle = '#c2406e';
-    g.beginPath();
-    if (mood === 'surprised') {
-      g.ellipse(0, my + S * 0.004, S * 0.012, S * 0.016, 0, 0, TAU);
-      g.fill();
-    } else if (laughing || mood === 'excited') {
-      g.moveTo(-S * 0.03, my - S * 0.004);
-      g.quadraticCurveTo(0, my + S * 0.045, S * 0.03, my - S * 0.004);
-      g.closePath();
-      g.fill();
-    } else if (mood === 'worried') {
-      g.arc(0, my + S * 0.02, S * 0.016, Math.PI * 1.15, Math.PI * 1.85);
-      g.stroke();
-    } else if (mood === 'sly') {
-      g.moveTo(-S * 0.02, my);
-      g.quadraticCurveTo(S * 0.01, my + S * 0.016, S * 0.03, my - S * 0.01);
-      g.stroke();
-    } else {
-      g.arc(0, my - S * 0.008, S * 0.022, Math.PI * 0.2, Math.PI * 0.8);
-      g.stroke();
-    }
-    g.restore();
-  }
-
-  private drawWandArm(g: CanvasRenderingContext2D, S: number, now: number) {
-    const sway = Math.sin(now * 3) * 0.04;
-    const celebrate = this.activity === 'celebrate' || this.activity === 'poke';
-    const shoulder = { x: S * 0.07, y: -S * 0.12 };
-    const hand = celebrate ? { x: S * 0.2, y: -S * 0.3 } : { x: S * 0.19, y: -S * (0.09 + sway) };
-    g.save();
-    g.strokeStyle = '#f2c9b8';
-    g.lineCap = 'round';
-    g.lineWidth = Math.max(1.3, S * 0.03);
-    g.beginPath();
-    g.moveTo(shoulder.x, shoulder.y);
-    g.quadraticCurveTo(S * 0.16, -S * 0.08, hand.x, hand.y);
-    g.stroke();
-    // the tiny wand
-    const ang = celebrate ? -1.2 : -0.9 + Math.sin(now * 2.2) * 0.25;
-    const tip = { x: hand.x + Math.cos(ang) * S * 0.17, y: hand.y + Math.sin(ang) * S * 0.17 };
-    g.strokeStyle = '#f3e3b0';
-    g.lineWidth = Math.max(1, S * 0.018);
-    g.beginPath();
-    g.moveTo(hand.x, hand.y);
-    g.lineTo(tip.x, tip.y);
-    g.stroke();
-    g.globalCompositeOperation = 'lighter';
-    const ss = S * (0.16 + 0.04 * Math.sin(now * 9));
-    g.drawImage(starSprite('#ffe9a8'), tip.x - ss / 2, tip.y - ss / 2, ss, ss);
-    g.restore();
   }
 
   private renderGuide(g: CanvasRenderingContext2D, ctx: FrameContext) {
@@ -907,178 +815,4 @@ function wrap(text: string, maxW: number, fs: number) {
   if (cur) lines.push(cur);
   const w = Math.max(...lines.map((l) => m.measureText(l).width));
   return { lines, w };
-}
-
-// ------------------------------------------------------------ pre-rendered parts
-/** body sprite (size px square, body centred): petal dress, bodice, head, hair */
-function bodySprite(px: number) {
-  const size = Math.max(16, Math.round(px / 4) * 4);
-  return cachedSprite(`fairy-body:${size}`, size, (g, s) => {
-    g.translate(s / 2, s / 2);
-    const u = s;
-    // ---- petal skirt: overlapping translucent petals, rose to lilac
-    const petals = [
-      [-0.13, 0.22, -0.85],
-      [0.13, 0.22, 0.85],
-      [-0.09, 0.25, -0.5],
-      [0.09, 0.25, 0.5],
-      [-0.04, 0.26, -0.2],
-      [0.04, 0.26, 0.2],
-      [0, 0.25, 0],
-    ];
-    for (const [px2, py, rot] of petals) {
-      g.save();
-      g.translate(px2 * u * 0.4, -u * 0.02);
-      g.rotate(rot);
-      const gr = g.createLinearGradient(0, 0, 0, py * u);
-      gr.addColorStop(0, '#ff9fd0');
-      gr.addColorStop(0.6, '#e7a6ff');
-      gr.addColorStop(1, 'rgba(200,170,255,0.75)');
-      g.fillStyle = gr;
-      g.beginPath();
-      g.moveTo(0, 0);
-      g.bezierCurveTo(u * 0.11, py * u * 0.35, u * 0.09, py * u * 0.95, 0, py * u);
-      g.bezierCurveTo(-u * 0.09, py * u * 0.95, -u * 0.11, py * u * 0.35, 0, 0);
-      g.fill();
-      g.strokeStyle = 'rgba(255,255,255,0.35)';
-      g.lineWidth = u * 0.006;
-      g.beginPath();
-      g.moveTo(0, py * u * 0.1);
-      g.lineTo(0, py * u * 0.85);
-      g.stroke();
-      g.restore();
-    }
-    // gold dots at the hem
-    g.fillStyle = '#f7d77c';
-    for (let i = 0; i < 7; i++) {
-      const a = -0.5 + i / 6;
-      g.beginPath();
-      g.arc(a * u * 0.2, u * 0.235 + Math.cos(a * 3) * u * 0.02, u * 0.008, 0, TAU);
-      g.fill();
-    }
-    // ---- bodice
-    const bg = g.createLinearGradient(0, -u * 0.16, 0, 0);
-    bg.addColorStop(0, '#c58cff');
-    bg.addColorStop(1, '#ff8fc8');
-    g.fillStyle = bg;
-    g.beginPath();
-    g.moveTo(-u * 0.05, -u * 0.15);
-    g.quadraticCurveTo(0, -u * 0.17, u * 0.05, -u * 0.15);
-    g.lineTo(u * 0.035, 0);
-    g.lineTo(-u * 0.035, 0);
-    g.closePath();
-    g.fill();
-    // second arm (the wand arm is animated separately)
-    g.strokeStyle = '#f2c9b8';
-    g.lineCap = 'round';
-    g.lineWidth = u * 0.03;
-    g.beginPath();
-    g.moveTo(-u * 0.06, -u * 0.12);
-    g.quadraticCurveTo(-u * 0.13, -u * 0.06, -u * 0.1, 0);
-    g.stroke();
-    // neck
-    g.fillStyle = '#f5d0c0';
-    g.fillRect(-u * 0.013, -u * 0.19, u * 0.026, u * 0.04);
-    // ---- hair back (lavender-gold) + bun
-    const hy = -u * 0.255;
-    const hg = g.createRadialGradient(-u * 0.03, hy - u * 0.06, u * 0.01, 0, hy, u * 0.15);
-    hg.addColorStop(0, '#ffe7a3');
-    hg.addColorStop(0.55, '#e2a8ff');
-    hg.addColorStop(1, '#9a6ad8');
-    g.fillStyle = hg;
-    g.beginPath();
-    g.arc(0, hy - u * 0.005, u * 0.118, 0, TAU);
-    g.fill();
-    g.beginPath();
-    g.arc(u * 0.02, hy - u * 0.13, u * 0.05, 0, TAU);
-    g.fill();
-    // flowing strands down the back
-    g.beginPath();
-    g.moveTo(-u * 0.1, hy);
-    g.bezierCurveTo(-u * 0.15, hy + u * 0.1, -u * 0.09, hy + u * 0.15, -u * 0.13, hy + u * 0.22);
-    g.lineTo(-u * 0.06, hy + u * 0.08);
-    g.closePath();
-    g.fill();
-    // ---- face
-    const fg = g.createRadialGradient(-u * 0.02, hy - u * 0.02, u * 0.01, 0, hy, u * 0.1);
-    fg.addColorStop(0, '#ffe6da');
-    fg.addColorStop(1, '#f3c3b0');
-    g.fillStyle = fg;
-    g.beginPath();
-    g.ellipse(0, hy + u * 0.01, u * 0.088, u * 0.092, 0, 0, TAU);
-    g.fill();
-    // fringe
-    g.fillStyle = hg;
-    g.beginPath();
-    g.moveTo(-u * 0.095, hy - u * 0.005);
-    g.quadraticCurveTo(-u * 0.06, hy - u * 0.1, u * 0.02, hy - u * 0.095);
-    g.quadraticCurveTo(u * 0.08, hy - u * 0.09, u * 0.098, hy + u * 0.01);
-    g.quadraticCurveTo(u * 0.05, hy - u * 0.06, u * 0.0, hy - u * 0.05);
-    g.quadraticCurveTo(-u * 0.05, hy - u * 0.04, -u * 0.095, hy - u * 0.005);
-    g.fill();
-    // tiny gold tiara with a gem
-    g.fillStyle = '#f7d77c';
-    g.beginPath();
-    g.moveTo(-u * 0.04, hy - u * 0.088);
-    g.lineTo(-u * 0.025, hy - u * 0.12);
-    g.lineTo(-u * 0.01, hy - u * 0.095);
-    g.lineTo(0, hy - u * 0.135);
-    g.lineTo(u * 0.01, hy - u * 0.095);
-    g.lineTo(u * 0.025, hy - u * 0.12);
-    g.lineTo(u * 0.04, hy - u * 0.088);
-    g.closePath();
-    g.fill();
-    g.fillStyle = '#7ff0ff';
-    g.beginPath();
-    g.arc(0, hy - u * 0.105, u * 0.009, 0, TAU);
-    g.fill();
-  });
-}
-
-/** one translucent dragonfly-like wing; root at the bottom-left corner */
-function wingSprite(px: number) {
-  const size = Math.max(16, Math.round(px / 4) * 4);
-  return cachedSprite(`fairy-wing:${size}`, size, (g, s) => {
-    g.translate(s * 0.06, s * 0.94);
-    const path = new Path2D();
-    path.moveTo(0, 0);
-    path.bezierCurveTo(s * 0.05, -s * 0.45, s * 0.55, -s * 0.95, s * 0.82, -s * 0.84);
-    path.bezierCurveTo(s * 0.98, -s * 0.74, s * 0.7, -s * 0.35, 0, 0);
-    const gr = g.createLinearGradient(0, 0, s * 0.8, -s * 0.8);
-    gr.addColorStop(0, 'rgba(255,190,240,0.55)');
-    gr.addColorStop(0.5, 'rgba(190,225,255,0.38)');
-    gr.addColorStop(1, 'rgba(220,190,255,0.5)');
-    g.fillStyle = gr;
-    g.fill(path);
-    g.strokeStyle = 'rgba(255,255,255,0.75)';
-    g.lineWidth = Math.max(1, s * 0.012);
-    g.stroke(path);
-    // veins
-    g.strokeStyle = 'rgba(255,255,255,0.4)';
-    g.lineWidth = Math.max(0.6, s * 0.006);
-    for (const [cx, cy, ex, ey] of [
-      [s * 0.25, -s * 0.4, s * 0.8, -s * 0.82],
-      [s * 0.3, -s * 0.3, s * 0.86, -s * 0.66],
-      [s * 0.2, -s * 0.45, s * 0.6, -s * 0.85],
-      [s * 0.35, -s * 0.22, s * 0.7, -s * 0.45],
-    ]) {
-      g.beginPath();
-      g.moveTo(0, 0);
-      g.quadraticCurveTo(cx, cy, ex, ey);
-      g.stroke();
-    }
-    // iridescent spots
-    for (const [x, y, r, c] of [
-      [s * 0.62, -s * 0.72, s * 0.05, 'rgba(255,240,160,0.6)'],
-      [s * 0.45, -s * 0.5, s * 0.035, 'rgba(160,255,240,0.5)'],
-    ] as const) {
-      const sg = g.createRadialGradient(x, y, 0, x, y, r);
-      sg.addColorStop(0, c);
-      sg.addColorStop(1, 'rgba(255,255,255,0)');
-      g.fillStyle = sg;
-      g.beginPath();
-      g.arc(x, y, r, 0, TAU);
-      g.fill();
-    }
-  });
 }

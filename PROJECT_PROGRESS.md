@@ -9,7 +9,7 @@ _Last updated: 2026-12-16_
 
 ## STOPPED AT
 
-**Phase 3 ("The Awakening of Magic"), stage P3-1: Pip redesign + voice. In progress.** Branch `phase3-awakening` (from `phase2-universe` @ 36526fa). The plan is in the Phase 3 section below. Phase 2 is complete and pushed.
+**Phase 3, stage P3-1 (Pip v2) is done and committed. Next: P3-2 (performance + shared foundations), then P3-3 Elemental Awakening.** Branch `phase3-awakening`. Plan in the Phase 3 section below.
 
 ---
 
@@ -87,7 +87,17 @@ Strawberry-blonde/copper wavy bob with fringe; flower crown (pink and white blos
 - Universe: 20 scene recipes, each rendered lazily to an offscreen canvas only when about to be shown, at most 2 alive, cross-faded.
 
 ### Stages (in order) — each is built, tested, logged and committed before the next
-- [ ] **P3-1 Pip v2**: redraw Pip from the reference (hair, crown, ears, eyes, freckles, dress, tutu, sleeves, iridescent wings, slippers, twisted crystal wand; glitter trail); voice + toggle + caption fallback; elegant Guide-mode indicator; guide mode explains and *demonstrates* the gesture (ghost-hand demo); more teasing lines from the brief.
+- [x] **P3-1 Pip v2**, done and tested in the browser:
+  - `src/show/fairy/pipArt.ts` (new): Pip repainted from the reference: copper wavy bob with fringe, flower crown (pink/white blossoms, leaves), pointed ears, violet-blue eyes with lashes and highlights, copper brows, freckles, rosy cheeks, open grin (teeth + tongue); pale-pink off-shoulder collar, magenta bodice with gold heart and filigree, leafy green waist, 3-tier ruffled pink tutu with gold-edged magenta petal panels, sheer sleeves, iridescent veined wings, gold lace-up slippers, twisted gold wand with a crystal star-flower. 8 moods. One shared `drawPip()`.
+  - She is a little bigger (unit × 0.12, 54–118 px) so the face reads; her trail is pink glitter, gold sparkles and soap bubbles.
+  - `dev/pip.ts` + `pip.html`: developer preview (big, all moods, in-app sizes).
+  - `src/audio/PipVoice.ts` (new): browser speech synthesis, best English female voice pitched up; one utterance at a time (cancel before speak), no repeats within 6 s, silent when muted / paused / voice off, emoji and *stage directions* not read. While she speaks the snap microphone is suppressed (so her voice can't trigger Vanish). Captions + aria-live always show.
+  - Voice toggle: `Voice on/off` button in the Pip bar and the `V` key; persisted.
+  - Guide Mode: badge renamed "Pip · Guide Mode" with a breathing teal glow; a teal halo around Pip on stage; a **"Pip shows you" demo card** (the animated gesture + current instruction) for 7 s on entering Guide Mode, on Ask Pip, and on each spell change in Guide Mode; she flies beside it.
+  - New lines from the brief: "Your other hand! YOUR OTHER HAND!", "Are you even listening to me?", "HAHA! You almost got it!", "Umm… that's not how magic works, silly!", "Okay, okay. Let me help you."
+  - Tests: `tests/pipVoice.test.ts` (2). 78/78 pass; tsc, lint, build pass. Browser: speech calls recorded (hello, mode lines spoken; none when voice off or muted), demo card shown/hidden on time, fairy regression OK, no console errors.
+  - Needs a real check on your PC: how the voice sounds with your system voices (Windows: Microsoft Aria/Zira/Jenny).
+
 - [ ] **P3-2 Performance + shared foundations**: perf audit (React re-renders, per-frame allocations, listener/stream cleanup); reduced-motion setting; a `SceneLayer` helper for behind-the-person compositing; a generic `Creature` flight-path helper; gesture helper for circular hand motion and "cut" swipes.
 - [ ] **P3-3 Elemental Awakening** (inside Elements): per element a charge-up taunt from Pip, a special movement, an environment takeover and a named legendary creature:
   - Fire → circle motion → flame vortex → cut gesture → phoenix **AURELION**;

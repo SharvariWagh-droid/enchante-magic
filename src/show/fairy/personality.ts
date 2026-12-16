@@ -79,10 +79,13 @@ const POOLS: Record<FairyCueKind, Pool> = {
   fail: () => [
     { text: 'Oh nooooo! What happened to our magic? Hehehe!', mood: 'laughing', action: 'laugh', hold: 3.5 },
     { text: 'Oopsie! What happened to our magic? Hehehe…', mood: 'laughing', action: 'laugh', hold: 3.5 },
+    { text: 'HAHA! You almost got it!', mood: 'laughing', action: 'laugh' },
+    { text: 'Umm… that’s not how magic works, silly!', mood: 'sly', action: 'laugh' },
   ],
   'wrong-hand': (c) => [
     { text: `Wrong hand, silly! Try your ${(c as { expected: string }).expected} one.`, mood: 'laughing', action: 'point' },
     { text: `Umm… that's not quite right! Your ${(c as { expected: string }).expected} hand!`, mood: 'worried', action: 'point' },
+    { text: `Your other hand! YOUR OTHER HAND! The ${(c as { expected: string }).expected} one!`, mood: 'surprised', action: 'point' },
   ],
   'rotate-wrist': () => [
     { text: 'Try rotating your wrist, not your entire arm!', mood: 'helpful', action: 'point' },
@@ -90,6 +93,8 @@ const POOLS: Record<FairyCueKind, Pool> = {
   ],
   struggle: (c) => [
     { text: `Need a little help? I've got you! ${(c as { instruction: string }).instruction}`, mood: 'helpful', action: 'point', hold: 5.5 },
+    { text: `Are you even listening to me? Hehe. Okay: ${(c as { instruction: string }).instruction}`, mood: 'sly', action: 'point', hold: 5.5 },
+    { text: `Okay, okay. Let me help you. ${(c as { instruction: string }).instruction}`, mood: 'helpful', action: 'point', hold: 5.5 },
   ],
   'no-hands': () => [
     { text: 'Hellooo? Where did your hands go?', mood: 'worried' },
@@ -124,7 +129,7 @@ const POOLS: Record<FairyCueKind, Pool> = {
   ],
   mode: (c) =>
     (c as { mode: FairyMode }).mode === 'guide'
-      ? [{ text: 'Quiet Guide mode. I’ll only help when you ask. Shhh!', mood: 'helpful', hold: 3.5 }]
+      ? [{ text: 'Guide mode! No more mischief, promise. Watch my little card: I’ll show you how.', mood: 'helpful', hold: 4.5 }]
       : [{ text: 'Mischief mode! Hehehe, I’m BACK!', mood: 'laughing', action: 'laugh', hold: 3 }],
   help: (c) => [{ text: (c as { instruction: string }).instruction, mood: 'helpful', action: 'point', hold: 6 }],
   ghost: (c) => {
