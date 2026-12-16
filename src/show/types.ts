@@ -6,6 +6,7 @@ import type { GestureEngine, GestureEvent } from '../gestures/GestureEngine';
 import type { GestureSettings, TrickId } from '../gestures/gestureConfig';
 import type { HeadState, TrackedHand } from '../vision/types';
 import type { SegmentationFrame } from '../vision/VisionEngine';
+import type { WandSystem } from './wand/WandSystem';
 
 export interface TrickStatus {
   text: string;
@@ -14,6 +15,8 @@ export interface TrickStatus {
   /** which instruction step the user is on (0-based) */
   step: number;
   done?: boolean;
+  /** flower species currently shown (ritual) */
+  species?: string | null;
 }
 
 export interface FrameContext {
@@ -31,7 +34,11 @@ export interface FrameContext {
   gestures: GestureEngine;
   settings: GestureSettings;
   sfx: (s: Sfx, v?: number) => void;
+  /** the shared wand (summoned once, used by every wand-based spell) */
+  wand: WandSystem;
   segmentation: SegmentationFrame | null;
+  /** the exact frame `segmentation` was computed from (falls back to the live video) */
+  segSource: HTMLVideoElement | ImageBitmap;
   video: HTMLVideoElement;
   /** map video px → stage px */
   map: (p: Vec2) => Vec2;
@@ -39,6 +46,8 @@ export interface FrameContext {
 
 export interface Trick {
   readonly id: TrickId;
+  /** this spell is cast with the wand: the wand is shown and its summoning circle is recognised */
+  readonly usesWand?: boolean;
   /** called when the trick becomes the selected one */
   enter(ctx: FrameContext): void;
   /** called when another trick is selected */

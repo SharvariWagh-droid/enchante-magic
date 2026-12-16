@@ -1,16 +1,12 @@
 import type { HandSide } from '../vision/types';
 
 export type TrickId =
-  | 'wand'
-  | 'flower'
-  | 'tiara'
+  | 'ritual'
   | 'vanish'
   | 'butterflies'
-  | 'stardust'
   | 'portal'
   | 'heart'
   | 'elements'
-  | 'telekinesis'
   | 'finale';
 
 /** How the Vanishing Spell is cast. */
@@ -33,8 +29,6 @@ export interface GestureSettings {
   flowerHand: HandSide;
   snapMode: SnapMode;
   reappearMode: ReappearMode;
-  /** clap needs an audible clap as well as the hand motion */
-  clapRequiresSound: boolean;
   /** swap MediaPipe's left/right labels if your camera already mirrors */
   swapHands: boolean;
 }
@@ -44,7 +38,6 @@ export const DEFAULT_GESTURE_SETTINGS: GestureSettings = {
   flowerHand: 'right',
   snapMode: 'audio+hand',
   reappearMode: 'same-gesture',
-  clapRequiresSound: false,
   swapHands: false,
 };
 
@@ -77,16 +70,28 @@ export const THRESHOLDS = {
     minTravel: 1.4,
     cooldownMs: 1000,
   },
-  clap: {
-    /** hands must travel from `apart` to `together` palm-lengths within `maxApproachMs` (a fast, deliberate clap) */
-    apart: 2.8,
-    together: 1.3,
-    maxApproachMs: 350,
-    audioWindowMs: 320,
-    centerBand: [0.18, 0.82] as [number, number],
-    cooldownMs: 2500,
-    /** merged-hand clap: the surviving hand must land this close (palms) to where both were converging */
-    mergedRadius: 0.9,
+  /** Royal tiara: both palms brought together (visual only — sounds never trigger it) */
+  palms: {
+    /** palm sizes between the palm centres that arm the gesture */
+    apart: 2.0,
+    /** palm centres this close (palm sizes): the palms overlap */
+    together: 1.4,
+    /** or the hands' closest points this close (palm sizes): they meet edge to edge */
+    gap: 0.3,
+    /** the touch must be held this long */
+    holdMs: 350,
+    /** merged-hand case: the hands were this close (palms) just before one detection vanished */
+    mergeFrom: 2.2,
+    mergedRadius: 1.0,
+    mergeMemoryMs: 450,
+    cooldownMs: 3000,
+  },
+  /** Bloom: twirl the wand while it points at the flower */
+  twirl: {
+    /** accumulated wand rotation (radians) for a full bloom */
+    full: 2 * Math.PI,
+    /** aim tolerance (radians) beyond the flower's own angular size */
+    aimTolerance: 0.45,
   },
   snap: {
     readyRatio: 0.42,
@@ -98,10 +103,8 @@ export const THRESHOLDS = {
     flickOpenWithinMs: 450,
     cooldownMs: 1400,
   },
-  pinch: { enter: 0.3, exit: 0.46 },
   portal: { closeStart: 1.8, armMs: 220, openAt: 3.0, collapseAt: 1.2 },
   heart: { tipsTouch: 0.75, aboveBy: 0.5, holdMs: 320, cooldownMs: 3500 },
-  bloom: { pushGrowth: 0.2, inwardPalms: 0.9 },
   raise: { holdMs: 650, cooldownMs: 18000 },
   fingerCount: { holdMs: 520 },
   shapes: {
@@ -117,15 +120,17 @@ export const THRESHOLDS = {
  * gestures belonging to other tricks can never fire by accident.
  */
 export const TRICK_GESTURES: Record<TrickId, string[]> = {
-  wand: ['circle (wand hand)', 'fist hold (dismiss)'],
-  flower: ['open palm (summon)', 'push / move inward (bloom)', 'stroke across flower (transform)', 'fist hold (dismiss)'],
-  tiara: ['clap (hands + optional sound)'],
+  ritual: [
+    'circle (wand hand, index finger) → wand',
+    'open palm (flower hand) → bud',
+    'wand sweep across the flower → transform',
+    'twirl the wand at the flower → bloom',
+    'both palms together → tiara',
+  ],
   vanish: ['snap (sound + hand pose) / alternatives', 'reappear gesture'],
   butterflies: ['spread fingers', 'fist'],
-  stardust: ['pinch', 'release'],
   portal: ['palms together → apart'],
   heart: ['two-hand heart shape'],
   elements: ['left-hand finger count (choose)', 'right open palm (cast)'],
-  telekinesis: ['pinch near crystal (grab)', 'wrist roll (rotate)', 'release (throw)'],
   finale: ['both hands raised above head'],
 };

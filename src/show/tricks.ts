@@ -2,17 +2,16 @@ import type { GestureSettings, TrickId } from '../gestures/gestureConfig';
 
 export type IllustrationKind =
   | 'circle'
-  | 'palm-bloom'
+  | 'palm'
   | 'stroke'
-  | 'clap'
+  | 'twirl'
+  | 'palms'
   | 'snap'
   | 'flick'
   | 'spread'
-  | 'pinch'
   | 'portal'
   | 'heart'
   | 'fingers'
-  | 'grab'
   | 'raise';
 
 export interface TrickInfo {
@@ -31,39 +30,25 @@ export interface TrickInfo {
 /** The catalogue shown in the trick selector and the instructions panel. */
 export const TRICKS: TrickInfo[] = [
   {
-    id: 'wand',
-    name: 'Magic Wand',
-    tagline: 'Draw a circle of light to summon your wand',
-    hands: 'LEFT HAND',
-    steps: ['Raise your left hand.', 'Extend only your index finger.', 'Draw a full circle in the air.', 'Your golden wand appears in your hand.'],
-    tips: ['Draw slowly and make the circle about the size of your face.', 'Hold a fist for 1 second to put the wand away.'],
+    id: 'ritual',
+    name: 'Enchanted Flower Ritual',
+    tagline: 'Summon a wand, conjure a flower, transform it, bloom it — and be crowned',
+    hands: 'LEFT holds the wand · RIGHT holds the flower',
+    steps: [
+      'Summon Wand — left palm to the camera, extend your left index finger and draw a circle.',
+      'Summon Flower — open your right palm: a closed bud appears above it.',
+      'Transform Flower — sweep the wand across the bud to change its species (12 species).',
+      'Bloom Flower — point the wand at the flower and twirl your wrist; it unfolds as you twirl.',
+      'Create Royal Tiara — after the clap sound, bring both palms together and hold.',
+    ],
+    tips: [
+      'Draw the circle slowly, about the size of your face.',
+      'Sweep the wand’s glowing tip right across the flower, side to side.',
+      'The clap you hear after the bloom is only a sound effect — the tiara waits for your palms.',
+      'Keep your face in view so the tiara sits on your head. Reset (R) starts the ritual again.',
+    ],
     illustration: 'circle',
     key: '1',
-  },
-  {
-    id: 'flower',
-    name: 'Flower Bloom',
-    tagline: 'Grow a living flower in your palm — and change its species',
-    hands: 'RIGHT HAND (+ LEFT to transform)',
-    steps: [
-      'Open your right palm towards the camera.',
-      'A glowing bud appears above it.',
-      'Push your palm towards the camera or move it inward.',
-      'Watch it bloom — then sweep your left hand across it to transform it.',
-    ],
-    tips: ['12 species: roses, lilies, tulip, lotus, orchid, peony, sunflower, lavender.', 'Sweep the left hand all the way across the flower, side to side.', 'Hold a right fist for 1 second to release the flower.'],
-    illustration: 'palm-bloom',
-    key: '2',
-  },
-  {
-    id: 'tiara',
-    name: 'Royal Tiara',
-    tagline: 'A clap releases a storm of petals that crowns you',
-    hands: 'BOTH HANDS',
-    steps: ['Hold both hands apart, about shoulder width.', 'Bring them together quickly in the centre.', 'Clap once.', 'Petals swirl around you and become a floral tiara.'],
-    tips: ['Keep your face in view so the tiara can find your head.', 'An audible clap makes detection even more certain.'],
-    illustration: 'clap',
-    key: '3',
     needs: ['pose'],
   },
   {
@@ -75,7 +60,7 @@ export const TRICKS: TrickInfo[] = [
       'Stand still for a moment so the stage learns your background.',
       'Press your thumb against your middle finger.',
       'Snap!',
-      'You dissolve into flames, sparks, leaves and petals. Snap again to return.',
+      'You burn away into flames, golden embers and petals — the room stays. Snap again to return.',
     ],
     tips: [
       'For a perfect vanish, use “Capture background” and step out of view for 3 seconds.',
@@ -83,7 +68,7 @@ export const TRICKS: TrickInfo[] = [
       'No microphone? Choose “hand only” or “fist flick” in Settings.',
     ],
     illustration: 'snap',
-    key: '4',
+    key: '2',
     needs: ['segmentation', 'mic'],
   },
   {
@@ -91,20 +76,10 @@ export const TRICKS: TrickInfo[] = [
     name: 'Butterflies',
     tagline: 'Spread your fingers to release glowing butterflies',
     hands: 'EITHER HAND',
-    steps: ['Open your hand.', 'Spread your fingers wide.', 'Butterflies flutter from your fingertips.', 'Close your fist to turn them into stardust.'],
+    steps: ['Open your hand.', 'Spread your fingers wide.', 'Butterflies flutter from your fingertips.', 'Close your fist to turn them into golden sparkles.'],
     tips: ['Keep spreading to release more.', 'They follow your hands around.'],
     illustration: 'spread',
-    key: '5',
-  },
-  {
-    id: 'stardust',
-    name: 'Stardust',
-    tagline: 'Gather starlight between your fingers, then let it fly',
-    hands: 'EITHER HAND',
-    steps: ['Pinch your thumb and index finger together.', 'Hold — stars gather between your fingers.', 'Move your hand while pinching to aim.', 'Release the pinch to scatter the stars.'],
-    tips: ['The longer you hold, the bigger the burst.', 'Flick your hand as you release to throw the stars.'],
-    illustration: 'pinch',
-    key: '6',
+    key: '3',
   },
   {
     id: 'portal',
@@ -114,7 +89,7 @@ export const TRICKS: TrickInfo[] = [
     steps: ['Bring both open palms close together.', 'Hold them there for a moment.', 'Slowly move your hands apart.', 'A galaxy portal opens between them.'],
     tips: ['Bring your hands back together to close the portal.', 'The portal grows with the distance between your hands.'],
     illustration: 'portal',
-    key: '7',
+    key: '4',
   },
   {
     id: 'heart',
@@ -124,7 +99,7 @@ export const TRICKS: TrickInfo[] = [
     steps: ['Touch your index fingertips together at the top.', 'Touch your thumb tips together at the bottom.', 'Hold the heart shape still.', 'A giant heart of petals blooms.'],
     tips: ['Keep the heart in front of your chest, facing the camera.'],
     illustration: 'heart',
-    key: '8',
+    key: '5',
   },
   {
     id: 'elements',
@@ -139,17 +114,7 @@ export const TRICKS: TrickInfo[] = [
     ],
     tips: ['You can also pick an element with the buttons below.', 'Close the right hand to stop casting.'],
     illustration: 'fingers',
-    key: '9',
-  },
-  {
-    id: 'telekinesis',
-    name: 'Telekinesis',
-    tagline: 'Grab the floating crystal with your mind — and throw it',
-    hands: 'EITHER HAND',
-    steps: ['Move your hand near the floating crystal.', 'Pinch to grab it.', 'Move and turn your wrist to carry and rotate it.', 'Release the pinch while moving to throw it.'],
-    tips: ['A fast release throws harder.', 'The crystal drifts back to the centre after a while.'],
-    illustration: 'grab',
-    key: '0',
+    key: '6',
   },
   {
     id: 'finale',
@@ -163,6 +128,9 @@ export const TRICKS: TrickInfo[] = [
   },
 ];
 
+/** the ritual's diagram follows the stage being performed */
+export const RITUAL_ILLUSTRATIONS: IllustrationKind[] = ['circle', 'palm', 'stroke', 'twirl', 'palms'];
+
 export const trickInfo = (id: TrickId) => TRICKS.find((t) => t.id === id)!;
 
 /**
@@ -171,17 +139,13 @@ export const trickInfo = (id: TrickId) => TRICKS.find((t) => t.id === id)!;
  */
 export function trickInfoFor(id: TrickId, settings: GestureSettings): TrickInfo {
   const base = trickInfo(id);
-  const swap = (side: string) => (side === 'LEFT' ? 'RIGHT' : 'LEFT');
-  const wand = settings.wandHand.toUpperCase();
-  const flower = settings.flowerHand.toUpperCase();
-  if (id === 'wand') {
-    return { ...base, hands: `${wand} HAND`, steps: base.steps.map((s) => s.replace('your left hand', `your ${settings.wandHand} hand`)) };
-  }
-  if (id === 'flower') {
+  if (id === 'ritual') {
+    const w = settings.wandHand;
+    const f = settings.flowerHand;
     return {
       ...base,
-      hands: `${flower} HAND (+ ${swap(flower)} to transform)`,
-      steps: base.steps.map((s) => s.replace('your right palm', `your ${settings.flowerHand} palm`).replace('your left hand', `your ${swap(flower).toLowerCase()} hand`)),
+      hands: `${w.toUpperCase()} holds the wand · ${f.toUpperCase()} holds the flower`,
+      steps: base.steps.map((s) => s.replace(/left (palm|index)/g, `${w} $1`).replace('right palm', `${f} palm`)),
     };
   }
   if (id === 'vanish') {
@@ -194,11 +158,11 @@ export function trickInfoFor(id: TrickId, settings: GestureSettings): TrickInfo 
           base.steps[0],
           'Make a fist and hold it for a moment.',
           'Flick all your fingers open, fast.',
-          `You dissolve into flames, sparks, leaves and petals. ${back || 'Flick again to return.'}`,
+          `You burn away into flames, golden embers and petals. ${back || 'Flick again to return.'}`,
         ],
       };
     }
-    if (back) return { ...base, steps: [...base.steps.slice(0, 3), `You dissolve into flames, sparks, leaves and petals. ${back}`] };
+    if (back) return { ...base, steps: [...base.steps.slice(0, 3), `You burn away into flames, golden embers and petals. ${back}`] };
   }
   return base;
 }

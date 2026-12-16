@@ -64,7 +64,7 @@ export function WelcomeScreen({ onEnter, soundOn, onToggleSound }: Props) {
         <h1 className="welcome-title">ENCHANTÉ</h1>
         <p className="welcome-subtitle">The Art of Living Magic</p>
         <p className="welcome-lede">
-          Stand before your camera and become the magician. Your real hands summon wands, bloom flowers, crown you with petals and make you vanish.
+          Stand before your camera and become the magician. Your real hands summon a royal wand, conjure and bloom flowers, crown you with petals and make you vanish.
         </p>
         {problem ? (
           <p className="notice notice-error" role="alert">

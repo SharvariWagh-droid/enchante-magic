@@ -13,10 +13,10 @@ const PAGES = [
     ),
   },
   {
-    title: 'Choose a trick',
+    title: 'Choose a spell',
     body: (
       <>
-        <p>Pick a trick from the list on the left (or press keys 1–9, 0 and F). Only the selected trick listens for gestures, so nothing triggers by accident.</p>
+        <p>Pick a spell from the list on the left (or press keys 1–6 and F). Only the selected spell listens for gestures — and in the Flower Ritual only the current stage listens — so nothing triggers by accident.</p>
         <div className="tut-tricks">
           {TRICKS.map((t) => (
             <span key={t.id}>
@@ -31,7 +31,7 @@ const PAGES = [
     title: 'Follow the instructions panel',
     body: (
       <>
-        <p>The panel on the right shows which hand to use, the exact gesture, an animated diagram and live status. The current step glows; finished steps get a tick.</p>
+        <p>The instructions panel shows which hand to use, the exact gesture, an animated diagram and live status. The current step glows; finished steps get a tick.</p>
         <p>The ribbon at the bottom of the stage tells you what the magic is waiting for, with a progress bar while you hold or draw a gesture.</p>
       </>
     ),
@@ -41,7 +41,7 @@ const PAGES = [
     body: (
       <>
         <p>“Magic senses” shows whether your camera, hands, head and microphone are detected, plus the last gesture recognised.</p>
-        <p>The microphone is only requested for the Vanishing Spell (snap sound) and Royal Tiara (clap sound). Sound never leaves your device.</p>
+        <p>The microphone is only requested for the Vanishing Spell (snap sound). Sound never leaves your device.</p>
         <p>
           Controls: <kbd>Space</kbd> pause · <kbd>R</kbd> reset · <kbd>M</kbd> mute · <kbd>H</kbd> this tutorial · <kbd>D</kbd> gesture debug view.
         </p>
@@ -49,10 +49,10 @@ const PAGES = [
     ),
   },
   {
-    title: 'Begin with the wand',
+    title: 'Begin the Flower Ritual',
     body: (
       <>
-        <p>Try the Magic Wand first: raise your left hand, point with your index finger, and draw a slow circle in the air about the size of your face.</p>
+        <p>Start with the Enchanted Flower Ritual: turn your left palm to the camera, extend your index finger and draw a slow circle about the size of your face. Your royal wand appears — then follow the five stages in the panel, all the way to your tiara.</p>
         <p>Have fun — and finish with both hands raised for the Grand Finale!</p>
       </>
     ),

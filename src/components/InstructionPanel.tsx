@@ -1,6 +1,7 @@
 import type { ShowEngine } from '../show/ShowEngine';
-import { trickInfoFor } from '../show/tricks';
+import { RITUAL_ILLUSTRATIONS, trickInfoFor } from '../show/tricks';
 import { ELEMENTS } from '../show/tricks/ElementsTrick';
+import { RITUAL_STEPS } from '../show/tricks/RitualTrick';
 import { GestureIllustration } from './GestureIllustration';
 import { TrickIcon, UiIcon } from './Icons';
 import { useShow } from './useShow';
@@ -48,7 +49,7 @@ export function InstructionPanel({ engine }: { engine: ShowEngine }) {
           </div>
         </div>
         <div className="illustration">
-          <GestureIllustration kind={info.illustration} />
+          <GestureIllustration kind={trick === 'ritual' ? RITUAL_ILLUSTRATIONS[Math.min(status.step, 4)] : info.illustration} />
         </div>
         <ol className="steps">
           {info.steps.map((s, i) => (
@@ -87,9 +88,9 @@ export function InstructionPanel({ engine }: { engine: ShowEngine }) {
             </span>
           </div>
         )}
-        {(trick === 'vanish' || trick === 'tiara') && mic !== 'listening' && (
+        {trick === 'vanish' && mic !== 'listening' && (
           <button className="soft-btn" onClick={() => void engine.enableMicrophone()} disabled={mic === 'requesting'}>
-            <UiIcon name="mic" size={16} /> {mic === 'requesting' ? 'Waiting for permission…' : 'Enable microphone for snap/clap sound'}
+            <UiIcon name="mic" size={16} /> {mic === 'requesting' ? 'Waiting for permission…' : 'Enable microphone for the snap sound'}
           </button>
         )}
         <ul className="tips">
@@ -112,7 +113,13 @@ export function InstructionPanel({ engine }: { engine: ShowEngine }) {
           tone={mic === 'listening' ? 'ok' : mic === 'denied' || mic === 'unavailable' ? 'warn' : 'idle'}
         />
         <Status label="Gesture" value={gesture ?? '—'} tone={gesture ? 'ok' : 'idle'} />
-        <Status label="Mode" value={info.name} tone="ok" />
+        <Status label="Spell" value={info.name} tone="ok" />
+        {trick === 'ritual' && (
+          <>
+            <Status label="Stage" value={`${Math.min(status.step, 4) + 1} · ${RITUAL_STEPS[Math.min(status.step, 4)]}${status.done ? ' ✓' : ''}`} tone={status.done ? 'ok' : 'idle'} />
+            <Status label="Species" value={status.species ?? '—'} tone={status.species ? 'ok' : 'idle'} />
+          </>
+        )}
         {micMessage && <p className="notice notice-warn">{micMessage}</p>}
         {caps?.warnings.map((w) => (
           <p key={w} className="notice notice-warn">

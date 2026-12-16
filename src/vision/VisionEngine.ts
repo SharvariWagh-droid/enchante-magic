@@ -7,20 +7,19 @@ import {
   type PoseLandmarkerResult,
 } from '@mediapipe/tasks-vision';
 
-const LOCAL_WASM = `${import.meta.env.BASE_URL}mediapipe/wasm`;
 const CDN_WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/wasm';
 
 const MODELS = {
   hand: {
-    local: `${import.meta.env.BASE_URL}models/hand_landmarker.task`,
+    local: 'models/hand_landmarker.task',
     cdn: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task',
   },
   pose: {
-    local: `${import.meta.env.BASE_URL}models/pose_landmarker_lite.task`,
+    local: 'models/pose_landmarker_lite.task',
     cdn: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task',
   },
   segmenter: {
-    local: `${import.meta.env.BASE_URL}models/selfie_segmenter.tflite`,
+    local: 'models/selfie_segmenter.tflite',
     cdn: 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite',
   },
 };
@@ -34,6 +33,39 @@ export interface VisionCapabilities {
   segmentation: boolean;
   delegate: Delegate;
   warnings: string[];
+}
+
+/** Anything MediaPipe can read a frame from (the video on the main thread, an ImageBitmap in the worker). */
+export type FrameSource = HTMLVideoElement | ImageBitmap;
+
+export interface VisionOptions {
+  /** absolute URL of the app's base path, e.g. http://localhost:5173/ */
+  baseUrl: string;
+  /** skip the GPU delegate (`?cpu` in the page URL) */
+  forceCpu: boolean;
+  /** use the ES-module build of the wasm loader (required inside module workers) */
+  useModule: boolean;
+}
+
+export interface FrameRequest {
+  pose: boolean;
+  seg: boolean;
+}
+
+export interface RawHandData {
+  landmarks: { x: number; y: number; z: number }[];
+  label: string;
+  score: number;
+}
+
+/** Everything the models found in one camera frame. Plain data, so it can cross a worker boundary. */
+export interface VisionResult {
+  hands: RawHandData[];
+  /** null = not requested or no person found */
+  pose: { x: number; y: number; z: number; visibility?: number }[] | null;
+  poseRequested: boolean;
+  seg: SegmentationFrame | null;
+  ms: { hands: number; pose: number; seg: number };
 }
 
 export interface SegmentationFrame {
@@ -78,24 +110,43 @@ export class VisionEngine {
   private lastTs = -1;
   private disposed = false;
 
+  constructor(private opts: VisionOptions) {}
+
   async load(onStep: (s: LoadStep) => void): Promise<VisionCapabilities> {
     onStep('runtime');
+    const { baseUrl, useModule } = this.opts;
+    const localWasm = new URL('mediapipe/wasm', baseUrl).href;
+    const wasmFile = useModule ? 'vision_wasm_module_internal.wasm' : 'vision_wasm_internal.wasm';
     const fileset = await firstOk([
       async () => {
-        if (!(await modelAvailable(`${LOCAL_WASM}/vision_wasm_internal.wasm`))) throw new Error('no local wasm');
-        return FilesetResolver.forVisionTasks(LOCAL_WASM);
+        if (!(await modelAvailable(`${localWasm}/${wasmFile}`))) throw new Error('no local wasm');
+        return FilesetResolver.forVisionTasks(localWasm, useModule);
       },
-      () => FilesetResolver.forVisionTasks(CDN_WASM),
+      () => FilesetResolver.forVisionTasks(CDN_WASM, useModule),
     ]);
 
-    const urls = async (m: { local: string; cdn: string }) => ((await modelAvailable(m.local)) ? [m.local, m.cdn] : [m.cdn]);
+    const urls = async (m: { local: string; cdn: string }) => {
+      const local = new URL(m.local, baseUrl).href;
+      return (await modelAvailable(local)) ? [local, m.cdn] : [m.cdn];
+    };
+
+    // The ES-module loader (used in workers) is evaluated only once, but
+    // MediaPipe clears the global `ModuleFactory` after creating each task.
+    // Re-supply it before every task so pose and segmentation can load too.
+    const restoreFactory = async () => {
+      if (!useModule) return;
+      const mod = await import(/* @vite-ignore */ fileset.wasmLoaderPath);
+      (globalThis as unknown as { ModuleFactory?: unknown }).ModuleFactory = mod.default;
+    };
 
     const withDelegates = async <T>(make: (delegate: Delegate, url: string) => Promise<T>, modelUrls: string[]) => {
       const attempts: (() => Promise<{ task: T; delegate: Delegate }>)[] = [];
-      // `?cpu` in the URL skips the GPU delegate (useful when a GPU driver misbehaves).
-      const forceCpu = typeof location !== 'undefined' && new URLSearchParams(location.search).has('cpu');
-      for (const delegate of (forceCpu ? ['CPU'] : ['GPU', 'CPU']) as Delegate[]) {
-        for (const url of modelUrls) attempts.push(async () => ({ task: await make(delegate, url), delegate }));
+      for (const delegate of (this.opts.forceCpu ? ['CPU'] : ['GPU', 'CPU']) as Delegate[]) {
+        for (const url of modelUrls)
+          attempts.push(async () => {
+            await restoreFactory();
+            return { task: await make(delegate, url), delegate };
+          });
       }
       return firstOk(attempts);
     };
@@ -116,8 +167,7 @@ export class VisionEngine {
     this.hands = handRes.task;
     this.caps.hands = true;
     this.caps.delegate = handRes.delegate;
-    const cpuForced = new URLSearchParams(location.search).has('cpu');
-    if (handRes.delegate === 'CPU' && !cpuForced) this.caps.warnings.push('GPU acceleration unavailable — running on CPU, effects may be slower.');
+    if (handRes.delegate === 'CPU' && !this.opts.forceCpu) this.caps.warnings.push('GPU acceleration unavailable — running on CPU, effects may be slower.');
     if (this.disposed) return this.caps;
 
     onStep('pose');
@@ -170,12 +220,36 @@ export class VisionEngine {
     return v;
   }
 
-  detectHands(video: HTMLVideoElement, t: number): HandLandmarkerResult | null {
+  /** Runs the requested models on one frame. */
+  process(src: FrameSource, t: number, want: FrameRequest): VisionResult {
+    const t0 = performance.now();
+    const hands: RawHandData[] = [];
+    const hr = this.detectHands(src, t);
+    hr?.landmarks.forEach((lm, i) => {
+      const c = hr.handedness[i]?.[0];
+      hands.push({ landmarks: lm.map((p) => ({ x: p.x, y: p.y, z: p.z })), label: c?.categoryName ?? 'Right', score: c?.score ?? 0 });
+    });
+    const t1 = performance.now();
+    const poseRequested = want.pose && !!this.pose;
+    const pose = poseRequested ? this.detectPose(src, t) : null;
+    const t2 = performance.now();
+    const seg = want.seg ? this.segment(src, t) : null;
+    const t3 = performance.now();
+    return {
+      hands,
+      pose: pose && pose.map((p) => ({ x: p.x, y: p.y, z: p.z, visibility: p.visibility })),
+      poseRequested,
+      seg,
+      ms: { hands: t1 - t0, pose: t2 - t1, seg: t3 - t2 },
+    };
+  }
+
+  detectHands(video: FrameSource, t: number): HandLandmarkerResult | null {
     if (!this.hands) return null;
     return this.hands.detectForVideo(video, this.ts(t));
   }
 
-  detectPose(video: HTMLVideoElement, t: number): PoseLandmarkerResult['landmarks'][number] | null {
+  detectPose(video: FrameSource, t: number): PoseLandmarkerResult['landmarks'][number] | null {
     if (!this.pose) return null;
     const res = this.pose.detectForVideo(video, this.ts(t));
     const lm = res.landmarks[0] ?? null;
@@ -183,7 +257,7 @@ export class VisionEngine {
     return lm;
   }
 
-  segment(video: HTMLVideoElement, t: number): SegmentationFrame | null {
+  segment(video: FrameSource, t: number): SegmentationFrame | null {
     if (!this.segmenter) return null;
     const res = this.segmenter.segmentForVideo(video, this.ts(t));
     try {

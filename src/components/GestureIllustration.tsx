@@ -81,31 +81,41 @@ export function GestureIllustration({ kind }: { kind: IllustrationKind }) {
           <text x={10} y={20} className="gi-label">LEFT</text>
         </>
       )}
-      {kind === 'palm-bloom' && (
+      {kind === 'palm' && (
         <>
-          <g className="anim-push">
-            <Hand x={100} y={95} fingers={OPEN} spread={4} />
+          <Hand x={100} y={95} fingers={OPEN} spread={4} />
+          <g className="anim-ring" style={{ transformOrigin: '100px 40px' }}>
+            {/* a closed bud */}
+            <path d="M100 26 C90 34 91 48 100 52 C109 48 110 34 100 26Z" className="gi-petal" />
+            <path d="M93 46 Q100 56 107 46" className="motion-path" />
           </g>
-          <g className="anim-bloom" style={{ transformOrigin: '100px 50px' }}>
-            {[0, 60, 120, 180, 240, 300].map((a) => (
-              <ellipse key={a} cx={100} cy={42} rx={6} ry={11} transform={`rotate(${a} 100 50)`} className="gi-petal" />
-            ))}
-            <circle cx={100} cy={50} r={4} fill="#f3c969" />
-          </g>
-          <circle cx={100} cy={50} r={26} className="gi-ring anim-ring" />
           <text x={150} y={20} className="gi-label">RIGHT</text>
         </>
       )}
       {kind === 'stroke' && (
         <>
-          <Hand x={130} y={98} fingers={OPEN} />
-          <circle cx={130} cy={55} r={12} className="gi-petal" />
+          <Hand x={150} y={100} fingers={OPEN} scale={0.8} />
+          <path d="M150 50 C143 56 143 66 150 69 C157 66 157 56 150 50Z" className="gi-petal" />
           <g className="anim-sweep">
-            <Hand x={70} y={70} fingers={OPEN} left rotate={-80} scale={0.8} />
+            <line x1={40} y1={92} x2={78} y2={52} className="gi-wand" />
+            <circle cx={78} cy={52} r={5} fill="url(#gi-glow)" />
           </g>
+          <path d="M60 30 H180" className="motion-path" markerEnd="url(#gi-arrow)" />
+          <text x={10} y={20} className="gi-label">WAND</text>
         </>
       )}
-      {kind === 'clap' && (
+      {kind === 'twirl' && (
+        <>
+          <path d="M150 40 C138 48 138 64 150 68 C162 64 162 48 150 40Z" className="gi-petal" />
+          <g className="anim-twirl" style={{ transformOrigin: '70px 96px' }}>
+            <line x1={70} y1={96} x2={112} y2={60} className="gi-wand" />
+            <circle cx={112} cy={60} r={5} fill="url(#gi-glow)" />
+          </g>
+          <path d="M98 44 A26 26 0 1 1 126 78" className="motion-path" markerEnd="url(#gi-arrow)" />
+          <text x={10} y={20} className="gi-label">TWIRL</text>
+        </>
+      )}
+      {kind === 'palms' && (
         <>
           <g className="anim-clap-l">
             <Hand x={60} y={80} fingers={OPEN} left rotate={20} />
@@ -118,6 +128,7 @@ export function GestureIllustration({ kind }: { kind: IllustrationKind }) {
               <line key={a} x1={100} y1={38} x2={100} y2={28} transform={`rotate(${a} 100 48)`} className="gi-ray" />
             ))}
           </g>
+          <text x={82} y={124} className="gi-label">HOLD</text>
         </>
       )}
       {kind === 'snap' && (
@@ -157,12 +168,6 @@ export function GestureIllustration({ kind }: { kind: IllustrationKind }) {
           ))}
         </>
       )}
-      {kind === 'pinch' && (
-        <>
-          <Hand x={100} y={98} fingers={[false, false, true, true, true]} pinch />
-          <circle cx={88} cy={56} r={12} fill="url(#gi-glow)" className="anim-pulse" />
-        </>
-      )}
       {kind === 'portal' && (
         <>
           <g className="anim-apart-l">
@@ -187,13 +192,6 @@ export function GestureIllustration({ kind }: { kind: IllustrationKind }) {
           <text x={42} y={20} className="gi-label">1–5</text>
           <Hand x={148} y={98} fingers={OPEN} scale={0.9} />
           <path d="M148 50 q-8 -12 0 -26 q8 14 0 26Z" className="gi-flame anim-flicker" />
-        </>
-      )}
-      {kind === 'grab' && (
-        <>
-          <path d="M80 30 l12 14 -12 28 -12 -28Z" className="gi-gem anim-float" />
-          <Hand x={120} y={98} fingers={[false, false, true, true, true]} pinch />
-          <path d="M140 40 q20 -10 40 6" className="motion-path" markerEnd="url(#gi-arrow)" />
         </>
       )}
       {kind === 'raise' && (

@@ -83,7 +83,7 @@ kbd {
   animation: rise 1.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 .welcome-content::before {
-  /* a soft pool of darkness so the text stays readable over the magic circle */
+  /* a soft pool of darkness so the text stays readable over the garden */
   content: '';
   position: absolute;
   inset: -6% 4%;
@@ -948,6 +948,23 @@ kbd {
 .anim-sweep {
   animation: sweep-hand 2.2s ease-in-out infinite;
 }
+.anim-twirl {
+  animation: twirl 1.4s ease-in-out infinite;
+}
+.gi-wand {
+  stroke: #f3c969;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+}
+@keyframes twirl {
+  0%,
+  100% {
+    transform: rotate(-18deg);
+  }
+  50% {
+    transform: rotate(14deg);
+  }
+}
 .anim-clap-l {
   animation: clap-l 1.6s ease-in infinite;
 }
@@ -1193,10 +1210,48 @@ kbd {
     display: none;
   }
 }
-@media (max-width: 760px) {
+@media (max-width: 900px) {
+  .topbar {
+    gap: 8px;
+    padding: 0 10px;
+  }
+  .controls {
+    gap: 3px;
+  }
+  .ctl {
+    padding: 0 8px;
+  }
+}
+/* phones and portrait tablets: the instructions sit below the stage, with the
+   illustration beside the stage list so the current stage is always in view */
+@media (max-width: 760px), (orientation: portrait) and (max-width: 1100px) {
+  .panel {
+    padding: 10px 12px 16px;
+  }
+  .panel-trick {
+    display: grid;
+    grid-template-columns: minmax(120px, 34%) minmax(0, 1fr);
+    column-gap: 14px;
+    align-items: start;
+  }
+  .panel-trick > * {
+    grid-column: 2;
+  }
+  .panel-trick > .panel-head {
+    grid-column: 1 / -1;
+  }
+  .panel-trick > .illustration {
+    grid-column: 1;
+    grid-row: 2 / span 4;
+    max-height: 200px;
+  }
+  .panel-trick > .illustration svg {
+    max-height: 196px;
+    width: 100%;
+  }
   .show.panel-open {
     grid-template-columns: var(--rail-w) minmax(0, 1fr);
-    grid-template-rows: 58px minmax(0, 1fr) 45vh;
+    grid-template-rows: 58px minmax(0, 1fr) min(40vh, 420px);
     grid-template-areas:
       'top top'
       'rail stage'
