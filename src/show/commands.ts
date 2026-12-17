@@ -53,6 +53,12 @@ export type ShowCommand =
   | { type: 'rose-bloom' }
   | { type: 'rose-fall' }
   | { type: 'rose-fade' }
+  | { type: 'umbrella-show' }
+  | { type: 'umbrella-open' }
+  | { type: 'umbrella-pattern' }
+  | { type: 'butterfly-transform' }
+  | { type: 'butterfly-garden' }
+  | { type: 'butterfly-bye' }
   | { type: 'set-quality'; quality: Intensity }
   | { type: 'pause'; paused: boolean };
 
@@ -100,6 +106,12 @@ export const COMMAND_SCHEMA = {
   'rose-bloom': {},
   'rose-fall': {},
   'rose-fade': {},
+  'umbrella-show': {},
+  'umbrella-open': {},
+  'umbrella-pattern': {},
+  'butterfly-transform': {},
+  'butterfly-garden': {},
+  'butterfly-bye': {},
   'set-quality': { quality: ['auto', 'low', 'medium', 'high'] },
   pause: { paused: 'boolean' },
 } as const;

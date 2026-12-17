@@ -48,7 +48,9 @@ export type Sfx =
   | 'baby'
   | 'sneeze'
   | 'petal'
-  | 'castle';
+  | 'castle'
+  | 'umbrella'
+  | 'rain';
 
 /** every animal of the Never-Ending Hat has its own synthesised call */
 export type AnimalVoice =
@@ -637,6 +639,17 @@ export class SoundEngine {
         this.bell(1568, t, 0.05 * v, 2.2, this.sfxBus!);
         this.bell(2093, t + 0.12, 0.025 * v, 1.8, this.sfxBus!);
         this.noiseSweep(t, 0.5, 2400, 1200, 0.015 * v, 1);
+        break;
+      case 'umbrella':
+        // the canopy snaps open: a quick rush of air and a soft fabric thump
+        this.noiseSweep(t, 0.35, 600, 3200, 0.06 * v, 0.9);
+        this.tone(110, t + 0.28, 0.25, 0.08 * v, 'sine', 70);
+        this.bell(1318, t + 0.3, 0.03 * v, 1.4, this.sfxBus!);
+        break;
+      case 'rain':
+        // a soft wash of rain (repeated while it rains) with a few drops pattering
+        this.noiseSweep(t, 4.2, 5200, 3800, 0.018 * v, 0.5);
+        for (let i = 0; i < 6; i++) this.bell(2200 + Math.random() * 1800, t + Math.random() * 3.8, 0.006 * v, 0.25, this.sfxBus!);
         break;
       case 'castle':
         // the castle wakes: a deep, warm organ chord swelling in

@@ -731,6 +731,33 @@ export class ShowEngine {
       }
       case 'awaken-cut':
         return this.tricks.elements.awakening.cut(now) ? done('You cut through the flames!') : fail('There is nothing to cut yet: wait for the flame vortex.');
+      case 'umbrella-show':
+      case 'umbrella-open':
+      case 'umbrella-pattern':
+      case 'butterfly-transform':
+      case 'butterfly-garden':
+      case 'butterfly-bye': {
+        if (this.store.get().trick !== 'butterflies') return fail('Select Umbrella & Butterflies first.');
+        const b = this.tricks.butterflies;
+        const run = {
+          'umbrella-show': () => b.commandShow(ctx),
+          'umbrella-open': () => b.commandOpen(ctx),
+          'umbrella-pattern': () => b.commandPattern(ctx),
+          'butterfly-transform': () => b.commandTransform(ctx),
+          'butterfly-garden': () => b.commandGarden(ctx),
+          'butterfly-bye': () => b.commandBye(ctx),
+        }[cmd.type];
+        const err = run();
+        const msg = {
+          'umbrella-show': 'An umbrella appears in your hand.',
+          'umbrella-open': 'The umbrella opens and the magic rain begins.',
+          'umbrella-pattern': `The umbrella turns to ${b.patternName}.`,
+          'butterfly-transform': 'The umbrella bursts into butterflies.',
+          'butterfly-garden': 'A butterfly garden blooms all around.',
+          'butterfly-bye': 'The butterflies turn into golden sparkles.',
+        }[cmd.type];
+        return err ? fail(err) : done(msg);
+      }
       case 'rose-show':
       case 'rose-bloom':
       case 'rose-fall':
@@ -1275,6 +1302,7 @@ export class ShowEngine {
       living: { phase: this.tricks.living.phase, grown: this.tricks.living.grown, bloom: this.tricks.living.bloom, species: this.tricks.living.speciesName },
       vanish: this.tricks.vanish.phase,
       universe: { phase: this.tricks.universe.phase, scene: this.tricks.universe.scene, name: this.tricks.universe.place.name, built: this.tricks.universe.builtCount, ready: this.tricks.universe.readyCount },
+      butterflies: { stage: this.tricks.butterflies.stage, umbrella: this.tricks.butterflies.umbrella, open: Math.round(this.tricks.butterflies.open * 100) / 100, pattern: this.tricks.butterflies.patternName, rain: Math.round(this.tricks.butterflies.rainK * 100) / 100, count: this.tricks.butterflies.butterflies.length, landed: this.tricks.butterflies.landed, garden: Math.round(this.tricks.butterflies.gardenK * 100) / 100 },
       rose: { phase: this.tricks.rose.phase, fallen: this.tricks.rose.fallen, bloom: Math.round(this.tricks.rose.bloom * 100) / 100, castle: Math.round(this.tricks.rose.castleK * 100) / 100 },
       dragon: { phase: this.tricks.dragon.phase, warmth: Math.round(this.tricks.dragon.warmth * 100) / 100, stage: this.tricks.dragon.stage, variant: this.tricks.dragon.variant.name, action: this.tricks.dragon.action },
       awaken: { phase: this.tricks.elements.awakening.phase, progress: Math.round(this.tricks.elements.awakening.progress * 100) / 100 },

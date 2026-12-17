@@ -33,7 +33,11 @@ export type FairyCue =
   | { kind: 'awaken'; element: AwakenElement; beat: AwakenBeat }
   | { kind: 'universe'; beat: UniverseBeat; line?: string }
   | { kind: 'dragon'; beat: DragonBeat; stage?: number; line?: string }
-  | { kind: 'rose'; beat: RoseBeat };
+  | { kind: 'rose'; beat: RoseBeat }
+  | { kind: 'umbrella'; beat: UmbrellaBeat; line?: string };
+
+/** the Umbrella + Butterflies experience's beats */
+export type UmbrellaBeat = 'appear' | 'open' | 'pattern' | 'rain' | 'close' | 'swarm' | 'land' | 'garden' | 'bye' | 'tease-fist' | 'tease-twist' | 'hint-garden';
 
 /** the Elemental Awakening's beats (a secret second level of each element) */
 export type AwakenBeat = 'tease' | 'hint' | 'surge' | 'cut' | 'split' | 'emerge' | 'after' | 'auto';
@@ -200,6 +204,59 @@ const POOLS: Record<FairyCueKind, Pool> = {
     const action = a.beat === 'after' ? 'celebrate' : a.beat === 'surge' ? undefined : 'surprise';
     return [{ text, mood, action, hold: a.beat === 'cut' ? 5 : 3.6 }];
   },
+  umbrella: (c) => {
+    const u = c as { beat: UmbrellaBeat; line?: string };
+    switch (u.beat) {
+      case 'appear':
+        return [
+          { text: 'An umbrella! Now twist your wrist, like opening a jar!', mood: 'excited', action: 'point', hold: 3.6 },
+          { text: 'Ooh, is it going to rain? Twist your wrist to open it, quick!', mood: 'sly', action: 'point', hold: 3.6 },
+        ];
+      case 'open':
+        return [
+          { text: 'It opened! And here comes the magic rain… don’t worry, you’re dry!', mood: 'excited', action: 'celebrate', hold: 3.8 },
+          { text: 'Pop! Listen to that rain on your umbrella. I’m hiding under it with you.', mood: 'happy', hold: 3.8 },
+        ];
+      case 'pattern':
+        return [{ text: `${u.line ?? 'A new pattern'}! Very fashionable. Twist again, I want to see them all!`, mood: 'excited', hold: 3 }];
+      case 'rain':
+        return [
+          { text: 'Every drop is a tiny star. Open both palms… if you’re ready for a surprise.', mood: 'sly', hold: 4 },
+          { text: 'Pssst. Open BOTH palms. Trust me.', mood: 'sly', action: 'point', hold: 3.4 },
+        ];
+      case 'close':
+        return [{ text: 'Umbrella away! The rain is shy now.', mood: 'happy', hold: 2.8 }];
+      case 'swarm':
+        return [
+          { text: 'Butterflies! The rain turned into BUTTERFLIES! Hold still… they want to land on you!', mood: 'excited', action: 'celebrate', hold: 4 },
+          { text: 'Whoa! Your umbrella was full of butterflies! Stay still, they like you!', mood: 'surprised', action: 'surprise', hold: 4 },
+        ];
+      case 'land':
+        return [
+          { text: 'One landed on you! Don’t move… don’t sneeze… okay you can breathe.', mood: 'excited', hold: 3.8 },
+          { text: 'They’re resting on your hands! That means they trust you. They never land on ME.', mood: 'worried', hold: 3.8 },
+        ];
+      case 'garden':
+        return [
+          { text: 'A whole butterfly garden! Look behind you! Hundreds of them!', mood: 'excited', action: 'celebrate', hold: 4 },
+          { text: 'Flowers everywhere and butterflies EVERYWHERE! Is this what spring smells like?', mood: 'excited', action: 'celebrate', hold: 4 },
+        ];
+      case 'bye':
+        return [{ text: 'Bye-bye, butterflies! They left you golden sparkles as a thank-you.', mood: 'happy', hold: 3.4 }];
+      case 'tease-fist':
+        return [
+          { text: 'A fist? You can’t hold an umbrella like you’re about to punch the rain! Open your hand!', mood: 'sly', action: 'point', hold: 3.8 },
+        ];
+      case 'tease-twist':
+        return [
+          { text: 'It won’t open by staring at it! Twist your wrist, like turning a doorknob.', mood: 'sly', action: 'point', hold: 3.8 },
+          { text: 'Twist, twist! Like you’re opening the world’s stickiest jar!', mood: 'sly', hold: 3.4 },
+        ];
+      case 'hint-garden':
+        return [{ text: 'Now lift both hands up high, above your head. Something big is waiting!', mood: 'excited', action: 'point', hold: 3.8 }];
+    }
+    return [];
+  },
   rose: (c) => {
     switch ((c as { beat: RoseBeat }).beat) {
       case 'appear':
@@ -357,7 +414,8 @@ export class ScriptedPersonality implements FairyPersonality {
       (cue.kind === 'awaken' && cue.beat !== 'tease') ||
       (cue.kind === 'universe' && (cue.beat === 'galaxy' || cue.beat === 'chant')) ||
       (cue.kind === 'dragon' && (cue.beat === 'appear' || cue.beat === 'crack' || cue.beat === 'hatch')) ||
-      (cue.kind === 'rose' && cue.beat !== 'gone');
+      (cue.kind === 'rose' && cue.beat !== 'gone') ||
+      (cue.kind === 'umbrella' && !cue.beat.startsWith('tease'));
     if (ctx.mode === 'guide' && !GUIDE_ALLOWED.has(cue.kind) && !story) return null;
     const cd = COOLDOWN[cue.kind] ?? 0;
     const last = this.lastAt.get(cue.kind);
