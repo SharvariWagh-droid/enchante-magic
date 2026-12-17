@@ -52,7 +52,9 @@ export type Sfx =
   | 'umbrella'
   | 'rain'
   | 'lantern'
-  | 'festival';
+  | 'festival'
+  | 'glitch'
+  | 'fizzle';
 
 /** every animal of the Never-Ending Hat has its own synthesised call */
 export type AnimalVoice =
@@ -647,6 +649,18 @@ export class SoundEngine {
         this.noiseSweep(t, 0.6, 400, 1400, 0.03 * v, 0.7);
         this.bell(784, t + 0.15, 0.04 * v, 2.4, this.sfxBus!);
         this.bell(1175, t + 0.3, 0.025 * v, 2.2, this.sfxBus!);
+        break;
+      case 'glitch':
+        // a magic malfunction: crackles and a wobbly square wave
+        this.noiseSweep(t, 0.5, 3000, 400, 0.05 * v, 6);
+        this.tone(220, t, 0.12, 0.03 * v, 'square', 880);
+        this.tone(660, t + 0.15, 0.12, 0.03 * v, 'square', 110);
+        this.tone(330, t + 0.32, 0.15, 0.025 * v, 'sawtooth', 990);
+        break;
+      case 'fizzle':
+        // pfffft… and a sad little slide down
+        this.noiseSweep(t, 0.7, 1800, 300, 0.05 * v, 0.8);
+        this.tone(440, t + 0.35, 0.9, 0.04 * v, 'triangle', 180);
         break;
       case 'festival':
         // a lantern floats away: a slow, warm rising chord

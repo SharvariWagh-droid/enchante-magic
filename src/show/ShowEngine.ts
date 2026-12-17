@@ -34,6 +34,7 @@ import { UniverseTrick } from './tricks/UniverseTrick';
 import { DragonEggTrick } from './tricks/DragonEggTrick';
 import { RoseTrick } from './tricks/RoseTrick';
 import { MirrorTrick } from './tricks/MirrorTrick';
+import { PipPrank, type PrankFrameInfo } from './fairy/PipPrank';
 import { GhostTrick } from './tricks/GhostTrick';
 import { filterName, type FilterId } from './ghost/faceFilters';
 import { FaceTracker } from '../vision/FaceTracker';
@@ -130,6 +131,19 @@ export class ShowEngine {
   private person = new PersonLayer();
   private readonly cueFairy = (c: FairyCue) => this.fairy.cue(c);
   private readonly mapView = (p: Vec2) => this.view.map(p);
+  /** Pip's Revenge: her secret pranks */
+  readonly prank = new PipPrank();
+  private prankInfo(): PrankFrameInfo {
+    const s = this.liveStatus;
+    return {
+      mode: this.fairy.mode,
+      pip: this.fairy.pos,
+      pipR: this.fairy.radius,
+      quiet: !!s && s.step === 0 && !s.done,
+      say: (beat) => this.fairy.cue({ kind: 'prank', beat }),
+      visit: (at, seconds) => this.fairy.visit(at, seconds),
+    };
+  }
   private readonly personCut = () => (this.video ? this.person.get(this.seg, this.segSource ?? this.video, this.view.videoW, this.view.videoH) : null);
   private handTracker: HandTracker;
   private poseTracker = new PoseTracker();
@@ -465,6 +479,7 @@ export class ShowEngine {
   resetScene() {
     this.particles.clear();
     this.trickList.forEach((t) => t.reset());
+    this.prank.reset();
     this.wand.reset();
     this.gestures.reset();
     const id = this.store.get().trick;
@@ -604,6 +619,11 @@ export class ShowEngine {
   /** a click on the stage, in CSS px relative to the canvas; true if it hit the fairy */
   stageClick(x: number, y: number) {
     if (!this.fairy.hitTest(x, y)) return false;
+    // mid-prank: she stops at once and turns innocent and helpful
+    if (this.prank.requestCancel()) {
+      this.setFairyMode('guide');
+      return true;
+    }
     this.toggleFairyMode();
     return true;
   }
@@ -834,6 +854,11 @@ export class ShowEngine {
       case 'set-quality':
         this.setIntensity(cmd.quality);
         return done(`Effects quality: ${cmd.quality}.`);
+      case 'pip-prank': {
+        if (this.prank.active) return fail('Pip is already up to something.');
+        this.prank.start(ctx, this.prankInfo(), cmd.prank ?? null);
+        return done('Pip is up to something…');
+      }
       case 'pause':
         this.setPaused(cmd.paused);
         return done(cmd.paused ? 'Paused.' : 'Resumed.');
@@ -949,7 +974,7 @@ export class ShowEngine {
       const caps = this.vision.caps;
       const ritual = this.tricks.ritual;
       const needHead = trick === 'finale' || ritual.tiara.running || (trick === 'ritual' && (ritual.stage === 'crown' || ritual.stage === 'done'));
-      const wantSeg = !!caps?.segmentation && this.trickList.some((tr) => tr.wantsSegmentation?.(tr.id === trick) ?? (tr.id === 'vanish' && this.tricks.vanish.needsSegmentation(trick === 'vanish')));
+      const wantSeg = !!caps?.segmentation && (this.prank.wantsSegmentation() || this.trickList.some((tr) => tr.wantsSegmentation?.(tr.id === trick) ?? (tr.id === 'vanish' && this.tricks.vanish.needsSegmentation(trick === 'vanish'))));
       if (video.currentTime !== this.lastVideoTime && !this.vision.busy) {
         const wantFace = this.wantsFace(trick);
         // with a face in view the face landmarks place the tiara, so the pose model only runs now and then
@@ -1014,6 +1039,8 @@ export class ShowEngine {
       this.wand.update(ctx, !!this.trick(trick).usesWand);
       for (const tr of this.trickList) tr.update(ctx, tr.id === trick);
       this.liveStatus ??= this.tricks[trick].status(ctx);
+      this.prank.update(ctx, this.prankInfo());
+      this.fairy.busy = !!this.prank.active;
       this.fairy.update(ctx, { status: this.liveStatus, avoid: this.fairyAvoid(), cameraLive });
       // her voice comes out of the speakers: don't let the snap detector hear it
       if (this.voice.speaking) this.mic.suppress(250);
@@ -1159,6 +1186,9 @@ export class ShowEngine {
       if (tr.renderBehind(g, ctx, tr.id === trick)) behind = true;
       g.restore();
     }
+    g.save();
+    if (this.prank.renderBehind(g, ctx)) behind = true;
+    g.restore();
     if (behind && cameraLive) {
       const cut = this.person.get(this.seg, this.segSource ?? this.video!, v.videoW, v.videoH);
       if (cut) {
@@ -1183,6 +1213,9 @@ export class ShowEngine {
     // butterflies fly above the particle haze
     this.tricks.butterflies.render(g, ctx);
 
+    g.save();
+    this.prank.render(g, ctx);
+    g.restore();
     this.fairy.render(g, ctx);
 
     this.renderSwitchCard(g, ctx, trick);
@@ -1352,6 +1385,7 @@ export class ShowEngine {
       universe: { phase: this.tricks.universe.phase, scene: this.tricks.universe.scene, name: this.tricks.universe.place.name, built: this.tricks.universe.builtCount, ready: this.tricks.universe.readyCount },
       heart: { lantern: this.tricks.heart.lanterns.phase, festival: Math.round(this.tricks.heart.lanterns.festK * 100) / 100, sky: this.tricks.heart.lanterns.skyCount, wishes: this.tricks.heart.lanterns.wishes, cloud: this.tricks.heart.cloud.phase, grow: Math.round(this.tricks.heart.cloud.grow * 100) / 100, face: this.tricks.heart.cloud.face, hearts: this.tricks.heart.cloud.hearts },
       butterflies: { stage: this.tricks.butterflies.stage, umbrella: this.tricks.butterflies.umbrella, open: Math.round(this.tricks.butterflies.open * 100) / 100, pattern: this.tricks.butterflies.patternName, rain: Math.round(this.tricks.butterflies.rainK * 100) / 100, count: this.tricks.butterflies.butterflies.length, landed: this.tricks.butterflies.landed, garden: Math.round(this.tricks.butterflies.gardenK * 100) / 100 },
+      prank: { active: this.prank.active, step: this.prank.step, played: this.prank.played },
       mirror: { phase: this.tricks.mirror.phase, world: this.tricks.mirror.worldInfo.id, visited: this.tricks.mirror.visited.size, wiped: Math.round(this.tricks.mirror.wiped * 100) / 100, secret: Math.round(this.tricks.mirror.secretK * 100) / 100, hold: Math.round(this.tricks.mirror.secretHold * 100) / 100 },
       rose: { phase: this.tricks.rose.phase, fallen: this.tricks.rose.fallen, bloom: Math.round(this.tricks.rose.bloom * 100) / 100, castle: Math.round(this.tricks.rose.castleK * 100) / 100 },
       dragon: { phase: this.tricks.dragon.phase, warmth: Math.round(this.tricks.dragon.warmth * 100) / 100, stage: this.tricks.dragon.stage, variant: this.tricks.dragon.variant.name, action: this.tricks.dragon.action },

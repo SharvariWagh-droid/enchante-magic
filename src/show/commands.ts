@@ -73,7 +73,9 @@ export type ShowCommand =
   | { type: 'cloud-hearts' }
   | { type: 'cloud-bye' }
   | { type: 'set-quality'; quality: Intensity }
-  | { type: 'pause'; paused: boolean };
+  | { type: 'pause'; paused: boolean }
+  /** Pip's Revenge: start one of her secret pranks (or the next one) */
+  | { type: 'pip-prank'; prank?: 'teleport' | 'raincloud' | 'fizzle' };
 
 export interface CommandResult {
   ok: boolean;
@@ -119,6 +121,7 @@ export const COMMAND_SCHEMA = {
   'rose-bloom': {},
   'rose-fall': {},
   'rose-fade': {},
+  'pip-prank': { prank: ['teleport', 'raincloud', 'fizzle'] },
   'mirror-show': {},
   'mirror-wipe': {},
   'mirror-world': {},
@@ -143,7 +146,7 @@ export const COMMAND_SCHEMA = {
 
 type Schema = typeof COMMAND_SCHEMA;
 /** arguments that may be left out */
-const OPTIONAL = new Set(['transform-flower.species']);
+const OPTIONAL = new Set(['transform-flower.species', 'pip-prank.prank']);
 
 /**
  * Validate untrusted input (e.g. JSON produced by a language model) into a

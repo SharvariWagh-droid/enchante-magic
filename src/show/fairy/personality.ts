@@ -35,6 +35,7 @@ export type FairyCue =
   | { kind: 'dragon'; beat: DragonBeat; stage?: number; line?: string }
   | { kind: 'rose'; beat: RoseBeat }
   | { kind: 'mirror'; beat: MirrorBeat; line?: string }
+  | { kind: 'prank'; beat: PrankBeat }
   | { kind: 'umbrella'; beat: UmbrellaBeat; line?: string }
   | { kind: 'lantern'; beat: LanternBeat }
   | { kind: 'cloud'; beat: CloudBeat };
@@ -50,6 +51,8 @@ export type AwakenBeat = 'tease' | 'hint' | 'surge' | 'cut' | 'split' | 'emerge'
 export type AwakenElement = 'fire' | 'ice' | 'water' | 'nature' | 'lightning';
 /** the moments of the Pocket-Sized Universe */
 export type UniverseBeat = 'galaxy' | 'chant' | 'scene' | 'home' | 'dropped';
+import type { PrankBeat } from './PipPrank';
+
 /** the moments of the Magical Mirror */
 export type MirrorBeat = 'appear' | 'hint-wipe' | 'reveal' | 'world' | 'touch' | 'hint-swipe' | 'hint-secret' | 'secret' | 'bye';
 
@@ -309,6 +312,64 @@ const POOLS: Record<FairyCueKind, Pool> = {
     }
     return [];
   },
+  prank: (c) => {
+    switch ((c as { beat: PrankBeat }).beat) {
+      case 'poked':
+        return [
+          { text: 'Hey! You POKED me! Oh, that means… REVENGE! Hehehe…', mood: 'sly', action: 'laugh', hold: 2.6 },
+          { text: 'Did you just poke a fairy? Okay. Okay. You asked for it. Hehehe!', mood: 'sly', action: 'laugh', hold: 2.6 },
+        ];
+      case 'plan':
+        return [
+          { text: 'Hmm, hmm… I just had a teeny tiny idea. Don’t mind me. Hehehe…', mood: 'sly', action: 'laugh', hold: 2.6 },
+          { text: 'Shhh… nothing’s happening. Nothing at all. Hehe.', mood: 'sly', hold: 2.6 },
+        ];
+      case 'moon':
+        return [
+          { text: 'Uh-oh. My wand went fzzzt! That was the… um… MOON button. Don’t panic!', mood: 'worried', action: 'surprise', hold: 4.6 },
+          { text: 'Oops! Wrong spell! Welcome to the Moon? Mind the craters!', mood: 'worried', action: 'surprise', hold: 4.6 },
+        ];
+      case 'mars':
+        return [
+          { text: 'Not MARS! Why is it Mars?! Okay okay okay, I can fix this…', mood: 'worried', action: 'surprise', hold: 4.6 },
+          { text: 'Mars?! It’s very red and very dusty and very NOT home. Fixing it, fixing it!', mood: 'worried', action: 'surprise', hold: 4.6 },
+        ];
+      case 'home':
+        return [
+          { text: 'Hehehe! Welcome home! Did you bring me a space rock?', mood: 'laughing', action: 'laugh', hold: 3.4 },
+          { text: 'And we’re back! Total accident. Completely. Hehehe!', mood: 'laughing', action: 'laugh', hold: 3.4 },
+        ];
+      case 'cloud':
+        return [
+          { text: 'Pfff-hehe! A personal raincloud, just for you! It follows you everywhere!', mood: 'laughing', action: 'laugh', hold: 4.6 },
+          { text: 'Look up! Hehehe! Don’t worry, it only rains on special people!', mood: 'laughing', action: 'laugh', hold: 4.6 },
+        ];
+      case 'cloud-sorry':
+        return [{ text: 'Okay, okay, I’m sorry! Here, the cloud says sorry too. With hearts!', mood: 'happy', action: 'celebrate', hold: 3.8 }];
+      case 'announce':
+        return [
+          { text: 'Behold! My GREATEST spell EVER! Stand back… this is going to be HUGE!', mood: 'excited', action: 'point', hold: 2.6 },
+          { text: 'Ladies and gentlemen… the most magnificent magic in the universe! Ready?', mood: 'excited', action: 'point', hold: 2.6 },
+        ];
+      case 'fizzle':
+        return [
+          { text: 'Oh no… it went pfft. My magic is… broken. I’m just a regular bug with wings now.', mood: 'worried', hold: 2.8 },
+          { text: 'That… wasn’t supposed to happen. Did my magic run out? Is it… gone forever?', mood: 'worried', hold: 2.8 },
+        ];
+      case 'surprise':
+        return [
+          { text: 'SURPRISE!! Got you! Did you really think my magic could break? Hehehe!', mood: 'laughing', action: 'celebrate', hold: 4.2 },
+          { text: 'HA! Gotcha! Fairy magic NEVER breaks! Your face! Hehehe!', mood: 'laughing', action: 'celebrate', hold: 4.2 },
+        ];
+      case 'innocent':
+        return [
+          { text: 'Who, me? I wasn’t doing anything! Everything’s back to normal. How can I help?', mood: 'helpful', hold: 4 },
+          { text: 'A prank? What prank? I was just polishing my wand. Let me help you instead!', mood: 'helpful', hold: 4 },
+        ];
+      default:
+        return [];
+    }
+  },
   mirror: (c) => {
     const m = c as { beat: MirrorBeat; line?: string };
     switch (m.beat) {
@@ -510,6 +571,7 @@ export class ScriptedPersonality implements FairyPersonality {
       (cue.kind === 'mirror' && cue.beat !== 'bye' && !cue.beat.startsWith('hint')) ||
       (cue.kind === 'umbrella' && !cue.beat.startsWith('tease')) ||
       cue.kind === 'lantern' ||
+      cue.kind === 'prank' ||
       (cue.kind === 'cloud' && cue.beat !== 'dizzy' && cue.beat !== 'sleepy');
     if (ctx.mode === 'guide' && !GUIDE_ALLOWED.has(cue.kind) && !story) return null;
     const cd = COOLDOWN[cue.kind] ?? 0;

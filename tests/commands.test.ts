@@ -31,4 +31,9 @@ describe('command API validation (for a future assistant)', () => {
   it('lists exactly the flower species the renderer knows', () => {
     expect([...COMMAND_SCHEMA['transform-flower'].species]).toEqual(SPECIES.map((s) => s.id));
   });
+  it('accepts Pip\'s pranks, with or without a name', () => {
+    expect(parseCommand({ type: 'pip-prank' })).toEqual({ type: 'pip-prank' });
+    expect(parseCommand({ type: 'pip-prank', prank: 'fizzle' })).toEqual({ type: 'pip-prank', prank: 'fizzle' });
+    expect(typeof parseCommand({ type: 'pip-prank', prank: 'scary' })).toBe('string');
+  });
 });

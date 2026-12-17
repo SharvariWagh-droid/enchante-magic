@@ -58,6 +58,7 @@ const PRIORITY: Record<FairyCue['kind'], number> = {
   universe: 8,
   dragon: 8,
   rose: 8,
+  prank: 10,
   mirror: 8,
   umbrella: 8,
   lantern: 8,
@@ -80,6 +81,8 @@ const TAU = Math.PI * 2;
 
 export class FairyCompanion {
   mode: FairyMode = 'mischief';
+  /** she is busy with something of her own (a prank): no automatic nags */
+  busy = false;
   personality: FairyPersonality = new ScriptedPersonality();
   /** called when the spoken line changes (DOM mirror for screen readers) */
   onLine: ((text: string | null) => void) | null = null;
@@ -152,6 +155,17 @@ export class FairyCompanion {
 
   toggleMode() {
     this.setMode(this.mode === 'mischief' ? 'guide' : 'mischief');
+  }
+
+  /** hover beside something for a while (her pranks) */
+  visit(at: { x: number; y: number; r: number }, seconds: number) {
+    this.whisperAt = at;
+    this.setActivity('whisper', seconds);
+  }
+
+  /** her touchable radius, in stage px */
+  get radius() {
+    return this.S * 0.55 * this.depth;
   }
 
   /** stage CSS px → is the pointer on her? */
@@ -499,6 +513,11 @@ export class FairyCompanion {
       if (s.step !== this.lastStep || !!s.done !== this.lastDone) this.stepSince = now;
       this.lastStep = s.step;
       this.lastDone = !!s.done;
+    }
+    if (this.busy) {
+      this.handsGoneSince = null;
+      this.stepSince = now;
+      return;
     }
     const anyHand = !!(ctx.hands.left || ctx.hands.right);
     // stuck on one step for a long time with hands in view → offer help

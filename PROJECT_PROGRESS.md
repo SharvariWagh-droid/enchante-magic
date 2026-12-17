@@ -9,7 +9,7 @@ _Last updated: 2026-12-16_
 
 ## STOPPED AT
 
-**Phase 3, P3-9 Magical Mirror is COMPLETE. Next: P3-10 Pip's Revenge.** Branch `phase3-awakening`.
+**Phase 3, P3-10 Pip's Revenge is COMPLETE. Next: P3-11 Navigation + visual polish.** Branch `phase3-awakening`.
 
 ---
 
@@ -183,7 +183,14 @@ Strawberry-blonde/copper wavy bob with fringe; flower crown (pink and white blos
   - Engine: `FrameContext.person()` gives tricks the shared cut-out of the performer. Pip 'mirror' beats (appear, hint-wipe, reveal, world, touch, hint-swipe, hint-secret, secret, bye). Commands: `mirror-show`, `mirror-wipe`, `mirror-world`, `mirror-secret`, `mirror-close`; inspect `mirror {phase, world, visited, wiped, secret, hold}`.
   - **Tested (sim):** summon, wipe by moving the hand over the glass, 3 swipes (Ice Palace, Starborn, Moonlit), palm press → secret world, swipe back out, commands, close; 0 errors; render 14–20 ms on the software (CPU) renderer. Real-feed private check: the person is cut out inside the glass in every world with aura and crown; in the secret world the person stays in front of the photo; the mirror never covers the face. Bugs fixed: swipe threshold too strict, fog texture had a visible seam, wipe progress counted cells outside the oval. vitest 93/93, tsc + eslint clean, build OK.
   - **Needs your camera:** wiping with a real hand, a real swipe speed, holding a palm still on the glass.
-- [ ] **P3-10 Pip's Revenge** (secret): 2–3 harmless pranks (fake malfunction that swaps the environment, objects in odd places, "magic failed… surprise!"); click Pip → instantly innocent.
+- [x] **P3-10 Pip's Revenge** (secret, in no menu; `src/show/fairy/PipPrank.ts`, run by the engine across every view).
+  - Triggers: poke Pip with a fingertip (held on her ~0.35 s, Mischief mode) → "You POKED me! REVENGE!"; or by herself in Mischief mode when the stage is quiet (spell resting, your head in view, no hands for 6 s; first after 2 min, then at most every 4 min); or the `pip-prank` command (`prank`: teleport | raincloud | fizzle, optional).
+  - Teleport (fake malfunction): she plots, her wand "glitches" (shifted slices, colour fringes, scanlines, noise, crackle sound) and the room behind you becomes the Moon (Apollo 17 photo) with drifting dust, glitch → Mars (Curiosity photo) with a dusty breeze, glitch → home. You stay cut out in front (segmentation). Credits in `docs/PRANK_CREDITS.md`.
+  - Raincloud (object in an odd place): a grumpy grey cloud (> < grin) appears over your head (or beside it, raining on your shoulder, when there is no room above; never over the face) and rains on you only, with splashes; then it turns white, heart eyes, says sorry with heart raindrops and a rainbow, and floats off.
+  - Fizzle (magic "fails"): "Behold my greatest spell!" — stars gather into a glow high up beside your face, it fizzles into a grey puff with a sad slide-whistle sound, a droopy spark, Pip sad ("my magic is broken")… then SURPRISE: flash, fireworks, petals and gold raining over the stage.
+  - Click Pip during a prank → it stops at once and she turns innocent and helpful ("Who, me? …"), switching to Guide Mode. Her automatic nags are muted while a prank plays. New sfx: glitch, fizzle. Inspect `prank {active, step, played}`.
+  - **Tested (sim):** all three pranks step by step, the command (and its refusal while busy), click → innocent + Guide Mode, poking her with a fingertip starts a prank; 0 errors; render 4–7 ms (≈20 ms on the first frames of the teleport while the photos decode). Real-feed private check: the person stays in front of the Moon and Mars; the cloud and the spell's glow keep clear of the face (fixed: both were on the face at first). vitest 94/94, tsc + eslint clean, build OK.
+  - **Needs your camera:** poking Pip with your real fingertip (she flutters about, so hold your finger on her for a moment).
 - [ ] **P3-11 Navigation + visual polish**: rail grouped for ~14 experiences with keys; animated icons; panel polish; one view per experience.
 - [ ] **P3-12 Full test pass + docs**: every spell, console errors, memory (heap over time), perf table, mobile/desktop, build, README and manual test steps.
 
