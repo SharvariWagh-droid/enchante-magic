@@ -59,6 +59,13 @@ export type ShowCommand =
   | { type: 'butterfly-transform' }
   | { type: 'butterfly-garden' }
   | { type: 'butterfly-bye' }
+  | { type: 'lantern-show' }
+  | { type: 'lantern-release' }
+  | { type: 'lantern-end' }
+  | { type: 'cloud-show' }
+  | { type: 'cloud-grow' }
+  | { type: 'cloud-hearts' }
+  | { type: 'cloud-bye' }
   | { type: 'set-quality'; quality: Intensity }
   | { type: 'pause'; paused: boolean };
 
@@ -112,6 +119,13 @@ export const COMMAND_SCHEMA = {
   'butterfly-transform': {},
   'butterfly-garden': {},
   'butterfly-bye': {},
+  'lantern-show': {},
+  'lantern-release': {},
+  'lantern-end': {},
+  'cloud-show': {},
+  'cloud-grow': {},
+  'cloud-hearts': {},
+  'cloud-bye': {},
   'set-quality': { quality: ['auto', 'low', 'medium', 'high'] },
   pause: { paused: 'boolean' },
 } as const;

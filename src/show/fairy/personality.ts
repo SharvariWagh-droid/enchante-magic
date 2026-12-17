@@ -34,7 +34,12 @@ export type FairyCue =
   | { kind: 'universe'; beat: UniverseBeat; line?: string }
   | { kind: 'dragon'; beat: DragonBeat; stage?: number; line?: string }
   | { kind: 'rose'; beat: RoseBeat }
-  | { kind: 'umbrella'; beat: UmbrellaBeat; line?: string };
+  | { kind: 'umbrella'; beat: UmbrellaBeat; line?: string }
+  | { kind: 'lantern'; beat: LanternBeat }
+  | { kind: 'cloud'; beat: CloudBeat };
+
+export type LanternBeat = 'appear' | 'release' | 'wish' | 'hint-lift' | 'bye';
+export type CloudBeat = 'appear' | 'grow' | 'rainbow' | 'hearts' | 'sleepy' | 'dizzy' | 'bye';
 
 /** the Umbrella + Butterflies experience's beats */
 export type UmbrellaBeat = 'appear' | 'open' | 'pattern' | 'rain' | 'close' | 'swarm' | 'land' | 'garden' | 'bye' | 'tease-fist' | 'tease-twist' | 'hint-garden';
@@ -203,6 +208,49 @@ const POOLS: Record<FairyCueKind, Pool> = {
     const mood: FairyMood = a.beat === 'after' ? 'excited' : a.beat === 'surge' ? 'worried' : 'surprised';
     const action = a.beat === 'after' ? 'celebrate' : a.beat === 'surge' ? undefined : 'surprise';
     return [{ text, mood, action, hold: a.beat === 'cut' ? 5 : 3.6 }];
+  },
+  lantern: (c) => {
+    switch ((c as { beat: LanternBeat }).beat) {
+      case 'appear':
+        return [
+          { text: 'A lantern! Make a wish… then slowly lift your hands and let it go.', mood: 'happy', hold: 4 },
+          { text: 'Shhh. Think of a wish. A really good one. Now lift it up, slowly…', mood: 'happy', hold: 4 },
+        ];
+      case 'release':
+        return [
+          { text: 'Look up… there are hundreds of them! Everyone made a wish tonight.', mood: 'excited', action: 'celebrate', hold: 4.4 },
+          { text: 'Your wish is flying! And look, the whole sky is joining in…', mood: 'excited', action: 'celebrate', hold: 4.2 },
+        ];
+      case 'wish':
+        return [{ text: 'Another wish? Greedy! I love it. Lift it up!', mood: 'sly', hold: 3.4 }];
+      case 'hint-lift':
+        return [{ text: 'Lift both hands up, slowly, like you’re giving it to the sky.', mood: 'happy', action: 'point', hold: 3.6 }];
+      case 'bye':
+        return [{ text: 'The lanterns are drifting off to the stars. I hope your wish comes true.', mood: 'happy', hold: 4 }];
+    }
+    return [];
+  },
+  cloud: (c) => {
+    switch ((c as { beat: CloudBeat }).beat) {
+      case 'appear':
+        return [
+          { text: 'A baby cloud! Hello, little fluff! It likes you!', mood: 'excited', action: 'celebrate', hold: 3.6 },
+          { text: 'Aww, it’s following you! Raise your hand, let it grow!', mood: 'excited', action: 'point', hold: 3.6 },
+        ];
+      case 'grow':
+        return [{ text: 'It’s growing! Higher, higher! Don’t let it eat the moon.', mood: 'excited', hold: 3.4 }];
+      case 'rainbow':
+        return [{ text: 'A RAINBOW! Your cloud made a rainbow! I’m so proud of it.', mood: 'excited', action: 'celebrate', hold: 3.6 }];
+      case 'hearts':
+        return [{ text: 'You squeezed it! It’s raining HEARTS! That tickles, says the cloud.', mood: 'excited', action: 'celebrate', hold: 3.8 }];
+      case 'sleepy':
+        return [{ text: 'Your cloud is getting sleepy… wiggle a little, wake it up!', mood: 'sly', hold: 3.4 }];
+      case 'dizzy':
+        return [{ text: 'Stop shaking it! Look at its eyes, it’s all swirly!', mood: 'sly', action: 'point', hold: 3.2 }];
+      case 'bye':
+        return [{ text: 'Bye-bye, little cloud! It’s off to find its friends.', mood: 'happy', hold: 3.2 }];
+    }
+    return [];
   },
   umbrella: (c) => {
     const u = c as { beat: UmbrellaBeat; line?: string };
@@ -415,7 +463,9 @@ export class ScriptedPersonality implements FairyPersonality {
       (cue.kind === 'universe' && (cue.beat === 'galaxy' || cue.beat === 'chant')) ||
       (cue.kind === 'dragon' && (cue.beat === 'appear' || cue.beat === 'crack' || cue.beat === 'hatch')) ||
       (cue.kind === 'rose' && cue.beat !== 'gone') ||
-      (cue.kind === 'umbrella' && !cue.beat.startsWith('tease'));
+      (cue.kind === 'umbrella' && !cue.beat.startsWith('tease')) ||
+      cue.kind === 'lantern' ||
+      (cue.kind === 'cloud' && cue.beat !== 'dizzy' && cue.beat !== 'sleepy');
     if (ctx.mode === 'guide' && !GUIDE_ALLOWED.has(cue.kind) && !story) return null;
     const cd = COOLDOWN[cue.kind] ?? 0;
     const last = this.lastAt.get(cue.kind);

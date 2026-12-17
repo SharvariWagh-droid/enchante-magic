@@ -731,6 +731,36 @@ export class ShowEngine {
       }
       case 'awaken-cut':
         return this.tricks.elements.awakening.cut(now) ? done('You cut through the flames!') : fail('There is nothing to cut yet: wait for the flame vortex.');
+      case 'lantern-show':
+      case 'lantern-release':
+      case 'lantern-end':
+      case 'cloud-show':
+      case 'cloud-grow':
+      case 'cloud-hearts':
+      case 'cloud-bye': {
+        if (this.store.get().trick !== 'heart') return fail('Select Heart Magic first.');
+        const h = this.tricks.heart;
+        const run = {
+          'lantern-show': () => h.lanterns.commandShow(ctx),
+          'lantern-release': () => h.lanterns.commandRelease(ctx),
+          'lantern-end': () => h.lanterns.commandEnd(ctx),
+          'cloud-show': () => h.cloud.commandShow(ctx),
+          'cloud-grow': () => h.cloud.commandGrow(),
+          'cloud-hearts': () => h.cloud.commandHearts(ctx),
+          'cloud-bye': () => h.cloud.commandBye(ctx),
+        }[cmd.type];
+        const err = run();
+        const msg = {
+          'lantern-show': 'A paper lantern glows between your hands.',
+          'lantern-release': 'The lantern floats up into the night.',
+          'lantern-end': 'The lanterns drift away to the stars.',
+          'cloud-show': 'A little cloud appears.',
+          'cloud-grow': 'The cloud grows big and makes a rainbow.',
+          'cloud-hearts': 'The cloud rains little hearts.',
+          'cloud-bye': 'The cloud floats away.',
+        }[cmd.type];
+        return err ? fail(err) : done(msg);
+      }
       case 'umbrella-show':
       case 'umbrella-open':
       case 'umbrella-pattern':
@@ -1302,6 +1332,7 @@ export class ShowEngine {
       living: { phase: this.tricks.living.phase, grown: this.tricks.living.grown, bloom: this.tricks.living.bloom, species: this.tricks.living.speciesName },
       vanish: this.tricks.vanish.phase,
       universe: { phase: this.tricks.universe.phase, scene: this.tricks.universe.scene, name: this.tricks.universe.place.name, built: this.tricks.universe.builtCount, ready: this.tricks.universe.readyCount },
+      heart: { lantern: this.tricks.heart.lanterns.phase, festival: Math.round(this.tricks.heart.lanterns.festK * 100) / 100, sky: this.tricks.heart.lanterns.skyCount, wishes: this.tricks.heart.lanterns.wishes, cloud: this.tricks.heart.cloud.phase, grow: Math.round(this.tricks.heart.cloud.grow * 100) / 100, face: this.tricks.heart.cloud.face, hearts: this.tricks.heart.cloud.hearts },
       butterflies: { stage: this.tricks.butterflies.stage, umbrella: this.tricks.butterflies.umbrella, open: Math.round(this.tricks.butterflies.open * 100) / 100, pattern: this.tricks.butterflies.patternName, rain: Math.round(this.tricks.butterflies.rainK * 100) / 100, count: this.tricks.butterflies.butterflies.length, landed: this.tricks.butterflies.landed, garden: Math.round(this.tricks.butterflies.gardenK * 100) / 100 },
       rose: { phase: this.tricks.rose.phase, fallen: this.tricks.rose.fallen, bloom: Math.round(this.tricks.rose.bloom * 100) / 100, castle: Math.round(this.tricks.rose.castleK * 100) / 100 },
       dragon: { phase: this.tricks.dragon.phase, warmth: Math.round(this.tricks.dragon.warmth * 100) / 100, stage: this.tricks.dragon.stage, variant: this.tricks.dragon.variant.name, action: this.tricks.dragon.action },

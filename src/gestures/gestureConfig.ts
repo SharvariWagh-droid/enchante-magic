@@ -136,7 +136,7 @@ export const TRICK_GESTURES: Record<TrickId, string[]> = {
   vanish: ['snap (sound + hand pose) / alternatives', 'reappear gesture'],
   butterflies: ['open hand', 'wrist twist', 'both palms', 'both hands up', 'spread fingers', 'two fists'],
   portal: ['palms together → apart'],
-  heart: ['two-hand heart shape'],
+  heart: ['two-hand heart shape', 'both open palms + lift', 'one open palm', 'fist (squeeze the cloud)', 'two fists'],
   elements: ['left-hand finger count (choose)', 'right open palm (cast)'],
   finale: ['both hands raised above head'],
   ghost: ['face looks away (turn around), then back → the ghost', 'pinch (either hand) → next face filter'],
