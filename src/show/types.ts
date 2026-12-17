@@ -52,6 +52,8 @@ export interface FrameContext {
   /** the exact frame `segmentation` was computed from (falls back to the live video) */
   segSource: HTMLVideoElement | ImageBitmap;
   video: HTMLVideoElement;
+  /** the performer cut out of the camera frame (un-mirrored, camera px), or null without a mask yet */
+  person: () => HTMLCanvasElement | null;
   /** the face (landmarks only flow while a spell asks for them: the Ghost) */
   face: FaceTracker;
   /** tell the fairy companion about something that just happened */

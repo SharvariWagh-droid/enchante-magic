@@ -18,7 +18,9 @@ export type IllustrationKind =
   | 'ghost'
   | 'galaxy'
   | 'egg'
-  | 'rose';
+  | 'rose'
+  | 'mirror'
+  | 'mirror';
 
 export interface TrickInfo {
   id: TrickId;
@@ -235,6 +237,26 @@ export const TRICKS: TrickInfo[] = [
     ],
     illustration: 'rose',
     key: 'O',
+  },
+  {
+    id: 'mirror',
+    name: 'The Magical Mirror',
+    tagline: 'An antique mirror that shows you as you are in another world',
+    hands: 'ONE HAND · open palm, wipe, swipe',
+    steps: [
+      'Raise one open palm toward the camera and hold it: an antique gilded mirror rises out of the mist beside you.',
+      'Its glass is misty: wave your hand over the glass to wipe the mist away and see your enchanted reflection.',
+      'Swipe your hand across the glass to visit another world. Touch the glass and it ripples.',
+      'Press your palm flat on the glass and hold it still: the mirror reveals its secret world. Two fists close the mirror.',
+    ],
+    tips: [
+      'The mirror always stands beside you, never over your face; if you move over to its side, it glides across.',
+      'Your reflection is cut out of the room, so stand where the camera sees your head and shoulders.',
+      'There are five worlds: the Fae Meadow, the Ice Palace, the Starborn Realm, the Moonlit Dunes and the Aurora Realm.',
+      'Press R to start again.',
+    ],
+    illustration: 'mirror',
+    key: 'I',
   },
   {
     id: 'finale',

@@ -258,6 +258,15 @@ export function GestureIllustration({ kind }: { kind: IllustrationKind }) {
           </g>
         </>
       )}
+      {kind === 'mirror' && (
+        <>
+          <Hand x={62} y={96} fingers={OPEN} left scale={0.8} />
+          <ellipse cx={136} cy={66} rx={26} ry={36} className="gi-ring" />
+          <ellipse cx={136} cy={66} rx={20} ry={30} className="gi-ring anim-pulse" />
+          <path d="M126 32 l10 -10 l10 10" className="gi-ring" />
+          <path d="M92 66 q14 -10 26 0" className="motion-path" markerEnd="url(#gi-arrow)" />
+        </>
+      )}
       {kind === 'rose' && (
         <>
           <Hand x={62} y={96} fingers={OPEN} left scale={0.8} />

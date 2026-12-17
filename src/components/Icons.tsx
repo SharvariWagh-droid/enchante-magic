@@ -57,6 +57,13 @@ export function TrickIcon({ id, size = 22 }: { id: TrickId; size?: number }) {
           <path {...P} d="M9.5 11h.01M14.5 11h.01M11 14.5c.6.5 1.4.5 2 0" />
         </svg>
       );
+    case 'mirror':
+      return (
+        <svg {...s}>
+          <ellipse {...P} cx="12" cy="11.5" rx="5.5" ry="7.5" />
+          <path {...P} d="M12 2.2l1.2 1.4M12 2.2l-1.2 1.4M9.2 21h5.6M12 19v2M9.8 8.5c.6-1.4 1.7-2.2 3-2.4" />
+        </svg>
+      );
     case 'rose':
       return (
         <svg {...s}>

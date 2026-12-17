@@ -33,6 +33,7 @@ import { HatTrick } from './tricks/HatTrick';
 import { UniverseTrick } from './tricks/UniverseTrick';
 import { DragonEggTrick } from './tricks/DragonEggTrick';
 import { RoseTrick } from './tricks/RoseTrick';
+import { MirrorTrick } from './tricks/MirrorTrick';
 import { GhostTrick } from './tricks/GhostTrick';
 import { filterName, type FilterId } from './ghost/faceFilters';
 import { FaceTracker } from '../vision/FaceTracker';
@@ -129,6 +130,7 @@ export class ShowEngine {
   private person = new PersonLayer();
   private readonly cueFairy = (c: FairyCue) => this.fairy.cue(c);
   private readonly mapView = (p: Vec2) => this.view.map(p);
+  private readonly personCut = () => (this.video ? this.person.get(this.seg, this.segSource ?? this.video, this.view.videoW, this.view.videoH) : null);
   private handTracker: HandTracker;
   private poseTracker = new PoseTracker();
   readonly gestures: GestureEngine;
@@ -183,6 +185,7 @@ export class ShowEngine {
     universe: UniverseTrick;
     dragon: DragonEggTrick;
     rose: RoseTrick;
+    mirror: MirrorTrick;
   };
   /** face landmarks (only requested while the Ghost spell is selected) */
   readonly face = new FaceTracker();
@@ -208,6 +211,7 @@ export class ShowEngine {
       universe: new UniverseTrick(),
       dragon: new DragonEggTrick(),
       rose: new RoseTrick(),
+      mirror: new MirrorTrick(),
     };
     this.tricks.elements.onElementChange = (e) => this.store.set({ element: e });
     this.particles.max = INTENSITY[this.quality].maxParticles;
@@ -788,6 +792,19 @@ export class ShowEngine {
         }[cmd.type];
         return err ? fail(err) : done(msg);
       }
+      case 'mirror-show':
+      case 'mirror-wipe':
+      case 'mirror-world':
+      case 'mirror-secret':
+      case 'mirror-close': {
+        if (this.store.get().trick !== 'mirror') return fail('Select the Magical Mirror first.');
+        const m = this.tricks.mirror;
+        const err =
+          cmd.type === 'mirror-show' ? m.commandShow(ctx) : cmd.type === 'mirror-wipe' ? m.commandWipe(ctx) : cmd.type === 'mirror-world' ? m.commandWorld(ctx) : cmd.type === 'mirror-secret' ? m.commandSecret(ctx) : m.commandClose(ctx);
+        return err
+          ? fail(err)
+          : done(cmd.type === 'mirror-show' ? 'The magical mirror appears.' : cmd.type === 'mirror-wipe' ? 'The mist clears.' : cmd.type === 'mirror-world' ? 'The mirror shows another world.' : cmd.type === 'mirror-secret' ? 'The secret world opens.' : 'The mirror closes.');
+      }
       case 'rose-show':
       case 'rose-bloom':
       case 'rose-fall':
@@ -857,6 +874,7 @@ export class ShowEngine {
       segmentation: this.seg,
       segSource: this.segSource ?? this.video!,
       video: this.video!,
+      person: this.personCut,
       face: this.face,
       fairy: this.cueFairy,
       map: this.mapView,
@@ -1334,6 +1352,7 @@ export class ShowEngine {
       universe: { phase: this.tricks.universe.phase, scene: this.tricks.universe.scene, name: this.tricks.universe.place.name, built: this.tricks.universe.builtCount, ready: this.tricks.universe.readyCount },
       heart: { lantern: this.tricks.heart.lanterns.phase, festival: Math.round(this.tricks.heart.lanterns.festK * 100) / 100, sky: this.tricks.heart.lanterns.skyCount, wishes: this.tricks.heart.lanterns.wishes, cloud: this.tricks.heart.cloud.phase, grow: Math.round(this.tricks.heart.cloud.grow * 100) / 100, face: this.tricks.heart.cloud.face, hearts: this.tricks.heart.cloud.hearts },
       butterflies: { stage: this.tricks.butterflies.stage, umbrella: this.tricks.butterflies.umbrella, open: Math.round(this.tricks.butterflies.open * 100) / 100, pattern: this.tricks.butterflies.patternName, rain: Math.round(this.tricks.butterflies.rainK * 100) / 100, count: this.tricks.butterflies.butterflies.length, landed: this.tricks.butterflies.landed, garden: Math.round(this.tricks.butterflies.gardenK * 100) / 100 },
+      mirror: { phase: this.tricks.mirror.phase, world: this.tricks.mirror.worldInfo.id, visited: this.tricks.mirror.visited.size, wiped: Math.round(this.tricks.mirror.wiped * 100) / 100, secret: Math.round(this.tricks.mirror.secretK * 100) / 100, hold: Math.round(this.tricks.mirror.secretHold * 100) / 100 },
       rose: { phase: this.tricks.rose.phase, fallen: this.tricks.rose.fallen, bloom: Math.round(this.tricks.rose.bloom * 100) / 100, castle: Math.round(this.tricks.rose.castleK * 100) / 100 },
       dragon: { phase: this.tricks.dragon.phase, warmth: Math.round(this.tricks.dragon.warmth * 100) / 100, stage: this.tricks.dragon.stage, variant: this.tricks.dragon.variant.name, action: this.tricks.dragon.action },
       awaken: { phase: this.tricks.elements.awakening.phase, progress: Math.round(this.tricks.elements.awakening.progress * 100) / 100 },

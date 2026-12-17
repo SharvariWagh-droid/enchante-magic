@@ -58,6 +58,7 @@ const PRIORITY: Record<FairyCue['kind'], number> = {
   universe: 8,
   dragon: 8,
   rose: 8,
+  mirror: 8,
   umbrella: 8,
   lantern: 8,
   cloud: 8,

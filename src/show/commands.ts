@@ -53,6 +53,12 @@ export type ShowCommand =
   | { type: 'rose-bloom' }
   | { type: 'rose-fall' }
   | { type: 'rose-fade' }
+  /** The Magical Mirror (the spell must be selected) */
+  | { type: 'mirror-show' }
+  | { type: 'mirror-wipe' }
+  | { type: 'mirror-world' }
+  | { type: 'mirror-secret' }
+  | { type: 'mirror-close' }
   | { type: 'umbrella-show' }
   | { type: 'umbrella-open' }
   | { type: 'umbrella-pattern' }
@@ -77,7 +83,7 @@ export interface CommandResult {
 
 /** a machine-readable description of the vocabulary (for an assistant's tool definition) */
 export const COMMAND_SCHEMA = {
-  'select-spell': { spell: ['ritual', 'vanish', 'butterflies', 'portal', 'heart', 'elements', 'finale', 'living', 'hat', 'ghost', 'universe', 'dragon', 'rose'] },
+  'select-spell': { spell: ['ritual', 'vanish', 'butterflies', 'portal', 'heart', 'elements', 'finale', 'living', 'hat', 'ghost', 'universe', 'dragon', 'rose', 'mirror'] },
   'summon-wand': {},
   'dismiss-wand': {},
   'summon-flower': {},
@@ -113,6 +119,11 @@ export const COMMAND_SCHEMA = {
   'rose-bloom': {},
   'rose-fall': {},
   'rose-fade': {},
+  'mirror-show': {},
+  'mirror-wipe': {},
+  'mirror-world': {},
+  'mirror-secret': {},
+  'mirror-close': {},
   'umbrella-show': {},
   'umbrella-open': {},
   'umbrella-pattern': {},

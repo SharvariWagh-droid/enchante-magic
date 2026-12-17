@@ -34,6 +34,7 @@ export type FairyCue =
   | { kind: 'universe'; beat: UniverseBeat; line?: string }
   | { kind: 'dragon'; beat: DragonBeat; stage?: number; line?: string }
   | { kind: 'rose'; beat: RoseBeat }
+  | { kind: 'mirror'; beat: MirrorBeat; line?: string }
   | { kind: 'umbrella'; beat: UmbrellaBeat; line?: string }
   | { kind: 'lantern'; beat: LanternBeat }
   | { kind: 'cloud'; beat: CloudBeat };
@@ -49,6 +50,9 @@ export type AwakenBeat = 'tease' | 'hint' | 'surge' | 'cut' | 'split' | 'emerge'
 export type AwakenElement = 'fire' | 'ice' | 'water' | 'nature' | 'lightning';
 /** the moments of the Pocket-Sized Universe */
 export type UniverseBeat = 'galaxy' | 'chant' | 'scene' | 'home' | 'dropped';
+/** the moments of the Magical Mirror */
+export type MirrorBeat = 'appear' | 'hint-wipe' | 'reveal' | 'world' | 'touch' | 'hint-swipe' | 'hint-secret' | 'secret' | 'bye';
+
 /** the moments of the Enchanted Rose */
 export type RoseBeat = 'appear' | 'touch' | 'bloom' | 'petal' | 'castle' | 'half' | 'last' | 'broken' | 'gone';
 /** the moments of the Dragon Egg */
@@ -305,6 +309,46 @@ const POOLS: Record<FairyCueKind, Pool> = {
     }
     return [];
   },
+  mirror: (c) => {
+    const m = c as { beat: MirrorBeat; line?: string };
+    switch (m.beat) {
+      case 'appear':
+        return [
+          { text: 'Ooh… an old mirror. It’s all misty. Wipe the glass with your hand, I dare you!', mood: 'sly', action: 'point', hold: 4 },
+          { text: 'A magic mirror! Someone fogged it up. Wave your hand over the glass to clean it!', mood: 'excited', action: 'point', hold: 4 },
+        ];
+      case 'hint-wipe':
+        return [{ text: 'Wave your hand right over the glass, like wiping a foggy window. Big circles!', mood: 'happy', action: 'point', hold: 3.8 }];
+      case 'reveal':
+        return [
+          { text: `Is that… YOU? In ${m.line ?? 'another world'}? You look enchanted! I look exactly the same. Rude.`, mood: 'surprised', action: 'surprise', hold: 4.4 },
+          { text: `Look at you! The mirror shows you in ${m.line ?? 'another world'}, with a crown of light!`, mood: 'excited', action: 'celebrate', hold: 4.2 },
+        ];
+      case 'world':
+        return [
+          { text: `Now you’re in ${m.line ?? 'another world'}! Swipe again, I want to see them all!`, mood: 'excited', hold: 3.4 },
+          { text: `${m.line ? m.line.charAt(0).toUpperCase() + m.line.slice(1) : 'A new world'}! It suits you. Everything suits you in there.`, mood: 'happy', hold: 3.4 },
+        ];
+      case 'touch':
+        return [{ text: 'Careful! The glass ripples like water when you touch it. Don’t fall in!', mood: 'worried', hold: 3.4 }];
+      case 'hint-swipe':
+        return [{ text: 'Swipe your hand across the glass, quick, like turning a page!', mood: 'sly', action: 'point', hold: 3.6 }];
+      case 'hint-secret':
+        return [
+          { text: 'Pssst. Old mirrors keep a secret. Press your palm flat on the glass… and hold it.', mood: 'sly', action: 'point', hold: 4.2 },
+          { text: 'I heard this mirror hides a secret world. Put your palm on the glass and keep it there!', mood: 'sly', action: 'point', hold: 4.2 },
+        ];
+      case 'secret':
+        return [
+          { text: 'It’s coming OUT of the mirror! The secret world is all around you!', mood: 'excited', action: 'celebrate', hold: 4.2 },
+          { text: 'Whoa… the mirror opened! We’re INSIDE the secret world now. Don’t touch anything. Okay, touch everything.', mood: 'surprised', action: 'surprise', hold: 4.4 },
+        ];
+      case 'bye':
+        return [{ text: 'The mirror is gone… but it remembers your face. In a nice way!', mood: 'happy', hold: 3.4 }];
+      default:
+        return [];
+    }
+  },
   rose: (c) => {
     switch ((c as { beat: RoseBeat }).beat) {
       case 'appear':
@@ -463,6 +507,7 @@ export class ScriptedPersonality implements FairyPersonality {
       (cue.kind === 'universe' && (cue.beat === 'galaxy' || cue.beat === 'chant')) ||
       (cue.kind === 'dragon' && (cue.beat === 'appear' || cue.beat === 'crack' || cue.beat === 'hatch')) ||
       (cue.kind === 'rose' && cue.beat !== 'gone') ||
+      (cue.kind === 'mirror' && cue.beat !== 'bye' && !cue.beat.startsWith('hint')) ||
       (cue.kind === 'umbrella' && !cue.beat.startsWith('tease')) ||
       cue.kind === 'lantern' ||
       (cue.kind === 'cloud' && cue.beat !== 'dizzy' && cue.beat !== 'sleepy');
