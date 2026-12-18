@@ -22,7 +22,7 @@ list.forEach((sp, i) => {
   stages.forEach((b, j) => {
     g.save();
     g.translate(i * cell + cell / 2, 30 + j * cell + cell * 0.5);
-    drawFlowerAt(g, sp, cell * 0.3, { bloom: b, spin: 0.3, roll: 0, time: 0, stem: j === 0 });
+    drawFlowerAt(g, sp, cell * 0.3, { bloom: b, spin: 0.3, roll: 0, time: 0, stem: j === 0, detail: params.has('detail') });
     g.restore();
   });
 });

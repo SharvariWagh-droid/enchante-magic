@@ -388,7 +388,7 @@ export class LivingFlowerTrick implements Trick {
     if (budK > 0) {
       const dpr = ctx.view.dpr;
       const Rf = R * (0.55 + 0.45 * easeOutBack(budK)) * (0.75 + 0.25 * this.bloom) * Math.pow(sq, 0.6);
-      const img = this.renderer.render(SPECIES[this.species], Rf * dpr, { bloom: this.bloom, spin: now * 0.2, roll: 0, time: now, stem: false });
+      const img = this.renderer.render(SPECIES[this.species], Rf * dpr, { bloom: this.bloom, spin: now * 0.2, roll: 0, time: now, stem: false, detail: true });
       const s = img.width / dpr;
       // the head sits at the top of the stem: in the plant's rotated frame (0, -L*stemK*… ) — here the stem top is the head itself
       radialGlow(g, head.x, head.y, Rf * (1.8 + this.bloom), SPECIES[this.species].glow, (0.15 + 0.3 * this.bloom) * budK);

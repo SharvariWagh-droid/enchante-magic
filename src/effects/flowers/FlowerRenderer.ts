@@ -154,10 +154,20 @@ export class FlowerRenderer {
    * @returns the internal canvas (size ≈ 3.4R, flower centre in the middle)
    */
   render(species: FlowerSpecies, R: number, pose: FlowerPose): HTMLCanvasElement {
-    const size = Math.ceil(R * 3.6);
-    if (this.canvas.width !== size) {
-      this.canvas.width = this.canvas.height = size;
+    // the canvas grows in steps (resizing a canvas reallocates it: never per frame);
+    // the flower is always drawn in its middle, at its true size
+    const need = Math.ceil(R * 3.6);
+    if (this.canvas.width < need || this.canvas.width > need * 1.5) {
+      this.canvas.width = this.canvas.height = Math.ceil((need * 1.15) / 32) * 32;
+      this.last = null;
     }
+    // a slowly turning flower looks the same redrawn 30 times a second as 60
+    // (the detailed one, with its soft petal shadows, is not cheap)
+    const now = performance.now();
+    const l = this.last;
+    if (l && l.species === species && now - l.at < 30 && Math.abs(l.R - R) < R * 0.02 && Math.abs(l.bloom - pose.bloom) < 0.01 && l.fallen === (pose.fallen ?? 0)) return this.canvas;
+    this.last = { species, R, bloom: pose.bloom, fallen: pose.fallen ?? 0, at: now };
+    const size = this.canvas.width;
     const g = this.g;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(0, 0, size, size);
@@ -165,6 +175,7 @@ export class FlowerRenderer {
     drawFlowerAt(g, species, R, pose);
     return this.canvas;
   }
+  private last: { species: FlowerSpecies; R: number; bloom: number; fallen: number; at: number } | null = null;
 }
 
 /** Draws a flower centred at the current origin of `g`. */
@@ -323,7 +334,8 @@ function buildPetal(
       if (detail) {
         // a soft shadow cast on the petals behind this one: real depth between layers
         g.save();
-        g.shadowColor = 'rgba(18,0,4,0.55)';
+        const lum = (0.3 * base[0] + 0.59 * base[1] + 0.11 * base[2]) / 255;
+        g.shadowColor = css(shade(base, lum > 0.72 ? 0.45 : 0.12), lum > 0.72 ? 0.35 : 0.55);
         g.shadowBlur = R * 0.07;
         g.shadowOffsetX = -R * 0.012;
         g.shadowOffsetY = R * 0.025;
@@ -404,19 +416,26 @@ function drawDetail(
   const R0 = right[mk];
   g.save();
   g.clip(path);
+  // shadows and rims take the petal's own colour (a dark crimson for a red rose,
+  // a soft rose-grey for a white one): pale flowers get lighter shadows, or
+  // white petals turn dirty grey
+  const lum = (0.3 * base[0] + 0.59 * base[1] + 0.11 * base[2]) / 255;
+  const k = lum > 0.72 ? 0.45 : lum > 0.55 ? 0.7 : 1;
+  const dark = shade(mix(base, tip, 0.3), lum > 0.72 ? 0.55 : 0.18);
+  const rim = shade(tip, 1.35);
   // across the width: a cupped petal is deep in the middle and catches light on its rims
   const wg = g.createLinearGradient(L0[0], L0[1], R0[0], R0[1]);
   if (front) {
-    wg.addColorStop(0, 'rgba(255,70,90,0.18)');
-    wg.addColorStop(0.22, 'rgba(0,0,0,0)');
-    wg.addColorStop(0.5, 'rgba(30,0,6,0.34)');
-    wg.addColorStop(0.78, 'rgba(0,0,0,0)');
-    wg.addColorStop(1, 'rgba(255,70,90,0.14)');
+    wg.addColorStop(0, css(rim, 0.18));
+    wg.addColorStop(0.22, css(rim, 0));
+    wg.addColorStop(0.5, css(dark, 0.34 * k));
+    wg.addColorStop(0.78, css(rim, 0));
+    wg.addColorStop(1, css(rim, 0.14));
   } else {
     // the outside bulges toward us: lit across the middle, falling off at the sides
-    wg.addColorStop(0, 'rgba(20,0,4,0.38)');
-    wg.addColorStop(0.45, 'rgba(255,60,80,0.1)');
-    wg.addColorStop(1, 'rgba(20,0,4,0.42)');
+    wg.addColorStop(0, css(dark, 0.38 * k));
+    wg.addColorStop(0.45, css(rim, 0.1));
+    wg.addColorStop(1, css(dark, 0.42 * k));
   }
   g.fillStyle = wg;
   g.fill(path);
@@ -424,9 +443,10 @@ function drawDetail(
   const ox = b0[0] + (b1[0] - b0[0]) * 0.55;
   const oy = b0[1] + (b1[1] - b0[1]) * 0.55;
   const ag = g.createLinearGradient(b0[0], b0[1], ox, oy);
-  ag.addColorStop(0, 'rgba(12,0,3,0.75)');
-  ag.addColorStop(0.5, 'rgba(18,0,4,0.3)');
-  ag.addColorStop(1, 'rgba(18,0,4,0)');
+  const deep = shade(base, lum > 0.72 ? 0.4 : 0.1);
+  ag.addColorStop(0, css(deep, 0.75 * k));
+  ag.addColorStop(0.5, css(deep, 0.3 * k));
+  ag.addColorStop(1, css(deep, 0));
   g.fillStyle = ag;
   g.fill(path);
   // fine veins fanning from the base toward the upper edge

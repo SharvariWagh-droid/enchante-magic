@@ -378,7 +378,7 @@ export class RitualTrick implements Trick {
     // species (colour, petal form, centre) is recognisable before it blooms
     const peek = 0.45 * Math.sin(Math.PI * clamp((t - f.peekAt - TRANSITION_MS * 0.5) / 1600));
     const shown = f.bloom < 0.45 && peek > 0 ? Math.max(f.bloom, peek) : f.bloom;
-    const pose = { bloom: shown, spin: time * 0.25, roll: Math.sin(time * 0.9) * 0.06, time, stem: true };
+    const pose = { bloom: shown, spin: time * 0.25, roll: Math.sin(time * 0.9) * 0.06, time, stem: true, detail: true };
     const blit = (canvas: HTMLCanvasElement, alpha: number, scale: number) => {
       const s = (canvas.width / dpr) * scale;
       g.globalAlpha = alpha * fade;
