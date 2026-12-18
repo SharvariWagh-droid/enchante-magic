@@ -20,6 +20,8 @@ export class PersonLayer {
   private data: ImageData | null = null;
   private lastSeg: SegmentationFrame | null = null;
   private lastSrc: unknown = null;
+  private fade: CanvasGradient | null = null;
+  private fadeH = 0;
   /** fraction of the frame that is person, from the last mask (0..1) */
   coverage = 0;
 
@@ -44,6 +46,17 @@ export class PersonLayer {
     g.drawImage(this.mask, 0, 0, vw, vh);
     g.globalCompositeOperation = 'source-in';
     g.drawImage(src, 0, 0, vw, vh);
+    // the body melts away at the bottom of the picture instead of ending on a
+    // hard line where the camera image stops (worlds continue below it)
+    g.globalCompositeOperation = 'destination-out';
+    if (!this.fade || this.fadeH !== vh) {
+      this.fadeH = vh;
+      this.fade = g.createLinearGradient(0, vh * 0.86, 0, vh);
+      this.fade.addColorStop(0, 'rgba(0,0,0,0)');
+      this.fade.addColorStop(1, 'rgba(0,0,0,1)');
+    }
+    g.fillStyle = this.fade;
+    g.fillRect(0, vh * 0.86, vw, vh * 0.14);
     g.globalCompositeOperation = 'source-over';
     return this.out;
   }
@@ -71,8 +84,9 @@ export class PersonLayer {
         }
         const a = acc * inv;
         sum += a;
-        // a gentle curve: confident pixels solid, the soft rim kept soft
-        const k = a < 0.15 ? 0 : a > 0.65 ? 1 : (a - 0.15) / 0.5;
+        // confident pixels solid, a soft rim kept soft; the unsure fringe (where
+        // the room behind shows through as a halo) is dropped
+        const k = a < 0.38 ? 0 : a > 0.8 ? 1 : (a - 0.38) / 0.42;
         const o = (y * w + x) * 4;
         px[o] = px[o + 1] = px[o + 2] = 255;
         px[o + 3] = Math.round(k * 255);

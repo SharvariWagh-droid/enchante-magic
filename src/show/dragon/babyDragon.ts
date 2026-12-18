@@ -633,6 +633,8 @@ function drawEye(g: CanvasRenderingContext2D, art: DragonArt, s: number, p: Drag
   g.save();
   g.translate(s * 44 + p.yaw * 12, -2);
   g.rotate(-s * 0.12);
+  // a smaller, almond-shaped reptile eye (not a big round cartoon one)
+  g.scale(0.78, 0.62);
   g.beginPath();
   g.ellipse(0, 0, rx, ry, 0, 0, TAU);
   g.save();
@@ -656,9 +658,9 @@ function drawEye(g: CanvasRenderingContext2D, art: DragonArt, s: number, p: Drag
   g.fillStyle = sh;
   g.fillRect(-rx, -ry, rx * 2, ry);
   // wet reflections
-  g.fillStyle = 'rgba(255,255,255,0.92)';
+  g.fillStyle = 'rgba(255,255,255,0.8)';
   g.beginPath();
-  g.ellipse(-8, -10, 6.5, 4.4, -0.4, 0, TAU);
+  g.ellipse(-8, -10, 4.5, 3.2, -0.4, 0, TAU);
   g.fill();
   g.fillStyle = 'rgba(255,255,255,0.6)';
   g.beginPath();

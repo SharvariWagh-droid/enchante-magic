@@ -13,7 +13,7 @@ import { glowSprite, starSprite } from '../../effects/sprites';
 import { palmFacing, palmNormal } from '../../gestures/palmOrientation';
 import type { HandSide, TrackedHand } from '../../vision/types';
 import type { FrameContext } from '../types';
-import { drawCloudBody, drawCloudFace, drawRainbow, heartDrop, type CloudFace } from './cloudArt';
+import { drawCloudBody, drawCloudMood, drawRainbow, heartDrop, type CloudFace } from './cloudArt';
 
 const TAU = Math.PI * 2;
 const SHOW_S = 0.6;
@@ -46,7 +46,6 @@ export class FriendlyCloud {
   private still = 0;
   private faceUntil = 0;
   private tempFace: CloudFace | null = null;
-  private blinkAt = 0;
   private squeezing = false;
   private rainbowK = 0;
   private shake = 0;
@@ -285,11 +284,6 @@ export class FriendlyCloud {
       drawRainbow(g, this.pos.x + rr * 0.95, this.pos.y + Rr * 0.35, rr, Math.PI * 1.02, Math.PI * 1.98, this.rainbowK * this.alpha);
     }
     drawCloudBody(g, this.pos.x, this.pos.y, Rr, t / 1000, this.squash, this.alpha);
-    // blinking
-    if (t > this.blinkAt + 3800) this.blinkAt = t + rand(0, 2000);
-    const bt = (t - this.blinkAt) / 140;
-    const blink = bt > 0 && bt < 1 ? Math.sin(bt * Math.PI) : 0;
-    const look = { x: clamp(this.vel.x / 200, -1, 1), y: clamp(this.vel.y / 200, -1, 1) };
-    drawCloudFace(g, this.pos.x, this.pos.y, Rr / this.squash ** 0.3, this.face, look, this.face === 'happy' && this.squeezing ? 1 : blink, t / 1000, this.alpha);
+    drawCloudMood(g, this.pos.x, this.pos.y, Rr, this.squeezing ? 'squeeze' : this.face, t / 1000, this.alpha);
   }
 }

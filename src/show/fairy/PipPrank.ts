@@ -23,7 +23,7 @@ import { clamp, easeInOutCubic, easeOutCubic, lerp, rand, type Vec2 } from '../.
 import { glowSprite, petalSprite, starSprite, PETAL_COLORS } from '../../effects/sprites';
 import { LM } from '../../vision/types';
 import { makeCanvas } from '../dragon/texture';
-import { drawCloudBody, drawCloudFace, drawRainbow, heartDrop, type CloudFace } from '../heart/cloudArt';
+import { drawCloudBody, drawCloudMood, drawRainbow, heartDrop, type CloudFace } from '../heart/cloudArt';
 import type { FrameContext } from '../types';
 import type { FairyMode } from './personality';
 
@@ -499,7 +499,7 @@ export class PipPrank {
       cg.globalAlpha = 1;
     }
     const face: CloudFace = this.step === 'rain' ? 'squeeze' : sorry ? 'love' : 'wow';
-    drawCloudFace(cg, S / 2, S / 2, R, face, { x: 0, y: 0.6 }, 0, t, 1);
+    drawCloudMood(cg, S / 2, S / 2, R, face, t, 1);
     g.save();
     g.globalAlpha = c.k;
     g.drawImage(cc, 0, 0, S, S, c.x - S / 2, c.y - S / 2, S, S);

@@ -5,17 +5,7 @@ import { smokeSprite } from '../../effects/elementFx';
 import { glowSprite, starSprite } from '../../effects/sprites';
 import { heldFor } from '../../vision/HandTracker';
 import { LM } from '../../vision/types';
-import {
-  ANIMALS,
-  SPRITE_FOOT_X,
-  SPRITE_FOOT_Y,
-  SPRITE_W,
-  animalById,
-  animalSprite,
-  drawAnimalLive,
-  type AnimalDef,
-  type AnimalId,
-} from '../hat/animals';
+import { ANIMALS, animalById, animalPhoto, preloadAnimals, type AnimalDef, type AnimalId } from '../hat/animals';
 import { Dragon, Phoenix, drawTopHat, popSparkles } from '../hat/creatures';
 import type { FrameContext, Trick, TrickStatus } from '../types';
 
@@ -24,7 +14,7 @@ import type { FrameContext, Trick, TrickStatus } from '../types';
  *
  * Open your right palm: a magician's top hat appears above it (upside down,
  * opening up). Summon the wand with the left index circle, then swing it:
- * each swing pulls a fluffy animal out of the hat. After three animals the
+ * each swing pulls a real animal out of the hat. After three animals the
  * magic goes wrong — on purpose. One more swing repairs the hat and a
  * PHOENIX rises out of it; the next swing releases a DRAGON.
  */
@@ -42,19 +32,24 @@ interface Animal {
   to: Vec2;
   S: number;
   facing: number;
-  blinkAt: number;
   callUntil: number;
   nextCall: number;
   nextMove: number;
   joy: number;
-  spin: number;
-  squash: number;
+  /** body tilt (radians): a lean into a leap, a waddle */
+  tilt: number;
+  /** 0..1: how far it has grown out of the hat's magic */
+  grow: number;
   hopT: number; // seconds left in a hop
   hopH: number;
+  /** walking speed (× S per second), for the gait */
+  walk: number;
   look: Vec2;
-  flap: number;
   seed: number;
 }
+
+/** half the photo's width on stage, px */
+const halfWidth = (def: AnimalDef, S: number) => (S * def.w) / def.h / 2;
 
 const SWING_SPEED = 1.5; // × view unit per second: a quick flick of the wand
 const MAX_ANIMALS = 5;
@@ -90,7 +85,9 @@ export class HatTrick implements Trick {
     return this.phase === 'failing' || this.phase === 'phoenix' || this.phase === 'dragon' || this.phase === 'appearing';
   }
 
-  enter() {}
+  enter() {
+    preloadAnimals();
+  }
   exit() {}
   reset() {
     this.phase = 'none';
@@ -156,11 +153,12 @@ export class HatTrick implements Trick {
   }
 
   private spawnAnimal(ctx: FrameContext, def: AnimalDef) {
-    const S = ctx.view.unit * (def.special === 'whale' ? 0.2 : 0.15);
+    preloadAnimals();
+    const S = ctx.view.unit * def.size;
     const to = this.restingSpot(ctx, def, S);
     const a: Animal = {
       def,
-      pos: { x: this.hatPos.x, y: this.hatPos.y + S * 0.6 },
+      pos: { x: this.hatPos.x, y: this.hatPos.y + S * 0.3 },
       vel: { x: 0, y: 0 },
       state: 'emerge',
       t0: this.now,
@@ -168,17 +166,16 @@ export class HatTrick implements Trick {
       to,
       S,
       facing: to.x < this.hatPos.x ? -1 : 1,
-      blinkAt: this.now + rand(1, 3),
       callUntil: this.now + 0.9,
       nextCall: this.now + rand(5, 10),
       nextMove: this.now + rand(2, 4),
       joy: 1,
-      spin: 0,
-      squash: 1,
+      tilt: 0,
+      grow: 0,
       hopT: 0,
       hopH: 0,
+      walk: 0,
       look: { x: 0, y: 0 },
-      flap: 0,
       seed: Math.random() * 100,
     };
     this.animals.push(a);
@@ -187,7 +184,7 @@ export class HatTrick implements Trick {
     sound.animal(def.id);
     popSparkles(ctx, this.hatPos, 26, ['#f3c969', '#ffc8f0', '#ffffff']);
     ctx.fairy({ kind: 'animal', animal: def.name });
-    ctx.gestures.note(`Wand swing ✦ a ${def.name}!`, ctx.t);
+    ctx.gestures.note(`Wand swing ✦ ${/^[aeiou]/.test(def.name) ? 'an' : 'a'} ${def.name}!`, ctx.t);
     // too many on stage: the oldest waves goodbye
     const staying = this.animals.filter((x) => x.state !== 'leave');
     if (staying.length > MAX_ANIMALS) this.leave(staying[0]);
@@ -199,7 +196,9 @@ export class HatTrick implements Trick {
     let best: Vec2 = { x: w * 0.3, y: h * 0.86 };
     let bestScore = -Infinity;
     for (let i = 0; i < 14; i++) {
-      const p = floats ? { x: rand(w * 0.12, w * 0.88), y: rand(h * 0.22, h * 0.45) } : { x: rand(w * 0.08, w * 0.92), y: h - Math.max(70, h * 0.1) - rand(0, h * 0.06) };
+      // keep the whole animal in the picture (a float also sways by up to S either side)
+      const half = halfWidth(def, S) + (floats ? S : 0) + 8;
+      const p = floats ? { x: rand(half, w - half), y: rand(h * 0.25, h * 0.42) + S } : { x: rand(half, w - half), y: h - Math.max(40, h * 0.05) - rand(0, h * 0.07) };
       // keep clear of the hat, the other animals and the middle (where the performer is)
       let score = Math.min(Math.abs(p.x - this.hatPos.x) / (S * 1.4), 1.5);
       for (const o of this.animals) if (o.state !== 'leave') score += Math.min(Math.hypot(o.to.x - p.x, o.to.y - p.y) / (S * 1.6), 1.2);
@@ -356,14 +355,12 @@ export class HatTrick implements Trick {
     const e = now - a.t0;
     const { w } = ctx.view;
     a.joy = Math.max(0, a.joy - dt * 0.6);
-    a.flap += dt * (a.def.motion === 'flutter' ? 16 : 10);
-    if (now > a.blinkAt + 0.13) a.blinkAt = now + rand(2, 4.5);
     switch (a.state) {
       case 'emerge': {
-        // climbs out of the hat opening
-        const k = clamp(e / 0.55);
-        a.pos = { x: this.hatPos.x, y: this.hatPos.y + a.S * lerp(0.9, -0.15, easeOutBack(k)) };
-        a.squash = lerp(0.6, 1.1, k);
+        // rises out of the hat opening, growing from the hat's magic to full size
+        const k = clamp(e / 0.7);
+        a.grow = lerp(0.3, 0.55, easeOutBack(k));
+        a.pos = { x: this.hatPos.x, y: this.hatPos.y + a.S * a.grow * lerp(0.9, -0.05, easeOutBack(k)) };
         if (k >= 1) {
           a.state = 'jump';
           a.t0 = now;
@@ -373,20 +370,22 @@ export class HatTrick implements Trick {
       }
       case 'jump': {
         // a big leap (or a flight) to its place on the stage
-        const dur = 0.95;
+        const dur = 1.0;
         const k = clamp(e / dur);
-        const apex = Math.min(a.from.y, a.to.y) - a.S * 1.4;
+        const apex = Math.min(a.from.y, a.to.y) - a.S * 0.9;
         const x = lerp(a.from.x, a.to.x, k);
         const y = (1 - k) * (1 - k) * a.from.y + 2 * (1 - k) * k * apex + k * k * a.to.y;
         a.pos = { x, y };
-        a.spin = a.def.motion === 'hop' || a.def.motion === 'bounce' ? Math.sin(k * Math.PI) * 0.4 * a.facing : 0;
-        a.squash = 1 + Math.sin(k * Math.PI) * 0.12;
+        a.grow = lerp(0.55, 1, clamp(k * 1.4));
+        // a real leap: nose up on take-off, nose down for the landing
+        const air = a.def.motion === 'float' || a.def.motion === 'flutter';
+        a.tilt = air || a.def.facing === 'front' ? 0 : (0.5 - k) * 0.35 * a.facing;
         if (k >= 1) {
           a.state = 'idle';
           a.t0 = now;
-          a.squash = 0.75; // landing squash
-          a.spin = 0;
-          if (a.def.motion !== 'float' && a.def.motion !== 'flutter') this.dust(ctx, a.pos, a.S);
+          a.tilt = 0;
+          a.grow = 1;
+          if (!air) this.dust(ctx, a.pos, a.S);
         }
         break;
       }
@@ -404,7 +403,7 @@ export class HatTrick implements Trick {
         break;
       }
     }
-    a.squash = lerp(a.squash, 1, clamp(dt * 8));
+    if (a.state === 'idle') a.tilt = lerp(a.tilt, 0, clamp(dt * 6));
   }
 
   private idle(ctx: FrameContext, a: Animal, now: number, dt: number, w: number) {
@@ -421,8 +420,8 @@ export class HatTrick implements Trick {
         look = p;
         handNear = Math.max(handNear, 1 - d / (a.S * 2.2));
         const speed = Math.hypot(hd.vel.x, hd.vel.y) * ctx.view.scale;
-        // a fast hand swooping by startles it into a happy spin-hop
-        if (speed > ctx.view.unit * 1.2 && a.hopT <= 0 && d < a.S * 1.5) this.hop(a, 1.3, true);
+        // a fast hand swooping by startles it into a little jump
+        if (speed > ctx.view.unit * 1.2 && a.hopT <= 0 && d < a.S * 1.5) this.hop(a, 1.2);
       }
     }
     if (!look) {
@@ -436,7 +435,7 @@ export class HatTrick implements Trick {
         }
       }
       // friends nearby sometimes hop together
-      if (look && Math.random() < 0.003) this.hop(a, 0.8, false);
+      if (look && Math.random() < 0.003) this.hop(a, 0.6);
     }
     const lx = look ? clamp((look.x - a.pos.x) / (a.S * 2), -1, 1) : 0;
     const ly = look ? clamp((look.y - (a.pos.y - a.S * 0.7)) / (a.S * 2), -1, 1) : 0.2;
@@ -447,7 +446,7 @@ export class HatTrick implements Trick {
     // ---- its own way of moving
     if (m === 'float' || m === 'flutter') {
       const t = now + a.seed;
-      const amp = m === 'flutter' ? a.S * 1.6 : a.S * 0.8;
+      const amp = m === 'flutter' ? a.S : a.S * 0.8;
       const target = { x: a.to.x + Math.sin(t * 0.5) * amp, y: a.to.y + Math.sin(t * (m === 'flutter' ? 1.7 : 0.9)) * a.S * 0.35 };
       const nx = lerp(a.pos.x, target.x, clamp(dt * 2));
       if (Math.abs(nx - a.pos.x) > 0.2) a.facing = Math.sign(nx - a.pos.x);
@@ -459,23 +458,23 @@ export class HatTrick implements Trick {
         const k = 1 - a.hopT / 0.5;
         a.hopT -= dt;
         a.pos.y = a.to.y - Math.sin(clamp(k) * Math.PI) * a.hopH;
-        if (a.hopT <= 0) {
-          a.pos.y = a.to.y;
-          a.squash = 0.8;
-          a.spin = 0;
-        }
+        if (a.hopT <= 0) a.pos.y = a.to.y;
       } else if (now > a.nextMove) {
         a.nextMove = now + rand(1.6, 3.5);
-        // hoppers wander, waddlers shuffle, stompers stomp, the rest bounce in place
-        if (m === 'hop' || m === 'waddle' || m === 'stomp') {
-          const step = (m === 'hop' ? 0.9 : m === 'waddle' ? 0.5 : 0.35) * a.S * (Math.random() < 0.5 ? -1 : 1);
-          a.to = { x: clamp(a.to.x + step, w * 0.06, w * 0.94), y: a.to.y };
+        // hoppers hop about, trotters and waddlers wander a few steps,
+        // the big ones amble slowly (and sometimes just stay put)
+        const step = (m === 'hop' ? 0.9 : m === 'trot' ? 0.7 : m === 'waddle' ? 0.5 : 0.4) * a.S * (Math.random() < 0.5 ? -1 : 1);
+        if (m !== 'stomp' || Math.random() < 0.6) {
+          const half = halfWidth(a.def, a.S) + 8;
+          a.to = { x: clamp(a.to.x + step, half, w - half), y: a.to.y };
           a.facing = Math.sign(step);
         }
-        this.hop(a, m === 'hop' ? 1 : m === 'stomp' ? 0.3 : 0.55, false);
-        if (m === 'stomp') this.dust(ctx, a.pos, a.S * 0.6);
+        if (m === 'hop') this.hop(a, 1);
       }
-      a.pos.x = lerp(a.pos.x, a.to.x, clamp(dt * 3));
+      const speed = m === 'stomp' ? 1.2 : m === 'waddle' ? 2 : 3;
+      const nx = lerp(a.pos.x, a.to.x, clamp(dt * speed));
+      a.walk = Math.abs(nx - a.pos.x) / Math.max(dt, 1e-3) / a.S;
+      a.pos.x = nx;
     }
     // ---- calling out now and then
     if (now > a.nextCall) {
@@ -485,14 +484,10 @@ export class HatTrick implements Trick {
     }
   }
 
-  private hop(a: Animal, height: number, spin: boolean) {
+  private hop(a: Animal, height: number) {
     a.hopT = 0.5;
-    a.hopH = a.S * 0.35 * height;
-    a.squash = 0.82;
-    if (spin) {
-      a.spin = 0.001;
-      a.joy = 1;
-    }
+    a.hopH = a.S * 0.3 * height;
+    a.joy = 1;
   }
 
   private dust(ctx: FrameContext, p: Vec2, S: number) {
@@ -536,13 +531,43 @@ export class HatTrick implements Trick {
   }
 
   private renderAnimal(g: CanvasRenderingContext2D, ctx: FrameContext, a: Animal, now: number) {
-    const S = a.S;
-    const dpr = ctx.view.dpr;
-    const breathe = 1 + Math.sin(now * 2.4 + a.seed) * 0.025;
-    const sy = a.squash * breathe;
-    const sx = 1 / Math.sqrt(sy);
-    const rock = a.def.motion === 'waddle' ? Math.sin(now * 7 + a.seed) * 0.12 : a.def.motion === 'swing' ? Math.sin(now * 3 + a.seed) * 0.15 : a.def.motion === 'stomp' ? Math.sin(now * 2 + a.seed) * 0.05 : 0;
+    const def = a.def;
+    const img = animalPhoto(def.id);
+    const H = a.S * a.grow;
+    const W = (H * def.w) / def.h;
+    const air = def.motion === 'float' || def.motion === 'flutter';
     const fade = a.state === 'leave' ? 1 - clamp((now - a.t0 - 0.7) / 0.35) : 1;
+    const t = now + a.seed;
+    // ---- how a real body moves: breathing, a gait, a waddle, a glide
+    let bob = 0;
+    let tilt = a.tilt;
+    if (air) {
+      bob = Math.sin(t * (def.motion === 'flutter' ? 1.8 : 1.1)) * H * 0.04;
+      tilt += Math.sin(t * 0.9) * (def.motion === 'flutter' ? 0.06 : 0.04);
+    } else if (a.state === 'idle' && a.hopT <= 0) {
+      const gait = clamp(a.walk * 2);
+      const step = t * (def.motion === 'stomp' ? 5 : 9);
+      bob = -Math.abs(Math.sin(step)) * H * 0.025 * gait;
+      if (def.motion === 'waddle') tilt += Math.sin(step) * 0.07 * Math.max(gait, 0.15);
+    }
+    const breathe = 1 + Math.sin(t * (def.size > 0.24 ? 1.6 : 2.6)) * 0.012;
+    // ---- a soft contact shadow, so it sits in the room (shrinks as it leaves the floor)
+    if (!air && a.state !== 'emerge') {
+      const ground = a.state === 'idle' ? a.to.y : Math.max(a.pos.y, a.to.y);
+      const lift = clamp((ground - a.pos.y) / (a.S * 0.8));
+      g.save();
+      g.globalAlpha = 0.42 * fade * (1 - lift * 0.6) * a.grow;
+      g.translate(a.pos.x, ground);
+      g.scale(1, 0.18);
+      const r = W * 0.48 * (1 - lift * 0.3);
+      const sh = g.createRadialGradient(0, 0, 0, 0, 0, r);
+      sh.addColorStop(0, 'rgba(0,0,0,0.85)');
+      sh.addColorStop(0.6, 'rgba(0,0,0,0.35)');
+      sh.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = sh;
+      g.fillRect(-r, -r, r * 2, r * 2);
+      g.restore();
+    }
     g.save();
     if (a.state === 'emerge') {
       // only the part above the hat's rim is visible: it is climbing out
@@ -550,24 +575,25 @@ export class HatTrick implements Trick {
       g.rect(0, 0, ctx.view.w, this.hatPos.y + this.hatW * 0.04);
       g.clip();
     }
+    // the hat's magic still clings to it as it comes out
+    const magic = a.state === 'emerge' ? 1 : a.state === 'jump' ? 1 - clamp((now - a.t0) / 0.8) : 0;
+    if (magic > 0.02) radialGlow(g, a.pos.x, a.pos.y - H * 0.5, H * 1.1, '#e9d8ff', 0.35 * magic * fade);
     g.globalAlpha = fade;
-    g.translate(a.pos.x, a.pos.y);
-    g.rotate(rock + (a.spin !== 0 && a.hopT > 0 ? (1 - a.hopT / 0.5) * Math.PI * 2 * a.facing : a.spin));
-    g.scale(sx * a.facing, sy);
-    if (a.def.special !== 'butterfly') {
-      const spr = animalSprite(a.def, S * dpr);
-      const k = S / (spr.width / SPRITE_W);
-      g.drawImage(spr, -SPRITE_FOOT_X * S, -SPRITE_FOOT_Y * S, spr.width * k, spr.height * k);
+    g.translate(a.pos.x, a.pos.y + bob);
+    g.rotate(tilt);
+    // flip a side-on photo so the animal faces where it is going
+    const flip = def.facing === 'front' ? 1 : def.facing === 'left' ? -a.facing : a.facing;
+    g.scale(flip, breathe);
+    if (img) {
+      g.imageSmoothingQuality = 'medium';
+      g.drawImage(img, -W / 2, -H, W, H);
+      if (magic > 0.02) {
+        // a glow over the fur that fades as the magic lets go
+        g.globalCompositeOperation = 'lighter';
+        g.globalAlpha = fade * magic * 0.35;
+        g.drawImage(img, -W / 2, -H, W, H);
+      }
     }
-    drawAnimalLive(g, a.def, S, {
-      time: now,
-      blink: now > a.blinkAt && now < a.blinkAt + 0.13,
-      lookX: a.look.x * a.facing,
-      lookY: a.look.y,
-      open: now < a.callUntil ? 0.5 + 0.5 * Math.abs(Math.sin(now * 16)) : 0,
-      joy: a.joy,
-      flap: a.flap,
-    });
     g.restore();
   }
 

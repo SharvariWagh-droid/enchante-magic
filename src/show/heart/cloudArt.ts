@@ -2,9 +2,9 @@
  * The Friendly Cloud's art: a soft, real-looking cumulus built from lumpy
  * puffs (each puff a cauliflower of small blobs), shaded like a real cloud —
  * a grey-blue underside in its own shadow, sunlit white tops, a warm rim of
- * light — breathing gently; a sweet face on it (glossy eyes that blink, a
- * mouth, blush) with expressions; a real rainbow (soft spectral bands, a
- * faint secondary bow); and glassy heart-shaped raindrops.
+ * light — breathing gently, its mood shown as light glowing inside it; a
+ * real rainbow (soft spectral bands, a faint secondary bow); and glassy
+ * heart-shaped raindrops.
  */
 import { makeCanvas, seeded } from '../dragon/texture';
 
@@ -109,115 +109,24 @@ export function drawCloudBody(g: CanvasRenderingContext2D, x: number, y: number,
 
 export type CloudFace = 'happy' | 'wow' | 'sleepy' | 'squeeze' | 'love' | 'sad' | 'dizzy';
 
-/** the face, centred at (x, y); `look` is where the eyes look (-1..1), `blink` 0 open … 1 shut */
-export function drawCloudFace(g: CanvasRenderingContext2D, x: number, y: number, R: number, face: CloudFace, look: { x: number; y: number }, blink: number, t: number, alpha: number) {
+/**
+ * No cartoon face: the cloud's mood shows the way a real cloud's would,
+ * as light glowing inside it (warm when happy, rosy when it loves you,
+ * bright when surprised, none when sad).
+ */
+export function drawCloudMood(g: CanvasRenderingContext2D, x: number, y: number, R: number, face: CloudFace, t: number, alpha: number) {
+  const col = face === 'love' || face === 'squeeze' ? '255,170,200' : face === 'wow' ? '255,255,255' : face === 'happy' ? '255,236,190' : face === 'dizzy' ? '220,200,255' : null;
+  if (!col) return;
+  const k = (face === 'love' || face === 'squeeze' ? 0.5 : 0.32) * (0.85 + 0.15 * Math.sin(t * 2.2)) * alpha;
   g.save();
-  g.globalAlpha = alpha;
-  g.translate(x, y + R * 0.08);
-  const ex = R * 0.26;
-  const er = R * 0.085;
-  // blush
-  for (const sd of [-1, 1]) {
-    const bg = g.createRadialGradient(sd * R * 0.42, R * 0.13, 0, sd * R * 0.42, R * 0.13, R * 0.16);
-    bg.addColorStop(0, face === 'love' ? 'rgba(255,110,150,0.65)' : 'rgba(255,140,170,0.5)');
-    bg.addColorStop(1, 'rgba(255,140,170,0)');
-    g.fillStyle = bg;
-    g.beginPath();
-    g.arc(sd * R * 0.42, R * 0.13, R * 0.16, 0, TAU);
-    g.fill();
-  }
-  g.lineCap = 'round';
-  g.strokeStyle = '#3a3550';
-  g.fillStyle = '#2c2840';
-  g.lineWidth = Math.max(1.5, R * 0.035);
-  for (const sd of [-1, 1]) {
-    const cx = sd * ex;
-    if (face === 'squeeze') {
-      // > <
-      g.beginPath();
-      g.moveTo(cx - sd * er, -er);
-      g.lineTo(cx + sd * er * 0.6, 0);
-      g.lineTo(cx - sd * er, er);
-      g.stroke();
-    } else if (face === 'happy' && blink > 0.5) {
-      g.beginPath();
-      g.arc(cx, er * 0.4, er, Math.PI * 1.1, Math.PI * 1.9);
-      g.stroke();
-    } else if (face === 'love') {
-      // heart eyes
-      g.fillStyle = '#ff4f7e';
-      const s = er * 1.3;
-      g.beginPath();
-      g.moveTo(cx, s * 0.7);
-      g.bezierCurveTo(cx - s * 1.3, -s * 0.1, cx - s * 0.5, -s * 1.1, cx, -s * 0.35);
-      g.bezierCurveTo(cx + s * 0.5, -s * 1.1, cx + s * 1.3, -s * 0.1, cx, s * 0.7);
-      g.fill();
-      g.fillStyle = '#2c2840';
-    } else if (face === 'dizzy') {
-      g.beginPath();
-      for (let a = 0; a < TAU * 1.6; a += 0.3) {
-        const r = (a / (TAU * 1.6)) * er * 1.1;
-        const px = cx + Math.cos(a + t * 6 * sd) * r;
-        const py = Math.sin(a + t * 6 * sd) * r;
-        if (a === 0) g.moveTo(px, py);
-        else g.lineTo(px, py);
-      }
-      g.stroke();
-    } else {
-      // glossy eyes (with a lid for blinking or sleepiness)
-      const big = face === 'wow' ? 1.3 : 1;
-      const lid = face === 'sleepy' ? Math.max(blink, 0.55) : blink;
-      const h = er * big * (1 - lid * 0.92);
-      g.fillStyle = '#2c2840';
-      g.beginPath();
-      g.ellipse(cx + look.x * er * 0.3, look.y * er * 0.3, er * 0.85 * big, Math.max(0.6, h), 0, 0, TAU);
-      g.fill();
-      if (h > er * 0.4) {
-        g.fillStyle = 'rgba(255,255,255,0.95)';
-        g.beginPath();
-        g.arc(cx + look.x * er * 0.3 - er * 0.28, look.y * er * 0.3 - h * 0.38, er * 0.28 * big, 0, TAU);
-        g.fill();
-        g.beginPath();
-        g.arc(cx + look.x * er * 0.3 + er * 0.25, look.y * er * 0.3 + h * 0.3, er * 0.12 * big, 0, TAU);
-        g.fill();
-      }
-      if (face === 'sad') {
-        g.beginPath();
-        g.moveTo(cx - sd * er * 1.1, -er * 1.5);
-        g.lineTo(cx + sd * er * 0.6, -er * 1.9);
-        g.stroke();
-      }
-    }
-  }
-  // mouth
-  const my = R * 0.17;
+  g.globalCompositeOperation = 'lighter';
+  const gr = g.createRadialGradient(x, y + R * 0.05, 0, x, y + R * 0.05, R * 0.85);
+  gr.addColorStop(0, `rgba(${col},${k})`);
+  gr.addColorStop(1, `rgba(${col},0)`);
+  g.fillStyle = gr;
   g.beginPath();
-  if (face === 'wow') {
-    g.fillStyle = '#5a2c40';
-    g.ellipse(0, my + R * 0.02, R * 0.06, R * 0.075, 0, 0, TAU);
-    g.fill();
-  } else if (face === 'sad') {
-    g.arc(0, my + R * 0.1, R * 0.08, Math.PI * 1.15, Math.PI * 1.85);
-    g.stroke();
-  } else if (face === 'sleepy') {
-    g.ellipse(0, my, R * 0.035, R * 0.025, 0, 0, TAU);
-    g.stroke();
-  } else if (face === 'squeeze' || face === 'love' || face === 'happy') {
-    // an open smile with a little tongue
-    g.fillStyle = '#5a2c40';
-    g.moveTo(-R * 0.1, my - R * 0.01);
-    g.quadraticCurveTo(0, my + R * 0.16, R * 0.1, my - R * 0.01);
-    g.closePath();
-    g.fill();
-    g.fillStyle = '#ff8fa6';
-    g.beginPath();
-    g.ellipse(0, my + R * 0.06, R * 0.045, R * 0.025, 0, 0, TAU);
-    g.fill();
-  } else {
-    g.moveTo(-R * 0.08, my);
-    g.quadraticCurveTo(0, my + R * 0.08, R * 0.08, my);
-    g.stroke();
-  }
+  g.arc(x, y + R * 0.05, R * 0.85, 0, TAU);
+  g.fill();
   g.restore();
 }
 

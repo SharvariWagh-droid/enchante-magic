@@ -69,13 +69,13 @@ export type AnimalVoice =
   | 'frog'
   | 'monkey'
   | 'lion'
-  | 'dinosaur'
+  | 'owl'
   | 'elephant'
-  | 'gorilla'
+  | 'redpanda'
   | 'whale'
   | 'cow'
   | 'llama'
-  | 'butterfly'
+  | 'hedgehog'
   | 'koala';
 
 // D major pentatonic-ish palette for a dreamy, consonant sound world
@@ -424,15 +424,17 @@ export class SoundEngine {
         this.call(t, 0.9, [150, 190, 110], [[500, 3], [1100, 4]], 0.42 * v, 'sawtooth', [30, 14]);
         this.noiseSweep(t, 0.8, 1200, 250, 0.08 * v, 1.2);
         break;
-      case 'dinosaur':
-        this.call(t, 0.5, [300, 520, 260], [[800, 4], [1800, 5]], 0.32 * v, 'sawtooth', [20, 20]);
+      case 'owl':
+        // a soft two-note hoot
+        this.call(t, 0.32, [390, 370], [[700, 3]], 0.2 * v, 'sine', [3, 4]);
+        this.call(t + 0.45, 0.55, [400, 380, 350], [[700, 3]], 0.22 * v, 'sine', [3, 4]);
         break;
       case 'elephant':
         this.call(t, 0.7, [420, 900, 720], [[1200, 3], [2600, 4]], 0.32 * v, 'sawtooth', [7, 18]);
         break;
-      case 'gorilla':
-        for (let i = 0; i < 4; i++) this.tone(95, t + i * 0.13, 0.12, 0.16 * v, 'sine', 50);
-        this.call(t + 0.6, 0.3, [330, 460], [[700, 4]], 0.28 * v, 'triangle');
+      case 'redpanda':
+        // the red panda's 'huff-quack' twitter
+        for (const d of [0, 0.14, 0.28]) this.call(t + d, 0.1, [900, 1300], [[1800, 5]], 0.16 * v, 'triangle', [0, 0], [20, 0.3]);
         break;
       case 'whale':
         this.call(t, 1.6, [280, 620, 380, 520], [], 0.12 * v, 'sine', [4, 10]);
@@ -444,9 +446,10 @@ export class SoundEngine {
       case 'llama':
         this.call(t, 0.6, [340, 360, 300], [[700, 6], [1700, 7]], 0.26 * v, 'triangle', [6, 10], [12, 0.3]);
         break;
-      case 'butterfly':
-        this.noiseSweep(t, 0.3, 3000, 7000, 0.04 * v, 6);
-        this.arpeggio(t + 0.05, [2349.3, 2793.8, 3520], 0.06, 0.03 * v, 0.7);
+      case 'hedgehog':
+        // busy little snuffles
+        for (const d of [0, 0.12, 0.24, 0.42]) this.noiseSweep(t + d, 0.08, 1800, 900, 0.05 * v, 4);
+        this.tone(1500, t + 0.55, 0.07, 0.025 * v, 'sine', 1900);
         break;
       case 'koala':
         this.call(t, 0.5, [95, 85], [[300, 3], [700, 4]], 0.45 * v, 'sawtooth', [0, 0], [16, 0.6]);

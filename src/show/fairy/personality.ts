@@ -178,11 +178,15 @@ const POOLS: Record<FairyCueKind, Pool> = {
     { text: `A ${(c as { species: string }).species}! Ooh la la!`, mood: 'excited' },
     { text: `${(c as { species: string }).species}… smells like magic!`, mood: 'happy' },
   ],
-  animal: (c) => [
-    { text: `A ${(c as { animal: string }).animal}?! EEEE, so fluffy!`, mood: 'surprised', action: 'surprise' },
-    { text: `Hello, little ${(c as { animal: string }).animal}!`, mood: 'excited' },
-    { text: `How did a ${(c as { animal: string }).animal} even FIT in there?`, mood: 'surprised', action: 'surprise' },
-  ],
+  animal: (c) => {
+    const n = (c as { animal: string }).animal;
+    const a = /^[aeiou]/i.test(n) ? 'an' : 'a';
+    return [
+      { text: `${a[0].toUpperCase() + a.slice(1)} ${n}?! A real one!`, mood: 'surprised', action: 'surprise' },
+      { text: `Oh, hello there, ${n}!`, mood: 'excited' },
+      { text: `How did ${a} ${n} even fit in there?`, mood: 'surprised', action: 'surprise' },
+    ];
+  },
   legend: (c) =>
     (c as { creature: string }).creature === 'phoenix'
       ? [{ text: 'WHOA! A real PHOENIX! Look at those wings!', mood: 'excited', action: 'surprise', hold: 3.5 }]

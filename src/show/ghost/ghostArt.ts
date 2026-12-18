@@ -3,9 +3,11 @@ import { clamp } from '../../core/math';
 import { glowSprite } from '../../effects/sprites';
 
 /**
- * "Boo", the friendliest ghost in the castle: a round, glowing, translucent
- * little sheet ghost. Drawn live with a handful of paths (cheap); nothing about
- * it is meant to be scary — big shiny eyes, blush, a tiny smile.
+ * "Boo", the friendliest ghost in the castle — drawn as a real-feeling
+ * apparition rather than a cartoon: a translucent veil of cold light with a
+ * soft hood, slow-flowing folds, wispy sleeves and a hem that dissolves into
+ * smoke trails. The face is only two soft shadowed hollows with a glint of
+ * light (never scary), and a dark open "O" when it says boo.
  */
 
 export type GhostMood = 'happy' | 'boo' | 'giggle' | 'shy' | 'curious' | 'wave';
@@ -34,134 +36,134 @@ const TAU = Math.PI * 2;
 export function drawGhost(g: CanvasRenderingContext2D, p: GhostPose) {
   if (p.alpha <= 0.01) return;
   const { r, t } = p;
+  const A = p.alpha;
   g.save();
   g.translate(p.x, p.y);
   g.rotate(p.lean * 0.22);
 
-  // soft aura
+  // cold aura around it
   g.globalCompositeOperation = 'lighter';
-  g.globalAlpha = 0.35 * p.alpha;
-  const gs = r * 4.2;
-  g.drawImage(glowSprite('#c9d8ff'), -gs / 2, -gs / 2 + r * 0.2, gs, gs);
-  g.globalCompositeOperation = 'source-over';
+  g.globalAlpha = 0.3 * A;
+  const gs = r * 4.6;
+  g.drawImage(glowSprite('#bcd0ff'), -gs / 2, -gs / 2 + r * 0.4, gs, gs);
 
-  // ---- body: a dome with a wavy, fluttering hem
-  const squash = 1 + Math.sin(t * 2.2) * 0.03;
-  g.scale(1 / squash, squash);
-  const hemY = r * 1.15;
-  const body = new Path2D();
-  body.moveTo(-r, 0);
-  body.arc(0, 0, r, Math.PI, 0);
-  body.bezierCurveTo(r * 1.02, r * 0.45, r * 1.08, hemY * 0.8, r * 1.05, hemY);
-  const scallops = 4;
-  const w = (r * 2.1) / scallops;
-  for (let i = 0; i < scallops; i++) {
-    const x0 = r * 1.05 - i * w;
-    const wob = Math.sin(t * 5 + i * 1.7) * r * 0.08;
-    body.quadraticCurveTo(x0 - w * 0.5, hemY + r * 0.28 + wob, x0 - w, hemY + (i === scallops - 1 ? 0 : Math.sin(t * 5 + i) * r * 0.04));
+  // ---- the veil: hood, shoulders, a robe that widens and dissolves
+  const sway = (k: number) => Math.sin(t * 1.7 + k * 2.1) * r * 0.08 * k;
+  const hem = r * 2.1;
+  const veil = new Path2D();
+  veil.moveTo(-r * 0.92, r * 0.1);
+  veil.bezierCurveTo(-r * 1.0, -r * 0.75, -r * 0.5, -r * 1.12, 0, -r * 1.1);
+  veil.bezierCurveTo(r * 0.5, -r * 1.12, r * 1.0, -r * 0.75, r * 0.92, r * 0.1);
+  veil.bezierCurveTo(r * 1.15 + sway(0.5), r * 0.9, r * 1.35 + sway(0.8), r * 1.5, r * 1.1 + sway(1), hem);
+  // ragged, smoky hem
+  const n = 6;
+  for (let i = 0; i < n; i++) {
+    const x0 = r * 1.1 - ((i + 1) * r * 2.2) / n;
+    const dip = hem + Math.sin(t * 2.3 + i * 1.9) * r * 0.12 + (i % 2 ? -r * 0.18 : r * 0.08);
+    veil.quadraticCurveTo(x0 + r * 0.2 + sway(1), dip + r * 0.12, x0 + sway(1), dip);
   }
-  body.bezierCurveTo(-r * 1.08, hemY * 0.8, -r * 1.02, r * 0.45, -r, 0);
-  body.closePath();
+  veil.bezierCurveTo(-r * 1.35 + sway(0.8), r * 1.5, -r * 1.15 + sway(0.5), r * 0.9, -r * 0.92, r * 0.1);
+  veil.closePath();
+  const vg = g.createLinearGradient(0, -r * 1.1, 0, hem + r * 0.2);
+  vg.addColorStop(0, 'rgba(240,246,255,0.95)');
+  vg.addColorStop(0.35, 'rgba(214,226,255,0.75)');
+  vg.addColorStop(0.75, 'rgba(170,190,240,0.35)');
+  vg.addColorStop(1, 'rgba(150,170,230,0)');
+  g.globalCompositeOperation = 'screen';
+  g.globalAlpha = 0.85 * A;
+  g.fillStyle = vg;
+  g.fill(veil);
+  // an inner light, brightest in the hood
+  g.globalCompositeOperation = 'lighter';
+  g.globalAlpha = 0.35 * A;
+  const ig = g.createRadialGradient(0, -r * 0.4, 0, 0, -r * 0.2, r * 1.3);
+  ig.addColorStop(0, 'rgba(255,255,255,0.9)');
+  ig.addColorStop(1, 'rgba(200,215,255,0)');
+  g.fillStyle = ig;
+  g.fill(veil);
 
-  const grad = g.createRadialGradient(-r * 0.3, -r * 0.45, r * 0.1, 0, r * 0.2, r * 1.5);
-  grad.addColorStop(0, 'rgba(255,255,255,1)');
-  grad.addColorStop(0.55, 'rgba(242,240,255,0.95)');
-  grad.addColorStop(1, 'rgba(206,214,255,0.75)');
-  g.globalAlpha = 0.88 * p.alpha;
-  g.fillStyle = grad;
-  g.fill(body);
-  g.globalAlpha = 0.5 * p.alpha;
-  g.strokeStyle = '#b9c3ff';
-  g.lineWidth = Math.max(1, r * 0.04);
-  g.stroke(body);
-
-  // ---- little arms
-  g.globalAlpha = 0.9 * p.alpha;
-  g.fillStyle = '#f3f2ff';
-  // arm angle: + raises the arm (outward-up), 0 hangs it sideways
-  const rest = 0.3 + Math.sin(t * 2) * 0.1;
-  const raise = (side: number) => (p.mood === 'boo' ? 1.1 : p.mood === 'wave' && side === 1 ? 0.6 + Math.sin(t * 9) * 0.6 : -rest);
-  for (const s of [-1, 1]) {
-    g.save();
-    g.translate(s * r * 0.95, r * 0.45);
-    g.rotate(-s * raise(s));
+  // ---- smoke trailing from the hem, drifting
+  g.globalCompositeOperation = 'screen';
+  for (let i = 0; i < 3; i++) {
+    const x = (i - 1) * r * 0.6;
+    const L = r * (0.9 + 0.3 * Math.sin(t * 1.3 + i));
+    const wg = g.createLinearGradient(0, hem - r * 0.3, 0, hem + L);
+    wg.addColorStop(0, 'rgba(200,215,255,0.22)');
+    wg.addColorStop(1, 'rgba(200,215,255,0)');
+    g.globalAlpha = A;
+    g.fillStyle = wg;
     g.beginPath();
-    g.ellipse(s * r * 0.2, 0, r * 0.28, r * 0.17, 0, 0, TAU);
+    g.moveTo(x - r * 0.4, hem - r * 0.3);
+    g.bezierCurveTo(x - r * 0.45 + sway(1.4), hem + L * 0.4, x - r * 0.15 + sway(2), hem + L * 0.8, x + sway(2), hem + L);
+    g.bezierCurveTo(x + r * 0.15 + sway(2), hem + L * 0.8, x + r * 0.45 + sway(1.4), hem + L * 0.4, x + r * 0.4, hem - r * 0.3);
+    g.closePath();
     g.fill();
-    g.globalAlpha = 0.45 * p.alpha;
-    g.stroke();
-    g.globalAlpha = 0.9 * p.alpha;
+  }
+
+  // ---- wispy sleeves (raised high for BOO, one waving for 'wave')
+  const raise = (side: number) => (p.mood === 'boo' ? 1.15 : p.mood === 'wave' && side === 1 ? 0.7 + Math.sin(t * 9) * 0.5 : -0.25 + Math.sin(t * 2 + side) * 0.08);
+  g.globalCompositeOperation = 'screen';
+  for (const sd of [-1, 1]) {
+    g.save();
+    g.translate(sd * r * 0.8, r * 0.3);
+    g.rotate(-sd * raise(sd));
+    const L = r * 0.95;
+    const sl = g.createLinearGradient(0, 0, sd * L, 0);
+    sl.addColorStop(0, 'rgba(225,234,255,0.8)');
+    sl.addColorStop(1, 'rgba(200,215,255,0)');
+    g.globalAlpha = A;
+    g.fillStyle = sl;
+    g.beginPath();
+    g.moveTo(0, -r * 0.2);
+    g.quadraticCurveTo(sd * L * 0.6, -r * 0.25 + Math.sin(t * 3 + sd) * r * 0.05, sd * L, -r * 0.05);
+    g.quadraticCurveTo(sd * L * 0.7, r * 0.25, 0, r * 0.22);
+    g.closePath();
+    g.fill();
     g.restore();
   }
 
-  // ---- face
-  g.globalAlpha = p.alpha;
+  // ---- the face: two soft shadowed hollows with a glint of light
+  g.globalCompositeOperation = 'source-over';
   const lx = p.look ? clamp((p.look.x - p.x) / (r * 8), -1, 1) : p.facing * 0.3;
   const ly = p.look ? clamp((p.look.y - p.y) / (r * 8), -1, 1) : 0;
-  const ex = r * 0.36;
-  const ey = -r * 0.08;
-  const eyeR = r * (p.mood === 'boo' ? 0.2 : 0.17);
-  const closed = p.mood === 'giggle' || p.blink > 0.5;
-  for (const s of [-1, 1]) {
-    const cx = s * ex + lx * r * 0.08;
-    const cy = ey + ly * r * 0.06;
-    if (closed) {
-      // happy closed eyes: ^ ^
-      g.strokeStyle = '#2b2440';
-      g.lineWidth = r * 0.07;
-      g.lineCap = 'round';
+  const ey = -r * 0.42 + ly * r * 0.05;
+  const squint = p.mood === 'giggle' ? 0.35 : 1 - p.blink * 0.85;
+  const big = p.mood === 'boo' ? 1.2 : 1;
+  for (const sd of [-1, 1]) {
+    const cx = sd * r * 0.3 + lx * r * 0.08;
+    const eh = r * 0.2 * big * squint;
+    const ew = r * 0.14 * big;
+    const eg = g.createRadialGradient(cx, ey, 0, cx, ey, Math.max(ew, eh) * 1.25);
+    eg.addColorStop(0, 'rgba(30,36,70,0.85)');
+    eg.addColorStop(0.7, 'rgba(50,60,110,0.45)');
+    eg.addColorStop(1, 'rgba(80,95,160,0)');
+    g.globalAlpha = A;
+    g.fillStyle = eg;
+    g.beginPath();
+    g.ellipse(cx, ey, ew * 1.25, Math.max(eh * 1.25, r * 0.04), 0, 0, TAU);
+    g.fill();
+    if (squint > 0.5) {
+      g.globalCompositeOperation = 'lighter';
+      g.globalAlpha = 0.8 * A;
+      g.fillStyle = 'rgba(200,225,255,1)';
       g.beginPath();
-      g.arc(cx, cy + eyeR * 0.4, eyeR * 0.75, Math.PI * 1.15, Math.PI * 1.85);
-      g.stroke();
-      continue;
+      g.arc(cx + lx * r * 0.03 - r * 0.02, ey - eh * 0.25, r * 0.025, 0, TAU);
+      g.fill();
+      g.globalCompositeOperation = 'source-over';
     }
-    g.fillStyle = '#231c38';
-    g.beginPath();
-    g.ellipse(cx, cy, eyeR * 0.85, eyeR * 1.1, 0, 0, TAU);
-    g.fill();
-    g.fillStyle = '#ffffff';
-    g.beginPath();
-    g.arc(cx - eyeR * 0.3, cy - eyeR * 0.4, eyeR * 0.36, 0, TAU);
-    g.fill();
-    g.beginPath();
-    g.arc(cx + eyeR * 0.3, cy + eyeR * 0.35, eyeR * 0.16, 0, TAU);
-    g.fill();
   }
-  // blush
-  g.fillStyle = 'rgba(255,150,190,0.55)';
-  for (const s of [-1, 1]) {
+  // a dark open mouth only for BOO (and a small one when it is curious)
+  if (p.mood === 'boo' || p.mood === 'curious') {
+    const mw = p.mood === 'boo' ? r * 0.15 : r * 0.06;
+    const mh = p.mood === 'boo' ? r * 0.22 : r * 0.07;
+    const my = -r * 0.02;
+    const mg = g.createRadialGradient(lx * r * 0.06, my, 0, lx * r * 0.06, my, mh * 1.2);
+    mg.addColorStop(0, 'rgba(25,30,60,0.85)');
+    mg.addColorStop(1, 'rgba(60,75,130,0)');
+    g.globalAlpha = A;
+    g.fillStyle = mg;
     g.beginPath();
-    g.ellipse(s * r * 0.58 + lx * r * 0.05, r * 0.2, r * 0.16, r * 0.09, 0, 0, TAU);
-    g.fill();
-  }
-  // mouth
-  const mx = lx * r * 0.07;
-  const my = r * 0.24;
-  g.fillStyle = '#3a2440';
-  g.strokeStyle = '#3a2440';
-  g.lineWidth = r * 0.06;
-  g.lineCap = 'round';
-  if (p.mood === 'boo') {
-    g.beginPath();
-    g.ellipse(mx, my + r * 0.04, r * 0.13, r * 0.17, 0, 0, TAU);
-    g.fill();
-    g.fillStyle = '#ff8fb1';
-    g.beginPath();
-    g.ellipse(mx, my + r * 0.14, r * 0.07, r * 0.05, 0, 0, TAU);
-    g.fill();
-  } else if (p.mood === 'giggle' || p.mood === 'happy' || p.mood === 'wave') {
-    g.beginPath();
-    g.arc(mx, my - r * 0.02, r * (p.mood === 'giggle' ? 0.13 : 0.1), 0.15 * Math.PI, 0.85 * Math.PI);
-    if (p.mood === 'giggle') g.fill();
-    else g.stroke();
-  } else if (p.mood === 'shy') {
-    g.beginPath();
-    g.moveTo(mx - r * 0.07, my);
-    g.quadraticCurveTo(mx, my + r * 0.05, mx + r * 0.07, my);
-    g.stroke();
-  } else {
-    g.beginPath();
-    g.arc(mx, my + r * 0.02, r * 0.05, 0, TAU);
+    g.ellipse(lx * r * 0.06, my, mw * 1.2, mh * 1.2, 0, 0, TAU);
     g.fill();
   }
   g.restore();

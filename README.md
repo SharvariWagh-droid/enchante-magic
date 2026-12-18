@@ -16,7 +16,7 @@ butterflies, a portal, a floral heart and a grand finale.
 **Phase 2 (The Living Fantasy Universe)** adds:
 - **Pip**, a mischievous fairy companion who reacts to everything you do (or a quiet guide, if you prefer);
 - **The Living Flower**: grow a flower from an invisible seed between your palms;
-- **The Never-Ending Hat**: 19 animals, a staged failure, a Phoenix and a Dragon;
+- **The Never-Ending Hat**: 19 real animals (photographs), a staged failure, a Phoenix and a Dragon;
 - **The Ghost Behind You**: Pip tricks you into turning around, and a ghost gives you one of 10 face filters;
 - a 3D **royal floral tiara** fitted to your face;
 - cinematic **elements** with a hand aura, frost, splashes, roots and a charged lightning strike;
@@ -214,7 +214,7 @@ spell is **one view**: pick it in the list or press its key.
 | Elements & Hearts | 6 | **Elemental Magic** | Left chooses · Right casts | Hold up **1–5 fingers on your left hand** (1 Fire · 2 Ice · 3 Water · 4 Nature · 5 Lightning), then **open your right palm** to cast and move it to aim. A fist stops casting. Keep casting ~4 s and Pip dares you to **awaken the element's legend** (see below). |
 | Elements & Hearts | 5 | **Heart Magic** | One or both | **Hand-heart** (index tips together, thumb tips together): a heart of petals. **Both open palms**: a sky lantern lights between them; **lift both hands slowly** to release it into a festival of hundreds. **One open palm**: a friendly little cloud; raise your hand to grow it (rainbow), close it for heart rain. |
 | Creatures | E | **Dragon Egg** | Both, palms up | Hold both hands together, palms up, **like a bowl**: a dark, dirty dragon egg appears. Keep it warm (hold still): it glows, its heart beats faster, it cracks and **hatches**. One of 5 baby dragons (Amethyst, Ember, Frost, Verdant, Celestial), each with its own magic. Point a finger near its nose to **boop** it. Two fists: it flies off and a new egg comes. |
-| Creatures | 8 | **Never-Ending Hat** | Right hat · Left wand | **Open your right palm**: a top hat appears on it. Summon the wand (left index circle), then **swing the wand quickly**: an animal jumps out. Swing again for more (19 animals). Swing 4 goes wrong on purpose; swing 5 brings the **Phoenix**, swing 6 the **Dragon**. |
+| Creatures | 8 | **Never-Ending Hat** | Right hat · Left wand | **Open your right palm**: a top hat appears on it. Summon the wand (left index circle), then **swing the wand quickly**: a real animal (a photograph, see docs/HAT_CREDITS.md) jumps out. Swing again for more (19 animals). Swing 4 goes wrong on purpose; swing 5 brings the **Phoenix**, swing 6 the **Dragon**. |
 | Creatures | 9 | **Ghost Behind You** | Your face, then a pinch | Look at the camera. Pip whispers that something is behind you. **Turn around** (face out of the picture, or far to the side), then turn back: **BOO!** A ghost gives you a face filter. **Pinch** thumb and index to change it (10 filters). |
 | Other Worlds | U | **Pocket Universe** | Both, palms facing | Hold your hands **side by side, palms facing each other**, like holding a small ball: a tiny real galaxy turns between them. Keep holding while Pip chants: the universe opens **behind you** with 20 real NASA photographs. **Swipe** a hand sideways for the next place; **two fists** to come home. |
 | Other Worlds | 4 | **Magic Portal** | Both | Bring both **open palms together**, hold, then **slowly pull them apart** to open a galaxy portal between them. |
@@ -251,8 +251,9 @@ She is **scripted, not AI** (see `docs/AI_ASSISTANT.md`).
 - **Ask Pip** (or `A`) shows the current instruction and points at where to act.
 - She keeps away from your hands and face.
 
-**Pip's Revenge (secret, in no menu).** In Mischievous mode Pip sometimes plays
-a prank: when you **poke her with a fingertip** (hold it on her for a moment),
+**Pip's Revenge** (the orange **Pip's Revenge** button in Pip's bar, or key **X**,
+starts one at once). In Mischievous mode Pip also sometimes plays
+a prank by herself: when you **poke her with a fingertip** (hold it on her for a moment),
 or by herself when the stage has been quiet for a while (no hands for 6 s,
 first after 2 minutes, then at most every 4 minutes). She may:
 - **teleport** you by "mistake": glitch, the room behind you becomes the Moon, then Mars (real NASA photos), then home;
@@ -529,7 +530,7 @@ src/
     wand/      WandSystem: the one shared wand (summon, pose, aim, twirl, beam)
     ritual/    3D floral tiara used by the ritual
     fairy/     Pip: FairyCompanion (the character), personality.ts (her lines), PipPrank.ts (her secret pranks)
-    hat/       the 19 animals, the hat, the Phoenix and the Dragon
+    hat/       the 19 photo animals, the hat, the Phoenix and the Dragon
     ghost/     the ghost art and the 10 face filters
     awakening/ the 5 elemental legends (worlds + creatures) and their movements
     universe/  the 20 NASA photo places and the hand galaxy
