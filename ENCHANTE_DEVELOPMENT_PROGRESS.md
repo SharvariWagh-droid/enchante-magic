@@ -11,11 +11,10 @@ _Last updated: 2026-12-18 · branch `phase7-cinematic` (from `phase3-awakening` 
 
 ## 12. EXACT NEXT STEP
 
-**Phoenix v2 (golden flame-filigree, after the user's "make it like this" style
-reference) is done in all three places (hat, Fire Awakening, Lightning Thunderbird),
-tested headless and pushed. Waiting for the user's verdict and their own run (P key
-for fps).** If approved, the next step is P4-flowers: 3D petal meshes with a
-translucency + vein shader, grown on the palm (see section 15).
+**Phoenix v2 approved by the user ("Start the flowers"). 3D flowers (P7-2) are done in
+the Flower Ritual and Living Flower, tested headless and pushed. Waiting for the user's
+verdict.** Next if approved: use the 3D flowers in the Enchanted Rose (needs falling
+petals in 3D), then butterflies (section 15).
 
 ---
 
@@ -26,7 +25,7 @@ translucency + vein shader, grown on the palm (see section 15).
 | 1 | Project audit + this document | ✅ done (audit only, no code changes) |
 | 2 | Visual architecture: WebGL layer, shaders, asset pipeline, per-spell isolation | ✅ core done (GL layer, bloom, fire shaders, lazy loading, isolation); more shader libs come with each spell |
 | 3 | Pip upgrade (animation, expressions, reactions) | ☐ |
-| 4 | Existing spell upgrades (flowers, dragons, phoenix, elements, rose, …) | 🔶 Phoenix v2 done (hat, Fire Awakening, Thunderbird); next: flowers |
+| 4 | Existing spell upgrades (flowers, dragons, phoenix, elements, rose, …) | 🔶 Phoenix v2 done (hat, Fire Awakening, Thunderbird); 3D flowers in Flower Ritual + Living Flower; next: Enchanted Rose, butterflies |
 | 5 | New spells: Chronos, Aquaria, Wings of Transformation, Miniatura, Alchemia | ☐ |
 | 6 | UI transformation | ☐ |
 | 7 | Performance optimisation + quality scaling | ☐ |
@@ -156,7 +155,9 @@ different technique is needed, not more tuning.**
 - `src/gl/GLLayer.ts`: three.js canvas over the stage (premultiplied alpha, no bloom), perspective camera mapped 1:1 to stage px, context-loss handling, Time Freeze desaturation
 - `src/gl/shaders/fireGlsl.ts`: noise, fbm, black-body fire palette (GLSL)
 - `src/gl/phoenix/PhoenixGL.ts`: the 3D phoenix (wing rig, about 240 instanced filigree feathers, 11 strand tail plumes on a verlet rope, embers, filigree body/head cores, hooked beak, eye, crest, halo, birth fireball, upright display pose); palettes `fire` (gold) and `storm` (blue)
-- `src/gl/phoenix/phoenixLink.ts`: a spell's lazy handle on the 3D phoenix, with 2D fallback
+- `src/gl/phoenix/phoenixLink.ts`: a spell's lazy handle on the 3D phoenix, with 2D fallback (palette argument)
+- `src/gl/flowers/FlowerGL.ts`: real 3D flowers built from `effects/flowers/species.ts` (all species but lavender): per-petal curved, cupped meshes rebuilt per frame from the bloom; exact petal outlines in the shader (alpha-to-coverage edges); inner/outer colours, veins, midrib, light through the petal, velvet sheen, rolled lit rims, depth occlusion, stripes, spots, coloured edges; 3D centres (lily stamens, sunflower spiral disk, lotus pod, peony, orchid, tulip); stem and leaf
+- `src/gl/flowers/flowerLink.ts`: lazy handle; `canDraw(species)` false → the spell keeps the 2D flower
 
 ## 6. Files modified
 
@@ -164,6 +165,10 @@ different technique is needed, not more tuning.**
 - `src/show/hat/creatures.ts`: the hat Phoenix uses the 3D bird; the room dims while it flies; the 2D bird is kept as the fallback
 - `src/show/tricks/HatTrick.ts`: preloads the 3D phoenix; disposes it on exit and reset
 - `src/show/awakening/fireScene.ts`: Aurelion flies in 3D; the old 2D teardrop wake is off when 3D is on
+- `src/show/tricks/RitualTrick.ts`: the palm flower (and the outgoing flower of a transformation) in 3D; disposed on exit
+- `src/show/tricks/LivingFlowerTrick.ts`: the flower head (growing and thrown) in 3D; the 2D stem and leaves stay
+- `src/effects/flowers/FlowerRenderer.ts`: `hash` and `profile` exported (used by the 3D flowers)
+- `src/gl/GLLayer.ts`: keeps the stage size current while idle (first frame of a new 3D object was offset)
 - `src/show/awakening/lightningScene.ts`: the Thunderbird flies in 3D (storm palette); the 2D bird is the fallback; electric arcs and streamers kept
 - `src/styles/global.css`: `.stage-gl`
 - `package.json`: `three` 0.181 (+ `@types/three`)
@@ -202,6 +207,12 @@ golden filigree phoenix image as style reference, not copied):
 
 ## 9. Tests performed
 
+3D flowers (Dec 18): tsc, eslint clean; vitest 96/96; build OK (FlowerGL chunk 6.5 KB gz).
+Species sheet of all 11 3D species at bud / half / full bloom reviewed; Flower Ritual
+(bud → bloom → transform to Stargazer → bloom) and Living Flower (grow → release)
+screenshots reviewed: 0 errors. Isolation: switching spell hides the layer; returning shows
+the Ritual's kept flower again (existing behaviour). Full pass: 0 errors, 4 layouts fit.
+
 Phoenix (Dec 18):
 - tsc and eslint clean; vitest 96/96; build OK (three.js in lazy chunks).
 - Headless hat phoenix (swing 5) and Fire Awakening (awaken + cut), screenshots reviewed: 0 page errors.
@@ -224,7 +235,8 @@ Baseline at f3a4b91, before any change:
 - Fixed: particles spilling across spell changes.
 - Performance under software GL (headless): about 58 fps without the phoenix, about 20 fps while it flies. Here the CPU rasterises the GPU work, so this is not representative. **Needs the user's real-device check (P meter).** Auto quality drops the tier (no bloom, 0.75× resolution) if frames get slow.
 - In the upright display pose the body reads slim and long; acceptable, may be tuned.
-- Real-GPU fps of the v2 phoenix is unverified (needs the user's P meter).
+- Real-GPU fps of the v2 phoenix and the 3D flowers is unverified (needs the user's P meter).
+- 3D flowers: lavender stays 2D; Enchanted Rose, tiara, Elements and Finale small flowers are still 2D.
 
 ## 11. Remaining tasks (plan)
 

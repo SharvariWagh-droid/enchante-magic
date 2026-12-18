@@ -67,6 +67,9 @@ export class GLLayer {
   }
 
   frame(info: GLFrameInfo) {
+    // keep the size current even while idle, so the first frame of a new 3D object
+    // is already placed on the right stage coordinates
+    this.resize(info);
     const active = this.scene.children.length > 0 && !this.lost;
     if (!active) {
       if (this.shown) {
@@ -79,7 +82,6 @@ export class GLLayer {
       this.canvas.style.display = 'block';
       this.shown = true;
     }
-    this.resize(info);
     const filter = info.frozen ? 'saturate(0.2) brightness(0.85)' : '';
     if (this.canvas.style.filter !== filter) this.canvas.style.filter = filter;
     this.renderer.render(this.scene, this.camera);

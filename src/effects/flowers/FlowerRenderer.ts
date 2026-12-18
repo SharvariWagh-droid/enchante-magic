@@ -90,13 +90,13 @@ const LIGHT: V3 = (() => {
   return [v[0] / l, v[1] / l, v[2] / l];
 })();
 
-function hash(a: number, b: number, c: number) {
+export function hash(a: number, b: number, c: number) {
   const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453;
   return s - Math.floor(s);
 }
 
 /** half-width profile along the petal (t = 0 base … 1 tip), 0..1 */
-function profile(shape: PetalShape, t: number, ruffleSeed: number): number {
+export function profile(shape: PetalShape, t: number, ruffleSeed: number): number {
   switch (shape) {
     case 'round': {
       const u = Math.pow(t, 0.62);

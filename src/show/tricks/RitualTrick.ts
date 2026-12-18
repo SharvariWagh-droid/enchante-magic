@@ -1,6 +1,7 @@
 import { VecFilter, clamp, easeOutBack, lerp, pick, rand, type Vec2 } from '../../core/math';
 import { radialGlow } from '../../effects/draw';
 import { FlowerRenderer } from '../../effects/flowers/FlowerRenderer';
+import { FlowerLink, preloadFlowerGL } from '../../gl/flowers/flowerLink';
 import { SPECIES, type FlowerSpecies } from '../../effects/flowers/species';
 import { glowSprite, petalSprite, starSprite } from '../../effects/sprites';
 import { THRESHOLDS } from '../../gestures/gestureConfig';
@@ -56,6 +57,9 @@ export class RitualTrick implements Trick {
   private handLen = 0;
   private main = new FlowerRenderer();
   private prev = new FlowerRenderer();
+  /** the same two flowers in real 3D on the WebGL layer (the 2D ones are the fallback) */
+  private glMain: FlowerLink | null = null;
+  private glPrev: FlowerLink | null = null;
   private nextSpecies = 0;
   readonly tiara = new TiaraEffect();
   private clapAt: number | null = null;
@@ -105,9 +109,17 @@ export class RitualTrick implements Trick {
 
   enter(ctx: FrameContext) {
     ctx.gestures.ritualStage = this.stage;
+    preloadFlowerGL();
   }
   exit(ctx: FrameContext) {
     ctx.gestures.ritualStage = 'done';
+    this.glMain?.dispose();
+    this.glPrev?.dispose();
+    this.glMain = this.glPrev = null;
+  }
+  private hideGL() {
+    this.glMain?.hide();
+    this.glPrev?.hide();
   }
 
   reset() {
@@ -118,6 +130,7 @@ export class RitualTrick implements Trick {
     this.tiara.reset();
     this.clapAt = null;
     this.nextSpecies = 0;
+    this.hideGL();
   }
 
   private armWave = 0;
@@ -356,16 +369,21 @@ export class RitualTrick implements Trick {
 
   render(g: CanvasRenderingContext2D, ctx: FrameContext, active: boolean) {
     this.tiara.render(g, ctx);
-    if (!active) return;
     const f = this.f;
-    if (!f || !f.pos) return;
+    if (!active || !f || !f.pos) {
+      this.hideGL();
+      return;
+    }
     const { t } = ctx;
     const time = t / 1000;
     const dpr = ctx.view.dpr;
     const appear = easeOutBack(clamp((t - f.bornAt) / 800));
     const fade = f.fading !== null ? 1 - clamp((t - f.fading) / 600) : 1;
     const R = f.R * appear;
-    if (R < 2) return;
+    if (R < 2) {
+      this.hideGL();
+      return;
+    }
     const sp = SPECIES[f.species];
     const hand = ctx.hands[ctx.settings.flowerHand];
     const pos = hand && !hand.stale && (hand.features.shape === 'open' || hand.features.shape === 'spread') ? f.pos : { x: f.pos.x, y: f.pos.y + Math.sin(time * 1.6) * R * 0.06 };
@@ -385,15 +403,27 @@ export class RitualTrick implements Trick {
       g.drawImage(canvas, pos.x - s / 2, pos.y - s / 2, s, s);
       g.globalAlpha = 1;
     };
+    this.glMain ??= new FlowerLink();
+    this.glPrev ??= new FlowerLink();
+    // a flower in 3D when the WebGL layer is up, else the 2D drawing
+    const draw = (link: FlowerLink, r2d: FlowerRenderer, species: FlowerSpecies, bloom: number, alpha: number, scale: number) => {
+      if (link.canDraw(species)) {
+        link.update(species, { x: pos.x, y: pos.y, R: R * scale, bloom, spin: pose.spin, roll: pose.roll, time, stem: true, alpha: alpha * fade });
+      } else {
+        link.hide();
+        blit(r2d.render(species, R * dpr, { ...pose, bloom }), alpha, scale);
+      }
+    };
     if (f.transition) {
       // the old flower folds and shrinks into light while the new one grows out of it
       const k = clamp((t - f.transition.t0) / TRANSITION_MS);
       const from = SPECIES[f.transition.from];
-      blit(this.prev.render(from, R * dpr, { ...pose, bloom: f.transition.fromBloom * (1 - k) }), 1 - k, 1 - k * 0.45);
-      blit(this.main.render(sp, R * dpr, { ...pose, bloom: shown * clamp(k * 1.3) }), k, 0.55 + 0.45 * easeOutBack(k));
+      draw(this.glPrev, this.prev, from, f.transition.fromBloom * (1 - k), 1 - k, 1 - k * 0.45);
+      draw(this.glMain, this.main, sp, shown * clamp(k * 1.3), k, 0.55 + 0.45 * easeOutBack(k));
       radialGlow(g, pos.x, pos.y, R * 1.8, '#ffffff', Math.sin(k * Math.PI) * 0.85 * fade);
     } else {
-      blit(this.main.render(sp, R * dpr, pose), 1, 1);
+      this.glPrev.hide();
+      draw(this.glMain, this.main, sp, shown, 1, 1);
     }
     if (f.bloom < 0.3) radialGlow(g, pos.x, pos.y - R * 0.2, R * 0.6, '#fff4d6', 0.22 * (0.6 + 0.4 * Math.sin(time * 4)) * fade);
     if (this.stage === 'flower' || this.stage === 'crown') this.renderSpeciesLabel(g, ctx, sp, pos, R, fade);

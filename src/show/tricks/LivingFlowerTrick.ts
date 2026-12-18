@@ -1,6 +1,7 @@
 import { VecFilter, clamp, easeOutBack, easeOutCubic, lerp, pick, rand, smoothstep, type Vec2 } from '../../core/math';
 import { radialGlow } from '../../effects/draw';
 import { FlowerRenderer } from '../../effects/flowers/FlowerRenderer';
+import { FlowerLink, preloadFlowerGL } from '../../gl/flowers/flowerLink';
 import { SPECIES } from '../../effects/flowers/species';
 import { glowSprite, petalSprite, starSprite } from '../../effects/sprites';
 import { seedHold } from '../../gestures/palmOrientation';
@@ -66,6 +67,9 @@ export class LivingFlowerTrick implements Trick {
   private rainUntil = 0;
   private flash = 0;
   private renderer = new FlowerRenderer();
+  /** the flower head in real 3D on the WebGL layer (the 2D one is the fallback) */
+  private gl: FlowerLink | null = null;
+  private glUsed = false;
   private rainAcc = 0;
   /** where the flower flies when thrown (stage px) */
   private throwFrom: Vec2 = { x: 0, y: 0 };
@@ -81,9 +85,12 @@ export class LivingFlowerTrick implements Trick {
 
   enter() {
     this.reset();
+    preloadFlowerGL();
   }
   exit() {
     this.holdSince = null;
+    this.gl?.dispose();
+    this.gl = null;
   }
   reset() {
     this.phase = 'idle';
@@ -325,6 +332,22 @@ export class LivingFlowerTrick implements Trick {
 
   // ------------------------------------------------------------ render
   render(g: CanvasRenderingContext2D, ctx: FrameContext, active: boolean) {
+    this.glUsed = false;
+    this.renderScene(g, ctx, active);
+    if (!this.glUsed) this.gl?.hide();
+  }
+
+  /** draws the flower head in 3D when it can; false → the caller draws it in 2D */
+  private drawGL(p: Vec2, R: number, bloom: number, spin: number, roll: number, time: number, alpha: number) {
+    this.gl ??= new FlowerLink();
+    const sp = SPECIES[this.species];
+    if (!this.gl.canDraw(sp)) return false;
+    this.gl.update(sp, { x: p.x, y: p.y, R, bloom, spin, roll, time, stem: false, alpha });
+    this.glUsed = true;
+    return true;
+  }
+
+  private renderScene(g: CanvasRenderingContext2D, ctx: FrameContext, active: boolean) {
     const now = ctx.t / 1000;
     if (this.flash > 0) radialGlow(g, ctx.view.w / 2, ctx.view.h * 0.42, ctx.view.unit * 0.9, '#fff0f6', this.flash * (ctx.reducedMotion ? 0.2 : 0.55));
     if (this.phase === 'raining') {
@@ -388,10 +411,11 @@ export class LivingFlowerTrick implements Trick {
     if (budK > 0) {
       const dpr = ctx.view.dpr;
       const Rf = R * (0.55 + 0.45 * easeOutBack(budK)) * (0.75 + 0.25 * this.bloom) * Math.pow(sq, 0.6);
-      const img = this.renderer.render(SPECIES[this.species], Rf * dpr, { bloom: this.bloom, spin: now * 0.2, roll: 0, time: now, stem: false, detail: true });
-      const s = img.width / dpr;
       // the head sits at the top of the stem: in the plant's rotated frame (0, -L*stemK*… ) — here the stem top is the head itself
       radialGlow(g, head.x, head.y, Rf * (1.8 + this.bloom), SPECIES[this.species].glow, (0.15 + 0.3 * this.bloom) * budK);
+      if (this.drawGL(head, Rf, this.bloom, now * 0.2, this.rot + sway, now, budK)) return;
+      const img = this.renderer.render(SPECIES[this.species], Rf * dpr, { bloom: this.bloom, spin: now * 0.2, roll: 0, time: now, stem: false, detail: true });
+      const s = img.width / dpr;
       g.save();
       g.translate(head.x, head.y);
       g.rotate(this.rot + sway);
@@ -519,9 +543,10 @@ export class LivingFlowerTrick implements Trick {
     const scale = 1 + 1.8 * k * k;
     const dpr = ctx.view.dpr;
     const Rf = this.R * scale;
+    radialGlow(g, p.x, p.y, Rf * 2.4, '#ffffff', 0.25 + 0.5 * k);
+    if (this.drawGL(p, Rf, Math.max(this.bloom, 0.6), e * 4, e * 2, e, 1 - k * 0.15)) return;
     const img = this.renderer.render(SPECIES[this.species], Rf * dpr, { bloom: Math.max(this.bloom, 0.6), spin: e * 4, roll: e * 2, time: e, stem: false });
     const s = img.width / dpr;
-    radialGlow(g, p.x, p.y, Rf * 2.4, '#ffffff', 0.25 + 0.5 * k);
     g.save();
     g.globalAlpha = 1 - k * 0.15;
     g.drawImage(img, p.x - s / 2, p.y - s / 2, s, s);
