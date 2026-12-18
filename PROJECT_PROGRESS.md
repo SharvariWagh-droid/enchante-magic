@@ -9,7 +9,7 @@ _Last updated: 2026-12-16_
 
 ## STOPPED AT
 
-**Phase 3 is COMPLETE (P3-1 … P3-12). Waiting for the user's camera test results (README section 4, checks 21–30) and any change requests.** Branch `phase3-awakening`.
+**Phase 4 (user feedback, Dec 18) IN PROGRESS: P4-1…P4-5 done, flowers done; NEXT: realistic hat animals (approach to be confirmed by the user: real NASA wildlife photos vs realistic painted animals).**
 
 ---
 
@@ -395,3 +395,16 @@ Estimated effort: about 25–35 working hours over several sessions.
 
 - The cloud container has no GPU and no webcam, so the frame rates measured here are software-rendering numbers. Real-hand gestures need manual testing on your PC; step-by-step instructions will be written for each feature.
 - The Living Flower instruction says "left palm up, right palm down below it". That stacking is physically awkward, so the detector will accept either hand on top, as long as one palm faces up and one faces down.
+
+
+## Phase 4: user feedback (Dec 18)
+
+User: "improve the performance its lagging", "fairy revenge is not in here", "make everything graphic well designed instead of baby animations", "make pip's voice more playful and kind it sounds too ai", "make everything look real", "the hat, flower are not ending at proper location in hand they are going away", "make instructions panel a bit small user is not fully visible", "make fairy a bit big", "i want 100% performance".
+
+- [x] **P4-1 Performance** (commit 24bb150): profiled per part. Spell drawing is cheap (0.2–2 ms) except the Mirror (8.7 ms). Fixes: no `backdrop-filter` over the live stage (Pip buttons, ribbon, demo card, panel, top bar: re-blurring the moving video every frame is a classic GPU cost, invisible in headless tests); frames sent to the vision worker downscaled to 640 px wide (copy + transfer + upload ~4× cheaper; landmarks are normalised); canvas capped at dpr 1.5 / 2.1 Mpx on High (1.25 / 1.4 Mpx Medium); Auto quality checks every 1.5 s and steps down below ~48 fps; mirror glass composed at most every 30 ms; the vanish background pass runs only while Vanish is on stage or mid-effect.
+- [x] **P4-2 Hat + flower stay on the hand**: they followed only a fully open hand (a relaxed hand left them floating behind) and sat far above it. Now: they follow the hand in any shape once summoned (the ritual flower only a hand near it, so the wand hand can't steal it); hand size from the in-picture wrist→knuckle length (smoothed), not palmSize's depth part that swings when the hand tilts; hat balanced on the fingertips, flower just above them; less smoothing lag (VecFilter 2.5/0.06).
+- [x] **P4-3 Layout**: camera picture shows ≥ 92% of its width (was 62%: a 16:9 camera in a squarish stage lost its sides, so the user was cut off), the spare space is the blurred camera; instruction panel 290 px (was 360), 260 / 256 on smaller screens, tighter type; Pip 25% bigger (S = unit × 0.15, 66–140).
+- [x] **P4-4 Pip's Revenge button** in Pip's bar (and key X). Phone: the bar fits (voice switch keeps only its dot).
+- [x] **P4-5 Pip's voice**: Windows Chrome was picking Microsoft Zira (robotic) and pitching it ×1.75. Now natural neural voices first (Edge "Online (Natural)": Ana and Maisie, young voices; then Jenny/Aria/Libby/Sonia…), then Google voices, the old desktop voices last; gentle per-voice pitch; spoken sentence by sentence with a rise on questions, bounce on exclamations, softer whispers; CAPITALS and "Hehehe" spoken naturally. Kinder lines on mistakes (no "HAHA", no "silly").
+- [x] **P4-6a Flowers** (commit fa734eb): every species in the Ritual and Living Flower uses the detailed renderer (cast shadows between petals, cupped shading, occlusion, veins, velvet grain), with shadows in each flower's own colour (white flowers stay clean). The flower canvas is no longer reallocated every frame and is redrawn at most 30×/s.
+- [ ] **P4-6b Hat animals**: the 19 animals are chibi cartoons on one shared rig. Options: real NASA wildlife photos from Kennedy Space Center (rabbit, owl, fox, bobcat, deer, raccoon, armadillo, otter, turtle, eagle, spoonbill, heron, butterfly, frog, tortoise, squirrel…; no kittens/puppies/pandas exist there), or realistic painted versions of the current animals.
