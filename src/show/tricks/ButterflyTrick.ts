@@ -24,6 +24,8 @@ import { LM, type HandSide, type TrackedHand } from '../../vision/types';
 import type { FrameContext, Trick, TrickStatus } from '../types';
 import { butterflySprite, SPECIES_GLOW, SPECIES_IDS, type SpeciesId } from '../butterfly/butterflyArt';
 import { drawUmbrella, PATTERNS, type Canopy } from '../umbrella/umbrella';
+import { ButterflyLink, preloadButterflyGL } from '../../gl/butterflies/butterflyLink';
+import type { ButterflyPose } from '../../gl/butterflies/ButterflyGL';
 
 const TAU = Math.PI * 2;
 
@@ -82,6 +84,28 @@ const RAISE_S = 0.6;
 const FISTS_S = 0.8;
 const GARDEN_PHOTOS = ['meadow-blanketflowers.webp', 'meadow-pink-wildflowers.webp'];
 
+/** render 3D butterflies and stamp the region they cover into g; false: not drawn */
+function stamp(link: ButterflyLink, g: CanvasRenderingContext2D, poses: ButterflyPose[], w: number, h: number) {
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (const p of poses) {
+    const r = p.size * 0.62;
+    x0 = Math.min(x0, p.x - r);
+    y0 = Math.min(y0, p.y - r);
+    x1 = Math.max(x1, p.x + r);
+    y1 = Math.max(y1, p.y + r);
+  }
+  x0 = Math.max(0, Math.floor(x0));
+  y0 = Math.max(0, Math.floor(y0));
+  x1 = Math.min(w, Math.ceil(x1));
+  y1 = Math.min(h, Math.ceil(y1));
+  if (x1 <= x0 || y1 <= y0) return true; // all off screen
+  link.set(poses);
+  return link.drawInto(g, x0, y0, x1 - x0, y1 - y0);
+}
+
 function wrap(a: number) {
   while (a > Math.PI) a -= TAU;
   while (a < -Math.PI) a += TAU;
@@ -124,11 +148,22 @@ export class ButterflyTrick implements Trick {
   private emitting: Record<HandSide, boolean> = { left: false, right: false };
   private lastEmit: Record<HandSide, number> = { left: 0, right: 0 };
 
-  enter() {}
+  /** 3D butterflies: the spell's and the near meadow's in front, the far meadow's stamped behind you */
+  private glNear: ButterflyLink | null = null;
+  private glFar: ButterflyLink | null = null;
+
+  enter() {
+    preloadButterflyGL();
+  }
   exit() {
     this.emitting = { left: false, right: false };
+    this.glNear?.dispose();
+    this.glFar?.dispose();
+    this.glNear = this.glFar = null;
   }
   reset() {
+    this.glNear?.hide();
+    this.glFar?.hide();
     this.butterflies = [];
     this.stage = 'rain';
     this.umbrella = 'none';
@@ -709,7 +744,12 @@ export class ButterflyTrick implements Trick {
     g.fillRect(0, 0, v.w, v.h);
     g.globalCompositeOperation = 'source-over';
     // the far butterflies (small, soft) fly behind you
-    for (const f of this.flock) if (f.z < 0.55) this.drawFlock(g, f, v.w, v.h, 0.85);
+    const far = this.flock.filter((f) => f.z < 0.55);
+    this.glFar ??= new ButterflyLink(240, true);
+    let farGL = false;
+    const farPoses = far.map((f) => this.flockPose(f, v.w, v.h, 0.85));
+    if (this.glFar.ready && far.length) farGL = stamp(this.glFar, g, farPoses, v.w, v.h);
+    if (!farGL) for (const p of farPoses) this.drawSprite(g, p);
     g.restore();
     // the edge of the reveal glows
     if (k < 0.98) {
@@ -726,17 +766,28 @@ export class ButterflyTrick implements Trick {
     return true;
   }
 
-  private drawFlock(g: CanvasRenderingContext2D, f: FlockB, w: number, h: number, a: number) {
+  private flockPose(f: FlockB, w: number, h: number, a: number): ButterflyPose {
     const size = (10 + 38 * f.z) * (Math.min(w, h) / 700);
-    const x = f.x * w;
-    const y = f.y * h + Math.sin(f.bob) * size * 1.4;
-    const flap = 0.2 + 0.8 * Math.abs(Math.sin(f.phase));
+    return {
+      x: f.x * w,
+      y: f.y * h + Math.sin(f.bob) * size * 1.4,
+      size,
+      species: f.species,
+      rot: f.dir * 0.5 + Math.sin(f.bob) * 0.2,
+      open: 0.2 + 0.8 * Math.abs(Math.sin(f.phase)),
+      pitch: 0.55,
+      alpha: a * (0.55 + 0.45 * f.z) * clamp(this.gardenK * 1.5),
+    };
+  }
+
+  /** the 2D butterfly (until the 3D ones are ready, or without WebGL) */
+  private drawSprite(g: CanvasRenderingContext2D, p: ButterflyPose) {
     g.save();
-    g.globalAlpha = a * (0.55 + 0.45 * f.z) * clamp(this.gardenK * 1.5);
-    g.translate(x, y);
-    g.rotate(f.dir * 0.5 + Math.sin(f.bob) * 0.2);
-    g.scale(flap, 1);
-    g.drawImage(butterflySprite(f.species), -size / 2, -size / 2, size, size);
+    g.globalAlpha = p.alpha;
+    g.translate(p.x, p.y);
+    g.rotate(p.rot);
+    g.scale(p.open, 1);
+    g.drawImage(butterflySprite(p.species), -p.size / 2, -p.size / 2, p.size, p.size);
     g.restore();
   }
 
@@ -792,7 +843,8 @@ export class ButterflyTrick implements Trick {
       g.restore();
     }
     // the near garden butterflies fly in front of you
-    if (this.gardenK > 0) for (const f of this.flock) if (f.z >= 0.55) this.drawFlock(g, f, v.w, v.h, 1);
+    const poses: ButterflyPose[] = [];
+    if (this.gardenK > 0) for (const f of this.flock) if (f.z >= 0.55) poses.push(this.flockPose(f, v.w, v.h, 1));
     // the butterflies of the spell
     for (const b of this.butterflies) {
       const age = ctx.t - b.born;
@@ -819,11 +871,12 @@ export class ButterflyTrick implements Trick {
         g.ellipse(2, 3, size * 0.25, size * 0.1, 0, 0, TAU);
         g.fill();
       }
-      g.rotate(tilt);
-      g.scale(flap, 1);
-      g.drawImage(butterflySprite(b.species), -size / 2, -size / 2, size, size);
       g.restore();
+      poses.push({ x: b.x, y: b.y, size, species: b.species, rot: tilt, open: flap, pitch: b.settled > 0.5 ? 0.25 : 0.5, alpha: a });
     }
+    // stamped in at this point of the 2D picture, so Pip and the rest stay on top
+    this.glNear ??= new ButterflyLink(256, true);
+    if (!poses.length || !this.glNear.ready || !stamp(this.glNear, g, poses, v.w, v.h)) for (const p of poses) this.drawSprite(g, p);
   }
 
   private umbrellaU(ctx: FrameContext) {

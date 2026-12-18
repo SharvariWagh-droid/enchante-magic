@@ -411,11 +411,21 @@ function paintBody(g: CanvasRenderingContext2D, id: SpeciesId) {
   }
 }
 
-const cache = new Map<SpeciesId, HTMLCanvasElement>();
+const cache = new Map<string, HTMLCanvasElement>();
 
 /** the whole butterfly, wings spread, 200x200, body centred, head up */
 export function butterflySprite(id: SpeciesId): HTMLCanvasElement {
-  const hit = cache.get(id);
+  return paintButterfly(id, true);
+}
+
+/** the wings alone (for the 3D butterflies, which have a real body), same layout */
+export function butterflyWings(id: SpeciesId): HTMLCanvasElement {
+  return paintButterfly(id, false);
+}
+
+function paintButterfly(id: SpeciesId, body: boolean): HTMLCanvasElement {
+  const key = `${id}:${body}`;
+  const hit = cache.get(key);
   if (hit) return hit;
   const [c, g] = makeCanvas(S, S);
   const sh = shapeFor(id);
@@ -458,10 +468,12 @@ export function butterflySprite(id: SpeciesId): HTMLCanvasElement {
     g.drawImage(lc, -C, -C);
     g.restore();
   }
-  g.save();
-  g.translate(C, C);
-  paintBody(g, id);
-  g.restore();
-  cache.set(id, c);
+  if (body) {
+    g.save();
+    g.translate(C, C);
+    paintBody(g, id);
+    g.restore();
+  }
+  cache.set(key, c);
   return c;
 }
