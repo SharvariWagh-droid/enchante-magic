@@ -16,3 +16,4 @@ scripts/e2e/out
 !.vscode/extensions.json
 .idea
 Thumbs.db
+.preview/

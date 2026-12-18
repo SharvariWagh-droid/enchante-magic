@@ -10,6 +10,7 @@ import { emberSprite, flameTongue } from '../../effects/elementFx';
 import { glowSprite, starSprite } from '../../effects/sprites';
 import { drawAurelion, drawFlameTail } from './aurelion';
 import { circleTurns, type PalmTrail } from './motion';
+import { PhoenixLink, preloadPhoenixGL } from '../../gl/phoenix/phoenixLink';
 import type { AwakenFrame, AwakenScene } from './types';
 
 const TAU = Math.PI * 2;
@@ -44,10 +45,14 @@ export class FireScene implements AwakenScene {
   private facing = 1;
   private flap = 0;
   private split = 0;
+  /** Aurelion in real 3D (WebGL), while she is on stage */
+  private gl: PhoenixLink | null = null;
 
   reset() {
     this.trail = [];
     this.split = 0;
+    this.gl?.dispose();
+    this.gl = null;
   }
 
   progress(trail: PalmTrail, f: AwakenFrame) {
@@ -68,6 +73,12 @@ export class FireScene implements AwakenScene {
     const c = this.centre(f);
     const R = this.ringR(f);
     const v = ctx.view;
+    // load the 3D phoenix while the vortex burns, so she is ready to fly out of it
+    if (phase === 'surge' || phase === 'cut' || phase === 'split') preloadPhoenixGL();
+    if (phase !== 'emerge' && phase !== 'flight' && this.gl) {
+      this.gl.dispose();
+      this.gl = null;
+    }
     if (phase === 'split') this.split = easeInOutCubic(clamp(pt / 0.9));
     else if (phase === 'emerge' || phase === 'flight') this.split = 1;
     else if (phase === 'after' || phase === 'idle' || phase === 'tease') this.split = Math.max(0, this.split - ctx.dt);
@@ -110,11 +121,16 @@ export class FireScene implements AwakenScene {
       this.trail.unshift({ ...p });
       if (this.trail.length > 46) this.trail.pop();
       this.flap += ctx.dt * (e < this.emergeS ? 3 : 6.5);
-      // a fiery wake and golden sparkles
+      this.gl ??= new PhoenixLink();
+      if (this.gl.ready) {
+        const fade = phase === 'flight' ? 1 - clamp((pt - (this.flightS - 1.2)) / 1.2) : 1;
+        this.gl.update({ x: p.x, y: p.y, heading: this.heading, size: this.size(f, e) * 0.52, e, t: ctx.t / 1000, dt: ctx.dt, alpha: fade });
+      }
+      // a fiery wake and golden sparkles (the 3D phoenix sheds its own embers)
       const S = this.size(f, e);
       const bx = -Math.cos(this.heading);
       const by = -Math.sin(this.heading);
-      for (let i = 0; i < Math.round(2 * k + 1); i++) {
+      for (let i = 0; i < (this.gl.ready ? 0 : Math.round(2 * k + 1)); i++) {
         ctx.particles.spawn({
           sprite: flameTongue(Math.random() < 0.2 ? 2 : Math.random() < 0.6 ? 1 : 0),
           x: p.x + bx * S * 0.22 + rand(-S, S) * 0.06,
@@ -263,6 +279,7 @@ export class FireScene implements AwakenScene {
     const e = phase === 'emerge' ? pt : this.emergeS + pt;
     const S = this.size(f, e);
     const spread = clamp(e / (this.emergeS * 0.85));
+    if (this.gl?.ready) return; // she is drawn in 3D on the WebGL layer
     drawFlameTail(g, this.trail, S, ctx.t / 1000);
     g.save();
     g.translate(this.pos.x, this.pos.y);

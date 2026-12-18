@@ -5,6 +5,8 @@ import { glowSprite, starSprite } from '../../effects/sprites';
 import { drawAurelion, drawFlameTail } from '../awakening/aurelion';
 import { drawSerpentBody, spineFromTrail } from '../awakening/serpent';
 import type { FrameContext } from '../types';
+import { PhoenixLink } from '../../gl/phoenix/phoenixLink';
+export { preloadPhoenixGL } from '../../gl/phoenix/phoenixLink';
 
 /**
  * The hat itself, and the two grand finale creatures (phoenix, dragon).
@@ -149,6 +151,8 @@ export class Phoenix {
   private heading = -Math.PI / 2;
   private size: number;
   private cried = false;
+  /** the real 3D phoenix on the WebGL layer (null until loaded, or without WebGL) */
+  private gl = new PhoenixLink();
   constructor(
     private from: Vec2,
     now: number,
@@ -157,6 +161,11 @@ export class Phoenix {
     this.t0 = now;
     this.pos = { ...from };
     this.size = unit * 0.2;
+  }
+
+  /** frees the 3D phoenix (spell change, reset, or when it has flown away) */
+  dispose() {
+    this.gl.dispose();
   }
 
   private path(e: number, w: number, h: number): Vec2 {
@@ -188,6 +197,7 @@ export class Phoenix {
     const e = (ctx.t - this.t0) / 1000;
     if (e > PHOENIX_S) {
       this.done = true;
+      this.dispose();
       return;
     }
     if (!this.cried && e > 0.9) {
@@ -201,6 +211,10 @@ export class Phoenix {
     this.pos = p;
     this.trail.unshift({ ...p });
     if (this.trail.length > 34) this.trail.pop();
+    if (this.gl.ready) {
+      this.gl.update({ x: p.x, y: p.y, heading: this.heading, size: this.size * 1.45, e, t: ctx.t / 1000, dt: ctx.dt, alpha: 1 - clamp((e - (PHOENIX_S - 0.9)) / 0.9) });
+      return;
+    }
     // fire: from the tail and the wing tips
     const S = this.size * clamp(e / 0.8, 0.3, 1);
     const n = Math.round(2 * ctx.intensity + 1);
@@ -225,6 +239,20 @@ export class Phoenix {
   }
 
   render(g: CanvasRenderingContext2D, ctx: FrameContext) {
+    if (this.gl.ready) {
+      // the 3D bird is on the WebGL layer. Here the room reacts: it dims like a
+      // theatre so the fire reads, and the bird's warm light falls around it
+      const e = (ctx.t - this.t0) / 1000;
+      const k = clamp(e / 0.8) * (1 - clamp((e - (PHOENIX_S - 1.2)) / 1.2));
+      const { w, h } = ctx.view;
+      g.save();
+      g.globalAlpha = 0.5 * k;
+      g.fillStyle = '#0c0612';
+      g.fillRect(0, 0, w, h);
+      g.restore();
+      radialGlow(g, this.pos.x, this.pos.y, this.size * 7, '#ff8a30', 0.2 * k);
+      return;
+    }
     // the same painted firebird as the Elemental Awakening's phoenix, smaller
     const e = (ctx.t - this.t0) / 1000;
     const k = clamp(e / 1.0);

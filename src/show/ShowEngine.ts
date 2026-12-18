@@ -16,6 +16,7 @@ import { HandTracker, type RawHand } from '../vision/HandTracker';
 import { PoseTracker } from '../vision/PoseTracker';
 import { type LoadStep, type SegmentationFrame, type VisionCapabilities } from '../vision/VisionEngine';
 import { VisionClient } from '../vision/VisionClient';
+import { attachGLStage, disposeGL, glFrame } from '../gl/glHost';
 import { MediaAccessError, attachStream, describeMediaError, openCamera, stopStream } from '../vision/camera';
 import { HAND_CONNECTIONS, type HeadState, type TrackedHand } from '../vision/types';
 import { trickInfo } from './tricks';
@@ -326,6 +327,7 @@ export class ShowEngine {
     this.destroyed = false;
     this.video = video;
     this.canvas = canvas;
+    attachGLStage(canvas);
     // desynchronized: lower-latency presentation where supported (Chrome/Edge)
     this.g = canvas.getContext('2d', { alpha: false, desynchronized: true });
     if (!this.g) {
@@ -446,6 +448,7 @@ export class ShowEngine {
     this.resizeObs = null;
     document.removeEventListener('visibilitychange', this.onVisibility);
     this.stopCamera();
+    disposeGL();
     this.voice.stop();
     this.mic.stop();
     this.vision?.dispose();
@@ -467,6 +470,8 @@ export class ShowEngine {
     const ctx = this.context(performance.now(), 0, []);
     if (prev !== id || silent) {
       this.trick(prev).exit(ctx);
+      // one spell's sparks, petals and snow never drift into the next
+      this.particles.clear();
       this.gestures.reset();
       this.trick(id).enter(ctx);
       this.trickSwitchAt = performance.now();
@@ -1091,6 +1096,7 @@ export class ShowEngine {
     const tr0 = performance.now();
     this.ema('logic', tr0 - tl);
     this.render(ctx, trick, cameraLive);
+    glFrame({ w: this.view.w, h: this.view.h, dpr: this.view.dpr, tier: this.quality === 'high' ? 2 : this.quality === 'medium' ? 1 : 0, frozen });
     if (frozen || now - this.unfrozeAt < 500) this.renderFreeze(ctx, now);
     const tEnd = performance.now();
     this.ema('render', tEnd - tr0);
