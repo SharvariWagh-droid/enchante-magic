@@ -9,7 +9,7 @@ _Last updated: 2026-12-16_
 
 ## STOPPED AT
 
-**Phase 5 (realism + perf, Dec 18): P5-1…P5-6 done (vanish fill, Pip dialogue and pace, real fire, phoenix/dragon volume, real water, element perf). NEXT: the user's camera test + their P-meter fps; then any follow-ups they ask for.**
+**Phase 6 (Dec 18): P6-1…P6-6 done (neural Pip voice, more lines + bubble by Pip, small-me bottom-left, Portal → Snow Globe, better Mirror, Time Freeze, 4 new spells, cute hat animals). NEXT: the user's camera test of the new gestures + feedback on Pip's voice.**
 
 ---
 
@@ -419,3 +419,16 @@ User: "improve the performance its lagging", "fairy revenge is not in here", "ma
 - [x] **P5-2 Phoenix + Dragon**: the Phoenix's wings and tail now burn (fire licks per feather, along the back and tail). The serpent body (hat dragon and Awakening dragons) is smoother (56 points for the hat dragon) with wrap-around shading: a core shadow on the belly side and a sheen on the upper flank; darker bronze belly.
 - [x] **P5-3 Real water**: the water streams are clear with a dark meniscus at their edges, highlights that travel with the flow and foam at the tips; drops are clear water beads (dark rim, window highlight, caustic underneath) instead of blue blobs.
 - [x] **P5-6 Performance** (headless, software rendering, so a real GPU is faster): Elements with a hand casting: fire 55 fps / 9.8 ms render, ice 47 / 8.5, water 58.5 / 8.2, nature 59.5 / 8.4, lightning 46 / 12.4; heap 20 MB. Full pass of every spell: see the commit message; 0 errors.
+
+---
+
+## Phase 6: the user's feedback round (Dec 18)
+
+- [x] **P6-1 Pip's neural voice**: Kokoro-82M (open model, run offline, no API key) records every line Pip can say in 9 moods (warm, happy, excited, surprised, mischief, whisper, encourage, guide, fail), pitch-lifted with formants kept. `scripts/voice/extract-lines.ts` collects the lines, `scripts/voice/generate.py` records them into `public/voice/` (+ `manifest.json`). `PipVoice` plays whole lines or sentence runs, one at a time, cancels on spell change, ducks the music, keeps the caption up for the audio length, falls back to the browser voice for anything unrecorded. Guide mode: calmer, a little slower, one step at a time.
+- [x] **P6-2 Dialogue**: about 60 new lines across the pools, new magic cues for every new spell; the bubble stays beside Pip with a tail and avoids the face and the spell's object.
+- [x] **P6-3** Small me in the bottom-left while a world is shown behind; Magic Portal removed (Snow Globe takes key 4); Magic Mirror: delayed reflection + finger-point fortunes written in gold.
+- [x] **P6-4 Time Freeze**: a clap (or T) in any spell freezes everything; clap again to resume.
+- [x] **P6-5 New spells**: Snow Globe (4), Shadow Puppets (S), Paint the Air (B), Firefly Bubbles (L).
+- [x] **P6-6 Cute hat animals**: head tilts, happy bounces with a squish, wiggles, peek-a-boo, twirls for the flyers; they notice a hand (happy hop + hearts).
+- Checked headless with simulated hands: each new gesture triggers its effect and Pip's line, 0 page errors; tsc, eslint, 96 vitest pass. Real camera gestures still need the user's test.
+

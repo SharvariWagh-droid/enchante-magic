@@ -161,6 +161,33 @@ npm run preview
 `preview` serves the optimised `dist\` folder at <http://localhost:4173>.
 `dist\` can be hosted on any static host that serves HTTPS.
 
+### Pip's voice (optional: regenerate the recordings)
+
+The recordings are already in `public/voice/` (one small mp3 per sentence, plus
+`manifest.json`), so nothing is needed to run the app, and **no API key is used**:
+the voice is generated on your own computer with the open Kokoro-82M model.
+To regenerate after changing Pip's lines (Python 3.10+ and ffmpeg needed):
+
+```bash
+npx vite-node scripts/voice/extract-lines.ts
+```
+
+```bash
+python -m venv .venv-voice && .venv-voice/bin/pip install kokoro-onnx soundfile numpy
+```
+
+Download `kokoro-v1.0.onnx` and `voices-v1.0.bin` from the
+[kokoro-onnx releases](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0)
+into a folder (not into the project), then:
+
+```bash
+.venv-voice/bin/python scripts/voice/generate.py --models <that folder>
+```
+
+On Windows use `.venv-voice\Scripts\pip` and `.venv-voice\Scripts\python` instead.
+It only records lines that are new (add `--force` to redo everything). The mood
+settings (voice blend, speed, pitch) are at the top of `generate.py`.
+
 ### Other commands
 
 ```powershell
@@ -214,13 +241,22 @@ spell is **one view**: pick it in the list or press its key.
 | Elements & Hearts | 6 | **Elemental Magic** | Left chooses · Right casts | Hold up **1–5 fingers on your left hand** (1 Fire · 2 Ice · 3 Water · 4 Nature · 5 Lightning), then **open your right palm** to cast and move it to aim. A fist stops casting. Keep casting ~4 s and Pip dares you to **awaken the element's legend** (see below). |
 | Elements & Hearts | 5 | **Heart Magic** | One or both | **Hand-heart** (index tips together, thumb tips together): a heart of petals. **Both open palms**: a sky lantern lights between them; **lift both hands slowly** to release it into a festival of hundreds. **One open palm**: a friendly little cloud; raise your hand to grow it (rainbow), close it for heart rain. |
 | Creatures | E | **Dragon Egg** | Both, palms up | Hold both hands together, palms up, **like a bowl**: a dark, dirty dragon egg appears. Keep it warm (hold still): it glows, its heart beats faster, it cracks and **hatches**. One of 5 baby dragons (Amethyst, Ember, Frost, Verdant, Celestial), each with its own magic. Point a finger near its nose to **boop** it. Two fists: it flies off and a new egg comes. |
-| Creatures | 8 | **Never-Ending Hat** | Right hat · Left wand | **Open your right palm**: a top hat appears on it. Summon the wand (left index circle), then **swing the wand quickly**: a real animal (a photograph, see docs/HAT_CREDITS.md) jumps out. Swing again for more (19 animals). Swing 4 goes wrong on purpose; swing 5 brings the **Phoenix**, swing 6 the **Dragon**. |
+| Creatures | 8 | **Never-Ending Hat** | Right hat · Left wand | **Open your right palm**: a top hat appears on it. Summon the wand (left index circle), then **swing the wand quickly**: a real animal (a photograph, see docs/HAT_CREDITS.md) jumps out. Swing again for more (19 animals). Swing 4 goes wrong on purpose; swing 5 brings the **Phoenix**, swing 6 the **Dragon**. The animals are alive and cute: they tilt their heads, do happy bounces, wiggle, play peek-a-boo, and **notice your hand** (bring it close: a happy hop and little hearts). |
 | Creatures | 9 | **Ghost Behind You** | Your face, then a pinch | Look at the camera. Pip whispers that something is behind you. **Turn around** (face out of the picture, or far to the side), then turn back: **BOO!** A ghost gives you a face filter. **Pinch** thumb and index to change it (10 filters). |
 | Other Worlds | U | **Pocket Universe** | Both, palms facing | Hold your hands **side by side, palms facing each other**, like holding a small ball: a tiny real galaxy turns between them. Keep holding while Pip chants: the universe opens **behind you** with 20 real NASA photographs. **Swipe** a hand sideways for the next place; **two fists** to come home. |
-| Other Worlds | 4 | **Magic Portal** | Both | Bring both **open palms together**, hold, then **slowly pull them apart** to open a galaxy portal between them. |
-| Other Worlds | I | **Magical Mirror** | One | **Open palm**, hold: an antique gilded mirror rises out of the mist **beside** you (never over your face). **Wave your hand over the glass** to wipe the mist: your reflection appears, cut out and standing in another world, lit by it, with an aura and a crown of light. **Swipe** across the glass for the next of 5 worlds. **Press your palm flat on the glass and hold it** ~2 s: the mirror's secret world opens around you. Two fists close it. |
+| Other Worlds | 4 | **Snow Globe** | Both | Bring both **open palms together**, hold, then **slowly pull them apart**: a snow globe forms between them, with a tiny snowy village and a little **you** inside. **Shake your hands**: the snow swirls. **Shake hard**: the snow bursts out and it snows across the whole room. Keep still and it settles. Two fists: it melts away. |
+| Other Worlds | I | **Magical Mirror** | One | **Open palm**, hold: an antique gilded mirror rises out of the mist **beside** you (never over your face). **Wave your hand over the glass** to wipe the mist: your reflection appears, cut out and standing in another world, lit by it, with an aura and a crown of light. **Swipe** across the glass for the next of 5 worlds. **Press your palm flat on the glass and hold it** ~2 s: the mirror's secret world opens around you. Two fists close it. **New:** now and then your reflection **lags behind you** (it copies you a moment late). **Point one finger at the glass and hold** ~1 s: the mirror writes your **fortune** in glowing gold, and Pip reads it. |
+| Creatures | S | **Shadow Puppets** | One or both | A lamp dims the room and your hands cast shadows on the wall. Make a shape and **hold it about 1 s** to bring it to life: **pinch** (thumb to index) → a **bird** that flies off; **index + middle up** → a **bunny** that hops; **flat hand, sideways** → a **wolf** that howls at the moon; **two hands, thumbs crossed** → a **butterfly**. |
+| Showtime | B | **Paint the Air** | One | **Pinch** thumb and index and move to paint glowing ink; **let go** to finish the drawing. Draw a **star** → a real star shines; a **circle** → a moon; a **heart** → a pink mist; anything else → sparkles. Two fists clear the painting. |
+| Garden of Wonders | L | **Firefly Bubbles** | Both | **Cup both hands** together: fireflies gather into them. **Open your hands**: they float away inside soap bubbles. **Touch a bubble** with a fingertip to pop it: a surprise comes out (butterflies, stars, hearts or petals). **Push a palm toward the camera** to blow more bubbles. |
 | Showtime | 2 | **Vanishing Spell** | Either | Stand still a moment so the stage learns the room (or press **Capture background** and step out of view for 3 s). **Snap your fingers**: flames, golden embers and petals travel outward from your silhouette as you burn away, until **nothing of you remains**. The real room stays, live. Snap again for a golden reverse reappearance. |
 | Showtime | F | **Grand Finale** | Both | Face visible, **raise both hands above your head** and hold. |
+
+### Time Freeze (works in every spell)
+
+**Clap your hands** once (hands apart, then together quickly): time stops. Everything
+freezes in mid-air, the colours drain to a cold blue and a ripple passes over the
+stage; Pip can still talk. **Clap again** to start time. Key **T** does the same.
 
 ### Elemental Awakening (inside Elemental Magic)
 
@@ -247,6 +283,8 @@ What each element looks like (both hands glow with an **aura** in the element's 
 Pip flies around the stage, cheers your successes, laughs at your failures,
 pokes the screen, and tells you which hand to use when you get it wrong.
 She is **scripted, not AI** (see `docs/AI_ASSISTANT.md`).
+- **Her voice** is a real recorded neural voice (Kokoro, generated offline, see *Pip's voice* below), with different moods: happy, mischievous, surprised, whispering, encouraging, excited, a calm guide voice and a "magic failed" voice. Only one line plays at a time; changing spell stops her mid-line; captions stay up as long as she speaks; music dips while she talks. `V` or the **Voice** badge mutes her; the sound volume applies. If a line has no recording, the browser's voice reads it instead.
+- Her speech bubble always stays **next to Pip**, with a tail pointing at her.
 - **Click Pip**, the `Pip · …` badge or press `G` to switch between **Mischievous** and **Quiet Guide** (only speaks when asked).
 - **Ask Pip** (or `A`) shows the current instruction and points at where to act.
 - She keeps away from your hands and face.
@@ -294,7 +332,10 @@ For reappearing you can also choose **Both palms open**.
 
 | Key | Action |
 |---|---|
-| `1`–`9`, `O`, `E`, `U`, `I`, `F` | Select a spell (the key is shown next to each spell) |
+| `1`–`9`, `O`, `E`, `U`, `I`, `S`, `B`, `L`, `F` | Select a spell (the key is shown next to each spell) |
+| `T` | Time Freeze on / off (or clap) |
+| `V` | Pip's voice on / off |
+| `X` | Pip's Revenge (a prank now) |
 | `Space` | Pause / resume |
 | `R` | Reset the scene (restarts the ritual) |
 | `M` | Sound on / off |
