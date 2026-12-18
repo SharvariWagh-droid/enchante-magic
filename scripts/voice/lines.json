@@ -826,6 +826,13 @@
   "from": "src/show/tricks/GhostTrick.ts"
  },
  {
+  "key": "04cfaaz",
+  "text": "point one finger at the glass and hold it.",
+  "tts": "point one finger at the glass and hold it.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "04cwcap",
   "text": "Back from the land of invisible things.",
   "tts": "Back from the land of invisible things.",
@@ -1568,6 +1575,13 @@
   "from": "pool"
  },
  {
+  "key": "07shd80",
+  "text": "Wait... your reflection is copying you... LATE?! Move your arm! See?! Hehehe!",
+  "tts": "Wait... your reflection is copying you... late?! Move your arm! See?! hehehe!",
+  "style": "surprised",
+  "from": "pool"
+ },
+ {
   "key": "07t3j5q",
   "text": "The Magical Mirror. Good choice, magician.",
   "tts": "The Magical Mirror. Good choice, magician.",
@@ -1684,6 +1698,13 @@
   "text": "Very you.",
   "tts": "Very you.",
   "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "08azkht",
+  "text": "LATE?!",
+  "tts": "late?!",
+  "style": "surprised",
   "from": "src/show/fairy/personality.ts"
  },
  {
@@ -2191,6 +2212,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0b291rg",
+  "text": "Move your arm!",
+  "tts": "Move your arm!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0b3lfpb",
   "text": "Look at its little face!",
   "tts": "Look at its little face!",
@@ -2350,6 +2378,13 @@
   "tts": "Did you know I'm 312 years old? Fairy years. So, like, four.",
   "style": "mischief",
   "from": "pool"
+ },
+ {
+  "key": "0btieqc",
+  "text": "The mirror says: you are the best magician it has ever seen.",
+  "tts": "The mirror says: you are the best magician it has ever seen.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0bvvm8v",
@@ -2847,6 +2882,13 @@
   "tts": "The enchanted rose...",
   "style": "guide",
   "from": "src/show/tricks/RoseTrick.ts"
+ },
+ {
+  "key": "0e8z5ts",
+  "text": "The mirror says: someone is thinking something nice about you right now.",
+  "tts": "The mirror says: someone is thinking something nice about you right now.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0e996rv",
@@ -3822,6 +3864,13 @@
   "from": "src/show/dragon/variants.ts"
  },
  {
+  "key": "0jd8pdc",
+  "text": "The mirror says: today you will laugh three times.",
+  "tts": "The mirror says: today you will laugh three times.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0jesw31",
   "text": "A snowy owl! Quick, say something nice to it!",
   "tts": "A snowy owl! Quick, say something nice to it!",
@@ -3890,6 +3939,13 @@
   "tts": "A frost dragon! It's snowing. Indoors. I love it!",
   "style": "surprised",
   "from": "src/show/dragon/variants.ts"
+ },
+ {
+  "key": "0jmvmfh",
+  "text": "The mirror says: you are the best magician it has ever seen. Don't tell the others.",
+  "tts": "The mirror says: you are the best magician it has ever seen. Don't tell the others.",
+  "style": "mischief",
+  "from": "pool"
  },
  {
   "key": "0jnsdzt",
@@ -3973,6 +4029,13 @@
   "text": "Big Smile! Boo gave you a makeover!",
   "tts": "Big Smile! Boo gave you a makeover!",
   "style": "excited",
+  "from": "pool"
+ },
+ {
+  "key": "0jyt76p",
+  "text": "Psst... point one finger at the glass and hold it. The mirror will tell your fortune!",
+  "tts": "Psst... point one finger at the glass and hold it. The mirror will tell your fortune!",
+  "style": "whisper",
   "from": "pool"
  },
  {
@@ -4107,6 +4170,13 @@
   "tts": "A Sunflower! ooooh la la!",
   "style": "excited",
   "from": "pool"
+ },
+ {
+  "key": "0kj6nfe",
+  "text": "The mirror says: you will find something sparkly very soon.",
+  "tts": "The mirror says: you will find something sparkly very soon.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0kjqv5k",
@@ -4914,6 +4984,13 @@
   "from": "pool"
  },
  {
+  "key": "0og9qra",
+  "text": "Uh-oh. Your reflection is being slow on purpose. Mirrors can be so cheeky!",
+  "tts": "Uh-oh. Your reflection is being slow on purpose. Mirrors can be so cheeky!",
+  "style": "mischief",
+  "from": "pool"
+ },
+ {
   "key": "0ogyeom",
   "text": "Fine, fine, I'll cut it myself! Swish!",
   "tts": "Fine, fine, I'll cut it myself! Swish!",
@@ -5572,6 +5649,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0shbaaa",
+  "text": "Maybe a sock.",
+  "tts": "Maybe a sock.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0sizsqv",
   "text": "More magic.",
   "tts": "More magic.",
@@ -5862,6 +5946,13 @@
   "key": "0u3lcep",
   "text": "Poor tiny you!",
   "tts": "Poor tiny you!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0u4nzdh",
+  "text": "The mirror will tell your fortune!",
+  "tts": "The mirror will tell your fortune!",
   "style": "encourage",
   "from": "src/show/fairy/personality.ts"
  },
@@ -6468,6 +6559,13 @@
   "from": "pool"
  },
  {
+  "key": "0x4a8u8",
+  "text": "Mirrors can be so cheeky!",
+  "tts": "Mirrors can be so cheeky!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0x6cv25",
   "text": "I'm hiding under it with you.",
   "tts": "I'm hiding under it with you.",
@@ -6480,6 +6578,13 @@
   "tts": "Open palm the hat appears",
   "style": "guide",
   "from": "src/show/tricks/HatTrick.ts"
+ },
+ {
+  "key": "0x8m476",
+  "text": "The mirror says: today you will laugh three times. One of them will be a snort!",
+  "tts": "The mirror says: today you will laugh three times. One of them will be a snort!",
+  "style": "mischief",
+  "from": "pool"
  },
  {
   "key": "0x95m9n",
@@ -6864,6 +6969,13 @@
   "text": "I'm practising my sparkle. Ta-da! Did you see it? It was very small.",
   "tts": "I'm practising my sparkle. Ta-da! Did you see it? It was very small.",
   "style": "mischief",
+  "from": "pool"
+ },
+ {
+  "key": "0z2r4wy",
+  "text": "The mirror says: someone is thinking something nice about you right now. It's me!",
+  "tts": "The mirror says: someone is thinking something nice about you right now. It's me!",
+  "style": "happy",
   "from": "pool"
  },
  {
@@ -7798,11 +7910,32 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "14234rv",
+  "text": "The mirror says: you will find something sparkly very soon. Maybe a sock.",
+  "tts": "The mirror says: you will find something sparkly very soon. Maybe a sock.",
+  "style": "mischief",
+  "from": "pool"
+ },
+ {
   "key": "1427qt8",
   "text": "Flick all your fingers open, fast.",
   "tts": "Flick all your fingers open, fast.",
   "style": "guide",
   "from": "src/show/tricks.ts"
+ },
+ {
+  "key": "142nwyj",
+  "text": "It likes your shoes.",
+  "tts": "It likes your shoes.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "144vb9y",
+  "text": "The mirror says: you are braver than a dragon and kinder than a cloud.",
+  "tts": "The mirror says: you are braver than a dragon and kinder than a cloud.",
+  "style": "warm",
+  "from": "pool"
  },
  {
   "key": "1454npt",
@@ -8193,6 +8326,13 @@
   "key": "16040zt",
   "text": "Brrr...",
   "tts": "Brrr...",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "161fpmz",
+  "text": "The mirror says: a little bit of magic is following you.",
+  "tts": "The mirror says: a little bit of magic is following you.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
@@ -9014,6 +9154,13 @@
   "tts": "Hello, little koala! Welcome to the show!",
   "style": "excited",
   "from": "pool"
+ },
+ {
+  "key": "19fusuc",
+  "text": "Don't tell the others.",
+  "tts": "Don't tell the others.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "19haw56",
@@ -9968,6 +10115,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "1ege9g7",
+  "text": "The mirror says: a little bit of magic is following you. It likes your shoes.",
+  "tts": "The mirror says: a little bit of magic is following you. It likes your shoes.",
+  "style": "warm",
+  "from": "pool"
+ },
+ {
   "key": "1egqqor",
   "text": "Shall we make some magic?",
   "tts": "Shall we make some magic?",
@@ -10085,6 +10239,13 @@
   "tts": "My wings are jealous.",
   "style": "guide",
   "from": "src/show/universe/photos.ts"
+ },
+ {
+  "key": "1f0oqez",
+  "text": "The mirror says: a wish you made long ago is on its way. Be patient!",
+  "tts": "The mirror says: a wish you made long ago is on its way. Be patient!",
+  "style": "mischief",
+  "from": "pool"
  },
  {
   "key": "1f0qazm",
@@ -10885,6 +11046,13 @@
   "from": "src/show/awakening/Awakening.ts"
  },
  {
+  "key": "1ideqrj",
+  "text": "One of them will be a snort!",
+  "tts": "One of them will be a snort!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "1idl6fo",
   "text": "There is no festival to end.",
   "tts": "There is no festival to end.",
@@ -11487,6 +11655,13 @@
   "from": "src/show/tricks.ts"
  },
  {
+  "key": "1ll2qqv",
+  "text": "The mirror says: tonight your dreams will be full of fireflies.",
+  "tts": "The mirror says: tonight your dreams will be full of fireflies.",
+  "style": "warm",
+  "from": "pool"
+ },
+ {
   "key": "1llalcl",
   "text": "The ghost appears.",
   "tts": "The ghost appears.",
@@ -11886,6 +12061,13 @@
   "from": "src/show/tricks.ts"
  },
  {
+  "key": "1n9xxd4",
+  "text": "Be patient!",
+  "tts": "Be patient!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "1na6vso",
   "text": "It's so fluffy, even as a shadow!",
   "tts": "It's so fluffy, even as a shadow!",
@@ -12115,6 +12297,13 @@
   "tts": "The Ghost Behind You! ooooh, I've been waiting for this one.",
   "style": "excited",
   "from": "pool"
+ },
+ {
+  "key": "1onne59",
+  "text": "your reflection is copying you...",
+  "tts": "your reflection is copying you...",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1ooo985",
@@ -12383,6 +12572,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "1q6r4y4",
+  "text": "The mirror says: a wish you made long ago is on its way.",
+  "tts": "The mirror says: a wish you made long ago is on its way.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "1q7cg8p",
   "text": "One step at a time, nice and slow.",
   "tts": "One step at a time, nice and slow.",
@@ -12542,6 +12738,13 @@
   "tts": "The Enchanted Rose! ooooh, I've been waiting for this one.",
   "style": "excited",
   "from": "pool"
+ },
+ {
+  "key": "1qsnkon",
+  "text": "It's me!",
+  "tts": "It's me!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1qsqthv",
@@ -13074,6 +13277,13 @@
   "tts": "The egg is floating! Hold your hands under it again to keep it warm",
   "style": "guide",
   "from": "src/show/tricks/DragonEggTrick.ts"
+ },
+ {
+  "key": "1t4j8bs",
+  "text": "Your reflection is being slow on purpose.",
+  "tts": "Your reflection is being slow on purpose.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1t4scd6",
