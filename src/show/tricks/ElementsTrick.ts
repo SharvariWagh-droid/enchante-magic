@@ -1,3 +1,4 @@
+import { realFlame } from '../../effects/fireTex';
 import { clamp, pick, rand, type Vec2 } from '../../core/math';
 import { radialGlow } from '../../effects/draw';
 import { drawIceShard, drawWaterRibbon, emberSprite, flameTongue, frostFlake, lightningTree, mistSprite, smokeSprite, strokeArc } from '../../effects/elementFx';
@@ -183,7 +184,8 @@ export class ElementsTrick implements Trick {
   // ---------------------------------------------------------------- fire
   private castFire(ctx: FrameContext, palm: Vec2, size: number, hv: Vec2, k: number) {
     // layered tongues: red outer flames, orange body, white-yellow core low in the fire
-    const n = Math.max(3, Math.round(8 * k));
+    // (the fire's body is drawn in fireBody; these are the loose tongues that tear off and rise)
+    const n = Math.max(2, Math.round(4 * k));
     for (let i = 0; i < n; i++) {
       // 1 core : 2 body : 2 outer — additive layers build a hot centre without blowing out to white
       const r = i % 5;
@@ -195,15 +197,16 @@ export class ElementsTrick implements Trick {
         y: palm.y - size * 0.35 + rand(-size * 0.1, size * 0.1),
         vx: rand(-20, 20) + hv.x,
         vy: -(temp === 2 ? rand(110, 190) : temp === 1 ? rand(220, 350) : rand(260, 420)) + hv.y,
-        size: size * (temp === 2 ? rand(0.32, 0.5) : temp === 1 ? rand(0.55, 0.8) : rand(0.7, 1.05)),
+        size: size * (temp === 2 ? rand(0.4, 0.6) : temp === 1 ? rand(0.7, 1.0) : rand(0.9, 1.3)),
         grow: temp === 2 ? 0.3 : 0.4,
         max: temp === 2 ? rand(0.22, 0.34) : temp === 1 ? rand(0.5, 0.75) : rand(0.7, 1.05),
         drag: 1.2,
         turb: 240,
         rot: rand(-0.12, 0.12),
         // the outer red tongues are painted (not added as light), so the fire keeps its shape over bright rooms
-        additive: temp !== 0,
-        alpha: temp === 2 ? 0.6 : temp === 1 ? 0.55 : 0.34,
+        // loose tongues: soft wisps of light tearing off the top of the fire
+        additive: true,
+        alpha: temp === 2 ? 0.45 : temp === 1 ? 0.4 : 0.32,
       });
     }
     // rising embers
@@ -214,6 +217,46 @@ export class ElementsTrick implements Trick {
     // dark smoke curling above the flames
     if (Math.random() < 0.35 * k)
       ctx.particles.spawn({ sprite: smokeSprite(), additive: false, x: palm.x + rand(-size * 0.3, size * 0.3), y: palm.y - size * 1.6, vx: rand(-20, 20), vy: rand(-90, -50), turb: 60, size: size * rand(0.8, 1.3), grow: 2.2, max: rand(1.4, 2.2), alpha: 0.22, drag: 0.4 });
+  }
+
+  /**
+   * The body of the fire burning in the palm: a few large real flame licks,
+   * overlapping, rooted in the hand, each changing shape ~12×/s. Red-orange
+   * outer flames are painted (they keep their colour over a bright room);
+   * the yellow-white heart is added as light.
+   */
+  private fireBody(g: CanvasRenderingContext2D, p: Vec2, size: number, tMs: number) {
+    const t = tMs / 1000;
+    const fk = Math.floor(t * 12);
+    const layers: [0 | 1 | 2, number, number, number, number, boolean][] = [
+      // temp, count, height (× palm), spread (× palm), alpha, additive
+      [0, 3, 2.6, 0.4, 0.75, false],
+      [1, 3, 2.0, 0.28, 0.8, false],
+      [1, 2, 1.6, 0.18, 0.45, true],
+      [2, 2, 1.05, 0.12, 0.8, true],
+    ];
+    g.save();
+    // a soft hot glow at the root, so the licks read as one fire, not separate spikes
+    const rg = g.createRadialGradient(p.x, p.y - size * 0.35, 0, p.x, p.y - size * 0.35, size * 0.9);
+    rg.addColorStop(0, 'rgba(255,170,60,0.55)');
+    rg.addColorStop(0.5, 'rgba(240,90,20,0.3)');
+    rg.addColorStop(1, 'rgba(200,40,10,0)');
+    g.fillStyle = rg;
+    g.fillRect(p.x - size, p.y - size * 1.3, size * 2, size * 2);
+    for (const [temp, n, hm, spread, alpha, add] of layers) {
+      g.globalCompositeOperation = add ? 'lighter' : 'source-over';
+      g.globalAlpha = alpha;
+      for (let i = 0; i < n; i++) {
+        const k = n > 1 ? i / (n - 1) - 0.5 : 0;
+        const x = p.x + k * spread * size * 2 + Math.sin(t * 3.1 + i * 2.3 + temp) * size * 0.05;
+        const h = size * hm * (0.82 + 0.18 * Math.sin(t * 7.3 + i * 1.7 + temp * 2)) * (1 - Math.abs(k) * 0.35);
+        const base = p.y + size * 0.1;
+        // licks drawn wider than tall-thin sprites, so they merge into one fire
+        const w = h * (temp === 2 ? 1.2 : 1.6);
+        g.drawImage(realFlame(temp, fk + i * 3 + temp * 7), x - w / 2, base - h, w, h);
+      }
+    }
+    g.restore();
   }
 
   // ---------------------------------------------------------------- ice
@@ -752,7 +795,8 @@ export class ElementsTrick implements Trick {
         const p = ctx.map(r.palm);
         const size = ctx.view.len(r.size);
         const c = ELEMENTS.find((e) => e.id === this.element)!.color;
-        radialGlow(g, p.x, p.y - size * 0.4, size * 1.6, c, this.element === 'fire' ? 0.32 : 0.18);
+        radialGlow(g, p.x, p.y - size * 0.4, size * 1.6, c, this.element === 'fire' ? 0.22 : 0.18);
+        if (this.element === 'fire' && !this.awakening.engaged) this.fireBody(g, p, size, t);
         if (this.element === 'lightning' && !this.awakening.engaged) this.chargeOrb(g, ctx, p, size);
       }
     }

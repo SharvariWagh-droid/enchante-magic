@@ -4,6 +4,7 @@
  * open on a blade of light and AURELION, the ancient phoenix, unfolds her
  * wings and flies across the stage.
  */
+import { realFlame } from '../../effects/fireTex';
 import { clamp, easeInOutCubic, easeOutCubic, lerp, rand, type Vec2 } from '../../core/math';
 import { emberSprite, flameTongue } from '../../effects/elementFx';
 import { glowSprite, starSprite } from '../../effects/sprites';
@@ -175,7 +176,8 @@ export class FireScene implements AwakenScene {
         const h = v.h * (0.22 + 0.2 * hash(i + row * 50)) * flick * env * (row ? 0.75 : 1);
         const w = (v.w / n) * 2.2;
         g.globalAlpha = (row ? 0.55 : 0.75) * f.behind;
-        g.drawImage(flameTongue(row ? 2 : (i % 3 === 0 ? 0 : 1) as 0 | 1), x - w / 2, v.h - h * 1.15, w, h * 1.3);
+        // a steady flame shape per slot that changes ~10×/s (real flicker, not strobing)
+        g.drawImage(realFlame(row ? 2 : (i % 3 === 0 ? 0 : 1) as 0 | 1, i * 3 + row + Math.floor(t * 10)), x - w / 2, v.h - h * 1.15, w, h * 1.3);
       }
     }
     g.restore();
@@ -223,13 +225,13 @@ export class FireScene implements AwakenScene {
         // tangent of the spiral (direction of the swirl)
         const tang = ang - Math.PI / 2 + 0.35;
         const len = R * (0.22 + 0.28 * u) * (0.8 + 0.4 * hash(arm * 31 + i));
-        const wid = len * 0.32;
+        const wid = len * 0.7;
         const temp = (u < 0.35 ? 2 : u < 0.7 ? 1 : 0) as 0 | 1 | 2;
         g.globalAlpha = (0.55 + 0.4 * (1 - u)) * strength * f.behind;
         g.save();
         g.translate(x, y);
         g.rotate(tang);
-        g.drawImage(flameTongue(temp), -wid / 2, -len / 2, wid, len);
+        g.drawImage(realFlame(temp, arm * 5 + i + Math.floor(t * 10)), -wid / 2, -len / 2, wid, len);
         g.restore();
       }
     }
@@ -248,7 +250,7 @@ export class FireScene implements AwakenScene {
         else g.moveTo(x, y);
       }
       g.strokeStyle = 'rgba(255,210,120,0.5)';
-      g.globalAlpha = 0.6 * strength * f.behind;
+      g.globalAlpha = 0.22 * strength * f.behind;
       g.lineWidth = Math.max(1, R * 0.012);
       g.stroke();
     }

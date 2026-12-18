@@ -5,6 +5,7 @@ import { sound, type Sfx } from '../audio/SoundEngine';
 import { MicListener } from '../audio/MicListener';
 import { PipVoice } from '../audio/PipVoice';
 import { PersonLayer } from '../effects/PersonLayer';
+import { warmFireIdle } from '../effects/fireTex';
 import { ParticleSystem } from '../effects/ParticleSystem';
 import { View } from '../effects/View';
 import { glowSprite, starSprite } from '../effects/sprites';
@@ -348,6 +349,8 @@ export class ShowEngine {
     document.removeEventListener('visibilitychange', this.onVisibility);
     document.addEventListener('visibilitychange', this.onVisibility);
     this.store.set({ phase: 'running' });
+    // paint the realistic fire textures in idle moments, before any spell needs them
+    warmFireIdle();
     if (this.store.get().soundOn) sound.startMusic();
     sound.setMusicLevel(0.18);
     this.selectTrick(this.store.get().trick, true);

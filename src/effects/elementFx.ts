@@ -1,5 +1,6 @@
 import { css, hex, mix, shade } from './color';
 import { cachedSprite } from './sprites';
+import { realFlame } from './fireTex';
 import type { Vec2 } from '../core/math';
 
 /**
@@ -7,29 +8,12 @@ import type { Vec2 } from '../core/math';
  * a cached sprite (drawImage, GPU-composited) or a handful of paths per frame.
  */
 
-/** Flame tongue: an elongated teardrop, hot at the base. temp 0 = outer (red), 1 = core (white-yellow). */
+/**
+ * A flame lick: a real-looking, turbulent piece of fire (see fireTex.ts),
+ * a different shape each call. temp 0 = cool outer red, 1 = body, 2 = hot core.
+ */
 export function flameTongue(temp: 0 | 1 | 2) {
-  return cachedSprite(`tongue:${temp}`, 96, (g, s) => {
-    const cols: [string, string, string][] = [
-      ['#ff3a12', '#c4160a', '#5a0a04'],
-      ['#ffb037', '#ff6a1a', '#b8300a'],
-      ['#fff7d6', '#ffd75e', '#ff9a2e'],
-    ];
-    const [c0, c1, c2] = cols[temp].map(hex);
-    g.translate(s / 2, s / 2);
-    const gr = g.createRadialGradient(0, s * 0.22, 0, 0, s * 0.05, s * 0.48);
-    gr.addColorStop(0, css(c0, 0.95));
-    gr.addColorStop(0.35, css(c1, 0.7));
-    gr.addColorStop(0.75, css(c2, 0.25));
-    gr.addColorStop(1, css(c2, 0));
-    g.fillStyle = gr;
-    g.beginPath();
-    g.moveTo(0, -s * 0.49);
-    g.bezierCurveTo(s * 0.1, -s * 0.25, s * 0.3, -s * 0.02, s * 0.27, s * 0.22);
-    g.bezierCurveTo(s * 0.24, s * 0.42, -s * 0.24, s * 0.42, -s * 0.27, s * 0.22);
-    g.bezierCurveTo(-s * 0.3, -s * 0.02, -s * 0.1, -s * 0.25, 0, -s * 0.49);
-    g.fill();
-  });
+  return realFlame(temp);
 }
 
 export function emberSprite() {

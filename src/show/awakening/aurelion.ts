@@ -6,6 +6,20 @@
  */
 import type { Vec2 } from '../../core/math';
 import { cachedSprite, glowSprite } from '../../effects/sprites';
+import { realFlame } from '../../effects/fireTex';
+
+/**
+ * A real flame lick with its base at (x, y), burning along `ang` for `len` px
+ * (drawn additively, as light). `v` picks the shape; changing it over time
+ * makes the fire flicker.
+ */
+function lick(g: CanvasRenderingContext2D, x: number, y: number, ang: number, len: number, temp: 0 | 1 | 2, v: number) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(ang + Math.PI / 2);
+  g.drawImage(realFlame(temp, v), -len / 2, -len, len, len);
+  g.restore();
+}
 
 const TAU = Math.PI * 2;
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -186,12 +200,16 @@ function wing(g: CanvasRenderingContext2D, S: number, p: AurelionPose, far: bool
   mg.addColorStop(0.6, pal.mass[1]);
   mg.addColorStop(1, pal.mass[2]);
   g.fillStyle = mg;
+  // the phoenix's wing is mostly fire: its solid mass is only a glowing haze
+  const fiery = pal.id === 'phoenix';
+  if (fiery) g.globalAlpha *= 0.45;
   g.beginPath();
   g.moveTo(shoulder.x, shoulder.y);
   g.quadraticCurveTo(elbow.x, elbow.y, tip.x, tip.y);
   for (let i = edge.length - 1; i >= 0; i--) g.lineTo(edge[i].x, edge[i].y);
   g.closePath();
   g.fill();
+  if (fiery) g.globalAlpha = far ? 0.45 : 0.7;
   const rows: [0 | 1 | 2, number, number, number][] = [
     // [tone, count, length (×S), splay toward the tip]
     [0, 10, 0.3, 0.95],
@@ -212,6 +230,24 @@ function wing(g: CanvasRenderingContext2D, S: number, p: AurelionPose, far: bool
       g.drawImage(spr, -fl * 0.05, -fw / 2, fl, fw);
       g.restore();
     }
+  }
+  // the phoenix's feathers are on fire: a real flame lick streams from each
+  // primary and secondary, flickering (the shapes change ~12×/s)
+  if (pal.id === 'phoenix') {
+    g.globalCompositeOperation = 'lighter';
+    const fk = Math.floor(p.t * 12);
+    for (const [tone, n, len, splay] of rows) {
+      if (tone === 2) continue;
+      for (let i = 0; i < n; i++) {
+        const u = tone === 0 ? 0.35 + 0.65 * (i / (n - 1)) : i / (n - 1);
+        const q = at(u);
+        const d = angAt(u, splay);
+        const fl = S * len * (tone === 0 ? 0.65 + 0.55 * u : 0.8 + 0.25 * Math.sin(u * Math.PI)) * sp;
+        g.globalAlpha = (far ? 0.35 : 0.6) * (tone === 0 ? 1 : 0.8);
+        lick(g, q.x + Math.cos(d) * fl * 0.25, q.y + Math.sin(d) * fl * 0.25, d, fl * 1.25, tone === 0 ? 0 : 1, fk + i * 3 + tone * 5);
+      }
+    }
+    g.globalAlpha = 1;
   }
   // fiery glow along the leading edge
   g.globalCompositeOperation = 'lighter';
@@ -249,8 +285,37 @@ function body(g: CanvasRenderingContext2D, S: number, p: AurelionPose, pal: Bird
   g.bezierCurveTo(S * 0.2, -S * 0.02, S * 0.14, S * 0.07, S * 0.02, S * 0.07);
   g.bezierCurveTo(-S * 0.06, S * 0.07, -S * 0.12, S * 0.04, -S * 0.15, S * 0.01);
   g.fill();
-  // scaled breast feathers
-  g.strokeStyle = pal.breast;
+  // volume: a soft highlight on top and shadow under the belly, so the body reads round
+  const vg = g.createRadialGradient(S * 0.04, -S * 0.05, S * 0.005, S * 0.02, 0, S * 0.18);
+  vg.addColorStop(0, 'rgba(255,255,240,0.55)');
+  vg.addColorStop(0.5, 'rgba(255,255,240,0)');
+  vg.addColorStop(1, 'rgba(60,10,0,0.35)');
+  g.fillStyle = vg;
+  g.beginPath();
+  g.moveTo(-S * 0.15, S * 0.01);
+  g.bezierCurveTo(-S * 0.08, -S * 0.08, S * 0.12, -S * 0.09, S * 0.17, -S * 0.06);
+  g.bezierCurveTo(S * 0.2, -S * 0.02, S * 0.14, S * 0.07, S * 0.02, S * 0.07);
+  g.bezierCurveTo(-S * 0.06, S * 0.07, -S * 0.12, S * 0.04, -S * 0.15, S * 0.01);
+  g.fill();
+  if (pal.id === 'phoenix') {
+    // her body burns: licks of real fire stream back off her back and tail
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    const fk = Math.floor(p.t * 12);
+    for (let i = 0; i < 6; i++) {
+      const x = S * (0.12 - i * 0.05);
+      const y = -S * (0.05 - i * 0.008);
+      g.globalAlpha = 0.5;
+      lick(g, x, y, Math.PI + 0.35 + Math.sin(p.t * 4 + i) * 0.1, S * (0.12 + i * 0.02), i < 2 ? 2 : 1, fk + i * 7);
+    }
+    for (let i = 0; i < 5; i++) {
+      g.globalAlpha = 0.55;
+      lick(g, -S * 0.12, S * 0.01, Math.PI + (i - 2) * 0.18 + Math.sin(p.t * 3 + i) * 0.06, S * (0.3 + 0.05 * (2 - Math.abs(i - 2))), i === 2 ? 1 : 0, fk + i * 11);
+    }
+    g.restore();
+  }
+  // scaled breast feathers (the phoenix's breast is flame, not scales)
+  g.strokeStyle = pal.id === 'phoenix' ? 'rgba(0,0,0,0)' : pal.breast;
   g.lineWidth = Math.max(0.6, S * 0.003);
   for (let r = 0; r < 3; r++) {
     for (let i = 0; i < 5; i++) {
@@ -350,34 +415,18 @@ export function drawFlameTail(g: CanvasRenderingContext2D, trail: Vec2[], S: num
   if (trail.length < 3) return;
   g.save();
   g.globalCompositeOperation = 'lighter';
-  g.lineCap = 'butt';
-  g.lineJoin = 'round';
-  const cols = ['#ff3d12', '#ff8a1e', '#ffd36b', '#ff8a1e', '#ff3d12'];
-  for (let f = 0; f < 5; f++) {
-    const off = (f - 2) * S * 0.025;
-    for (let seg = 0; seg < 3; seg++) {
-      // three passes, thinning and fading toward the end of the tail
-      const i0 = Math.floor((trail.length * seg) / 3);
-      const i1 = Math.min(trail.length - 1, Math.floor((trail.length * (seg + 1)) / 3) + 1);
-      g.beginPath();
-      for (let i = i0; i <= i1; i++) {
-        const q = trail[i];
-        const prev = trail[Math.max(0, i - 1)];
-        const nx = -(q.y - prev.y);
-        const ny = q.x - prev.x;
-        const l = Math.hypot(nx, ny) || 1;
-        const wob = Math.sin(i * 0.3 + t * 7 + f) * S * 0.02 * (i / 8);
-        const spread = off * (1 + i * 0.05) + wob;
-        const x = q.x + (nx / l) * spread;
-        const y = q.y + (ny / l) * spread;
-        if (i === i0) g.moveTo(x, y);
-        else g.lineTo(x, y);
-      }
-      g.strokeStyle = cols[f];
-      g.globalAlpha = (f === 2 ? 0.7 : 0.45) * (1 - seg / 3);
-      g.lineWidth = S * (f === 2 ? 0.05 : 0.03) * (1 - seg * 0.28);
-      g.stroke();
-    }
+  const fk = Math.floor(t * 12);
+  // real flame licks along her path, each pointing back the way she came,
+  // shrinking and cooling toward the end of the tail
+  for (let i = 1; i < trail.length - 1; i += 2) {
+    const q = trail[i];
+    const next = trail[i + 1];
+    const ang = Math.atan2(next.y - q.y, next.x - q.x);
+    const k = i / trail.length;
+    const len = S * (0.2 - 0.12 * k);
+    g.globalAlpha = 0.55 * (1 - k);
+    const wob = Math.sin(i * 0.5 + t * 6) * S * 0.015;
+    lick(g, q.x + Math.sin(ang) * wob, q.y - Math.cos(ang) * wob, ang, len, k < 0.25 ? 1 : 0, fk + i);
   }
   g.restore();
 }
