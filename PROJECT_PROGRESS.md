@@ -9,7 +9,7 @@ _Last updated: 2026-12-16_
 
 ## STOPPED AT
 
-**Phase 3, P3-10 Pip's Revenge is COMPLETE. Next: P3-11 Navigation + visual polish.** Branch `phase3-awakening`.
+**Phase 3, P3-11 Navigation + visual polish is COMPLETE. Next: P3-12 Full test pass + docs.** Branch `phase3-awakening`.
 
 ---
 
@@ -191,7 +191,11 @@ Strawberry-blonde/copper wavy bob with fringe; flower crown (pink and white blos
   - Click Pip during a prank → it stops at once and she turns innocent and helpful ("Who, me? …"), switching to Guide Mode. Her automatic nags are muted while a prank plays. New sfx: glitch, fizzle. Inspect `prank {active, step, played}`.
   - **Tested (sim):** all three pranks step by step, the command (and its refusal while busy), click → innocent + Guide Mode, poking her with a fingertip starts a prank; 0 errors; render 4–7 ms (≈20 ms on the first frames of the teleport while the photos decode). Real-feed private check: the person stays in front of the Moon and Mars; the cloud and the spell's glow keep clear of the face (fixed: both were on the face at first). vitest 94/94, tsc + eslint clean, build OK.
   - **Needs your camera:** poking Pip with your real fingertip (she flutters about, so hold your finger on her for a moment).
-- [ ] **P3-11 Navigation + visual polish**: rail grouped for ~14 experiences with keys; animated icons; panel polish; one view per experience.
+- [x] **P3-11 Navigation + visual polish** (`src/components/TrickRail.tsx`, `src/show/tricks.ts` TRICK_GROUPS, `src/styles/global.css`).
+  - One entry per experience (14), each still one view: the spell list is grouped in five sections with their own accent colour — Garden of Wonders (Flower Ritual 1, Living Flower 7, Enchanted Rose O, Umbrella & Butterflies 3), Elements & Hearts (Elemental Magic 6, Heart Magic 5), Creatures (Dragon Egg E, Never-Ending Hat 8, Ghost Behind You 9), Other Worlds (Pocket Universe U, Magic Portal 4, Magical Mirror I), Showtime (Vanishing Spell 2, Grand Finale F). Short names (full name + tagline in the tooltip), key badges.
+  - Animation: the chosen spell's icon draws itself in (stroke animation) and breathes with a glow in its section colour; hover lifts and tilts the icon; the panel shows the section and key above the title, its icon in the section colour.
+  - Responsive: desktop full list; laptops (1181–1280 px) names kept with a narrower panel; tablets/small laptops icons only with coloured section lines; phones (≤640 px) the list becomes a scrolling dock under the stage with section dividers, the chosen spell scrolls into view (also when picked by key), compact top bar and Pip buttons that no longer wrap.
+  - **Tested:** screenshots at 1440×900, 1280×720, 900×1100 and 390×844: everything fits, 0 errors. New tests: every experience listed exactly once in its section; keys unique and clear of reserved shortcuts. vitest 96/96, tsc + eslint clean, build OK.
 - [ ] **P3-12 Full test pass + docs**: every spell, console errors, memory (heap over time), perf table, mobile/desktop, build, README and manual test steps.
 
 Estimated effort: about 25–35 working hours over several sessions.

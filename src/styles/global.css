@@ -16,7 +16,7 @@
   --glow: 0 0 24px rgba(139, 92, 246, 0.35), 0 0 2px rgba(243, 201, 105, 0.5);
   --serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
   --display: Cinzel, 'Cormorant Garamond', Georgia, serif;
-  --rail-w: 196px;
+  --rail-w: 236px;
   --panel-w: 360px;
   color-scheme: dark;
 }
@@ -423,9 +423,10 @@ kbd {
 }
 .rail-name {
   font-weight: 600;
-  white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 @keyframes icon-draw {
   from {
@@ -1520,13 +1521,16 @@ kbd {
     display: none;
   }
   .rail {
-    gap: 6px;
-    padding: 10px 8px;
+    gap: 3px;
+    padding: 8px 8px;
+  }
+  .rail-group {
+    gap: 0;
   }
   .rail-btn {
     grid-template-columns: 1fr;
     justify-items: center;
-    padding: 5px;
+    padding: 4px;
   }
   .rail-btn:hover {
     transform: none;
@@ -1591,6 +1595,38 @@ kbd {
       'top top'
       'rail stage'
       'panel panel';
+  }
+}
+/* laptops: room for the names in the spell list (the panel is narrower) */
+@media (min-width: 1181px) and (max-width: 1280px) {
+  :root {
+    --rail-w: 214px;
+    --panel-w: 310px;
+  }
+  .rail-btn .rail-name,
+  .rail-btn kbd {
+    display: revert;
+  }
+  .rail-btn .rail-name {
+    display: -webkit-box;
+  }
+  .rail {
+    gap: 6px;
+    padding: 10px 8px 14px;
+  }
+  .rail-btn {
+    grid-template-columns: 26px 1fr auto;
+    justify-items: stretch;
+    padding: 4px 8px;
+    font-size: 0.94rem;
+  }
+  .rail-group-name {
+    font-size: 0.58rem;
+    margin: 2px 6px 2px;
+  }
+  .rail-group-name::after {
+    height: 1px;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 55%, transparent), transparent);
   }
 }
 /* phones: the spell list becomes a dock under the stage */

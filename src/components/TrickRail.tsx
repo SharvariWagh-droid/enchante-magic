@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import type { ShowEngine } from '../show/ShowEngine';
 import { TRICK_GROUPS, trickInfo } from '../show/tricks';
 import { TrickIcon } from './Icons';
@@ -12,8 +12,13 @@ import { useShow } from './useShow';
 export function TrickRail({ engine }: { engine: ShowEngine }) {
   const trick = useShow(engine, (s) => s.trick);
   const caps = useShow(engine, (s) => s.caps);
+  const nav = useRef<HTMLElement>(null);
+  // keep the chosen spell in view (the list scrolls on small screens; keys can pick any spell)
+  useEffect(() => {
+    nav.current?.querySelector('.rail-btn.active')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+  }, [trick]);
   return (
-    <nav className="rail" aria-label="Magic experiences">
+    <nav className="rail" aria-label="Magic experiences" ref={nav}>
       {TRICK_GROUPS.map((grp) => (
         <section key={grp.id} className="rail-group" style={{ '--accent': grp.accent } as CSSProperties} aria-label={grp.name}>
           <h2 className="rail-group-name">{grp.name}</h2>
