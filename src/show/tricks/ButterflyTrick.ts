@@ -363,6 +363,13 @@ export class ButterflyTrick implements Trick {
     else {
       if (this.umbrella !== 'none') this.close(ctx);
       if (this.stage === 'garden') this.stage = 'swarm';
+      // the umbrella swarm lives forever only while its spell is on stage:
+      // after a switch the butterflies take off and fade within a few seconds
+      for (const b of this.butterflies) {
+        if (b.life < 1e8) continue;
+        b.life = t - b.born + rand(2500, 5000);
+        b.land = null;
+      }
     }
 
     // umbrella spring + follow the hand

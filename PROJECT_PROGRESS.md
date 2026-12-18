@@ -9,7 +9,7 @@ _Last updated: 2026-12-16_
 
 ## STOPPED AT
 
-**Phase 3, P3-11 Navigation + visual polish is COMPLETE. Next: P3-12 Full test pass + docs.** Branch `phase3-awakening`.
+**Phase 3 is COMPLETE (P3-1 … P3-12). Waiting for the user's camera test results (README section 4, checks 21–30) and any change requests.** Branch `phase3-awakening`.
 
 ---
 
@@ -196,7 +196,14 @@ Strawberry-blonde/copper wavy bob with fringe; flower crown (pink and white blos
   - Animation: the chosen spell's icon draws itself in (stroke animation) and breathes with a glow in its section colour; hover lifts and tilts the icon; the panel shows the section and key above the title, its icon in the section colour.
   - Responsive: desktop full list; laptops (1181–1280 px) names kept with a narrower panel; tablets/small laptops icons only with coloured section lines; phones (≤640 px) the list becomes a scrolling dock under the stage with section dividers, the chosen spell scrolls into view (also when picked by key), compact top bar and Pip buttons that no longer wrap.
   - **Tested:** screenshots at 1440×900, 1280×720, 900×1100 and 390×844: everything fits, 0 errors. New tests: every experience listed exactly once in its section; keys unique and clear of reserved shortcuts. vitest 96/96, tsc + eslint clean, build OK.
-- [ ] **P3-12 Full test pass + docs**: every spell, console errors, memory (heap over time), perf table, mobile/desktop, build, README and manual test steps.
+- [x] **P3-12 Full test pass + docs**.
+  - Full pass (headless Chromium, real app + MediaPipe, empty-room feed): all 14 spells selected and driven through their command chains with retries until each step is allowed (every chain completed), the 3 pranks run to the end, quality switches; 3 full cycles; **0 console errors**.
+  - Memory: heap after GC per cycle 38 → 46 → 39 MB, 31 MB at the end: no leak.
+  - Perf table (CPU headless): 26–60 fps; heaviest are the spells with a world behind the person (segmentation): Mirror 26 fps / 18.6 ms render, Rose 32, Elements legend 35, Butterflies garden 38. Full table in README section 5.
+  - Responsive: 390×844, 900×1100, 1280×720, 1440×900: fits, 0 errors.
+  - **Bug found and fixed:** the umbrella's butterflies (endless lifetime) kept flying through every other spell after a switch. Now, once the spell is no longer active, they fade within 2.5–5 s (checked: 14 → 7 → 0 after 1/3/6 s).
+  - README updated: all spells grouped by section with keys, Elemental Awakening table, Pip's Revenge, keyboard, Phase 3 manual checks 21–30, Phase 3 verification + perf + memory, limitations, structure.
+  - tsc + eslint clean, vitest 96/96, build OK.
 
 Estimated effort: about 25–35 working hours over several sessions.
 
