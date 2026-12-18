@@ -1,0 +1,241 @@
+# ENCHANTÉ: Cinematic Fantasy Transformation (development progress)
+
+> **Read this file first after any interruption.** Then check `git status` and
+> `git log`, and compare the code with this file before continuing. This file
+> must describe the code as it really is, not as planned.
+> Earlier history (phases 1–6) is in `PROJECT_PROGRESS.md`.
+
+_Last updated: 2026-12-18 · branch `phase7-cinematic` (from `phase3-awakening` @ f3a4b91)_
+
+---
+
+## 12. EXACT NEXT STEP
+
+**Phase 1 (audit) is done. Waiting for the user's decisions D1–D3 (section 13)
+and approval of the plan before Phase 2 starts.** No code has been changed in
+this transformation yet.
+
+---
+
+## Checklist
+
+| # | Phase | State |
+|---|---|---|
+| 1 | Project audit + this document | ✅ done (audit only, no code changes) |
+| 2 | Visual architecture: WebGL layer, shaders, asset pipeline, per-spell isolation | ⏳ waiting for approval |
+| 3 | Pip upgrade (animation, expressions, reactions) | ☐ |
+| 4 | Existing spell upgrades (flowers, dragons, phoenix, elements, rose, …) | ☐ |
+| 5 | New spells: Chronos, Aquaria, Wings of Transformation, Miniatura, Alchemia | ☐ |
+| 6 | UI transformation | ☐ |
+| 7 | Performance optimisation + quality scaling | ☐ |
+| 8 | Full regression testing | ☐ |
+
+---
+
+## 1. Objective
+
+Turn ENCHANTÉ into a cinematic, interactive fantasy experience at the level of
+premium fantasy concept art (the user's references: luminous lilies, a celestial
+fox, black dragons with fire, a fire phoenix), **without losing any working
+feature**, and with smooth performance on ordinary laptops and phones.
+
+## 2. Existing architecture (audited)
+
+- **Stack:** Vite 7 + React 19 + TypeScript (strict). Runtime dependencies are only
+  React, MediaPipe Tasks Vision and two fonts. About 35,000 lines in `src/`.
+- **One stage, many spells.** `ShowEngine.ts` (1588 lines) owns the camera, vision,
+  the one `requestAnimationFrame` loop, the Canvas2D stage, particles, sound and Pip.
+  Each spell is a `Trick` class (`src/show/tricks/*.ts`) with
+  `enter / exit / update / render / reset / status`. React only draws the UI around
+  the canvas (`src/components/`).
+- **Vision:** MediaPipe hand, pose, selfie-segmentation and face models in a Web Worker
+  (`src/vision/`), with smoothing (`HandTracker`), hold timers and per-spell
+  detectors (`src/gestures/`). The models are served locally from `public/models/`
+  (17 MB) and `public/mediapipe/` (30 MB wasm).
+- **Rendering: everything is Canvas2D.**
+  - Creatures (dragons, phoenix, Pip, baby dragons, butterflies, legends) and all
+    flowers are **procedural vector drawings** (paths and gradients drawn in code).
+  - Real photographs are used only for the hat animals (Open Images, CC BY), the NASA
+    universe and garden backgrounds, the lanterns, the prank backgrounds and the
+    mirror worlds.
+  - Fire uses pre-painted noise textures (`fireTex.ts`).
+- **Audio:** Web Audio synthesis (`SoundEngine.ts`) plus Pip's 2,078 pre-recorded
+  neural-voice lines (`public/voice/`, 28 MB, Kokoro, made offline, no API key).
+- **Tests:** 96 vitest unit tests (`tests/`), plus Playwright scripts that run the app
+  headless with simulated hands (kept outside the repo).
+
+## 3. Existing features to preserve (inventory)
+
+17 spells, in 5 groups (`src/show/tricks.ts`):
+
+| Group | Key | Spell | What it does |
+|---|---|---|---|
+| Garden | 1 | Enchanted Flower Ritual | Wand → flower on palm → bloom → tiara. 12 species: red / pink / white rose, pink / white lily, stargazer, tulip, lotus, orchid, peony, sunflower, lavender. Picker + indicator. |
+| Garden | 7 | Living Flower | Seed between two palms, grows and blooms, petal burst. |
+| Garden | O | Enchanted Rose | Rose under a glass dome, falling petals, castle. |
+| Garden | 3 | Umbrella & Butterflies | Umbrella, 5 rain patterns, 14 butterfly species, garden. |
+| Garden | L | Firefly Bubbles | Cupped hands → fireflies → bubbles → surprises. |
+| Elements | 6 | Elemental Magic | Fire, Ice, Water, Nature, Lightning + **Elemental Awakening** (5 legends: phoenix Aurelion, ice dragon, sea serpent, stag, thunderbird). |
+| Elements | 5 | Heart Magic | Hand-heart, lantern festival, little cloud. |
+| Creatures | E | Dragon Egg | Egg → hatch, 5 baby dragons, boop. |
+| Creatures | 8 | Never-Ending Hat | Wand + hat, 19 photo animals (cute idles), fail, Phoenix, Dragon. |
+| Creatures | 9 | Ghost Behind You | Turn around → BOO → 10 face filters. |
+| Creatures | S | Shadow Puppets | Bird, bunny, wolf, butterfly. |
+| Worlds | U | Pocket Universe | Galaxy between palms → 20 NASA places. |
+| Worlds | 4 | Snow Globe | Globe between palms, shake → snow. |
+| Worlds | I | Magical Mirror | Mist, reflection worlds, lagging reflection, fortunes. |
+| Showtime | 2 | Vanishing Spell | Snap → burn away → reappear. |
+| Showtime | B | Paint the Air | Pinch to paint; star / moon / heart. |
+| Showtime | F | Grand Finale | Both hands up. |
+
+Global features:
+- **Time Freeze:** a clap or the T key.
+- **Pip:**
+  - Modes: Mischievous and Quiet Guide (click her or press G).
+  - Ask Pip (A).
+  - Pip's Revenge pranks (X, or poking her).
+  - 9 voice moods and about 865 lines of dialogue in `personality.ts`.
+  - Her speech bubble stays beside her.
+- **Other features:**
+  - "Small me" in the bottom-left when a world is shown behind you.
+  - Settings, including snap alternatives and reduced motion.
+  - Tutorial, debug overlay (D), performance meter (P).
+  - A command API (`window.__enchante.perform`) used by the tests.
+
+## 4. Audit findings
+
+**Why the art looks basic (the root cause).** Every creature and flower is drawn
+from code paths and gradients on Canvas2D. That approach has a low ceiling: it
+cannot produce individual scales, fur strands, translucent petals with veins, or
+glowing feather structure like the references. Upgrading those drawings has
+already been tried several times (P4-6, P4-8, P5-2), with limited results. **A
+different technique is needed, not more tuning.**
+
+**What can reach the reference quality:**
+1. **Painted or rendered artwork as the source:** high-resolution transparent
+   images, split into parts (wing, head, jaw, tail, each petal).
+2. Those parts **animated with 2D skeletal mesh deformation in WebGL** (the technique
+   behind games such as Hollow Knight, and behind Spine and Live2D). A painted dragon
+   can then really bend its neck, open its jaw and beat its wings. This is not a
+   rotating PNG.
+3. **WebGL shaders** for fire, heat distortion, water refraction, caustics, volumetric
+   light, smoke, glow and bloom, with GPU particles. These are far better and cheaper
+   than Canvas2D.
+
+**Asset limitation (important, needs a decision: D1).**
+- I cannot paint illustrations at that level myself, and I cannot generate images.
+- The reference images look like Pinterest / AI art made by other people. They cannot
+  be shipped in the app unless you own the rights, and you have said they are
+  references only.
+- This environment can reach only a few image sources: NASA, ESA/Hubble/Webb, and
+  Google-hosted Open Images (real CC BY photographs with cut-out masks). Free rigged 3D
+  dragons and phoenixes (for example on Sketchfab) are not reachable from here, and
+  most need an account to download.
+
+**Other findings:**
+
+| Area | Finding | Severity |
+|---|---|---|
+| Spell isolation | `selectTrick` calls `exit`, but the **shared particle system is not cleared** on a spell change, so sparks, petals or snow can drift into the next spell for a few seconds. Requirement 12 asks for no spill. | Medium, fix in Phase 2 |
+| Routes | Spells are selected inside one page, with no URL per spell (no deep link, and the browser Back button does nothing). | Low, Phase 6 (hash routes; the camera stays open across spells) |
+| Camera | Opened once when you enter the show and released with `stopStream` on leaving (`ShowEngine` lines 382 / 397). Every spell needs the camera, so keeping it open between spells is correct. Release on exit is in place. | OK |
+| Render loop | One rAF loop (5 rAF uses in total: the engine, the intro canvas, the perf meter, the tutorial). No per-spell loops. | OK |
+| Performance (headless, software GPU) | Most spells 45–60 fps, heavy ones about 22–38 fps while other work runs. The cost is mostly Canvas2D fill and gradients, plus hand tracking at about 100 ms per frame on CPU. WebGL should cut the render cost. | Medium |
+| Download size | voice 28 MB (loaded per line, on demand), mediapipe 30 MB, models 17 MB, universe 5 MB | Acceptable; new art must be lazy-loaded per spell |
+| Elements | The app has Fire / **Ice** / Water / **Nature** / **Lightning**. Your brief lists Fire / Water / **Air** / **Earth** / **Light**. | Needs a decision: D2 |
+| New spells | **Chronos** exists only as the global Time Freeze. **Aquaria, Wings of Transformation, Miniatura and Alchemia do not exist yet** (they were ideas, never built). | Phase 5 |
+| Flowers | 12 species exist. **Missing from the brief:** red lily, purple lily, blue rose, cherry blossom, moonflower, crystal flower. | Phase 4 |
+| Known bugs | No known crashes; 0 page errors in the last full pass. Real-camera gestures for Phase 6 are untested by the user. | — |
+
+## 5. Files created (this transformation)
+
+- `ENCHANTE_DEVELOPMENT_PROGRESS.md` (this file)
+
+## 6. Files modified
+
+- none yet
+
+## 7. Features implemented
+
+- none yet (audit only)
+
+## 8. Current status
+
+Audit complete; plan proposed; waiting for the user's approval and decisions.
+
+## 9. Tests performed
+
+Baseline at f3a4b91, before any change:
+- tsc clean, eslint clean, vitest 96/96.
+- Full headless pass of every spell: 0 page errors; the layout fits phone, tablet,
+  laptop and desktop sizes.
+- Pip voice: recorded mode, 0 missing lines.
+
+## 10. Known bugs
+
+- Particles spill across spell changes (see section 4).
+
+## 11. Remaining tasks (plan)
+
+**Phase 2: visual architecture.**
+- A WebGL2 layer between the camera and the UI (no heavy engine: a small in-house
+  renderer, or three.js only if 3D models are chosen).
+- Shader library: fire, smoke, heat haze, water refraction and caustics, volumetric
+  rays, bloom.
+- GPU particles with frame-rate-aware budgets.
+- Skeletal mesh deformation for painted art.
+- A per-spell asset loader (lazy, WebP/AVIF, sized per device).
+- Per-spell isolation: clear particles and effects on exit; give each spell its own
+  audio bus.
+- Canvas2D stays as the fallback when WebGL is missing.
+
+**Phase 3: Pip.**
+- Keep her design.
+- Add blinks, head turns, expressions (happy, smug, surprised, sad), reactions to
+  every spell event, follow-the-user flight and a wing shimmer in WebGL.
+
+**Phase 4: existing spells.**
+- Order: Phoenix → Dragons (hat dragon, Awakening dragons, baby dragons) → Flowers
+  (all 12, plus the missing 6) → Elements (five distinct worlds) → Rose → the rest
+  (butterflies, universe, mirror, etc.).
+- Each spell is tested before the next.
+
+**Phase 5: new spells.** Chronos (upgrading Time Freeze into a full spell, while the
+global clap stays), Aquaria, Wings of Transformation, Miniatura, Alchemia.
+
+**Phase 6: UI.**
+- Spell cards with art, page transitions, hash routes per spell, loading states.
+
+**Phase 7: performance.**
+- Profiling, quality tiers (low / medium / high chosen automatically), reduced motion.
+
+**Phase 8: testing.**
+- Full regression: every spell, resize, memory over 10 minutes, camera release.
+- The user's camera test.
+
+## 13. Important decisions
+
+- **D1: source of the creature and flower artwork (open, user decides).**
+  - Recommended: you create the art with an image tool whose output you own the rights
+    to (or commission it), following an asset sheet I write per creature: exact parts,
+    poses, sizes, transparent background. I rig and animate it in WebGL.
+  - Until then, Phase 2's shader work improves fire, water, light and the phoenix's
+    flames without new art.
+  - Alternatives:
+    - Real CC BY flower photographs from Open Images (realistic, but a photo cannot
+      unfold petal by petal).
+    - Procedural WebGL drawing only (better than now, but below the references).
+- **D2: elements (open).**
+  - Recommended: keep all five current elements and add Air and Light, so nothing is
+    removed. Nature becomes "Earth & Nature".
+  - Seven elements cannot be chosen with 1–5 fingers, so the element picker becomes a
+    swipe or a ring.
+- **D3: rendering (open).**
+  - Recommended: a small WebGL2 2.5D renderer (painted art + mesh rig + shaders). It is
+    lighter and loads faster than full 3D.
+  - Full 3D (three.js + glTF) only if rigged models are supplied.
+- Kept from before: no API keys, no secrets; the voice stays offline-generated.
+
+## 14. Unfinished work
+
+None in progress. (Phase 6 of `PROJECT_PROGRESS.md` is complete and pushed at f3a4b91.)
