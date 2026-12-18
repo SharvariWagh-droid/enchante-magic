@@ -1,6 +1,6 @@
 import type { TrickId } from '../gestures/gestureConfig';
 
-const P = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+const P = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, pathLength: 1 };
 
 /** Small line-art icons for each trick. */
 export function TrickIcon({ id, size = 22 }: { id: TrickId; size?: number }) {

@@ -1,5 +1,6 @@
 import type { ShowEngine } from '../show/ShowEngine';
-import { RITUAL_ILLUSTRATIONS, trickInfoFor } from '../show/tricks';
+import type { CSSProperties } from 'react';
+import { RITUAL_ILLUSTRATIONS, TRICK_GROUPS, trickInfoFor } from '../show/tricks';
 import { ELEMENTS } from '../show/tricks/ElementsTrick';
 import { RITUAL_STEPS } from '../show/tricks/RitualTrick';
 import { SPECIES } from '../effects/flowers/species';
@@ -37,15 +38,19 @@ export function InstructionPanel({ engine }: { engine: ShowEngine }) {
   const settings = useShow(engine, (s) => s.settings);
   const info = trickInfoFor(trick, settings);
   const hands = info.hands;
+  const group = TRICK_GROUPS.find((g) => g.id === info.group);
 
   return (
     <aside className="panel" aria-label="Instructions">
-      <section className="panel-trick" key={trick}>
+      <section className="panel-trick" key={trick} style={{ '--accent': group?.accent } as CSSProperties}>
         <div className="panel-head">
           <span className="panel-icon">
             <TrickIcon id={trick} size={28} />
           </span>
           <div>
+            <p className="panel-group">
+              {group?.name} · key <kbd>{info.key}</kbd>
+            </p>
             <h2>{info.name}</h2>
             <p className="hands-badge">{hands}</p>
           </div>

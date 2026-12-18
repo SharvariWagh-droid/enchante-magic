@@ -19,12 +19,16 @@ export type IllustrationKind =
   | 'galaxy'
   | 'egg'
   | 'rose'
-  | 'mirror'
   | 'mirror';
+
+export type TrickGroupId = 'garden' | 'elements' | 'creatures' | 'worlds' | 'showtime';
 
 export interface TrickInfo {
   id: TrickId;
   name: string;
+  /** a short name for the spell list */
+  short: string;
+  group: TrickGroupId;
   tagline: string;
   hands: string;
   steps: string[];
@@ -35,10 +39,21 @@ export interface TrickInfo {
   needs?: ('pose' | 'segmentation' | 'mic')[];
 }
 
+/** The spell list's sections, in order, each with its own accent colour. */
+export const TRICK_GROUPS: { id: TrickGroupId; name: string; accent: string; tricks: TrickId[] }[] = [
+  { id: 'garden', name: 'Garden of Wonders', accent: '#ff8fbf', tricks: ['ritual', 'living', 'rose', 'butterflies'] },
+  { id: 'elements', name: 'Elements & Hearts', accent: '#ffc46b', tricks: ['elements', 'heart'] },
+  { id: 'creatures', name: 'Creatures', accent: '#7fe0b8', tricks: ['dragon', 'hat', 'ghost'] },
+  { id: 'worlds', name: 'Other Worlds', accent: '#9fb8ff', tricks: ['universe', 'portal', 'mirror'] },
+  { id: 'showtime', name: 'Showtime', accent: '#e7c2ff', tricks: ['vanish', 'finale'] },
+];
+
 /** The catalogue shown in the trick selector and the instructions panel. */
 export const TRICKS: TrickInfo[] = [
   {
     id: 'ritual',
+    short: 'Flower Ritual',
+    group: 'garden',
     name: 'Enchanted Flower Ritual',
     tagline: 'Summon a wand, conjure a flower, transform it, bloom it — and be crowned',
     hands: 'LEFT holds the wand · RIGHT holds the flower',
@@ -61,6 +76,8 @@ export const TRICKS: TrickInfo[] = [
   },
   {
     id: 'vanish',
+    short: 'Vanishing Spell',
+    group: 'showtime',
     name: 'Vanishing Spell',
     tagline: 'Snap your fingers and dissolve into flames and petals',
     hands: 'EITHER HAND',
@@ -81,6 +98,8 @@ export const TRICKS: TrickInfo[] = [
   },
   {
     id: 'butterflies',
+    short: 'Umbrella & Butterflies',
+    group: 'garden',
     name: 'Umbrella & Butterflies',
     tagline: 'A magic umbrella in the rain, then a garden of butterflies',
     hands: 'ONE HAND, THEN BOTH',
@@ -91,6 +110,8 @@ export const TRICKS: TrickInfo[] = [
   },
   {
     id: 'portal',
+    short: 'Magic Portal',
+    group: 'worlds',
     name: 'Magic Portal',
     tagline: 'Pull open a swirling galaxy between your palms',
     hands: 'BOTH HANDS',
@@ -101,6 +122,8 @@ export const TRICKS: TrickInfo[] = [
   },
   {
     id: 'heart',
+    short: 'Heart Magic',
+    group: 'elements',
     name: 'Heart Magic',
     tagline: 'A heart of petals, a lantern festival and a friendly cloud',
     hands: 'ONE OR BOTH HANDS',
@@ -111,6 +134,8 @@ export const TRICKS: TrickInfo[] = [
   },
   {
     id: 'elements',
+    short: 'Elemental Magic',
+    group: 'elements',
     name: 'Elemental Magic',
     tagline: 'Command fire, ice, water, nature and lightning',
     hands: 'LEFT chooses · RIGHT casts',
@@ -126,6 +151,8 @@ export const TRICKS: TrickInfo[] = [
   },
   {
     id: 'living',
+    short: 'Living Flower',
+    group: 'garden',
     name: 'The Living Flower',
     tagline: 'Hold an invisible seed — and grow a flower between your hands',
     hands: 'BOTH HANDS · palms facing each other',
@@ -145,6 +172,8 @@ export const TRICKS: TrickInfo[] = [
   },
   {
     id: 'hat',
+    short: 'Never-Ending Hat',
+    group: 'creatures',
     name: 'The Never-Ending Hat',
     tagline: 'Pull fluffy animals out of a magician’s hat — and something legendary',
     hands: 'RIGHT holds the hat · LEFT holds the wand',
@@ -164,6 +193,8 @@ export const TRICKS: TrickInfo[] = [
   },
   {
     id: 'ghost',
+    short: 'Ghost Behind You',
+    group: 'creatures',
     name: 'The Ghost Behind You',
     tagline: 'Pip is acting suspicious… is something behind you?',
     hands: 'YOUR FACE · then a pinch with either hand',
@@ -183,6 +214,8 @@ export const TRICKS: TrickInfo[] = [
   },
   {
     id: 'universe',
+    short: 'Pocket Universe',
+    group: 'worlds',
     name: 'Pocket-Sized Universe',
     tagline: 'Hold a tiny galaxy in your hands — and let it bloom into a whole universe',
     hands: 'BOTH HANDS · palms facing each other',
@@ -202,6 +235,8 @@ export const TRICKS: TrickInfo[] = [
   },
   {
     id: 'dragon',
+    short: 'Dragon Egg',
+    group: 'creatures',
     name: 'The Dragon Egg',
     tagline: 'Hold a real dragon egg, keep it warm, and meet the baby that hatches',
     hands: 'BOTH HANDS · together, palms up',
@@ -221,6 +256,8 @@ export const TRICKS: TrickInfo[] = [
   },
   {
     id: 'rose',
+    short: 'Enchanted Rose',
+    group: 'garden',
     name: 'The Enchanted Rose',
     tagline: 'A rose under glass, a falling petal at a time — and a castle wakes around you',
     hands: 'ONE HAND · open palm, then touch the glass',
@@ -240,6 +277,8 @@ export const TRICKS: TrickInfo[] = [
   },
   {
     id: 'mirror',
+    short: 'Magical Mirror',
+    group: 'worlds',
     name: 'The Magical Mirror',
     tagline: 'An antique mirror that shows you as you are in another world',
     hands: 'ONE HAND · open palm, wipe, swipe',
@@ -260,6 +299,8 @@ export const TRICKS: TrickInfo[] = [
   },
   {
     id: 'finale',
+    short: 'Grand Finale',
+    group: 'showtime',
     name: 'Grand Finale',
     tagline: 'All the magic at once — the closing spectacle',
     hands: 'BOTH HANDS',
