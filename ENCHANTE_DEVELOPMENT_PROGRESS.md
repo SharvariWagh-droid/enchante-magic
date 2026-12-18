@@ -11,9 +11,10 @@ _Last updated: 2026-12-18 · branch `phase7-cinematic` (from `phase3-awakening` 
 
 ## 12. EXACT NEXT STEP
 
-**The Phoenix (first proof of the new pipeline) is done, tested headless and pushed.
-Waiting for the user's verdict on the Phoenix video and their own run (P key for
-fps).** If approved, the next step is P4-flowers: 3D petal meshes with a
+**Phoenix v2 (golden flame-filigree, after the user's "make it like this" style
+reference) is done in all three places (hat, Fire Awakening, Lightning Thunderbird),
+tested headless and pushed. Waiting for the user's verdict and their own run (P key
+for fps).** If approved, the next step is P4-flowers: 3D petal meshes with a
 translucency + vein shader, grown on the palm (see section 15).
 
 ---
@@ -25,7 +26,7 @@ translucency + vein shader, grown on the palm (see section 15).
 | 1 | Project audit + this document | ✅ done (audit only, no code changes) |
 | 2 | Visual architecture: WebGL layer, shaders, asset pipeline, per-spell isolation | ✅ core done (GL layer, bloom, fire shaders, lazy loading, isolation); more shader libs come with each spell |
 | 3 | Pip upgrade (animation, expressions, reactions) | ☐ |
-| 4 | Existing spell upgrades (flowers, dragons, phoenix, elements, rose, …) | 🔶 Phoenix done (hat + Fire Awakening); next: flowers |
+| 4 | Existing spell upgrades (flowers, dragons, phoenix, elements, rose, …) | 🔶 Phoenix v2 done (hat, Fire Awakening, Thunderbird); next: flowers |
 | 5 | New spells: Chronos, Aquaria, Wings of Transformation, Miniatura, Alchemia | ☐ |
 | 6 | UI transformation | ☐ |
 | 7 | Performance optimisation + quality scaling | ☐ |
@@ -152,9 +153,9 @@ different technique is needed, not more tuning.**
 
 - `ENCHANTE_DEVELOPMENT_PROGRESS.md` (this file)
 - `src/gl/glHost.ts`: the light hook the engine calls each frame (no three.js)
-- `src/gl/GLLayer.ts`: three.js canvas over the stage (screen blend), perspective camera mapped 1:1 to stage px, bloom by tier, context-loss handling, Time Freeze desaturation
+- `src/gl/GLLayer.ts`: three.js canvas over the stage (premultiplied alpha, no bloom), perspective camera mapped 1:1 to stage px, context-loss handling, Time Freeze desaturation
 - `src/gl/shaders/fireGlsl.ts`: noise, fbm, black-body fire palette (GLSL)
-- `src/gl/phoenix/PhoenixGL.ts`: the 3D phoenix (wing rig, about 230 instanced flame feathers, tail plumes, wing-tip trails, embers, core, glow, birth fireball)
+- `src/gl/phoenix/PhoenixGL.ts`: the 3D phoenix (wing rig, about 240 instanced filigree feathers, 11 strand tail plumes on a verlet rope, embers, filigree body/head cores, hooked beak, eye, crest, halo, birth fireball, upright display pose); palettes `fire` (gold) and `storm` (blue)
 - `src/gl/phoenix/phoenixLink.ts`: a spell's lazy handle on the 3D phoenix, with 2D fallback
 
 ## 6. Files modified
@@ -163,6 +164,7 @@ different technique is needed, not more tuning.**
 - `src/show/hat/creatures.ts`: the hat Phoenix uses the 3D bird; the room dims while it flies; the 2D bird is kept as the fallback
 - `src/show/tricks/HatTrick.ts`: preloads the 3D phoenix; disposes it on exit and reset
 - `src/show/awakening/fireScene.ts`: Aurelion flies in 3D; the old 2D teardrop wake is off when 3D is on
+- `src/show/awakening/lightningScene.ts`: the Thunderbird flies in 3D (storm palette); the 2D bird is the fallback; electric arcs and streamers kept
 - `src/styles/global.css`: `.stage-gl`
 - `package.json`: `three` 0.181 (+ `@types/three`)
 
@@ -182,7 +184,21 @@ different technique is needed, not more tuning.**
 
 ## 8. Current status
 
-Phoenix done and pushed; waiting for the user's review before the flowers.
+Phoenix v2 done and pushed; waiting for the user's review before the flowers.
+
+Phoenix v2 (user feedback: "more light than features… looks like a bright light", then a
+golden filigree phoenix image as style reference, not copied):
+- Bloom and screen blending removed; premultiplied-alpha blending: feathers are solid
+  and shaded, only flame wisps, embers and the halo add light.
+- Feathers: dim amber ground with gold flame strands and scroll curls, a glowing edge
+  line, wisps curling off the tips. Gold-dominant palette.
+- Body and head cores carry the same flowing gold lines; beak stays solid.
+- Raptor head: hooked beak, dark eye-ring, amber eye with pupil, 9-feather flame crest.
+- Tail: 11 thin strand plumes on a verlet rope (no boxy corners in tight turns), fanning
+  and curling at the ends; they fade in only after the fireball.
+- Born upright facing the viewer with wings raised in a V, then turns into profile flight
+  (quaternion slerp); turns always swing through facing the viewer.
+- The room dims more while the hat phoenix flies (0.46).
 
 ## 9. Tests performed
 
@@ -191,6 +207,10 @@ Phoenix (Dec 18):
 - Headless hat phoenix (swing 5) and Fire Awakening (awaken + cut), screenshots reviewed: 0 page errors.
 - Isolation: switching spell mid-flight hides the GL layer, and it stays hidden on return.
 - Full pass of every spell: 0 errors; layout fits at 4 viewport sizes.
+
+Phoenix v2 (Dec 18): tsc, eslint clean; vitest 96/96; build OK (PhoenixGL chunk 8.5 KB gz).
+Headless screenshots reviewed for the hat phoenix, Aurelion and the Thunderbird: 0 page
+errors. Isolation and full pass re-run: 0 errors, all four layouts fit.
 
 
 Baseline at f3a4b91, before any change:
@@ -203,7 +223,8 @@ Baseline at f3a4b91, before any change:
 
 - Fixed: particles spilling across spell changes.
 - Performance under software GL (headless): about 58 fps without the phoenix, about 20 fps while it flies. Here the CPU rasterises the GPU work, so this is not representative. **Needs the user's real-device check (P meter).** Auto quality drops the tier (no bloom, 0.75× resolution) if frames get slow.
-- The wing-tip trails can look like separate comets during fast upstrokes.
+- In the upright display pose the body reads slim and long; acceptable, may be tuned.
+- Real-GPU fps of the v2 phoenix is unverified (needs the user's P meter).
 
 ## 11. Remaining tasks (plan)
 

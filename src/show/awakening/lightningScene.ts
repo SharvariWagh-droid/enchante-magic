@@ -8,6 +8,7 @@
 import { clamp, easeInOutCubic, easeOutCubic, lerp, rand, type Vec2 } from '../../core/math';
 import { lightningTree, strokeArc } from '../../effects/elementFx';
 import { cachedSprite, glowSprite, starSprite } from '../../effects/sprites';
+import { PhoenixLink, preloadPhoenixGL } from '../../gl/phoenix/phoenixLink';
 import { drawAurelion, THUNDERBIRD } from './aurelion';
 import type { PalmTrail } from './motion';
 import type { AwakenFrame, AwakenScene } from './types';
@@ -74,6 +75,8 @@ export class LightningScene implements AwakenScene {
   private facing = 1;
   private trail: Vec2[] = [];
   private screamed = false;
+  /** the 3D bird on the WebGL layer (storm palette); the 2D drawing is the fallback */
+  private gl: PhoenixLink | null = null;
 
   reset() {
     this.hold = 0;
@@ -81,6 +84,8 @@ export class LightningScene implements AwakenScene {
     this.flash = 0;
     this.trail = [];
     this.screamed = false;
+    this.gl?.dispose();
+    this.gl = null;
   }
 
   /** both palms open and up in the top half of the picture, held for a moment */
@@ -127,6 +132,11 @@ export class LightningScene implements AwakenScene {
     this.flash = Math.max(0, this.flash - ctx.dt * 4);
     this.bolts = this.bolts.filter((b) => t - b.born < b.life);
     if (phase === 'tease') this.trail = [];
+    if (phase === 'surge') preloadPhoenixGL();
+    if (phase !== 'emerge' && phase !== 'flight' && this.gl) {
+      this.gl.dispose();
+      this.gl = null;
+    }
     // lightning across the sky, more often as the storm grows
     if (phase !== 'tease' && env > 0.3 && t > this.nextBolt) {
       this.nextBolt = t + rand(700, 1900) / (phase === 'surge' ? 1.6 : 1);
@@ -172,6 +182,11 @@ export class LightningScene implements AwakenScene {
       this.trail.unshift({ ...p });
       if (this.trail.length > 40) this.trail.pop();
       this.flap += ctx.dt * (e < this.emergeS ? 4 : 7);
+      this.gl ??= new PhoenixLink('storm');
+      if (this.gl.ready) {
+        const fade = phase === 'flight' ? 1 - clamp((pt - (this.flightS - 1.2)) / 1.2) : 1;
+        this.gl.update({ x: p.x, y: p.y, heading: this.heading, size: this.size(f, e) * 0.42, e, t: ctx.t / 1000, dt: ctx.dt, alpha: fade });
+      }
       // sparks shed from the wings
       if (Math.random() < 2 * k) {
         const S = this.size(f, e);
@@ -302,7 +317,8 @@ export class LightningScene implements AwakenScene {
       g.scale(this.facing, 1);
       g.rotate(clamp(Math.sin(this.heading), -0.5, 0.5));
       const spread = clamp(e / (this.emergeS * 0.8));
-      drawAurelion(g, S, { t, flap: this.flap, spread, glow: phase === 'emerge' ? 1 - pt / this.emergeS : 0.4 }, THUNDERBIRD);
+      // the 3D Thunderbird is on the WebGL layer once it has loaded
+      if (!this.gl?.ready) drawAurelion(g, S, { t, flap: this.flap, spread, glow: phase === 'emerge' ? 1 - pt / this.emergeS : 0.4 }, THUNDERBIRD);
       // electricity jumping between the wing and the body now and then
       if (Math.random() < 0.35) {
         const p0 = { x: rand(-0.1, 0.1) * S, y: rand(-0.05, 0.05) * S };

@@ -4,7 +4,7 @@
  * WebGL is unavailable) `ready` stays false so the spell keeps its 2D drawing.
  */
 import { loadGL } from '../glHost';
-import type { PhoenixGL, PhoenixPose } from './PhoenixGL';
+import type { PhoenixGL, PhoenixPalette, PhoenixPose } from './PhoenixGL';
 
 export function preloadPhoenixGL() {
   void loadGL().catch(() => undefined);
@@ -15,11 +15,11 @@ export class PhoenixLink {
   private gl: PhoenixGL | null = null;
   private disposed = false;
 
-  constructor() {
+  constructor(palette: PhoenixPalette = 'fire') {
     void Promise.all([loadGL(), import('./PhoenixGL')])
       .then(([gl, mod]) => {
         const layer = gl.getGLLayer();
-        if (layer && !this.disposed) this.gl = new mod.PhoenixGL(layer);
+        if (layer && !this.disposed) this.gl = new mod.PhoenixGL(layer, palette);
       })
       .catch((err) => console.warn('[enchanté] 3D phoenix unavailable', err));
   }

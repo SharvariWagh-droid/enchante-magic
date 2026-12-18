@@ -1747,7 +1747,7 @@ kbd {
   margin-top: 0.6rem;
 }
 
-/* the WebGL effects layer: black is see-through, light adds to the stage */
+/* the WebGL effects layer (transparent, premultiplied alpha) */
 .stage-gl {
   position: absolute;
   inset: 0;
@@ -1755,5 +1755,4 @@ kbd {
   height: 100%;
   display: block;
   pointer-events: none;
-  mix-blend-mode: screen;
 }

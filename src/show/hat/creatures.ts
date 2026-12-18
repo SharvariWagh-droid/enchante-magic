@@ -212,7 +212,7 @@ export class Phoenix {
     this.trail.unshift({ ...p });
     if (this.trail.length > 34) this.trail.pop();
     if (this.gl.ready) {
-      this.gl.update({ x: p.x, y: p.y, heading: this.heading, size: this.size * 1.45, e, t: ctx.t / 1000, dt: ctx.dt, alpha: 1 - clamp((e - (PHOENIX_S - 0.9)) / 0.9) });
+      this.gl.update({ x: p.x, y: p.y, heading: this.heading, size: this.size * 1.6, e, t: ctx.t / 1000, dt: ctx.dt, alpha: 1 - clamp((e - (PHOENIX_S - 0.9)) / 0.9) });
       return;
     }
     // fire: from the tail and the wing tips
@@ -246,7 +246,7 @@ export class Phoenix {
       const k = clamp(e / 0.8) * (1 - clamp((e - (PHOENIX_S - 1.2)) / 1.2));
       const { w, h } = ctx.view;
       g.save();
-      g.globalAlpha = 0.5 * k;
+      g.globalAlpha = 0.46 * k;
       g.fillStyle = '#0c0612';
       g.fillRect(0, 0, w, h);
       g.restore();
