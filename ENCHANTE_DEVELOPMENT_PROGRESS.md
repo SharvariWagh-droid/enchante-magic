@@ -11,10 +11,9 @@ _Last updated: 2026-12-18 · branch `phase7-cinematic` (from `phase3-awakening` 
 
 ## 12. EXACT NEXT STEP
 
-**Phoenix v2 approved by the user ("Start the flowers"). 3D flowers (P7-2) are done in
-the Flower Ritual and Living Flower, tested headless and pushed. Waiting for the user's
-verdict.** Next if approved: use the 3D flowers in the Enchanted Rose (needs falling
-petals in 3D), then butterflies (section 15).
+**The Enchanted Rose is now 3D (P7-3: rose under the glass, petals falling in 3D),
+tested headless and pushed. Waiting for the user's verdict.** Next if approved:
+butterflies (two hinged wing planes, flocking flight; section 15).
 
 ---
 
@@ -25,7 +24,7 @@ petals in 3D), then butterflies (section 15).
 | 1 | Project audit + this document | ✅ done (audit only, no code changes) |
 | 2 | Visual architecture: WebGL layer, shaders, asset pipeline, per-spell isolation | ✅ core done (GL layer, bloom, fire shaders, lazy loading, isolation); more shader libs come with each spell |
 | 3 | Pip upgrade (animation, expressions, reactions) | ☐ |
-| 4 | Existing spell upgrades (flowers, dragons, phoenix, elements, rose, …) | 🔶 Phoenix v2 done (hat, Fire Awakening, Thunderbird); 3D flowers in Flower Ritual + Living Flower; next: Enchanted Rose, butterflies |
+| 4 | Existing spell upgrades (flowers, dragons, phoenix, elements, rose, …) | 🔶 Phoenix v2 done (hat, Fire Awakening, Thunderbird); 3D flowers in Flower Ritual, Living Flower and Enchanted Rose; next: butterflies |
 | 5 | New spells: Chronos, Aquaria, Wings of Transformation, Miniatura, Alchemia | ☐ |
 | 6 | UI transformation | ☐ |
 | 7 | Performance optimisation + quality scaling | ☐ |
@@ -168,7 +167,9 @@ different technique is needed, not more tuning.**
 - `src/show/tricks/RitualTrick.ts`: the palm flower (and the outgoing flower of a transformation) in 3D; disposed on exit
 - `src/show/tricks/LivingFlowerTrick.ts`: the flower head (growing and thrown) in 3D; the 2D stem and leaves stay
 - `src/effects/flowers/FlowerRenderer.ts`: `hash` and `profile` exported (used by the 3D flowers)
-- `src/gl/GLLayer.ts`: keeps the stage size current while idle (first frame of a new 3D object was offset)
+- `src/gl/GLLayer.ts`: keeps the stage size current while idle (first frame of a new 3D object was offset); `renderRegion()` renders a private scene into a stage region at once, so a 2D spell can stamp 3D into its own drawing at the right depth
+- `src/gl/flowers/FlowerGL.ts` (P7-3): inline mode (own scene + `drawInto`), `fallen` petals removed in the drop order, loose tumbling 3D petals (`setLoose`), petal-layout seed
+- `src/show/tricks/RoseTrick.ts`: the rose and the petals in the air are 3D, stamped between the dome's back and its glass front; landed petals stay 2D sprites behind the stem
 - `src/show/awakening/lightningScene.ts`: the Thunderbird flies in 3D (storm palette); the 2D bird is the fallback; electric arcs and streamers kept
 - `src/styles/global.css`: `.stage-gl`
 - `package.json`: `three` 0.181 (+ `@types/three`)
@@ -207,6 +208,11 @@ golden filigree phoenix image as style reference, not copied):
 
 ## 9. Tests performed
 
+Enchanted Rose 3D (Dec 18): tsc, eslint clean; vitest 96/96; build OK. Headless run of the
+whole story (appear → bloom → 12 petals fall → spell breaks → restored) reviewed: glass in
+front of the rose, petals removed one by one, 3D petals tumbling, 0 errors. Full pass: 0
+errors, 4 layouts fit.
+
 3D flowers (Dec 18): tsc, eslint clean; vitest 96/96; build OK (FlowerGL chunk 6.5 KB gz).
 Species sheet of all 11 3D species at bud / half / full bloom reviewed; Flower Ritual
 (bud → bloom → transform to Stargazer → bloom) and Living Flower (grow → release)
@@ -236,7 +242,7 @@ Baseline at f3a4b91, before any change:
 - Performance under software GL (headless): about 58 fps without the phoenix, about 20 fps while it flies. Here the CPU rasterises the GPU work, so this is not representative. **Needs the user's real-device check (P meter).** Auto quality drops the tier (no bloom, 0.75× resolution) if frames get slow.
 - In the upright display pose the body reads slim and long; acceptable, may be tuned.
 - Real-GPU fps of the v2 phoenix and the 3D flowers is unverified (needs the user's P meter).
-- 3D flowers: lavender stays 2D; Enchanted Rose, tiara, Elements and Finale small flowers are still 2D.
+- 3D flowers: lavender stays 2D; tiara, Elements and Finale small flowers are still 2D. Rose: landed petals are 2D sprites.
 
 ## 11. Remaining tasks (plan)
 

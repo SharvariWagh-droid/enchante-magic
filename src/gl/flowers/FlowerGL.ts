@@ -20,7 +20,7 @@
 import * as THREE from 'three';
 import type { GLLayer } from '../GLLayer';
 import { NOISE_GLSL } from '../shaders/fireGlsl';
-import { hash, profile } from '../../effects/flowers/FlowerRenderer';
+import { dropOrder, hash, profile } from '../../effects/flowers/FlowerRenderer';
 import type { FlowerSpecies, PetalLayer } from '../../effects/flowers/species';
 
 const smooth = (a: number, b: number, v: number) => {
@@ -346,12 +346,16 @@ class PetalSet {
     this.mesh.frustumCulled = false;
   }
 
-  /** rebuild every petal for this bloom (0 bud … 1 open) */
-  update(bloom: number, time: number) {
+  /** rebuild every petal for this bloom (0 bud … 1 open); `gone` petals (fallen) collapse to nothing */
+  update(bloom: number, time: number, gone?: (sp: PetalSpec) => boolean) {
     const P = this.pos;
     const spine: number[] = [];
     const inner: number[] = [];
     this.specs.forEach((sp, p) => {
+      if (gone?.(sp)) {
+        P.fill(0, p * VPP * 3, (p + 1) * VPP * 3);
+        return;
+      }
       const layer = sp.layer;
       const stg = layer.stagger ?? 0;
       // each ring unfolds over most of the bloom, outer rings first
@@ -474,6 +478,20 @@ export interface FlowerGLPose {
   time: number;
   stem: boolean;
   alpha: number;
+  /** petal layout seed (as the 2D flower's `seed`) */
+  seed?: number;
+  /** petals that have fallen off, outermost ring first (the Enchanted Rose) */
+  fallen?: number;
+}
+
+/** a petal that has come loose: stage px position, rotation in the picture plane,
+ *  tumble (turning over as it falls), size in px */
+export interface LoosePetal {
+  x: number;
+  y: number;
+  rot: number;
+  tumble: number;
+  size: number;
 }
 
 export class FlowerGL {
@@ -489,7 +507,17 @@ export class FlowerGL {
   private geos: THREE.BufferGeometry[] = [];
   private species: FlowerSpecies | null = null;
 
-  constructor(private layer: GLLayer) {
+  /** set in inline mode: the flower lives in its own scene and is stamped into a 2D picture with drawInto() */
+  private scene: THREE.Scene | null = null;
+  private seed = 1;
+  private loose: THREE.Mesh[] = [];
+  private looseSet: PetalSet | null = null;
+  private looseGroup = new THREE.Group();
+
+  constructor(
+    private layer: GLLayer,
+    inline = false,
+  ) {
     this.petalMat = premulBlend(
       new THREE.ShaderMaterial({ vertexShader: PETAL_VS, fragmentShader: PETAL_FS, uniforms: { uAlpha: { value: 1 }, uTime: { value: 0 } }, side: THREE.DoubleSide, depthWrite: true, depthTest: true }),
     );
@@ -501,7 +529,58 @@ export class FlowerGL {
     this.tilt.add(this.spin);
     this.spin.add(this.centre);
     this.root.visible = false;
-    layer.add(this.root);
+    if (inline) {
+      this.scene = new THREE.Scene();
+      this.scene.add(this.root);
+      this.scene.add(this.looseGroup);
+    } else {
+      layer.add(this.root);
+      layer.add(this.looseGroup);
+    }
+  }
+
+  /**
+   * Inline mode: render the flower (and its loose petals) now and stamp the region
+   * (stage CSS px) into `g`, whose current transform must map stage CSS px.
+   */
+  drawInto(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
+    if (!this.scene) return false;
+    const r = this.layer.renderRegion(this.scene, x, y, w, h);
+    if (!r) return false;
+    g.drawImage(this.layer.canvas, r.sx, r.sy, r.sw, r.sh, r.x, r.y, r.w, r.h);
+    return true;
+  }
+
+  /** the loose petals (the Enchanted Rose's falling petals), in 3D */
+  setLoose(sp: FlowerSpecies, petals: LoosePetal[], alpha: number) {
+    if (sp !== this.species) this.build(sp);
+    if (!this.looseSet) {
+      const outer = sp.layers[sp.layers.length - 1];
+      this.looseSet = new PetalSet([{ layer: outer, li: 0, i: 0, az: 0, jitter: 0, ruffle: 0.4, depth: 1 }], this.petalMat, sp.id.includes('rose') ? 1 : 0);
+      this.looseSet.update(1, 0);
+      // centre the petal on its own middle so it tumbles about it
+      const geo = this.looseSet.mesh.geometry;
+      geo.computeBoundingBox();
+      const c = new THREE.Vector3();
+      geo.boundingBox!.getCenter(c);
+      geo.translate(-c.x, -c.y, -c.z);
+    }
+    while (this.loose.length < petals.length) {
+      const m = new THREE.Mesh(this.looseSet.mesh.geometry, this.petalMat);
+      m.frustumCulled = false;
+      this.loose.push(m);
+      this.looseGroup.add(m);
+    }
+    this.loose.forEach((m, i) => {
+      const p = petals[i];
+      m.visible = !!p && alpha > 0.003;
+      if (!p) return;
+      this.layer.toWorld(p.x, p.y, m.position);
+      m.position.z = 4;
+      m.rotation.set(1.1 + Math.sin(p.tumble) * 0.9, p.tumble * 0.5, -p.rot, 'XYZ');
+      m.scale.setScalar(p.size);
+    });
+    this.petalMat.uniforms.uAlpha.value = alpha;
   }
 
   private centerMat(c1: string, c2: string, defines: Record<string, string> = {}) {
@@ -528,7 +607,7 @@ export class FlowerGL {
     this.clear();
     this.species = sp;
     const velvet = sp.id.includes('rose') ? 1 : sp.id === 'peony' ? 0.6 : 0;
-    this.petals = new PetalSet(petalSpecs(sp, 1), this.petalMat, velvet);
+    this.petals = new PetalSet(petalSpecs(sp, this.seed), this.petalMat, velvet);
     this.spin.add(this.petals.mesh);
     const c1 = sp.centerColor ?? '#f2c94c';
     const c2 = sp.centerColor2 ?? c1;
@@ -624,6 +703,10 @@ export class FlowerGL {
   }
 
   private clear() {
+    for (const m of this.loose) this.looseGroup.remove(m);
+    this.loose = [];
+    this.looseSet?.dispose();
+    this.looseSet = null;
     for (const c of [...this.centre.children]) this.centre.remove(c);
     for (const c of [...this.stemGroup.children]) this.stemGroup.remove(c);
     if (this.petals) {
@@ -640,7 +723,10 @@ export class FlowerGL {
   }
 
   update(sp: FlowerSpecies, p: FlowerGLPose) {
-    if (sp !== this.species) this.build(sp);
+    if (sp !== this.species || (p.seed ?? 1) !== this.seed) {
+      this.seed = p.seed ?? 1;
+      this.build(sp);
+    }
     const L = this.layer;
     this.root.visible = p.alpha > 0.003 && p.R > 1;
     if (!this.root.visible) return;
@@ -651,7 +737,9 @@ export class FlowerGL {
     this.spin.rotation.y = -p.spin;
     this.stemGroup.visible = p.stem;
     this.stemGroup.rotation.z = Math.sin(p.time * 1.1) * 0.05;
-    this.petals?.update(p.bloom, p.time);
+    const fallen = p.fallen ?? 0;
+    const order = fallen > 0 ? dropOrder(sp) : null;
+    this.petals?.update(p.bloom, p.time, order ? (q) => q.li >= 0 && order(q.li, q.i) < fallen : undefined);
     // the centre grows as the flower opens
     const c = smooth(0.15, 0.85, p.bloom);
     this.centre.scale.set(0.5 + 0.5 * c, 0.3 + 0.7 * c, 0.5 + 0.5 * c);
@@ -662,12 +750,15 @@ export class FlowerGL {
 
   hide() {
     this.root.visible = false;
+    for (const m of this.loose) m.visible = false;
   }
 
   dispose() {
     this.clear();
     this.petalMat.dispose();
     this.layer.remove(this.root);
+    this.layer.remove(this.looseGroup);
+    this.looseSet?.dispose();
   }
 }
 

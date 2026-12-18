@@ -87,6 +87,29 @@ export class GLLayer {
     this.renderer.render(this.scene, this.camera);
   }
 
+  /**
+   * Renders `scene` alone into a region of the stage (CSS px) right now, so a 2D
+   * spell can stamp it into its own drawing at the right depth (e.g. a rose inside a
+   * glass dome, under the glass). Returns the region in GL canvas pixels, or null
+   * before the layer knows its size. Copy it out at once (drawImage): the next
+   * frame clears it.
+   */
+  renderRegion(scene: THREE.Scene, x: number, y: number, w: number, h: number) {
+    if (this.lost || this.w <= 1) return null;
+    const x0 = Math.max(0, Math.floor(x));
+    const y0 = Math.max(0, Math.floor(y));
+    const x1 = Math.min(this.w, Math.ceil(x + w));
+    const y1 = Math.min(this.h, Math.ceil(y + h));
+    if (x1 <= x0 || y1 <= y0) return null;
+    const r = this.renderer;
+    r.setScissorTest(true);
+    r.setScissor(x0, this.h - y1, x1 - x0, y1 - y0); // GL scissor: y from the bottom
+    r.render(scene, this.camera);
+    r.setScissorTest(false);
+    const pr = this.pixelRatio;
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0, sx: x0 * pr, sy: y0 * pr, sw: (x1 - x0) * pr, sh: (y1 - y0) * pr };
+  }
+
   private resize(info: GLFrameInfo) {
     const pr = Math.min(info.dpr, info.tier >= 2 ? 1.5 : info.tier === 1 ? 1 : 0.75);
     const key = `${info.w}x${info.h}@${pr}/${info.tier}`;

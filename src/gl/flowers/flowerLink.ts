@@ -6,7 +6,7 @@
  */
 import { loadGL } from '../glHost';
 import type { FlowerSpecies } from '../../effects/flowers/species';
-import type { FlowerGL, FlowerGLPose } from './FlowerGL';
+import type { FlowerGL, FlowerGLPose, LoosePetal } from './FlowerGL';
 
 export function preloadFlowerGL() {
   void loadGL().catch(() => undefined);
@@ -17,11 +17,13 @@ export class FlowerLink {
   private gl: FlowerGL | null = null;
   private disposed = false;
 
-  constructor() {
+  /** `inline`: the flower is stamped into the spell's 2D drawing with drawInto()
+   *  (for flowers that must sit under 2D art, like the rose under its glass dome) */
+  constructor(inline = false) {
     void Promise.all([loadGL(), import('./FlowerGL')])
       .then(([gl, mod]) => {
         const layer = gl.getGLLayer();
-        if (layer && !this.disposed) this.gl = new mod.FlowerGL(layer);
+        if (layer && !this.disposed) this.gl = new mod.FlowerGL(layer, inline);
       })
       .catch((err) => console.warn('[enchanté] 3D flowers unavailable', err));
   }
@@ -33,6 +35,15 @@ export class FlowerLink {
 
   update(species: FlowerSpecies, pose: FlowerGLPose) {
     this.gl?.update(species, pose);
+  }
+
+  setLoose(species: FlowerSpecies, petals: LoosePetal[], alpha: number) {
+    this.gl?.setLoose(species, petals, alpha);
+  }
+
+  /** inline mode: render now and stamp the region (stage CSS px) into g */
+  drawInto(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
+    return this.gl?.drawInto(g, x, y, w, h) ?? false;
   }
 
   hide() {

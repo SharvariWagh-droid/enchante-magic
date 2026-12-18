@@ -15,6 +15,7 @@
 import { clamp, easeInOutCubic, easeOutCubic, lerp, rand, type Vec2 } from '../../core/math';
 import { glowSprite, starSprite } from '../../effects/sprites';
 import { drawFlowerAt } from '../../effects/flowers/FlowerRenderer';
+import { FlowerLink, preloadFlowerGL } from '../../gl/flowers/flowerLink';
 import type { FlowerSpecies } from '../../effects/flowers/species';
 import { drawRealStem, roseSpecies, velvetPetal } from '../rose/roseArt';
 import { palmFacing, palmNormal } from '../../gestures/palmOrientation';
@@ -75,6 +76,8 @@ export class RoseTrick implements Trick {
   private flash = 0;
   private species: FlowerSpecies | null = null;
   private cues = new Set<string>();
+  /** the rose and its falling petals in real 3D, stamped in under the glass (2D is the fallback) */
+  private gl: FlowerLink | null = null;
 
   get petalsLeft() {
     return PETALS - this.fallen;
@@ -83,9 +86,12 @@ export class RoseTrick implements Trick {
   enter(ctx: FrameContext) {
     this.R = ctx.view.unit * 0.125;
     domeArt(this.R);
+    preloadFlowerGL();
   }
   exit() {
     this.reset();
+    this.gl?.dispose();
+    this.gl = null;
   }
   reset() {
     this.phase = 'idle';
@@ -336,6 +342,7 @@ export class RoseTrick implements Trick {
 
   render(g: CanvasRenderingContext2D, ctx: FrameContext, active: boolean) {
     if (!active || this.phase === 'idle' || !this.species) return;
+    const stageT = g.getTransform();
     const t = ctx.t;
     const s = t / 1000;
     const R = this.R;
@@ -384,11 +391,13 @@ export class RoseTrick implements Trick {
     // landed petals lie on the plinth (behind the stem)
     for (const p of this.petals) if (p.landed && this.phase !== 'breaking') this.drawPetal(g, p, R, true);
     drawRealStem(g, R, roseY + R * 0.05, Math.sin(s * 0.7) * R * 0.01);
-    g.save();
-    g.translate(0, roseY);
-    drawFlowerAt(g, this.species, R * ROSE_R, { bloom: this.bloom, spin: s * 0.35, roll: Math.sin(s * 0.7) * 0.04, time: s, stem: false, seed: 7, fallen: this.phase === 'falling' ? this.fallen : 0, detail: true });
-    g.restore();
-    for (const p of this.petals) if (!p.landed || this.phase === 'breaking') this.drawPetal(g, p, R, false);
+    if (!this.drawRoseGL(g, ctx, stageT, b, sc, s)) {
+      g.save();
+      g.translate(0, roseY);
+      drawFlowerAt(g, this.species, R * ROSE_R, { bloom: this.bloom, spin: s * 0.35, roll: Math.sin(s * 0.7) * 0.04, time: s, stem: false, seed: 7, fallen: this.phase === 'falling' ? this.fallen : 0, detail: true });
+      g.restore();
+      for (const p of this.petals) if (!p.landed || this.phase === 'breaking') this.drawPetal(g, p, R, false);
+    }
     // golden motes inside, circling slowly
     g.globalCompositeOperation = 'lighter';
     for (let i = 0; i < 14; i++) {
@@ -433,6 +442,46 @@ export class RoseTrick implements Trick {
       g.fillRect(0, 0, ctx.view.w, bh);
       g.fillRect(0, ctx.view.h - bh, ctx.view.w, bh);
     }
+  }
+
+  /**
+   * The rose (minus its fallen petals) and the petals in the air, in real 3D,
+   * rendered now and stamped into the picture here: above the back of the dome,
+   * under its glass. False → draw the 2D rose instead.
+   */
+  private drawRoseGL(g: CanvasRenderingContext2D, _ctx: FrameContext, stageT: DOMMatrix, b: Vec2, sc: number, s: number) {
+    const sp = this.species!;
+    this.gl ??= new FlowerLink(true);
+    if (!this.gl.canDraw(sp)) return false;
+    const R = this.R;
+    const at = (lx: number, ly: number) => ({ x: b.x + sc * lx, y: b.y + sc * ly });
+    const c = at(0, ROSE_Y * R);
+    const breaking = this.phase === 'breaking';
+    this.gl.update(sp, {
+      x: c.x,
+      y: c.y,
+      R: R * ROSE_R * sc,
+      bloom: this.bloom,
+      spin: s * 0.35,
+      roll: Math.sin(s * 0.7) * 0.04,
+      time: s,
+      stem: false,
+      seed: 7,
+      fallen: this.phase === 'falling' ? this.fallen : 0,
+      alpha: 1, // the picture's own alpha fades it
+    });
+    const loose = this.petals
+      .filter((p) => !p.landed || breaking)
+      .map((p) => {
+        const q = at(p.x * R, p.y * R);
+        return { x: q.x, y: q.y, rot: p.rot, tumble: p.ph, size: p.s * R * sc * 1.1 };
+      });
+    this.gl.setLoose(sp, loose, 1);
+    const cur = g.getTransform();
+    g.setTransform(stageT);
+    const ok = this.gl.drawInto(g, b.x - 1.4 * R * sc, b.y - (DOME_H + 0.4) * R * sc, 2.8 * R * sc, (DOME_H + 0.6) * R * sc);
+    g.setTransform(cur);
+    return ok;
   }
 
   private drawPetal(g: CanvasRenderingContext2D, p: FallingPetal, R: number, landed: boolean) {
