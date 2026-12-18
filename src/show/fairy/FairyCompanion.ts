@@ -64,6 +64,7 @@ const PRIORITY: Record<FairyCue['kind'], number> = {
   lantern: 8,
   cloud: 8,
   vanish: 8,
+  magic: 8,
   hello: 7,
   animal: 6,
   legend: 8,
@@ -77,6 +78,9 @@ const PRIORITY: Record<FairyCue['kind'], number> = {
   poke: 2,
   idle: 1,
 };
+
+/** Time Freeze is announced at once, whatever she was saying */
+const prio = (c: FairyCue) => (c.kind === 'magic' && c.key.startsWith('freeze') ? 10 : PRIORITY[c.kind]);
 
 const TAU = Math.PI * 2;
 
@@ -583,13 +587,13 @@ export class FairyCompanion {
     if (!this.pending.length) return;
     const cues = this.pending;
     this.pending = [];
-    cues.sort((a, b) => PRIORITY[b.kind] - PRIORITY[a.kind]);
+    cues.sort((a, b) => prio(b) - prio(a));
     for (const c of cues) {
       // don't talk over a more important line that has only just started
       // (a different cue of equal priority waits too, so two big moments don't cut each other off;
       // the next beat of the same story — e.g. the ghost's — may follow straight away)
       const lp = this.lineKind ? PRIORITY[this.lineKind] : -1;
-      const p = PRIORITY[c.kind];
+      const p = prio(c);
       // (what the user asks for — help, a mode switch — always gets through)
       const asked = c.kind === 'help' || c.kind === 'mode';
       if (!asked && this.line) {

@@ -4,7 +4,10 @@ export type TrickId =
   | 'ritual'
   | 'vanish'
   | 'butterflies'
-  | 'portal'
+  | 'snowglobe'
+  | 'shadows'
+  | 'paint'
+  | 'fireflies'
   | 'heart'
   | 'elements'
   | 'finale'
@@ -136,7 +139,10 @@ export const TRICK_GESTURES: Record<TrickId, string[]> = {
   ],
   vanish: ['snap (sound + hand pose) / alternatives', 'reappear gesture'],
   butterflies: ['open hand', 'wrist twist', 'both palms', 'both hands up', 'spread fingers', 'two fists'],
-  portal: ['palms together → apart'],
+  snowglobe: ['palms together → apart (a snow globe between the hands)', 'shake the hands → snow swirls; shake hard → it snows in the room', 'both fists → the globe melts'],
+  shadows: ['pinch (thumb on fingertips) → bird', 'index + middle up, others folded → bunny', 'flat hand, thumb up → wolf', 'both hands, thumbs crossed → butterfly'],
+  paint: ['pinch and move → glowing ink', 'open the hand → the drawing comes alive (star, heart, circle, anything)', 'both fists → clear'],
+  fireflies: ['both hands cupped close → fireflies gather', 'open the hands → each firefly floats off in a bubble', 'touch a bubble with a fingertip → pop (surprise)', 'push an open palm toward the camera → blow more bubbles'],
   heart: ['two-hand heart shape', 'both open palms + lift', 'one open palm', 'fist (squeeze the cloud)', 'two fists'],
   elements: ['left-hand finger count (choose)', 'right open palm (cast)'],
   finale: ['both hands raised above head'],

@@ -16,7 +16,7 @@
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
-import { POOLS } from '../../src/show/fairy/personality';
+import { MAGIC_LINES, POOLS } from '../../src/show/fairy/personality';
 import type { FairyCue, FairyCueKind } from '../../src/show/fairy/personality';
 import { TRICKS } from '../../src/show/tricks';
 import { ANIMALS } from '../../src/show/hat/animals';
@@ -93,6 +93,7 @@ for (const kind of Object.keys(POOLS) as FairyCueKind[]) {
   if (kind === 'mode') expand('mode', values.mode);
   if (kind === 'ghost') expand('filter', values.filter);
   if (kind === 'struggle' || kind === 'help') expand('instruction', values.instruction);
+  if (kind === 'magic') expand('key', Object.keys(MAGIC_LINES));
   for (const v of variants) {
     let lines: { text: string; mood: LineMood }[] = [];
     try {

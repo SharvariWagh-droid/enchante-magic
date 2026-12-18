@@ -75,7 +75,9 @@ export type ShowCommand =
   | { type: 'set-quality'; quality: Intensity }
   | { type: 'pause'; paused: boolean }
   /** Pip's Revenge: start one of her secret pranks (or the next one) */
-  | { type: 'pip-prank'; prank?: 'teleport' | 'raincloud' | 'fizzle' };
+  | { type: 'pip-prank'; prank?: 'teleport' | 'raincloud' | 'fizzle' }
+  /** Time Freeze: stop (or restart) all the magic, like a clap does */
+  | { type: 'time-freeze' };
 
 export interface CommandResult {
   ok: boolean;
@@ -85,7 +87,7 @@ export interface CommandResult {
 
 /** a machine-readable description of the vocabulary (for an assistant's tool definition) */
 export const COMMAND_SCHEMA = {
-  'select-spell': { spell: ['ritual', 'vanish', 'butterflies', 'portal', 'heart', 'elements', 'finale', 'living', 'hat', 'ghost', 'universe', 'dragon', 'rose', 'mirror'] },
+  'select-spell': { spell: ['ritual', 'vanish', 'butterflies', 'snowglobe', 'heart', 'elements', 'finale', 'living', 'hat', 'ghost', 'universe', 'dragon', 'rose', 'mirror', 'shadows', 'paint', 'fireflies'] },
   'summon-wand': {},
   'dismiss-wand': {},
   'summon-flower': {},
@@ -122,6 +124,7 @@ export const COMMAND_SCHEMA = {
   'rose-fall': {},
   'rose-fade': {},
   'pip-prank': { prank: ['teleport', 'raincloud', 'fizzle'] },
+  'time-freeze': {},
   'mirror-show': {},
   'mirror-wipe': {},
   'mirror-world': {},

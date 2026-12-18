@@ -29,11 +29,32 @@ export function TrickIcon({ id, size = 22 }: { id: TrickId; size?: number }) {
           <path {...P} d="M12 7v11M12 9C9 3 3 4 4 9c.5 3 4 3 8 2M12 9c3-6 9-5 8 0-.5 3-4 3-8 2M12 12c-3 0-6 1-5 4s4 1 5-2M12 12c3 0 6 1 5 4s-4 1-5-2" />
         </svg>
       );
-    case 'portal':
+    case 'snowglobe':
       return (
         <svg {...s}>
-          <circle {...P} cx="12" cy="12" r="9" />
-          <path {...P} d="M12 12c0-3 3-4 5-2M12 12c3 0 4 3 2 5M12 12c0 3-3 4-5 2M12 12c-3 0-4-3-2-5" />
+          <circle {...P} cx="12" cy="10" r="7" />
+          <path {...P} d="M7 17h10l1 4H6l1-4ZM9 9h.01M13 7h.01M14 11h.01M10 12h.01" />
+        </svg>
+      );
+    case 'shadows':
+      return (
+        <svg {...s}>
+          <path {...P} d="M4 14c3-1 5-4 7-4l3-3 1 3 4 1-3 2c0 3-3 5-7 5-2 0-4-1-5-4Z" />
+        </svg>
+      );
+    case 'paint':
+      return (
+        <svg {...s}>
+          <path {...P} d="M3 18c3-6 6 2 9-4s5 1 9-5" />
+          <path {...P} d="M18 3l.8 1.8L21 5.5l-1.8.8L18 8l-.8-1.7L15 5.5l2.2-.7L18 3Z" />
+        </svg>
+      );
+    case 'fireflies':
+      return (
+        <svg {...s}>
+          <circle {...P} cx="9" cy="10" r="5" />
+          <circle {...P} cx="17" cy="15" r="3.5" />
+          <path {...P} d="M9 10h.01M17 15h.01M5 19c2 1 5 1 7 0" />
         </svg>
       );
     case 'heart':

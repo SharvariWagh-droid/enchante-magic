@@ -146,7 +146,7 @@ export class GestureEngine {
         }
         break;
       }
-      case 'portal':
+      case 'snowglobe':
         this.portal.update(hands.left, hands.right, t);
         break;
       case 'heart': {

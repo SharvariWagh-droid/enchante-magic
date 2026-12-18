@@ -226,6 +226,38 @@ export function GestureIllustration({ kind }: { kind: IllustrationKind }) {
           ))}
         </>
       )}
+      {kind === 'globe' && (
+        <>
+          <g className="anim-apart-l">
+            <Hand x={66} y={84} fingers={OPEN} left rotate={70} scale={0.85} />
+          </g>
+          <g className="anim-apart-r">
+            <Hand x={134} y={84} fingers={OPEN} rotate={-70} scale={0.85} />
+          </g>
+          <circle cx={100} cy={72} r={22} className="gi-ring anim-grow" style={{ transformOrigin: '100px 72px' }} />
+        </>
+      )}
+      {kind === 'shadow' && (
+        <>
+          <Hand x={100} y={86} fingers={[false, true, true, false, false]} rotate={0} scale={0.95} />
+          <path d="M150 60c6-4 10-14 14-12 2 6-2 14-8 18" className="gi-ring" />
+        </>
+      )}
+      {kind === 'paint' && (
+        <>
+          <Hand x={92} y={92} fingers={[false, false, false, true, true]} rotate={-15} scale={0.9} />
+          <path d="M60 50c20-20 40 10 60-6s30 8 40-4" className="gi-ring anim-grow" />
+        </>
+      )}
+      {kind === 'cup' && (
+        <>
+          <Hand x={82} y={88} fingers={OPEN} left rotate={60} scale={0.85} />
+          <Hand x={118} y={88} fingers={OPEN} rotate={-60} scale={0.85} />
+          <circle cx={100} cy={58} r={4} className="gi-ring anim-pulse" />
+          <circle cx={88} cy={44} r={3} className="gi-ring anim-pulse" />
+          <circle cx={112} cy={40} r={3} className="gi-ring anim-pulse" />
+        </>
+      )}
       {kind === 'portal' && (
         <>
           <g className="anim-apart-l">

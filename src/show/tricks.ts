@@ -19,7 +19,11 @@ export type IllustrationKind =
   | 'galaxy'
   | 'egg'
   | 'rose'
-  | 'mirror';
+  | 'mirror'
+  | 'globe'
+  | 'shadow'
+  | 'paint'
+  | 'cup';
 
 export type TrickGroupId = 'garden' | 'elements' | 'creatures' | 'worlds' | 'showtime';
 
@@ -41,11 +45,11 @@ export interface TrickInfo {
 
 /** The spell list's sections, in order, each with its own accent colour. */
 export const TRICK_GROUPS: { id: TrickGroupId; name: string; accent: string; tricks: TrickId[] }[] = [
-  { id: 'garden', name: 'Garden of Wonders', accent: '#ff8fbf', tricks: ['ritual', 'living', 'rose', 'butterflies'] },
+  { id: 'garden', name: 'Garden of Wonders', accent: '#ff8fbf', tricks: ['ritual', 'living', 'rose', 'butterflies', 'fireflies'] },
   { id: 'elements', name: 'Elements & Hearts', accent: '#ffc46b', tricks: ['elements', 'heart'] },
-  { id: 'creatures', name: 'Creatures', accent: '#7fe0b8', tricks: ['dragon', 'hat', 'ghost'] },
-  { id: 'worlds', name: 'Other Worlds', accent: '#9fb8ff', tricks: ['universe', 'portal', 'mirror'] },
-  { id: 'showtime', name: 'Showtime', accent: '#e7c2ff', tricks: ['vanish', 'finale'] },
+  { id: 'creatures', name: 'Creatures', accent: '#7fe0b8', tricks: ['dragon', 'hat', 'ghost', 'shadows'] },
+  { id: 'worlds', name: 'Other Worlds', accent: '#9fb8ff', tricks: ['universe', 'snowglobe', 'mirror'] },
+  { id: 'showtime', name: 'Showtime', accent: '#e7c2ff', tricks: ['vanish', 'paint', 'finale'] },
 ];
 
 /** The catalogue shown in the trick selector and the instructions panel. */
@@ -109,15 +113,15 @@ export const TRICKS: TrickInfo[] = [
     key: '3',
   },
   {
-    id: 'portal',
-    short: 'Magic Portal',
+    id: 'snowglobe',
+    short: 'Snow Globe',
     group: 'worlds',
-    name: 'Magic Portal',
-    tagline: 'Pull open a swirling galaxy between your palms',
+    name: 'The Snow Globe',
+    tagline: 'A tiny winter between your hands, with a tiny you inside',
     hands: 'BOTH HANDS',
-    steps: ['Bring both open palms close together.', 'Hold them there for a moment.', 'Slowly move your hands apart.', 'A galaxy portal opens between them.'],
-    tips: ['Bring your hands back together to close the portal.', 'The portal grows with the distance between your hands.'],
-    illustration: 'portal',
+    steps: ['Bring both open palms close together.', 'Slowly pull them apart: a snow globe forms.', 'Shake your hands to make it snow.', 'Shake hard… and see what happens!'],
+    tips: ['Hold still and the snow settles slowly.', 'Two fists to melt the globe.'],
+    illustration: 'globe',
     key: '4',
   },
   {
@@ -296,6 +300,42 @@ export const TRICKS: TrickInfo[] = [
     ],
     illustration: 'mirror',
     key: 'I',
+  },
+  {
+    id: 'shadows',
+    short: 'Shadow Puppets',
+    group: 'creatures',
+    name: 'Shadow Puppets',
+    tagline: 'Make a hand shadow and it comes alive',
+    hands: 'ONE HAND (OR TWO)',
+    steps: ['Hold one hand up, side-on to the camera.', 'Bird: touch your thumb to your fingertips, like a beak.', 'Bunny: index and middle finger up, the rest folded.', 'Wolf: flat hand, thumb up for the ear. Hold it still!'],
+    tips: ['Hold a shape still for a second to bring it to life.', 'Two open hands with crossed thumbs make a butterfly.'],
+    illustration: 'shadow',
+    key: 'S',
+  },
+  {
+    id: 'paint',
+    short: 'Paint the Air',
+    group: 'showtime',
+    name: 'Paint the Air',
+    tagline: 'Paint with light, and your drawing comes alive',
+    hands: 'ONE HAND',
+    steps: ['Pinch your thumb and index finger together.', 'Move your hand to paint glowing ink in the air.', 'Open your hand to finish the drawing.', 'A star becomes a star, a heart a pink cloud, a circle a moon!'],
+    tips: ['Draw slowly for smooth lines.', 'Two fists to wipe the sky clean.'],
+    illustration: 'paint',
+    key: 'B',
+  },
+  {
+    id: 'fireflies',
+    short: 'Firefly Bubbles',
+    group: 'garden',
+    name: 'Firefly Bubbles',
+    tagline: 'Catch fireflies, then set them free in shining bubbles',
+    hands: 'BOTH HANDS, THEN ONE',
+    steps: ['Cup both hands together, close to each other.', 'Hold them: fireflies gather in your hands.', 'Open your hands: each firefly floats off in a bubble.', 'Touch a bubble with a fingertip to pop it: surprise!'],
+    tips: ['Push an open palm toward the camera to blow more bubbles.', 'Every bubble hides a different surprise.'],
+    illustration: 'cup',
+    key: 'L',
   },
   {
     id: 'finale',

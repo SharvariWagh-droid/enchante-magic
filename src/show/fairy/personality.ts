@@ -39,7 +39,9 @@ export type FairyCue =
   | { kind: 'umbrella'; beat: UmbrellaBeat; line?: string }
   | { kind: 'lantern'; beat: LanternBeat }
   | { kind: 'cloud'; beat: CloudBeat }
-  | { kind: 'vanish'; beat: VanishBeat };
+  | { kind: 'vanish'; beat: VanishBeat }
+  /** the newer spells: `key` is 'spell:beat', see MAGIC_LINES */
+  | { kind: 'magic'; key: MagicKey };
 
 export type LanternBeat = 'appear' | 'release' | 'wish' | 'hint-lift' | 'bye';
 export type VanishBeat = 'ready' | 'start' | 'gone' | 'still-gone' | 'back';
@@ -133,6 +135,97 @@ export interface FairyPersonality {
 }
 
 type Pool = (cue: FairyCue) => FairyLine[];
+
+/** lines for the newer spells (Snow Globe, Shadow Puppets, Paint the Air, Firefly Bubbles, Time Freeze) */
+export const MAGIC_LINES = {
+  'snowglobe:hint': [
+    { text: 'Bring your palms close together, like you’re holding a tiny ball… then slowly open them.', mood: 'helpful', action: 'point', hold: 4.6 },
+    { text: 'Psst… hands together, then pull them apart, slowly. Something cold is coming!', mood: 'sly', action: 'point', hold: 4.2 },
+  ],
+  'snowglobe:appear': [
+    { text: 'A snow globe! And look who’s inside… it’s YOU! A tiny little you!', mood: 'excited', action: 'celebrate', hold: 4.2 },
+    { text: 'Ooooh, a snow globe! Is that you in there? You look so cosy!', mood: 'surprised', action: 'surprise', hold: 4 },
+    { text: 'A whole tiny winter between your hands! Now give it a little shake. Go on!', mood: 'excited', action: 'point', hold: 4.2 },
+  ],
+  'snowglobe:shake': [
+    { text: 'Shake, shake, shake! Look at all that snow!', mood: 'excited', action: 'laugh', hold: 3 },
+    { text: 'Wheee! It’s a blizzard in there! Poor tiny you! Hehehe!', mood: 'laughing', action: 'laugh', hold: 3.2 },
+    { text: 'Snow everywhere! Tiny you is going to need a scarf.', mood: 'laughing', hold: 3.2 },
+  ],
+  'snowglobe:storm': [
+    { text: 'WAIT! WHAT?! It’s snowing in the room now! You shook it too hard! Hehehe!', mood: 'surprised', action: 'surprise', hold: 4 },
+    { text: 'Whoa! The snow escaped! It’s snowing on ME! Brrr!', mood: 'surprised', action: 'surprise', hold: 3.6 },
+  ],
+  'snowglobe:settle': [
+    { text: 'Shhh… watch it settle. So peaceful.', mood: 'happy', hold: 3.4 },
+    { text: 'Listen… snow makes no sound at all. Isn’t that magic?', mood: 'happy', hold: 3.4 },
+  ],
+  'snowglobe:bye': [{ text: 'Pop! The snow globe melted. Brr, my wings are still cold!', mood: 'happy', hold: 3.2 }],
+  'shadows:hint': [
+    { text: 'Make a shadow animal with your hand! A bird, a bunny, or a wolf. I’ll bring it to life!', mood: 'helpful', action: 'point', hold: 4.6 },
+    { text: 'Shadow puppet time! Pinch your fingers for a bird’s beak, or two fingers up for bunny ears!', mood: 'excited', action: 'point', hold: 4.6 },
+  ],
+  'shadows:bird': [
+    { text: 'A shadow bird! Look, it’s flying away! Bye, birdie!', mood: 'excited', action: 'celebrate', hold: 3.4 },
+    { text: 'Tweet tweet! Your shadow learned to fly!', mood: 'excited', action: 'celebrate', hold: 3.2 },
+  ],
+  'shadows:bunny': [
+    { text: 'A shadow bunny! Hop, hop, hop! It’s so fluffy, even as a shadow!', mood: 'excited', action: 'celebrate', hold: 3.4 },
+    { text: 'Look at those ears! The bunny is hopping all over the wall!', mood: 'excited', action: 'celebrate', hold: 3.4 },
+  ],
+  'shadows:wolf': [
+    { text: 'Ahhh! A shadow wolf! Ahwoooo! Okay, it’s a friendly one.', mood: 'surprised', action: 'surprise', hold: 3.6 },
+    { text: 'A wolf! Listen to it howl at the moon! I am a little scared. Just a little.', mood: 'worried', action: 'surprise', hold: 3.8 },
+  ],
+  'shadows:butterfly': [{ text: 'Two hands, one butterfly! Look at it flutter across the wall!', mood: 'excited', action: 'celebrate', hold: 3.4 }],
+  'paint:hint': [
+    { text: 'Pinch your thumb and finger, and paint in the air! Open your hand to finish.', mood: 'helpful', action: 'point', hold: 4.4 },
+    { text: 'Pinch and draw! Make a star, a heart, or a circle. Let’s see what comes alive!', mood: 'excited', action: 'point', hold: 4.4 },
+  ],
+  'paint:painting': [
+    { text: 'Ooh, glowing ink! Keep going, artist!', mood: 'happy', hold: 2.8 },
+    { text: 'Look at that sparkly line! Very artistic. Very fairy.', mood: 'sly', hold: 2.8 },
+  ],
+  'paint:star': [{ text: 'A star! And now it’s a REAL star! Look how it shines!', mood: 'excited', action: 'celebrate', hold: 3.4 }],
+  'paint:heart': [{ text: 'A heart! It turned into a fluffy pink cloud! Aww!', mood: 'excited', action: 'celebrate', hold: 3.4 }],
+  'paint:circle': [{ text: 'A circle! It became a little moon! Goodnight, moon!', mood: 'excited', action: 'celebrate', hold: 3.4 }],
+  'paint:scribble': [
+    { text: 'Hmm… is it a dragon? A potato? Hehehe! I love it anyway!', mood: 'laughing', action: 'laugh', hold: 3.6 },
+    { text: 'A wiggly masterpiece! I’ll hang it in my fairy house.', mood: 'laughing', action: 'laugh', hold: 3.4 },
+  ],
+  'paint:clear': [{ text: 'Swish! Clean sky again. Paint something new!', mood: 'happy', hold: 2.8 }],
+  'fireflies:hint': [
+    { text: 'Cup your hands together, like you’re catching water. The fireflies will come to you!', mood: 'helpful', action: 'point', hold: 4.4 },
+    { text: 'Psst… make a little cup with both hands. Fireflies love cosy places.', mood: 'sly', action: 'point', hold: 4.2 },
+  ],
+  'fireflies:gather': [
+    { text: 'Look! The fireflies are coming! Keep your hands cupped… gently…', mood: 'excited', hold: 3.6 },
+    { text: 'They’re gathering in your hands! It’s like holding tiny stars.', mood: 'happy', hold: 3.6 },
+  ],
+  'fireflies:release': [
+    { text: 'Open your hands… and look! Every firefly is flying in its own bubble!', mood: 'excited', action: 'celebrate', hold: 4 },
+    { text: 'Firefly bubbles! Poke one with your finger, there’s a surprise inside!', mood: 'excited', action: 'point', hold: 4 },
+  ],
+  'fireflies:pop': [
+    { text: 'Pop! Ooh, what came out?', mood: 'excited', hold: 2.4 },
+    { text: 'Pop! Hehehe, again, again!', mood: 'laughing', action: 'laugh', hold: 2.4 },
+    { text: 'Ooh, a surprise! Pop another one!', mood: 'excited', hold: 2.4 },
+  ],
+  'fireflies:blow': [
+    { text: 'Push your open hand forward to blow more bubbles. Like blowing out candles!', mood: 'helpful', action: 'point', hold: 4 },
+    { text: 'Bubbles, bubbles everywhere! Look at the rainbows on them!', mood: 'excited', action: 'celebrate', hold: 3.4 },
+  ],
+  'freeze:stop': [
+    { text: 'Clap! Time… stopped! Nothing is moving! Not even me! Okay, a little bit me.', mood: 'surprised', action: 'surprise', hold: 4 },
+    { text: 'WAIT! Time froze! Look, the magic is just hanging in the air!', mood: 'surprised', action: 'surprise', hold: 3.6 },
+    { text: 'Shhh… time is sleeping. Clap again to wake it up.', mood: 'sly', hold: 3.4 },
+  ],
+  'freeze:go': [
+    { text: 'And… time goes on! Did anyone notice? Hehehe!', mood: 'laughing', action: 'laugh', hold: 3 },
+    { text: 'Whoosh! Time is back. That was so cool!', mood: 'excited', action: 'celebrate', hold: 3 },
+  ],
+} satisfies Record<string, FairyLine[]>;
+export type MagicKey = keyof typeof MAGIC_LINES;
 
 /** exported for the voice-recording tools (scripts/voice) */
 export const POOLS: Record<FairyCueKind, Pool> = {
@@ -310,6 +403,7 @@ export const POOLS: Record<FairyCueKind, Pool> = {
           { text: 'Hehehe... the mischief is back! Did you miss me?', mood: 'laughing', action: 'laugh', hold: 3 },
           { text: 'Ooh, freedom! Now, where was I? Ah yes. Trouble!', mood: 'sly', action: 'laugh', hold: 3 },
         ],
+  magic: (c) => MAGIC_LINES[(c as { key: MagicKey }).key] ?? [],
   help: (c) => {
     const i = (c as { instruction: string }).instruction;
     return [
@@ -715,6 +809,7 @@ const COOLDOWN: Partial<Record<FairyCueKind, number>> = {
   animal: 2.5,
   'spell-change': 4,
   vanish: 2,
+  magic: 1.5,
 };
 
 export class ScriptedPersonality implements FairyPersonality {
@@ -736,7 +831,8 @@ export class ScriptedPersonality implements FairyPersonality {
       cue.kind === 'lantern' ||
       cue.kind === 'prank' ||
       (cue.kind === 'cloud' && cue.beat !== 'dizzy' && cue.beat !== 'sleepy') ||
-      (cue.kind === 'vanish' && cue.beat !== 'still-gone' && cue.beat !== 'ready');
+      (cue.kind === 'vanish' && cue.beat !== 'still-gone' && cue.beat !== 'ready') ||
+      (cue.kind === 'magic' && !cue.key.endsWith(':hint') && cue.key !== 'paint:painting' && cue.key !== 'fireflies:pop');
     if (ctx.mode === 'guide' && !GUIDE_ALLOWED.has(cue.kind) && !story) return null;
     const cd = COOLDOWN[cue.kind] ?? 0;
     const last = this.lastAt.get(cue.kind);
