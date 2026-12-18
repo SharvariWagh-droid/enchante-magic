@@ -167,6 +167,36 @@ export function dropSprite(color: string) {
   });
 }
 
+/** a clear water bead: see-through centre, dark meniscus rim, a sharp window
+ *  highlight on top and a caustic crescent of focused light underneath */
+export function waterBeadSprite() {
+  return cachedSprite('waterbead', 64, (g, s) => {
+    const c = s / 2;
+    const R = s * 0.42;
+    const body = g.createRadialGradient(c, c, R * 0.2, c, c, R);
+    body.addColorStop(0, 'rgba(150,200,230,0.12)');
+    body.addColorStop(0.75, 'rgba(60,120,170,0.28)');
+    body.addColorStop(0.95, 'rgba(10,40,80,0.7)');
+    body.addColorStop(1, 'rgba(10,40,80,0)');
+    g.fillStyle = body;
+    g.beginPath();
+    g.arc(c, c, R, 0, Math.PI * 2);
+    g.fill();
+    const caus = g.createRadialGradient(c + R * 0.15, c + R * 0.5, 0, c + R * 0.15, c + R * 0.5, R * 0.5);
+    caus.addColorStop(0, 'rgba(220,250,255,0.75)');
+    caus.addColorStop(1, 'rgba(220,250,255,0)');
+    g.fillStyle = caus;
+    g.beginPath();
+    g.arc(c, c, R * 0.92, 0.15 * Math.PI, 0.85 * Math.PI);
+    g.arc(c, c - R * 0.1, R * 0.8, 0.85 * Math.PI, 0.15 * Math.PI, true);
+    g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.95)';
+    g.beginPath();
+    g.ellipse(c - R * 0.35, c - R * 0.4, R * 0.2, R * 0.12, -0.6, 0, Math.PI * 2);
+    g.fill();
+  });
+}
+
 export function ringSprite(color: string) {
   return cachedSprite(`ring:${color}`, 128, (g, s) => {
     const c = hex(color);

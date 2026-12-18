@@ -122,12 +122,16 @@ export function drawIceShard(g: CanvasRenderingContext2D, base: Vec2, angle: num
   g.restore();
 }
 
-/** flowing water ribbon along points, variable width, translucent with a highlight */
-export function drawWaterRibbon(g: CanvasRenderingContext2D, pts: Vec2[], width: number, alpha: number) {
+/** flowing water ribbon along points: a clear body with a darker meniscus at its
+ *  edges, specular streaks that travel with the flow, and foam at the leading tip */
+export function drawWaterRibbon(g: CanvasRenderingContext2D, pts: Vec2[], width: number, alpha: number, flow = 0) {
   if (pts.length < 3) return;
   const n = pts.length;
   const left: Vec2[] = [];
   const right: Vec2[] = [];
+  const nx: number[] = [];
+  const ny: number[] = [];
+  const ws: number[] = [];
   for (let i = 0; i < n; i++) {
     const a = pts[Math.max(0, i - 1)];
     const b = pts[Math.min(n - 1, i + 1)];
@@ -135,7 +139,10 @@ export function drawWaterRibbon(g: CanvasRenderingContext2D, pts: Vec2[], width:
     const dy = b.y - a.y;
     const l = Math.hypot(dx, dy) || 1;
     const k = i / (n - 1);
-    const w = width * Math.sin(Math.PI * Math.min(k * 1.2, 1)) * (0.6 + 0.4 * Math.sin(k * 9));
+    const w = width * Math.sin(Math.PI * Math.min(k * 1.15, 1)) * (0.7 + 0.3 * Math.sin(k * 9 - flow * 3));
+    nx.push(-dy / l);
+    ny.push(dx / l);
+    ws.push(w);
     left.push({ x: pts[i].x - (dy / l) * w, y: pts[i].y + (dx / l) * w });
     right.push({ x: pts[i].x + (dy / l) * w, y: pts[i].y - (dx / l) * w });
   }
@@ -144,25 +151,67 @@ export function drawWaterRibbon(g: CanvasRenderingContext2D, pts: Vec2[], width:
   for (let i = 1; i < n; i++) path.lineTo(left[i].x, left[i].y);
   for (let i = n - 1; i >= 0; i--) path.lineTo(right[i].x, right[i].y);
   path.closePath();
+  const along = (off: number, from = 0, to = n) => {
+    g.beginPath();
+    for (let i = from; i < to; i++) {
+      const x = pts[i].x + nx[i] * ws[i] * off;
+      const y = pts[i].y + ny[i] * ws[i] * off;
+      if (i === from) g.moveTo(x, y);
+      else g.lineTo(x, y);
+    }
+  };
   g.save();
   g.globalAlpha = alpha;
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  // clear body: deep at the source, thinning to near-transparent
   const gr = g.createLinearGradient(pts[0].x, pts[0].y, pts[n - 1].x, pts[n - 1].y);
-  gr.addColorStop(0, 'rgba(30,110,200,0.55)');
-  gr.addColorStop(0.5, 'rgba(70,170,240,0.5)');
-  gr.addColorStop(1, 'rgba(170,230,255,0.35)');
+  gr.addColorStop(0, 'rgba(18,70,120,0.42)');
+  gr.addColorStop(0.5, 'rgba(40,120,170,0.3)');
+  gr.addColorStop(1, 'rgba(150,210,235,0.18)');
   g.fillStyle = gr;
   g.fill(path);
-  g.globalCompositeOperation = 'lighter';
-  g.strokeStyle = 'rgba(210,245,255,0.55)';
-  g.lineWidth = Math.max(1, width * 0.14);
-  g.lineCap = 'round';
-  g.beginPath();
-  for (let i = 1; i < n - 1; i++) {
-    const p = { x: (left[i].x * 0.7 + pts[i].x * 0.3), y: (left[i].y * 0.7 + pts[i].y * 0.3) };
-    if (i === 1) g.moveTo(p.x, p.y);
-    else g.lineTo(p.x, p.y);
-  }
+  // meniscus: water looks darker where you see through more of it, at the edges
+  g.strokeStyle = 'rgba(8,40,80,0.45)';
+  g.lineWidth = Math.max(1, width * 0.09);
+  g.stroke(path);
+  g.save();
+  g.clip(path);
+  along(-0.55);
+  g.strokeStyle = 'rgba(6,35,70,0.25)';
+  g.lineWidth = width * 0.5;
   g.stroke();
+  g.restore();
+  g.globalCompositeOperation = 'lighter';
+  // travelling specular streaks (the dashes move along the stream)
+  const seg = Math.max(6, width * 1.6);
+  g.setLineDash([seg, seg * 0.7]);
+  g.lineDashOffset = -flow * width * 9;
+  along(0.45);
+  g.strokeStyle = 'rgba(220,245,255,0.55)';
+  g.lineWidth = Math.max(1, width * 0.16);
+  g.stroke();
+  g.setLineDash([seg * 0.4, seg * 1.3]);
+  g.lineDashOffset = -flow * width * 12 + seg * 0.5;
+  along(-0.2);
+  g.strokeStyle = 'rgba(200,240,255,0.3)';
+  g.lineWidth = Math.max(1, width * 0.1);
+  g.stroke();
+  g.setLineDash([]);
+  // a steady glint on the near edge
+  along(0.72, 1, n - 2);
+  g.strokeStyle = 'rgba(255,255,255,0.35)';
+  g.lineWidth = Math.max(0.8, width * 0.06);
+  g.stroke();
+  // foam where the stream breaks up
+  g.fillStyle = 'rgba(235,248,255,0.5)';
+  for (let i = n - 5; i < n; i++) {
+    if (i < 0) continue;
+    const r = Math.max(0.8, width * (0.12 + 0.08 * Math.sin(i * 7.3 + flow * 11)));
+    g.beginPath();
+    g.arc(pts[i].x + nx[i] * ws[i] * Math.sin(i * 3.1 + flow * 7) * 0.6, pts[i].y + ny[i] * ws[i] * Math.sin(i * 3.1 + flow * 7) * 0.6, r, 0, Math.PI * 2);
+    g.fill();
+  }
   g.restore();
 }
 

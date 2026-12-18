@@ -4,7 +4,7 @@ import { radialGlow } from '../../effects/draw';
 import { drawIceShard, drawWaterRibbon, emberSprite, flameTongue, frostFlake, lightningTree, mistSprite, smokeSprite, strokeArc } from '../../effects/elementFx';
 import { drawFlowerAt } from '../../effects/flowers/FlowerRenderer';
 import { speciesById } from '../../effects/flowers/species';
-import { crystalSprite, dropSprite, glowSprite, leafSprite, petalSprite, starSprite } from '../../effects/sprites';
+import { crystalSprite, glowSprite, leafSprite, petalSprite, starSprite, waterBeadSprite } from '../../effects/sprites';
 import { FINGER_TIPS, type TrackedHand } from '../../vision/types';
 import type { FrameContext, Trick, TrickStatus } from '../types';
 import { Awakening } from '../awakening/Awakening';
@@ -301,7 +301,7 @@ export class ElementsTrick implements Trick {
     for (let i = 0; i < 3 * k; i++) {
       const a = rand(0, Math.PI * 2);
       const r = size * rand(0.8, 1.5);
-      ctx.particles.spawn({ sprite: dropSprite(pick(['#4fb3ff', '#7fd1ff', '#bfe8ff'])), x: palm.x + Math.cos(a) * r, y: palm.y - size * 0.8 + Math.sin(a) * r * 0.4, vx: -Math.sin(a) * rand(60, 160) + hv.x, vy: rand(-180, -40) + hv.y, gravity: 650, size: rand(5, 11), max: rand(0.8, 1.4), drag: 0.15 });
+      ctx.particles.spawn({ sprite: waterBeadSprite(), additive: false, x: palm.x + Math.cos(a) * r, y: palm.y - size * 0.8 + Math.sin(a) * r * 0.4, vx: -Math.sin(a) * rand(60, 160) + hv.x, vy: rand(-180, -40) + hv.y, gravity: 650, size: rand(5, 11), max: rand(0.8, 1.4), drag: 0.15 });
     }
     if (t - this.lastRipple > 380) {
       this.lastRipple = t;
@@ -316,7 +316,7 @@ export class ElementsTrick implements Trick {
       for (let i = 0; i < 7 * k + 2; i++) {
         const a = -Math.PI / 2 + rand(-0.9, 0.9);
         const v = rand(140, 320);
-        ctx.particles.spawn({ sprite: dropSprite(pick(['#7fd1ff', '#bfe8ff', '#ffffff'])), x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, gravity: 900, size: rand(3, 7), max: rand(0.4, 0.7), drag: 0.2 });
+        ctx.particles.spawn({ sprite: waterBeadSprite(), additive: false, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, gravity: 900, size: rand(3, 7), max: rand(0.4, 0.7), drag: 0.2 });
       }
     }
   }
@@ -765,7 +765,7 @@ export class ElementsTrick implements Trick {
           const rad = S * (0.7 + 0.6 * u);
           pts.push({ x: p.x + Math.cos(a) * rad, y: p.y - S * (0.1 + u * 1.9) + Math.sin(a) * rad * 0.35 });
         }
-        drawWaterRibbon(g, pts, S * 0.16, 0.85);
+        drawWaterRibbon(g, pts, S * 0.16, 0.9, time + r * 0.37);
       }
     }
     // ---- fire: heat haze above the flames (shimmering slices of the picture)
