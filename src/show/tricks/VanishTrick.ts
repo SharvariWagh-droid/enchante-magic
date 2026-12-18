@@ -37,7 +37,11 @@ export class VanishTrick implements Trick {
     this.comp.learnBoostUntil = t + 3500;
   }
 
-  enter() {}
+  private greeted = false;
+  private nudgeAt = 0;
+  enter() {
+    this.greeted = false;
+  }
   exit() {}
   private lastSeg: unknown = null;
   private lastProgress = -1;
@@ -50,6 +54,10 @@ export class VanishTrick implements Trick {
   update(ctx: FrameContext, active: boolean) {
     const { t } = ctx;
     ctx.gestures.vanished = this.phase === 'vanished';
+    if (active && !this.greeted && this.available) {
+      this.greeted = true;
+      if (this.phase === 'visible') ctx.fairy({ kind: 'vanish', beat: 'ready' });
+    }
     if (active && this.available) {
       for (const e of ctx.events) {
         const toggle = e.type === 'snap';
@@ -66,13 +74,25 @@ export class VanishTrick implements Trick {
     if (this.phase === 'vanishing') {
       const k = clamp((t - this.t0) / VANISH_MS);
       this.progress = easeInOutCubic(k);
-      if (k >= 1) this.phase = 'vanished';
+      if (k >= 1) {
+        this.phase = 'vanished';
+        this.nudgeAt = t + 16000;
+        ctx.fairy({ kind: 'vanish', beat: 'gone' });
+      }
     } else if (this.phase === 'appearing') {
       const k = clamp((t - this.t0) / APPEAR_MS);
       this.progress = 1 - easeInOutCubic(k);
-      if (k >= 1) this.phase = 'visible';
+      if (k >= 1) {
+        this.phase = 'visible';
+        ctx.fairy({ kind: 'vanish', beat: 'back' });
+      }
     } else {
       this.progress = this.phase === 'vanished' ? 1 : 0;
+      // invisible for a while: Pip gets chatty (and a little lonely)
+      if (this.phase === 'vanished' && active && t > this.nudgeAt) {
+        this.nudgeAt = t + 20000;
+        ctx.fairy({ kind: 'vanish', beat: 'still-gone' });
+      }
     }
 
     // other spells also run the mask model (worlds behind you): the per-pixel
@@ -99,6 +119,7 @@ export class VanishTrick implements Trick {
     this.t0 = ctx.t;
     this.comp.edgeMode = 'fire';
     ctx.sfx('vanish');
+    ctx.fairy({ kind: 'vanish', beat: 'start' });
     this.flash(ctx);
   }
 

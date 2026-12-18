@@ -25,8 +25,8 @@ function canvas(w: number, h: number) {
  *  - Learns a clean background plate continuously from pixels that even a
  *    DILATED person mask says are background (hair, blur and the soft rim
  *    never get printed into the plate).
- *  - Areas never seen (behind you) are filled with pull-push inpainting:
- *    an alpha-weighted image pyramid that smears surrounding colours in.
+ *  - Areas never seen (behind you) are filled by continuing the room from
+ *    both sides of you, row by row, softened (see fillPlate).
  *  - Output = live camera, with (dilated person × burned) replaced by the
  *    plate. The burn threshold sweeps through a noise field, so you burn away
  *    organically; the burning edge is exported for glow and particle emission.
@@ -42,7 +42,6 @@ export class VanishCompositor {
   private holeG: CanvasRenderingContext2D;
   private filled: HTMLCanvasElement;
   private filledG: CanvasRenderingContext2D;
-  private pyramid: HTMLCanvasElement[] = [];
   private person: HTMLCanvasElement;
   private personG: CanvasRenderingContext2D;
   private maskC: HTMLCanvasElement | null = null;
@@ -99,14 +98,6 @@ export class VanishCompositor {
     for (const c of [this.plate, this.hole, this.filled]) {
       c.width = pw;
       c.height = ph;
-    }
-    this.pyramid = [];
-    let w = pw;
-    let h = ph;
-    while (w > 6 && h > 6) {
-      w = Math.max(2, Math.round(w / 2));
-      h = Math.max(2, Math.round(h / 2));
-      this.pyramid.push(canvas(w, h));
     }
     this.plateCoverage = 0;
   }
@@ -362,28 +353,127 @@ export class VanishCompositor {
     this.plateCoverage = seenCells / (mw * mh);
   }
 
-  /** Pull-push fill of never-seen plate areas. */
+  private scan: HTMLCanvasElement | null = null;
+  private scanAt = -1e9;
+  /**
+   * Fill the never-seen parts of the plate (the room right behind you, when
+   * you never stepped away). The wall, curtain or shelf behind a person
+   * almost always continues from both sides, so each row is filled by
+   * blending the nearest seen colours to its left and right (and, where a
+   * whole row is unseen, from the rows above and below), on a small grid
+   * that is then upscaled smoothly. Much more convincing than an averaged
+   * blur, which left a dark smudge in your shape. Refreshed ~7×/s.
+   */
   private fillPlate() {
-    const levels = this.pyramid;
-    let src: HTMLCanvasElement = this.plate;
-    for (const lv of levels) {
-      const g = lv.getContext('2d')!;
-      g.clearRect(0, 0, lv.width, lv.height);
-      g.imageSmoothingQuality = 'medium';
-      g.drawImage(src, 0, 0, lv.width, lv.height);
-      src = lv;
+    const now = performance.now();
+    const pw = this.plate.width;
+    const ph = this.plate.height;
+    const SW = Math.max(16, Math.round(pw / 5));
+    const SH = Math.max(9, Math.round((ph / pw) * SW));
+    if (!this.scan || this.scan.width !== SW || this.scan.height !== SH) {
+      this.scan = canvas(SW, SH);
+      this.scanAt = -1e9;
+    }
+    if (now - this.scanAt > 140) {
+      this.scanAt = now;
+      const sg = this.scan.getContext('2d', { willReadFrequently: true })!;
+      sg.globalCompositeOperation = 'copy';
+      sg.imageSmoothingQuality = 'medium';
+      sg.drawImage(this.plate, 0, 0, SW, SH);
+      sg.globalCompositeOperation = 'source-over';
+      const img = sg.getImageData(0, 0, SW, SH);
+      const d = img.data;
+      const ok = new Uint8Array(SW * SH);
+      // un-premultiply the partly seen cells, mark the well-seen ones
+      for (let i = 0; i < SW * SH; i++) {
+        const a = d[i * 4 + 3];
+        if (a > 150) ok[i] = 1;
+        if (a > 0 && a < 255) {
+          const k = 255 / a;
+          d[i * 4] = Math.min(255, d[i * 4] * k);
+          d[i * 4 + 1] = Math.min(255, d[i * 4 + 1] * k);
+          d[i * 4 + 2] = Math.min(255, d[i * 4 + 2] * k);
+        }
+      }
+      const rowDone = new Uint8Array(SH);
+      for (let y = 0; y < SH; y++) {
+        const row = y * SW;
+        let any = false;
+        for (let x = 0; x < SW; x++) if (ok[row + x]) any = true;
+        if (!any) continue;
+        rowDone[y] = 1;
+        let x = 0;
+        while (x < SW) {
+          if (ok[row + x]) {
+            x++;
+            continue;
+          }
+          const a = x - 1;
+          let b = x;
+          while (b < SW && !ok[row + b]) b++;
+          for (let k = x; k < b; k++) {
+            const t = a < 0 ? 1 : b >= SW ? 0 : (k - a) / (b - a);
+            const ia = (row + Math.max(0, a)) * 4;
+            const ib = (row + Math.min(SW - 1, b)) * 4;
+            const o = (row + k) * 4;
+            for (let c = 0; c < 3; c++) {
+              const va = a < 0 ? d[ib + c] : d[ia + c];
+              const vb = b >= SW ? d[ia + c] : d[ib + c];
+              d[o + c] = va + (vb - va) * t;
+            }
+            d[o + 3] = 255;
+          }
+          x = b;
+        }
+        for (let k = 0; k < SW; k++) d[(row + k) * 4 + 3] = 255;
+      }
+      // whole rows never seen: copy the nearest filled row
+      for (let y = 0; y < SH; y++) {
+        if (rowDone[y]) continue;
+        let n = -1;
+        for (let r = 1; r < SH && n < 0; r++) {
+          if (y - r >= 0 && rowDone[y - r]) n = y - r;
+          else if (y + r < SH && rowDone[y + r]) n = y + r;
+        }
+        for (let k = 0; k < SW; k++) {
+          const o = (y * SW + k) * 4;
+          if (n < 0) {
+            d[o] = 26;
+            d[o + 1] = 16;
+            d[o + 2] = 48;
+          } else {
+            const q = (n * SW + k) * 4;
+            d[o] = d[q];
+            d[o + 1] = d[q + 1];
+            d[o + 2] = d[q + 2];
+          }
+          d[o + 3] = 255;
+        }
+      }
+      // diffuse the filled cells (3 passes of a 3×3 blur that only writes to
+      // unseen cells) so the row fill reads as a soft continuation, not streaks
+      const W4 = SW * 4;
+      for (let pass = 0; pass < 3; pass++) {
+        for (let y = 1; y < SH - 1; y++) {
+          for (let k = 1; k < SW - 1; k++) {
+            const i = y * SW + k;
+            if (ok[i]) continue;
+            const o = i * 4;
+            for (let c = 0; c < 3; c++) {
+              d[o + c] =
+                (d[o + c] * 4 + d[o - 4 + c] + d[o + 4 + c] + d[o - W4 + c] * 2 + d[o + W4 + c] * 2 + d[o - W4 - 4 + c] + d[o + W4 + 4 + c]) / 12;
+            }
+          }
+        }
+      }
+      sg.putImageData(img, 0, 0);
     }
     const fg = this.filledG;
-    const w = this.filled.width;
-    const h = this.filled.height;
+    fg.globalCompositeOperation = 'copy';
+    fg.imageSmoothingEnabled = true;
+    fg.imageSmoothingQuality = 'high';
+    fg.drawImage(this.scan, 0, 0, pw, ph);
     fg.globalCompositeOperation = 'source-over';
-    fg.fillStyle = '#1a1030';
-    fg.fillRect(0, 0, w, h);
-    for (let i = levels.length - 1; i >= 0; i--) {
-      // draw coarse levels several times so partially-transparent holes become opaque
-      const reps = i === levels.length - 1 ? 6 : 2;
-      for (let r = 0; r < reps; r++) fg.drawImage(levels[i], 0, 0, w, h);
-    }
     fg.drawImage(this.plate, 0, 0);
   }
 

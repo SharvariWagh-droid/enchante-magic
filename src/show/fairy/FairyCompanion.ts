@@ -63,6 +63,7 @@ const PRIORITY: Record<FairyCue['kind'], number> = {
   umbrella: 8,
   lantern: 8,
   cloud: 8,
+  vanish: 8,
   hello: 7,
   animal: 6,
   legend: 8,
@@ -570,7 +571,17 @@ export class FairyCompanion {
       const p = PRIORITY[c.kind];
       // (what the user asks for — help, a mode switch — always gets through)
       const asked = c.kind === 'help' || c.kind === 'mode';
-      if (!asked && this.line && (lp > p || (lp === p && c.kind !== this.lineKind)) && this.time - this.line.t0 < 1.8) continue;
+      if (!asked && this.line) {
+        const elapsed = this.time - this.line.t0;
+        const showing = this.time < this.line.until + 0.6; // + a breath between lines
+        // small talk never talks over her (it simply isn't said)
+        if (showing && p <= 5) continue;
+        // let a line be heard: at least 60% of it (max 3 s) before another of
+        // equal priority, 1.2 s before a more important moment, never a lesser one
+        if (showing && lp > p) continue;
+        if (showing && lp === p && c.kind !== this.lineKind && elapsed < Math.min(3, (this.line.until - this.line.t0) * 0.6)) continue;
+        if (elapsed < 1.2 && p <= lp) continue;
+      }
       const line = this.personality.respond(c, { mode: this.mode, time: this.time });
       if (!line) continue;
       this.say(ctx, line, c.kind);
@@ -588,7 +599,8 @@ export class FairyCompanion {
     const fs = this.fontSize(ctx);
     const maxW = Math.min(ctx.view.w * 0.5, fs * 17);
     const { lines, w } = wrap(line.text, maxW, fs);
-    const hold = line.hold ?? clamp(1.6 + line.text.length * 0.055, 2.2, 6);
+    // long enough to read (and hear) comfortably at a relaxed pace
+    const hold = Math.max(line.hold ?? 0, clamp(2.4 + line.text.length * 0.075, 3.2, 8));
     this.line = { text: line.text, lines, w, t0: this.time, until: this.time + hold };
     this.lineKind = kind;
     this.lastSpokeAt = this.time;

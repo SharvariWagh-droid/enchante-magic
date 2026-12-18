@@ -20,15 +20,15 @@
  * is what makes a voice sound like a machine.
  */
 const PREFERRED: { re: RegExp; pitch: number; rate: number }[] = [
-  { re: /\bana\b.*natural|natural.*\bana\b/i, pitch: 1.08, rate: 1.04 },
-  { re: /maisie.*natural|natural.*maisie/i, pitch: 1.08, rate: 1.04 },
-  { re: /(jenny|aria|libby|sonia|emma|ava|michelle|natasha|clara).*natural/i, pitch: 1.22, rate: 1.06 },
-  { re: /natural/i, pitch: 1.2, rate: 1.05 },
-  { re: /google uk english female/i, pitch: 1.32, rate: 1.04 },
-  { re: /google us english/i, pitch: 1.35, rate: 1.04 },
-  { re: /samantha|karen|moira|tessa|victoria|fiona/i, pitch: 1.3, rate: 1.04 },
-  { re: /female/i, pitch: 1.3, rate: 1.02 },
-  { re: /zira|hazel|susan|catherine/i, pitch: 1.28, rate: 1.0 },
+  { re: /\bana\b.*natural|natural.*\bana\b/i, pitch: 1.08, rate: 0.94 },
+  { re: /maisie.*natural|natural.*maisie/i, pitch: 1.08, rate: 0.94 },
+  { re: /(jenny|aria|libby|sonia|emma|ava|michelle|natasha|clara).*natural/i, pitch: 1.22, rate: 0.96 },
+  { re: /natural/i, pitch: 1.2, rate: 0.95 },
+  { re: /google uk english female/i, pitch: 1.32, rate: 0.94 },
+  { re: /google us english/i, pitch: 1.35, rate: 0.94 },
+  { re: /samantha|karen|moira|tessa|victoria|fiona/i, pitch: 1.3, rate: 0.94 },
+  { re: /female/i, pitch: 1.3, rate: 0.92 },
+  { re: /zira|hazel|susan|catherine/i, pitch: 1.28, rate: 0.90 },
 ];
 
 /** emoji, symbols and stage directions are not read aloud */
@@ -45,7 +45,7 @@ export function speakable(text: string) {
 export class PipVoice {
   private synth: SpeechSynthesis | null = typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null;
   private voice: SpeechSynthesisVoice | null = null;
-  private tune = { pitch: 1.25, rate: 1.02 };
+  private tune = { pitch: 1.25, rate: 0.92 };
   private enabled = true;
   private muted = false;
   private last = '';
@@ -66,7 +66,7 @@ export class PipVoice {
         }
       }
       this.voice = voices[0];
-      this.tune = { pitch: 1.25, rate: 1.02 };
+      this.tune = { pitch: 1.25, rate: 0.92 };
     };
     pick();
     this.synth.addEventListener?.('voiceschanged', pick);
@@ -119,7 +119,7 @@ export class PipVoice {
       const soft = part.endsWith('...') || /^(psst|shh|oh no|sorry|aww)/i.test(part);
       const wobble = (Math.random() - 0.5) * 0.08;
       u.pitch = Math.min(2, this.tune.pitch + (excl ? 0.1 : 0) + (ask ? 0.14 : 0) - (soft ? 0.06 : 0) + wobble);
-      u.rate = this.tune.rate + (excl ? 0.05 : 0) - (soft ? 0.1 : 0);
+      u.rate = this.tune.rate + (excl ? 0.03 : 0) - (soft ? 0.08 : 0);
       u.volume = soft ? 0.8 : 0.92;
       if (i === 0) u.onstart = () => (this.speaking = true);
       if (i === n - 1) u.onend = () => (this.speaking = false);
