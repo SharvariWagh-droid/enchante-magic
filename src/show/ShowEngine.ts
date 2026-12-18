@@ -1,9 +1,10 @@
 import { Store } from '../core/store';
-import { clamp, rand, pick } from '../core/math';
+import { clamp, easeInOutCubic, rand, pick } from '../core/math';
 import type { Vec2 } from '../core/math';
 import { sound, type Sfx } from '../audio/SoundEngine';
 import { MicListener } from '../audio/MicListener';
 import { PipVoice } from '../audio/PipVoice';
+import { commonLines } from './fairy/personality';
 import { PersonLayer } from '../effects/PersonLayer';
 import { warmFireIdle } from '../effects/fireTex';
 import { ParticleSystem } from '../effects/ParticleSystem';
@@ -132,6 +133,12 @@ export class ShowEngine {
   private mic = new MicListener();
   private voice = new PipVoice();
   private person = new PersonLayer();
+  /** 0 = you as you are, 1 = small in the corner while a picture fills the room */
+  private smallMe = 0;
+  private smallAt = 0;
+  private centreAt = 0;
+  private centreX = 0.5;
+  private centreProbe: CanvasRenderingContext2D | null = null;
   private readonly cueFairy = (c: FairyCue) => this.fairy.cue(c);
   private readonly mapView = (p: Vec2) => this.view.map(p);
   /** Pip's Revenge: her secret pranks */
@@ -269,6 +276,8 @@ export class ShowEngine {
     sound.setMuted(!prefs.soundOn);
     sound.onPercussive = (ms) => this.mic.suppress(ms);
     this.fairy.mode = this.store.get().fairyMode;
+    this.voice.setGuide(this.fairy.mode === 'guide');
+    this.fairy.voiceMs = (t) => (this.store.get().pipVoice !== false && this.store.get().soundOn ? this.voice.durationMs(t) : 0);
     this.voice.setMuted(!prefs.soundOn);
     this.voice.setEnabled(prefs.pipVoice !== false);
     this.fairy.onLine = (text) => {
@@ -351,6 +360,8 @@ export class ShowEngine {
     this.store.set({ phase: 'running' });
     // paint the realistic fire textures in idle moments, before any spell needs them
     warmFireIdle();
+    // her most common lines, fetched ahead while the show is quiet
+    window.setTimeout(() => this.voice.prefetch(commonLines()), 2500);
     if (this.store.get().soundOn) sound.startMusic();
     sound.setMusicLevel(0.18);
     this.selectTrick(this.store.get().trick, true);
@@ -452,6 +463,7 @@ export class ShowEngine {
       this.trickSwitchAt = performance.now();
       this.liveStatus = null;
       this.fairy.reset();
+      this.voice.stop(); // the old spell's line ends with the spell
       if (!silent) {
         sound.play('select');
         this.fairy.cue({ kind: 'spell-change', spell: trickInfo(id).name });
@@ -607,6 +619,9 @@ export class ShowEngine {
   }
 
   setFairyMode(m: FairyMode) {
+    // she stops mid-sentence at once, and the Guide speaks a little calmer
+    if (m !== this.fairy.mode) this.voice.stop();
+    this.voice.setGuide(m === 'guide');
     this.fairy.setMode(m);
     this.store.set({ fairyMode: m });
     this.savePrefs();
@@ -1194,10 +1209,31 @@ export class ShowEngine {
     g.save();
     if (this.prank.renderBehind(g, ctx)) behind = true;
     g.restore();
+    // while a picture fills the room, you step aside: small, in the
+    // bottom-left corner, so the picture can be seen
+    const nowSm = performance.now();
+    const dtSmall = Math.min(0.1, (nowSm - (this.smallAt || nowSm)) / 1000);
+    this.smallAt = nowSm;
+    this.smallMe += ((behind ? 1 : 0) - this.smallMe) * (1 - Math.exp(-dtSmall * 3.2));
     if (behind && cameraLive) {
       const cut = this.person.get(this.seg, this.segSource ?? this.video!, v.videoW, v.videoH);
       if (cut) {
+        const t = easeInOutCubic(clamp(this.smallMe));
+        const fx = this.personCentre(cut, v);
+        const k = 1 - 0.64 * t;
+        const ax = fx + (Math.max(v.w * 0.14, 60) - fx) * t;
         g.save();
+        if (t > 0.01) {
+          // a soft pool of light under your feet in the corner
+          const gr = g.createRadialGradient(ax, v.h, 0, ax, v.h, v.h * 0.3 * k + 30);
+          gr.addColorStop(0, `rgba(255,236,200,${0.35 * t})`);
+          gr.addColorStop(1, 'rgba(255,236,200,0)');
+          g.fillStyle = gr;
+          g.fillRect(0, v.h * 0.4, v.w * 0.5, v.h * 0.6);
+          g.translate(ax, v.h);
+          g.scale(k, k);
+          g.translate(-fx, -v.h);
+        }
         g.translate(v.ox + v.videoW * v.scale, v.oy);
         g.scale(-v.scale, v.scale);
         g.drawImage(cut, 0, 0, v.videoW, v.videoH);
@@ -1225,6 +1261,36 @@ export class ShowEngine {
 
     this.renderSwitchCard(g, ctx, trick);
     if (this.store.get().debug) this.renderDebug(g);
+  }
+
+  /** where you stand across the stage (stage px), from the cut-out, a few times a second */
+  private personCentre(cut: CanvasImageSource, v: { w: number; ox: number; videoW: number; scale: number }) {
+    const now = performance.now();
+    if (now - this.centreAt > 400) {
+      this.centreAt = now;
+      if (!this.centreProbe) {
+        const c = document.createElement('canvas');
+        c.width = 32;
+        c.height = 18;
+        this.centreProbe = c.getContext('2d', { willReadFrequently: true });
+      }
+      const p = this.centreProbe;
+      if (p) {
+        p.clearRect(0, 0, 32, 18);
+        p.drawImage(cut, 0, 0, 32, 18);
+        const d = p.getImageData(0, 0, 32, 18).data;
+        let sum = 0;
+        let w = 0;
+        for (let i = 0; i < 32 * 18; i++) {
+          const a = d[i * 4 + 3];
+          sum += a * (i % 32);
+          w += a;
+        }
+        if (w > 255 * 8) this.centreX = sum / w / 31;
+      }
+    }
+    // the picture is mirrored on the stage
+    return v.ox + v.videoW * v.scale * (1 - this.centreX);
   }
 
   /** stage areas the fairy keeps clear of: the instruction ribbon and the meters */
@@ -1395,6 +1461,7 @@ export class ShowEngine {
       rose: { phase: this.tricks.rose.phase, fallen: this.tricks.rose.fallen, bloom: Math.round(this.tricks.rose.bloom * 100) / 100, castle: Math.round(this.tricks.rose.castleK * 100) / 100 },
       dragon: { phase: this.tricks.dragon.phase, warmth: Math.round(this.tricks.dragon.warmth * 100) / 100, stage: this.tricks.dragon.stage, variant: this.tricks.dragon.variant.name, action: this.tricks.dragon.action },
       awaken: { phase: this.tricks.elements.awakening.phase, progress: Math.round(this.tricks.elements.awakening.progress * 100) / 100 },
+      voice: { mode: this.voice.lastMode, speaking: this.voice.speaking, recordings: this.voice.recordings, misses: this.voice.misses.slice(-10) },
       fairy: { mode: this.fairy.mode, line: this.fairy.currentLine, activity: this.fairy.currentActivity, x: this.fairy.pos.x, y: this.fairy.pos.y },
       particles: this.particles.count,
       segmentation: !!this.seg,

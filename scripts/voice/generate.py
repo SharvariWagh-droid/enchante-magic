@@ -1,0 +1,133 @@
+"""
+Records Pip's voice: one short audio file per sentence in lines.json.
+
+Runs fully offline with the open Kokoro neural speech model (Apache-2.0),
+so there is no API key or paid service anywhere. Setup, once:
+
+    python3 -m venv .voice-venv
+    .voice-venv/bin/pip install kokoro-onnx soundfile numpy
+    # model files (about 350 MB, kept out of the repository):
+    curl -LO https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx
+    curl -LO https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin
+
+Then, after `npx vite-node scripts/voice/extract-lines.ts`:
+
+    .voice-venv/bin/python scripts/voice/generate.py --models <folder with the two files>
+
+Only sentences without a recording are made (change a line and only that line
+is re-recorded). --force re-records everything, for example after tuning the
+voice below. Writes public/voice/<key>.mp3 and public/voice/manifest.json
+({key: milliseconds}); recordings no longer in lines.json are deleted.
+
+Pip's voice: a warm young voice (a blend of two Kokoro voices), lifted about
+three semitones with the formants kept in place, so she sounds small and bright
+without turning into a cartoon chipmunk. Each emotion has its own blend,
+speed and lift (STYLES).
+"""
+import argparse, json, os, subprocess, sys, tempfile
+import numpy as np
+import soundfile as sf
+from kokoro_onnx import Kokoro
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+OUT = os.path.join(ROOT, 'public', 'voice')
+
+# voice blend (Kokoro voice: weight), speaking speed, pitch lift, gain in dB
+STYLES = {
+    'warm':      dict(blend={'af_heart': 0.7, 'af_bella': 0.3}, speed=0.95, pitch=1.16, gain=0),
+    'happy':     dict(blend={'af_heart': 0.5, 'af_bella': 0.5}, speed=1.0, pitch=1.18, gain=0),
+    'excited':   dict(blend={'af_bella': 0.65, 'af_heart': 0.35}, speed=1.04, pitch=1.2, gain=1),
+    'surprised': dict(blend={'af_bella': 0.6, 'af_heart': 0.4}, speed=1.05, pitch=1.22, gain=1),
+    'mischief':  dict(blend={'af_heart': 0.6, 'af_sky': 0.2, 'af_bella': 0.2}, speed=0.97, pitch=1.17, gain=0),
+    'whisper':   dict(blend={'af_nicole': 0.75, 'af_heart': 0.25}, speed=0.9, pitch=1.12, gain=-3),
+    'encourage': dict(blend={'af_heart': 0.85, 'af_bella': 0.15}, speed=0.93, pitch=1.14, gain=0),
+    'guide':     dict(blend={'af_heart': 1.0}, speed=0.88, pitch=1.1, gain=-1),
+    'fail':      dict(blend={'af_heart': 0.5, 'af_bella': 0.5}, speed=0.98, pitch=1.17, gain=0),
+}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--models', required=True)
+    ap.add_argument('--force', action='store_true')
+    ap.add_argument('--only', help='comma-separated keys')
+    ap.add_argument('--out', default=OUT)
+    ap.add_argument('--lines', default=os.path.join(ROOT, 'scripts', 'voice', 'lines.json'))
+    args = ap.parse_args()
+    lines = json.load(open(args.lines))
+    if args.only:
+        keep = set(args.only.split(','))
+        lines = [l for l in lines if l['key'] in keep]
+    os.makedirs(args.out, exist_ok=True)
+    man_path = os.path.join(args.out, 'manifest.json')
+    manifest = json.load(open(man_path)) if os.path.exists(man_path) and not args.only else {}
+    k = Kokoro(os.path.join(args.models, 'kokoro-v1.0.onnx'), os.path.join(args.models, 'voices-v1.0.bin'))
+    blends = {}
+
+    def voice(style):
+        if style not in blends:
+            b = STYLES[style]['blend']
+            blends[style] = sum(k.get_voice_style(v) * w for v, w in b.items())
+        return blends[style]
+
+    # a recording made by an interrupted run: keep it, just measure it
+    for l in lines:
+        f = os.path.join(args.out, l['key'] + '.mp3')
+        if l['key'] not in manifest and os.path.exists(f) and not args.force:
+            d = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f], capture_output=True, text=True).stdout.strip()
+            if d:
+                manifest[l['key']] = int(round(float(d) * 1000))
+    todo = [l for l in lines if args.force or l['key'] not in manifest or not os.path.exists(os.path.join(args.out, l['key'] + '.mp3'))]
+    # Pip's own lines first, the spells' instructions after
+    todo.sort(key=lambda l: (l.get('from') != 'pool', l['key']))
+    print(f"{len(lines)} sentences, {len(todo)} to record", flush=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        for i, l in enumerate(todo):
+            st = STYLES[l['style']]
+            samples, sr = k.create(l['tts'], voice=voice(l['style']), speed=st['speed'], lang='en-us')
+            samples = trim(np.asarray(samples, dtype=np.float32), sr)
+            wav = os.path.join(tmp, 'a.wav')
+            sf.write(wav, samples, sr)
+            dst = os.path.join(args.out, l['key'] + '.mp3')
+            # lift (formants kept), a soft high shelf for "air", level, mp3
+            af = f"rubberband=pitch={st['pitch']}:formant=preserved:transients=smooth," \
+                 f"highshelf=f=5000:g=2,volume={st['gain']}dB,alimiter=limit=0.9"
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', wav, '-af', af, '-ac', '1', '-ar', '24000',
+                            '-codec:a', 'libmp3lame', '-b:a', '40k', dst], check=True)
+            manifest[l['key']] = int(round(len(samples) / sr * 1000))
+            if i % 25 == 0:
+                print(f"  {i}/{len(todo)} {l['style']}: {l['text'][:60]}", flush=True)
+                json.dump(dict(sorted(manifest.items())), open(man_path, 'w'), separators=(',', ':'))
+    if not args.only:
+        keys = {l['key'] for l in lines}
+        for key in list(manifest):
+            if key not in keys:
+                manifest.pop(key)
+                try:
+                    os.remove(os.path.join(args.out, key + '.mp3'))
+                except FileNotFoundError:
+                    pass
+    json.dump(dict(sorted(manifest.items())), open(man_path, 'w'), separators=(',', ':'))
+    print('done', len(manifest), 'recordings')
+
+
+def trim(x, sr):
+    """cut silence before and after, keeping a short natural edge, and normalise"""
+    env = np.abs(x)
+    thr = max(env.max() * 0.02, 1e-4)
+    idx = np.where(env > thr)[0]
+    if len(idx):
+        a = max(0, idx[0] - int(0.03 * sr))
+        b = min(len(x), idx[-1] + int(0.08 * sr))
+        x = x[a:b]
+    rms = np.sqrt(np.mean(x ** 2)) or 1
+    x = x * min(0.12 / rms, 0.95 / (np.abs(x).max() or 1))
+    fade = int(0.008 * sr)
+    if len(x) > 2 * fade:
+        x[:fade] *= np.linspace(0, 1, fade)
+        x[-fade:] *= np.linspace(1, 0, fade)
+    return x
+
+
+if __name__ == '__main__':
+    sys.exit(main())

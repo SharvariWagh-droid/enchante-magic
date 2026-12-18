@@ -125,6 +125,9 @@ export class FairyCompanion {
   private faceCircle: Circle | null = null;
   /** what her speech bubble must not cover: the face, and the spell's magical object */
   private bubbleAvoid: Circle[] = [];
+  /** where her bubble sits beside her, kept while it fits */
+  private bubbleSlot: 'above' | 'left' | 'right' | 'below' = 'above';
+  private bubblePos: { x: number; y: number } | null = null;
   private avoidRects: Rect[] = [];
   private lastSpokeAt = 0;
   private started = false;
@@ -134,6 +137,11 @@ export class FairyCompanion {
   private stepSince = 0;
   private handsGoneSince: number | null = null;
   private lastStatus: TrickStatus | null = null;
+  /** Guide mode: when to explain the current step, and the last step explained */
+  private guideSayAt: number | null = null;
+  private guideSaid = '';
+  /** how long the voice takes for a line, ms (the caption stays at least that long) */
+  voiceMs: ((text: string) => number) | null = null;
 
   // ------------------------------------------------------------ API
   cue(c: FairyCue) {
@@ -145,6 +153,8 @@ export class FairyCompanion {
     this.mode = m;
     this.line = null;
     this.guideMark = null;
+    this.guideSaid = '';
+    this.guideSayAt = m === 'guide' ? this.time + 4.5 : null;
     if (this.activity === 'poke' || this.activity === 'visit') this.setActivity('hover', 0);
     this.cue({ kind: 'mode', mode: m });
     if (m === 'guide') this.demo(7);
@@ -511,7 +521,11 @@ export class FairyCompanion {
     if (s) {
       if (this.lastStep >= 0 && s.step > this.lastStep && !s.done) this.cue({ kind: 'step' });
       if (s.done && !this.lastDone && this.lastStep >= 0) this.cue({ kind: 'success' });
-      if (s.step !== this.lastStep || !!s.done !== this.lastDone) this.stepSince = now;
+      if (s.step !== this.lastStep || !!s.done !== this.lastDone) {
+        this.stepSince = now;
+        // Guide: each new step is explained once, after a short breath
+        this.guideSayAt = s.done ? null : now + 1.4;
+      }
       this.lastStep = s.step;
       this.lastDone = !!s.done;
     }
@@ -521,6 +535,13 @@ export class FairyCompanion {
       return;
     }
     const anyHand = !!(ctx.hands.left || ctx.hands.right);
+    // Guide: one gesture at a time, never over another line
+    if (this.mode === 'guide' && s && !s.done && this.guideSayAt !== null && now > this.guideSayAt && !this.line && s.text !== this.guideSaid) {
+      this.guideSayAt = null;
+      this.guideSaid = s.text;
+      this.cue({ kind: 'help', instruction: s.text });
+      if (s.expect) this.markGuide(s.expect.side, s.expect.label, 4.5);
+    }
     // stuck on one step for a long time with hands in view → offer help
     if (s && !s.done && anyHand && now - this.stepSince > 28) {
       this.stepSince = now;
@@ -600,7 +621,8 @@ export class FairyCompanion {
     const maxW = Math.min(ctx.view.w * 0.5, fs * 17);
     const { lines, w } = wrap(line.text, maxW, fs);
     // long enough to read (and hear) comfortably at a relaxed pace
-    const hold = Math.max(line.hold ?? 0, clamp(2.4 + line.text.length * 0.075, 3.2, 8));
+    const voiced = (this.voiceMs?.(line.text) ?? 0) / 1000;
+    const hold = Math.max(line.hold ?? 0, clamp(2.4 + line.text.length * 0.075, 3.2, 8), voiced ? voiced + 1.2 : 0);
     this.line = { text: line.text, lines, w, t0: this.time, until: this.time + hold };
     this.lineKind = kind;
     this.lastSpokeAt = this.time;
@@ -773,39 +795,43 @@ export class FairyCompanion {
     const bh = l.lines.length * lh + pad * 1.4;
     const fade = clamp((this.time - l.t0) / 0.2) * clamp((l.until - this.time) / 0.3);
     const S = this.S;
-    let bx = this.pos.x - bw / 2;
-    let tail = true;
     // the stage's top buttons (Pip mode, Ask Pip, Voice) sit in the first ~44px
     const TOP = 48;
-    let by = this.pos.y - S * 0.62 - bh - 10;
-    const below = by < TOP;
-    if (below) by = this.pos.y + S * 0.6 + 10;
-    bx = clamp(bx, 8, v.w - bw - 8);
-    by = clamp(by, TOP, v.h - bh - 6);
+    // The bubble always stays right beside Pip, on the side where it covers
+    // neither the face nor the spell's magic: above her, toward the middle of
+    // the stage, the other side, or below. It keeps its side while it can, so
+    // it does not hop about, and glides when she flies.
+    const px = this.pos.x;
+    const py = this.pos.y;
+    const inward = px > v.w / 2 ? 'left' : 'right';
+    const slots: Record<'above' | 'left' | 'right' | 'below', [number, number]> = {
+      above: [px - bw / 2, py - S * 0.62 - bh - 10],
+      right: [px + S * 0.45 + 12, py - bh / 2 - S * 0.1],
+      left: [px - S * 0.45 - 12 - bw, py - bh / 2 - S * 0.1],
+      below: [px - bw / 2, py + S * 0.6 + 10],
+    };
     const hitOne = (c: Circle, x: number, y: number) => Math.hypot(clamp(c.x, x, x + bw) - c.x, clamp(c.y, y, y + bh) - c.y) < c.r;
-    const hits = (x: number, y: number) => this.bubbleAvoid.some((c) => hitOne(c, x, y));
-    const fc = this.bubbleAvoid.find((c) => hitOne(c, bx, by));
-    if (fc) {
-      // slide the bubble beside the face (on her side), else above it, else below it
-      const side = this.pos.x >= fc.x ? 1 : -1;
-      const cands: [number, number][] = [
-        [side > 0 ? fc.x + fc.r + 8 : fc.x - fc.r - 8 - bw, by],
-        [side > 0 ? fc.x - fc.r - 8 - bw : fc.x + fc.r + 8, by],
-        [bx, fc.y - fc.r - bh - 8],
-        [bx, fc.y + fc.r + 8],
-      ];
-      for (const [cx, cy] of cands) {
-        const x = clamp(cx, 8, v.w - bw - 8);
-        const y = clamp(cy, TOP, v.h - bh - 6);
-        if (!hits(x, y)) {
-          bx = x;
-          by = y;
-          // far from her now: a tail would be a long stray line
-          tail = Math.abs(this.pos.x - clamp(this.pos.x, bx, bx + bw)) < 4 && (this.pos.y < by ? by - this.pos.y : this.pos.y - by - bh) < S * 1.2;
-          break;
-        }
-      }
+    const place = (slot: keyof typeof slots) => {
+      const [x0, y0] = slots[slot];
+      const x = clamp(x0, 8, v.w - bw - 8);
+      const y = clamp(y0, TOP, v.h - bh - 6);
+      // clamped far from where it belongs = no longer beside her
+      const ok = Math.abs(x - x0) < bw * 0.45 && Math.abs(y - y0) < bh * 0.8 && !this.bubbleAvoid.some((c) => hitOne(c, x, y));
+      return { x, y, ok };
+    };
+    const order: (keyof typeof slots)[] = [this.bubbleSlot, 'above', inward, inward === 'left' ? 'right' : 'left', 'below'];
+    let slot = order.find((o) => place(o).ok) ?? 'above';
+    if (slot === this.bubbleSlot || !place(this.bubbleSlot).ok) this.bubbleSlot = slot;
+    slot = this.bubbleSlot;
+    const target = place(slot);
+    // glide (a new line appears straight in place)
+    if (!this.bubblePos || this.time - l.t0 < 0.05) this.bubblePos = { x: target.x, y: target.y };
+    else {
+      this.bubblePos.x += (target.x - this.bubblePos.x) * 0.3;
+      this.bubblePos.y += (target.y - this.bubblePos.y) * 0.3;
     }
+    const bx = this.bubblePos.x;
+    const by = this.bubblePos.y;
     g.save();
     g.globalAlpha = fade;
     g.translate(0, (1 - fade) * 6);
@@ -814,18 +840,21 @@ export class FairyCompanion {
     g.lineWidth = 1.5;
     g.beginPath();
     g.roundRect(bx, by, bw, bh, Math.min(14, bh / 2));
-    // tail toward her
-    const tx = clamp(this.pos.x, bx + 14, bx + bw - 14);
-    if (!tail) {
-      // no tail
-    } else if (below) {
-      g.moveTo(tx - 7, by + 0.5);
-      g.lineTo(this.pos.x, by - 9);
-      g.lineTo(tx + 7, by + 0.5);
+    // tail toward her, from the side facing her
+    if (slot === 'above' || slot === 'below') {
+      const tx = clamp(px, bx + 14, bx + bw - 14);
+      const ey = slot === 'above' ? by + bh - 0.5 : by + 0.5;
+      const tip = slot === 'above' ? Math.min(by + bh + 12, py - S * 0.35) : Math.max(by - 12, py + S * 0.3);
+      g.moveTo(tx - 7, ey);
+      g.lineTo(clamp(px, bx - 10, bx + bw + 10), tip);
+      g.lineTo(tx + 7, ey);
     } else {
-      g.moveTo(tx - 7, by + bh - 0.5);
-      g.lineTo(this.pos.x, by + bh + 9);
-      g.lineTo(tx + 7, by + bh - 0.5);
+      const ty = clamp(py - S * 0.1, by + 12, by + bh - 12);
+      const ex = slot === 'right' ? bx + 0.5 : bx + bw - 0.5;
+      const tip = slot === 'right' ? Math.max(bx - 12, px + S * 0.3) : Math.min(bx + bw + 12, px - S * 0.3);
+      g.moveTo(ex, ty - 7);
+      g.lineTo(tip, clamp(py - S * 0.1, by - 6, by + bh + 6));
+      g.lineTo(ex, ty + 7);
     }
     g.fill();
     g.stroke();

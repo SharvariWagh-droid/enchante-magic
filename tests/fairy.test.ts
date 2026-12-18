@@ -25,8 +25,8 @@ describe('fairy personality', () => {
       { kind: 'spell-change', spell: 'Hat' },
     ];
     for (const c of unsolicited) expect(p.respond(c, ctx('guide', 100))).toBeNull();
-    expect(p.respond({ kind: 'help', instruction: 'Open your right palm' }, ctx('guide', 100))?.text).toBe('Open your right palm');
-    expect(p.respond({ kind: 'mode', mode: 'guide' }, ctx('guide', 100))?.text).toMatch(/Guide mode/);
+    expect(p.respond({ kind: 'help', instruction: 'Open your right palm' }, ctx('guide', 100))?.text).toMatch(/Open your right palm$/);
+    expect(p.respond({ kind: 'mode', mode: 'guide' }, ctx('guide', 100))?.text).toMatch(/Guide mode|guide|show you/);
   });
 
   it('does not nag: cooldowns per kind, and no line twice in a row', () => {

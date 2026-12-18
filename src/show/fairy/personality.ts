@@ -134,11 +134,16 @@ export interface FairyPersonality {
 
 type Pool = (cue: FairyCue) => FairyLine[];
 
-const POOLS: Record<FairyCueKind, Pool> = {
+/** exported for the voice-recording tools (scripts/voice) */
+export const POOLS: Record<FairyCueKind, Pool> = {
   hello: () => [
     { text: "Hi hi! I'm Pip, your fairy. Click me if I get too chatty!", mood: 'excited', action: 'celebrate', hold: 4.5 },
     { text: "Oh! A new magician! Hello, I'm Pip. Shall we make some magic?", mood: 'excited', action: 'celebrate', hold: 4.5 },
     { text: "Welcome back to the magic show! I saved you the best seat.", mood: 'happy', action: 'celebrate', hold: 4.5 },
+    { text: "Hello hello! I’m Pip. I’ve been polishing my wand all morning for you!", mood: 'excited', action: 'celebrate', hold: 4.5 },
+    { text: "Oh, you’re here! Yay! I’m Pip, the smallest fairy with the biggest ideas.", mood: 'excited', action: 'celebrate', hold: 4.5 },
+    { text: "Psst... hi! I’m Pip. Want to see something magical? Raise your hands!", mood: 'sly', hold: 4.5 },
+    { text: "Hiiii! I’m Pip! Tap me any time and I’ll be your calm little guide.", mood: 'happy', action: 'celebrate', hold: 4.5 },
   ],
   step: () => [
     { text: 'Yay! You did it!', mood: 'excited', action: 'celebrate' },
@@ -151,6 +156,14 @@ const POOLS: Record<FairyCueKind, Pool> = {
     { text: 'That tickled the magic just right. Hee-hee!', mood: 'laughing', action: 'laugh' },
     { text: 'Gold star for you! Well, gold sparkle.', mood: 'happy' },
     { text: 'Look at that. Not even a wobble.', mood: 'sly' },
+    { text: "Yayyy! You did it! Look at that!", mood: 'excited', action: 'celebrate' },
+    { text: "Ooh, the magic just did a happy little wiggle!", mood: 'happy' },
+    { text: "Look how well you’re doing! I’m doing a twirl!", mood: 'excited', action: 'celebrate' },
+    { text: "Easy peasy, fairy squeezy!", mood: 'laughing', action: 'laugh' },
+    { text: "Hmm, are you SURE you’re not a fairy in disguise?", mood: 'sly' },
+    { text: "That was lovely. Next bit, next bit!", mood: 'happy' },
+    { text: "Sparkle level: very high. Keep going!", mood: 'happy' },
+    { text: "You’re a quick learner! I took three hundred years to learn that.", mood: 'sly' },
   ],
   success: () => [
     { text: 'OH MY STARS! THAT WAS BEAUTIFUL!', mood: 'excited', action: 'celebrate', hold: 3.2 },
@@ -159,22 +172,36 @@ const POOLS: Record<FairyCueKind, Pool> = {
     { text: 'That was pure magic. I got goosebumps on my wings.', mood: 'happy', action: 'celebrate' },
     { text: 'Standing ovation! Well, flying ovation.', mood: 'laughing', action: 'celebrate' },
     { text: 'You’re a natural. Don’t tell the other fairies, they’ll be jealous.', mood: 'sly', action: 'celebrate' },
+    { text: "OOOOH! Look at those sparkles! Did you see them?!", mood: 'excited', action: 'celebrate' },
+    { text: "WAIT! WHAT?! Did you just do that?! That was amazing!", mood: 'surprised', action: 'surprise' },
+    { text: "Magic level: LEGENDARY. I’m writing this in my diary.", mood: 'excited', action: 'celebrate' },
+    { text: "Wow. Just... wow. My wings went all tingly.", mood: 'happy', action: 'celebrate' },
+    { text: "That’s going in the Fairy Book of Wonders. Page one!", mood: 'excited', action: 'celebrate' },
+    { text: "Bravo, magician! The whole room is clapping. Well, I am.", mood: 'laughing', action: 'celebrate' },
   ],
   fail: () => [
     { text: 'Oh nooooo! What happened to our magic? Hehehe!', mood: 'laughing', action: 'laugh', hold: 3.5 },
     { text: 'Oopsie! What happened to our magic? Hehehe…', mood: 'laughing', action: 'laugh', hold: 3.5 },
     { text: 'Ooh, so close! You almost had it! Again, again!', mood: 'happy', action: 'laugh' },
     { text: 'Hee-hee, even the best magicians wobble. Let’s try once more!', mood: 'helpful', action: 'laugh' },
+    { text: "Oh noooo! What happened?! Hahaha! Don’t worry, magic is wiggly.", mood: 'laughing', action: 'laugh', hold: 3.5 },
+    { text: "Don’t worry! You’re getting better. Try once more!", mood: 'helpful' },
+    { text: "Whoopsie! The magic sneezed. Let’s try that again.", mood: 'laughing', action: 'laugh' },
+    { text: "Nearly! The magic was this close. Again!", mood: 'happy' },
+    { text: "Hmm, the spell got shy. Give it one more go, gently.", mood: 'helpful' },
   ],
   'wrong-hand': (c) => [
     { text: `Ooh, almost! This one needs your ${(c as { expected: string }).expected} hand.`, mood: 'helpful', action: 'point' },
     { text: `Umm… that's not quite right! Your ${(c as { expected: string }).expected} hand!`, mood: 'worried', action: 'point' },
     { text: `Psst! The other hand, the ${(c as { expected: string }).expected} one. You’ve got this!`, mood: 'helpful', action: 'point' },
+    { text: `Oh, sweetheart… that’s your OTHER hand! Try your ${(c as { expected: string }).expected} one.`, mood: 'sly', action: 'point' },
+    { text: `Hehe, wrong one! Your ${(c as { expected: string }).expected} hand, please.`, mood: 'laughing', action: 'point' },
   ],
   'rotate-wrist': () => [
     { text: 'Try rotating your wrist, not your entire arm!', mood: 'helpful', action: 'point' },
     { text: 'Little twirls, like stirring tea! Just your wrist.', mood: 'happy' },
     { text: 'Keep your elbow still and turn the wrist, like opening a jar.', mood: 'helpful' },
+    { text: "Turn your hand like a little doorknob. Round and round!", mood: 'happy' },
   ],
   struggle: (c) => [
     { text: `Need a little help? I've got you! ${(c as { instruction: string }).instruction}`, mood: 'helpful', action: 'point', hold: 5.5 },
@@ -187,6 +214,9 @@ const POOLS: Record<FairyCueKind, Pool> = {
     { text: 'Magic needs hands! Show me yours, nice and clear.', mood: 'helpful' },
     { text: 'Your hands are playing hide and seek. I found… nothing!', mood: 'laughing' },
     { text: 'Wave hello to the camera, so I can see you!', mood: 'happy' },
+    { text: "Where did you go? Peekaboo! Show me your hands!", mood: 'sly' },
+    { text: "Hands, hands, where are you? Come back into the light!", mood: 'helpful' },
+    { text: "I can only do magic with you, silly. Hands up!", mood: 'happy' },
   ],
   'spell-change': (c) => [
     { text: `Ooh, ${(c as { spell: string }).spell}! My favourite. (They're all my favourite.)`, mood: 'excited' },
@@ -194,12 +224,16 @@ const POOLS: Record<FairyCueKind, Pool> = {
     { text: `${(c as { spell: string }).spell}! Ooh, I’ve been waiting for this one.`, mood: 'excited' },
     { text: `Ready for ${(c as { spell: string }).spell}? Deep breath… and go!`, mood: 'happy' },
     { text: `${(c as { spell: string }).spell}. Good choice, magician.`, mood: 'sly' },
+    { text: `${(c as { spell: string }).spell}! Hehehe, this one is SO much fun.`, mood: 'laughing' },
+    { text: `Ooh, ${(c as { spell: string }).spell}. Let me just fluff my wings first.`, mood: 'happy' },
   ],
   'flower-transform': (c) => [
     { text: `A ${(c as { species: string }).species}! Ooh la la!`, mood: 'excited' },
     { text: `${(c as { species: string }).species}… smells like magic!`, mood: 'happy' },
     { text: `Ooh, a ${(c as { species: string }).species}. So pretty!`, mood: 'happy' },
     { text: `${(c as { species: string }).species}! The bees are going to be SO jealous.`, mood: 'laughing' },
+    { text: `Look, a ${(c as { species: string }).species}! I want to sleep inside it.`, mood: 'happy' },
+    { text: `${(c as { species: string }).species}! It's even prettier than me. Almost.`, mood: 'sly' },
   ],
   animal: (c) => {
     const n = (c as { animal: string }).animal;
@@ -211,6 +245,10 @@ const POOLS: Record<FairyCueKind, Pool> = {
       { text: `${a[0].toUpperCase() + a.slice(1)} ${n}! Quick, nobody tell the hat how big it is.`, mood: 'laughing', action: 'laugh' },
       { text: `Aww, look at the ${n}! Can we keep it? Please?`, mood: 'excited' },
       { text: `A ${n} from a hat. Your magic is getting wild!`, mood: 'surprised', action: 'surprise' },
+      { text: `Hello, little ${n}! Welcome to the show!`, mood: 'excited' },
+      { text: `A ${n}! Quick, say something nice to it!`, mood: 'excited' },
+      { text: `I asked for a cupcake. But a ${n} is even better!`, mood: 'laughing', action: 'laugh' },
+      { text: `Look at the ${n}! I think it likes you.`, mood: 'happy' },
     ];
   },
   legend: (c) =>
@@ -218,10 +256,12 @@ const POOLS: Record<FairyCueKind, Pool> = {
       ? [
           { text: 'WHOA! A real PHOENIX! Look at those wings!', mood: 'excited', action: 'surprise', hold: 3.5 },
           { text: 'A phoenix! Feel that warmth? That’s real fire magic!', mood: 'excited', action: 'surprise', hold: 3.5 },
+          { text: "Look at it shine! A phoenix only comes to the bravest magicians.", mood: 'excited', action: 'surprise', hold: 3.5 },
         ]
       : [
           { text: 'A DRAGON!!! Everybody stay calm! …I am NOT calm!', mood: 'surprised', action: 'surprise', hold: 3.8 },
           { text: 'Dragon! Dragon! Duck! Oh, it’s friendly. Phew!', mood: 'surprised', action: 'surprise', hold: 3.8 },
+          { text: "WAIT! WHAT?! A real dragon came out of a hat?! Hide the marshmallows!", mood: 'surprised', action: 'surprise', hold: 3.8 },
         ],
   idle: () => [
     { text: 'Psst… I’m bored. Cast something sparkly!', mood: 'sly' },
@@ -236,24 +276,56 @@ const POOLS: Record<FairyCueKind, Pool> = {
     { text: 'The hat is getting lonely. Just saying.', mood: 'sly' },
     { text: 'Hum… I wonder what the dragon egg is dreaming about.', mood: 'happy' },
     { text: 'You know what this room needs? More magic. Go on!', mood: 'sly' },
+    { text: "Psst... come closer. I have a little secret. Clap your hands and time stands still!", mood: 'sly' },
+    { text: "Hehehe... should we try something a LITTLE dangerous? The dragon egg, maybe?", mood: 'sly' },
+    { text: "I’m practising my sparkle. Ta-da! Did you see it? It was very small.", mood: 'laughing', action: 'laugh' },
+    { text: "Fairies don’t sleep. We just close our eyes and think about glitter.", mood: 'happy' },
+    { text: "Have you tried the snow globe? It’s like holding a tiny winter.", mood: 'helpful' },
+    { text: "If you make a shadow bird with your hands, I’ll make it fly. Promise!", mood: 'sly' },
+    { text: "My favourite colour is sparkle. Is that a colour? It is now.", mood: 'happy' },
+    { text: "Me? Bored? Never. Okay, a little. Do some magic!", mood: 'sly' },
+    { text: "Do you hear that? That’s the sound of magic waiting for you.", mood: 'sly' },
+    { text: "I once raced a butterfly. It won. I let it win. Mostly.", mood: 'laughing', action: 'laugh' },
+    { text: "Try painting in the air with a pinch. Your drawings come alive!", mood: 'helpful' },
+    { text: "Hum hum hum. A fairy song. It goes: hum hum hum.", mood: 'happy' },
   ],
   poke: () => [
     { text: 'Hellooo? Is this glass? *tap tap*', mood: 'sly', action: 'poke' },
     { text: 'Boop! Hehe!', mood: 'laughing', action: 'poke' },
     { text: 'Knock knock! Who’s there? Pip! Pip who? Pip-pip hooray!', mood: 'laughing', action: 'poke' },
     { text: 'Tap tap. Is this thing magic? Oh good, it is.', mood: 'sly', action: 'poke' },
+    { text: "Me? I didn’t do anything! Hehehe!", mood: 'laughing', action: 'poke' },
+    { text: "Peekaboo! Did I scare you? No? Rats.", mood: 'sly', action: 'poke' },
+    { text: "Hello in there! It’s me, Pip, your favourite fairy!", mood: 'laughing', action: 'poke' },
   ],
   mode: (c) =>
     (c as { mode: FairyMode }).mode === 'guide'
-      ? [{ text: 'Guide mode! No more mischief, promise. Watch my little card: I’ll show you how.', mood: 'helpful', hold: 4.5 }]
-      : [{ text: 'Mischief mode! Hehehe, I’m BACK!', mood: 'laughing', action: 'laugh', hold: 3 }],
-  help: (c) => [{ text: (c as { instruction: string }).instruction, mood: 'helpful', action: 'point', hold: 6 }],
+      ? [
+          { text: 'Guide mode! No more mischief, promise. Watch my little card: I’ll show you how.', mood: 'helpful', hold: 4.5 },
+          { text: 'Okay, magician. Let me show you. One step at a time, nice and slow.', mood: 'helpful', hold: 4.5 },
+          { text: 'I’m listening. I’ll guide you gently, one gesture at a time.', mood: 'helpful', hold: 4.5 },
+        ]
+      : [
+          { text: 'Mischief mode! Hehehe, I’m BACK!', mood: 'laughing', action: 'laugh', hold: 3 },
+          { text: 'Hehehe... the mischief is back! Did you miss me?', mood: 'laughing', action: 'laugh', hold: 3 },
+          { text: 'Ooh, freedom! Now, where was I? Ah yes. Trouble!', mood: 'sly', action: 'laugh', hold: 3 },
+        ],
+  help: (c) => {
+    const i = (c as { instruction: string }).instruction;
+    return [
+      { text: i, mood: 'helpful', action: 'point', hold: 6 },
+      { text: `Okay, magician. Let me show you. ${i}`, mood: 'helpful', action: 'point', hold: 6.5 },
+      { text: `Nice and slow. ${i}`, mood: 'helpful', action: 'point', hold: 6 },
+      { text: `Next one. ${i}`, mood: 'helpful', action: 'point', hold: 6 },
+    ];
+  },
   awaken: (c) => {
     const a = c as { element: AwakenElement; beat: AwakenBeat };
     if (a.beat === 'tease')
       return [
         { text: 'Ohhh, look who’s becoming a powerful magician! Think you can handle a little more?', mood: 'sly', action: 'poke', hold: 4.5 },
         { text: 'Ooh, you’re good at this… want to see what’s REALLY inside that magic? Hehe.', mood: 'sly', action: 'poke', hold: 4.5 },
+        { text: "Hehehe... should we try something a LITTLE dangerous? I know a secret about this magic.", mood: 'sly', action: 'poke', hold: 4.5 },
       ];
     if (a.beat === 'hint') return [{ text: `Go on! ${AWAKEN_HINT[a.element]}. I promise nothing terrible will happen!`, mood: 'sly', action: 'point', hold: 5.5 }];
     const text = AWAKEN_LINES[a.element][a.beat];
@@ -618,6 +690,12 @@ const POOLS: Record<FairyCueKind, Pool> = {
     }
   },
 };
+
+/** the lines she says most often (her voice fetches these ahead of time) */
+export function commonLines(): string[] {
+  const kinds: FairyCue[] = [{ kind: 'hello' }, { kind: 'step' }, { kind: 'success' }, { kind: 'fail' }, { kind: 'no-hands' }, { kind: 'mode', mode: 'guide' }, { kind: 'mode', mode: 'mischief' }];
+  return kinds.flatMap((c) => POOLS[c.kind](c).map((l) => l.text));
+}
 
 /** Cues the fairy may voice in Quiet Guide mode (everything else is unsolicited). */
 const GUIDE_ALLOWED: ReadonlySet<FairyCueKind> = new Set(['help', 'mode']);

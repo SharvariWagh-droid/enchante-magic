@@ -162,8 +162,36 @@ export class SoundEngine {
     return this.muted;
   }
 
+  private musicLevel = 0.32;
+  private ducked = false;
   setMusicLevel(v: number) {
-    if (this.musicBus && this.ctx) this.musicBus.gain.setTargetAtTime(v, this.ctx.currentTime, 0.5);
+    this.musicLevel = v;
+    if (this.musicBus && this.ctx) this.musicBus.gain.setTargetAtTime(this.ducked ? v * 0.45 : v, this.ctx.currentTime, 0.5);
+  }
+
+  /** music steps back while Pip talks, so her voice is clear without being loud */
+  duck(on: boolean) {
+    if (this.ducked === on) return;
+    this.ducked = on;
+    if (this.musicBus && this.ctx) this.musicBus.gain.setTargetAtTime(on ? this.musicLevel * 0.45 : this.musicLevel, this.ctx.currentTime, on ? 0.12 : 0.6);
+  }
+
+  private voiceBus: GainNode | null = null;
+  /** where Pip's voice plays: through the master (mute, compressor) with a touch of room */
+  voiceOut(): GainNode | null {
+    const ctx = this.ensure();
+    if (!ctx || !this.master) return null;
+    if (!this.voiceBus) {
+      this.voiceBus = ctx.createGain();
+      this.voiceBus.gain.value = 1.15;
+      this.voiceBus.connect(this.master);
+      if (this.reverb) {
+        const send = ctx.createGain();
+        send.gain.value = 0.07;
+        this.voiceBus.connect(send).connect(this.reverb);
+      }
+    }
+    return this.voiceBus;
   }
 
   // ---------------------------------------------------------------- music
