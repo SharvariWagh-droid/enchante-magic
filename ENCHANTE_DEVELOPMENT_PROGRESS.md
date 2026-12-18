@@ -11,9 +11,10 @@ _Last updated: 2026-12-18 · branch `phase7-cinematic` (from `phase3-awakening` 
 
 ## 12. EXACT NEXT STEP
 
-**Phase 1 (audit) is done. Waiting for the user's decisions D1–D3 (section 13)
-and approval of the plan before Phase 2 starts.** No code has been changed in
-this transformation yet.
+**The user rejected "paste the 9 references"; they are style references only.
+Proposal v2 (section 15) is waiting for approval. Nothing is built yet.** On
+approval, start with P2-a (the WebGL/three.js pipeline), then the Phoenix as the
+first proof.
 
 ---
 
@@ -239,3 +240,39 @@ global clap stays), Aquaria, Wings of Transformation, Miniatura, Alchemia.
 ## 14. Unfinished work
 
 None in progress. (Phase 6 of `PROJECT_PROGRESS.md` is complete and pushed at f3a4b91.)
+
+---
+
+## 15. Proposal v2: asset + animation pipeline (Dec 18, awaiting approval)
+
+**Rule:** the user's images are style references only. No copied artwork; only
+original, procedural, CC0 or CC-BY licensed assets, with credits kept in `docs/`.
+
+**Pipeline (P2-a):**
+- A three.js WebGL layer above the camera, lazy-loaded per spell with dynamic import.
+- Bloom and tone mapping.
+- AR anchoring from the hand and pose landmarks, with depth from hand size.
+- Occlusion with the existing selfie mask.
+- Effect light spilled onto the camera image.
+- Contact shadows.
+- Adaptive quality tiers.
+- Every spell's scene is disposed when you leave it.
+- The Canvas2D drawing stays as the fallback.
+
+**Per experience:**
+- Phoenix: instanced flame-feather meshes on a wing rig, flame shader, GPU particle
+  trail, rebirth sequence.
+- Flowers: 3D petal meshes with a translucency and vein shader; vertex animation
+  for growth and unfolding; anchored to the palm.
+- Butterflies: two hinged wing planes textured from real CC BY photos, with
+  flocking flight.
+- Dragons: a rigged glTF model (CC-BY, user-provided download) with fire-breath
+  particles, smoke and scale glow; a procedural eastern dragon (tube + instanced
+  scales) as an alternative.
+- Water, Aquaria, light and celestial scenes: refraction, caustics, light-ray and
+  aurora shaders.
+
+**Open asks to the user:**
+1. Allow the CC0 asset hosts dl.polyhaven.org and ambientcg.com.
+2. Download chosen CC-BY dragon models from Sketchfab (needs a login).
+3. Send more references if they wish.
