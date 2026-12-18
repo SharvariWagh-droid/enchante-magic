@@ -351,7 +351,7 @@ export class Dragon {
     const e = (ctx.t - this.t0) / 1000;
     const t = ctx.t / 1000;
     const { S, L } = this.dims(ctx, e);
-    const N = 30;
+    const N = 56;
     const spine = spineFromTrail(this.hist, N, L / N, { x: 0, y: 1 });
     if (spine.length < 3) return;
     const fire = this.breathing(e);
@@ -369,11 +369,11 @@ export class Dragon {
       width,
       back: '#6b1d12',
       backDark: '#3a0d08',
-      belly: '#a8693a',
-      scale: 'rgba(30,6,3,0.3)',
+      belly: '#8a4a26',
+      scale: 'rgba(30,6,3,0.22)',
       highlight: 'rgba(255,190,120,0.45)',
       spikes: {
-        every: 2,
+        every: 4,
         len: S * 0.045,
         draw: (gg, base, out, len) => {
           // dark horn-like dorsal spines, raked back

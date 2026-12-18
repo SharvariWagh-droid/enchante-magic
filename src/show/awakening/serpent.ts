@@ -140,6 +140,32 @@ export function drawSerpentBody(g: CanvasRenderingContext2D, spine: Vec2[], styl
       g.stroke();
     }
   }
+  // round volume: a core shadow along the belly side, a soft sheen along the
+  // upper flank, so the body reads as a lit cylinder, not a flat ribbon
+  const along = (off: number) => {
+    g.beginPath();
+    for (let i = 0; i < n; i++) {
+      const p = spine[i];
+      const x = p.x + normals[i].x * W[i] * off;
+      const y = p.y + normals[i].y * W[i] * off;
+      if (i) g.lineTo(x, y);
+      else g.moveTo(x, y);
+    }
+  };
+  const wMid = W[Math.floor(n * 0.2)];
+  g.lineJoin = 'round';
+  along(-0.5);
+  g.strokeStyle = 'rgba(10,2,0,0.3)';
+  g.lineWidth = wMid * 0.9;
+  g.stroke();
+  along(-0.85);
+  g.strokeStyle = 'rgba(10,2,0,0.35)';
+  g.lineWidth = wMid * 0.35;
+  g.stroke();
+  along(0.35);
+  g.strokeStyle = 'rgba(255,255,255,0.14)';
+  g.lineWidth = wMid * 0.45;
+  g.stroke();
   g.restore();
   // highlight along the back and a crisp outline
   g.strokeStyle = style.highlight;
