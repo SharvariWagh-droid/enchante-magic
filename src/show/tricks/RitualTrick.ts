@@ -52,7 +52,8 @@ export class RitualTrick implements Trick {
   readonly usesWand = true;
   stage: RitualStage = 'wand';
   private f: Flower | null = null;
-  private posF = new VecFilter(2.2, 0.01);
+  private posF = new VecFilter(2.6, 0.06);
+  private handLen = 0;
   private main = new FlowerRenderer();
   private prev = new FlowerRenderer();
   private nextSpecies = 0;
@@ -113,6 +114,7 @@ export class RitualTrick implements Trick {
     this.stage = 'wand';
     this.f = null;
     this.posF.reset();
+    this.handLen = 0;
     this.tiara.reset();
     this.clapAt = null;
     this.nextSpecies = 0;
@@ -179,6 +181,7 @@ export class RitualTrick implements Trick {
   private summonBud(ctx: FrameContext) {
     this.f = { species: this.nextSpecies, bloom: 0, target: 0, bornAt: ctx.t, pos: null, R: 40, bloomedAt: null, fading: null, transition: null, transforms: 0, peekAt: -1e9 };
     this.posF.reset();
+    this.handLen = 0;
     ctx.sfx('summon', 0.7);
     this.setStage(ctx, 'flower');
   }
@@ -229,14 +232,25 @@ export class RitualTrick implements Trick {
     const h = ctx.hands[ctx.settings.flowerHand];
     // it rides only on an open palm, so a hand that is closed — or the wand hand briefly
     // mislabelled as the flower hand — can't drag it away
-    const carrying = h && !h.stale && (h.features.shape === 'open' || h.features.shape === 'spread');
+    const open = h && !h.stale && (h.features.shape === 'open' || h.features.shape === 'spread');
+    let carrying = !!open;
+    if (h && !h.stale && !open && f.pos && this.handLen > 0) {
+      // a relaxed or half-closed flower hand still holds the flower, as long as
+      // it is the same hand (near where the flower sits), not the wand hand
+      const near = Math.hypot(ctx.map(h.palm).x - f.pos.x, ctx.map(h.palm).y - f.pos.y);
+      carrying = near < ctx.view.len(this.handLen) * 3.2;
+    }
     if (h && carrying && this.stage !== 'done') {
       const up = { x: h.lm[LM.MIDDLE_MCP].x - h.lm[LM.WRIST].x, y: h.lm[LM.MIDDLE_MCP].y - h.lm[LM.WRIST].y };
       const ul = Math.hypot(up.x, up.y) || 1;
-      const lift = h.size * (1.15 + 0.75 * (0.62 + 0.38 * f.bloom));
+      // in-picture hand size: steadier than palmSize (whose depth part swings as the hand tilts)
+      this.handLen = lerp(this.handLen || ul, ul, 0.25);
+      const R = this.handLen * (0.6 + 0.35 * f.bloom);
+      // the flower sits on the fingertips: its base just above the middle fingertip line
+      const lift = this.handLen * 1.05 + R * 0.7;
       const anchor = { x: h.palm.x + (up.x / ul) * lift, y: h.palm.y + (up.y / ul) * lift };
       f.pos = this.posF.filter(ctx.map(anchor), t);
-      f.R = lerp(f.R, ctx.view.len(h.size) * (0.62 + 0.38 * f.bloom), 0.2);
+      f.R = lerp(f.R, ctx.view.len(R), 0.2);
       ctx.gestures.flowerTarget = { center: anchor, radius: Math.max(h.size * 0.95, 30) };
     }
     // (without the hand the flower simply waits where it was, floating — see render)

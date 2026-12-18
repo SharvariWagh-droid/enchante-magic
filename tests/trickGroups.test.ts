@@ -11,6 +11,6 @@ describe('spell list', () => {
   it('gives every experience its own key, clear of the reserved shortcuts', () => {
     const keys = TRICKS.map((t) => t.key);
     expect(new Set(keys).size).toBe(keys.length);
-    for (const k of keys) expect(['R', 'M', 'H', 'D', 'P', 'G', 'A', 'V', ' ']).not.toContain(k);
+    for (const k of keys) expect(['R', 'M', 'H', 'D', 'P', 'G', 'A', 'V', 'X', ' ']).not.toContain(k);
   });
 });

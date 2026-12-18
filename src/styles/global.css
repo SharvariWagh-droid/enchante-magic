@@ -17,7 +17,7 @@
   --serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
   --display: Cinzel, 'Cormorant Garamond', Georgia, serif;
   --rail-w: 236px;
-  --panel-w: 360px;
+  --panel-w: 290px;
   color-scheme: dark;
 }
 
@@ -188,7 +188,7 @@ kbd {
   border-radius: 999px;
   border: 1px solid var(--line);
   background: var(--glass);
-  backdrop-filter: blur(10px);
+  /* no backdrop-filter: re-blurring the live stage every frame is costly */
   color: var(--champagne);
   font-size: 0.95rem;
   transition: background 0.2s, border-color 0.2s;
@@ -244,7 +244,7 @@ kbd {
   padding: 0 16px;
   border-bottom: 1px solid var(--line);
   background: linear-gradient(180deg, rgba(30, 14, 62, 0.9), rgba(16, 8, 34, 0.75));
-  backdrop-filter: blur(12px);
+  /* no backdrop-filter: re-blurring the live stage every frame is costly */
   z-index: 5;
 }
 .brand {
@@ -587,7 +587,7 @@ kbd {
   border-radius: 999px;
   background: rgba(16, 8, 34, 0.68);
   border: 1px solid var(--line);
-  backdrop-filter: blur(8px);
+  /* no backdrop-filter: re-blurring the live stage every frame is costly */
   font-size: 1.08rem;
   color: var(--champagne);
   text-align: center;
@@ -631,17 +631,18 @@ kbd {
 .panel {
   grid-area: panel;
   overflow-y: auto;
-  padding: 14px 16px 24px 6px;
+  padding: 10px 10px 18px 4px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
+  font-size: 0.9rem;
 }
 .panel section {
-  border-radius: 18px;
-  padding: 16px;
+  border-radius: 16px;
+  padding: 12px;
   background: var(--glass);
   border: 1px solid var(--line);
-  backdrop-filter: blur(14px);
+  /* no backdrop-filter: re-blurring the live stage every frame is costly */
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
 }
 .panel-trick {
@@ -679,8 +680,8 @@ kbd {
 .panel h2 {
   font-family: var(--display);
   font-weight: 600;
-  font-size: 1.2rem;
-  letter-spacing: 0.08em;
+  font-size: 1.05rem;
+  letter-spacing: 0.06em;
   margin: 0;
   color: #fff1c4;
 }
@@ -693,7 +694,8 @@ kbd {
   color: var(--pink);
 }
 .illustration {
-  margin: 12px 0 6px;
+  margin: 8px auto 4px;
+  max-width: 200px;
   border-radius: 14px;
   background: radial-gradient(circle at 50% 40%, rgba(139, 92, 246, 0.25), rgba(11, 6, 24, 0.4));
   border: 1px solid rgba(200, 168, 255, 0.15);
@@ -1391,12 +1393,12 @@ kbd {
   white-space: nowrap;
   font: 600 0.92rem var(--serif);
   color: var(--champagne);
-  background: rgba(16, 8, 34, 0.62);
+  background: rgba(16, 8, 34, 0.8);
   border: 1px solid var(--line);
   border-radius: 999px;
   padding: 5px 12px;
   cursor: pointer;
-  backdrop-filter: blur(6px);
+  /* no backdrop-filter: re-blurring the live stage every frame is costly */
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -1422,10 +1424,10 @@ kbd {
   z-index: 3;
   padding: 8px 10px 10px;
   border-radius: 16px;
-  background: linear-gradient(160deg, rgba(20, 40, 48, 0.78), rgba(22, 10, 40, 0.78));
+  background: linear-gradient(160deg, rgba(20, 40, 48, 0.9), rgba(22, 10, 40, 0.9));
   border: 1px solid rgba(127, 227, 212, 0.55);
   box-shadow: 0 0 22px rgba(127, 227, 212, 0.18);
-  backdrop-filter: blur(8px);
+  /* no backdrop-filter: re-blurring the live stage every frame is costly */
   color: #e9fffb;
   animation: pip-demo-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2);
   pointer-events: none;
@@ -1472,6 +1474,19 @@ kbd {
     box-shadow: 0 0 14px rgba(127, 227, 212, 0.45);
   }
 }
+.fairy-bar .fairy-revenge {
+  color: #ffd0a8;
+  border-color: rgba(255, 150, 90, 0.55);
+  background: linear-gradient(160deg, rgba(90, 24, 40, 0.85), rgba(40, 10, 40, 0.85));
+}
+.fairy-bar .fairy-revenge::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff8a5a;
+  box-shadow: 0 0 8px #ff8a5a;
+}
 .fairy-bar .fairy-voice {
   opacity: 0.62;
 }
@@ -1512,7 +1527,7 @@ kbd {
 @media (max-width: 1280px) {
   :root {
     --rail-w: 64px;
-    --panel-w: 320px;
+    --panel-w: 260px;
   }
   .rail-name,
   .rail-btn kbd,
@@ -1600,8 +1615,8 @@ kbd {
 /* laptops: room for the names in the spell list (the panel is narrower) */
 @media (min-width: 1181px) and (max-width: 1280px) {
   :root {
-    --rail-w: 214px;
-    --panel-w: 310px;
+    --rail-w: 200px;
+    --panel-w: 256px;
   }
   .rail-btn .rail-name,
   .rail-btn kbd {
@@ -1696,10 +1711,21 @@ kbd {
     right: 6px;
     gap: 4px;
   }
+  .fairy-bar {
+    left: 6px;
+    justify-content: flex-end;
+  }
   .fairy-bar button {
-    font-size: 0.78rem;
-    padding: 4px 9px;
+    font-size: 0.72rem;
+    padding: 4px 8px;
+    gap: 5px;
     white-space: nowrap;
+  }
+  /* the voice switch keeps only its dot on phones */
+  .fairy-bar .fairy-voice {
+    font-size: 0;
+    padding: 4px 7px;
+    gap: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {

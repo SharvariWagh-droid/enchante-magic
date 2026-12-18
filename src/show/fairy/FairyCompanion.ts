@@ -214,7 +214,7 @@ export class FairyCompanion {
     this.time = ctx.t / 1000;
     const now = this.time;
     const v = ctx.view;
-    this.S = clamp(v.unit * 0.12, 54, 118);
+    this.S = clamp(v.unit * 0.15, 66, 140);
     if (!this.started) {
       this.started = true;
       this.pos = { x: v.w + this.S, y: v.h * 0.2 };

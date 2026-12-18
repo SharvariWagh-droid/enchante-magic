@@ -7,7 +7,8 @@ import { GestureIllustration } from './GestureIllustration';
 /**
  * Accessible controls for Pip, the fairy companion: her mode (also toggled by
  * clicking her on the stage, or the G key), an "ask for help" button (A key),
- * her spoken voice (V key; captions always show), and a screen-reader mirror
+ * Pip's Revenge (X key: one of her pranks), her spoken voice (V key; captions
+ * always show), and a screen-reader mirror
  * of what she says.
  */
 export function FairyBar({ engine }: { engine: ShowEngine }) {
@@ -30,6 +31,13 @@ export function FairyBar({ engine }: { engine: ShowEngine }) {
       </button>
       <button className="fairy-ask" onClick={() => engine.askFairy()} title="Ask Pip what to do next (A)">
         Ask Pip
+      </button>
+      <button
+        className="fairy-revenge"
+        onClick={() => engine.perform({ type: 'pip-prank' })}
+        title="Pip's Revenge (X): she plays one of her pranks on you. Click Pip to stop it."
+      >
+        Pip's Revenge
       </button>
       <button
         className={`fairy-voice ${voice ? 'on' : ''}`}

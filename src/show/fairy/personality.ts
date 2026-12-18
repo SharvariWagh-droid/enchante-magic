@@ -149,21 +149,21 @@ const POOLS: Record<FairyCueKind, Pool> = {
   fail: () => [
     { text: 'Oh nooooo! What happened to our magic? Hehehe!', mood: 'laughing', action: 'laugh', hold: 3.5 },
     { text: 'Oopsie! What happened to our magic? Hehehe…', mood: 'laughing', action: 'laugh', hold: 3.5 },
-    { text: 'HAHA! You almost got it!', mood: 'laughing', action: 'laugh' },
-    { text: 'Umm… that’s not how magic works, silly!', mood: 'sly', action: 'laugh' },
+    { text: 'Ooh, so close! You almost had it! Again, again!', mood: 'happy', action: 'laugh' },
+    { text: 'Hee-hee, even the best magicians wobble. Let’s try once more!', mood: 'helpful', action: 'laugh' },
   ],
   'wrong-hand': (c) => [
-    { text: `Wrong hand, silly! Try your ${(c as { expected: string }).expected} one.`, mood: 'laughing', action: 'point' },
+    { text: `Ooh, almost! This one needs your ${(c as { expected: string }).expected} hand.`, mood: 'helpful', action: 'point' },
     { text: `Umm… that's not quite right! Your ${(c as { expected: string }).expected} hand!`, mood: 'worried', action: 'point' },
-    { text: `Your other hand! YOUR OTHER HAND! The ${(c as { expected: string }).expected} one!`, mood: 'surprised', action: 'point' },
+    { text: `Psst! The other hand, the ${(c as { expected: string }).expected} one. You’ve got this!`, mood: 'helpful', action: 'point' },
   ],
   'rotate-wrist': () => [
     { text: 'Try rotating your wrist, not your entire arm!', mood: 'helpful', action: 'point' },
-    { text: 'Little twirls! Wrist, not windmill!', mood: 'laughing' },
+    { text: 'Little twirls, like stirring tea! Just your wrist.', mood: 'happy' },
   ],
   struggle: (c) => [
     { text: `Need a little help? I've got you! ${(c as { instruction: string }).instruction}`, mood: 'helpful', action: 'point', hold: 5.5 },
-    { text: `Are you even listening to me? Hehe. Okay: ${(c as { instruction: string }).instruction}`, mood: 'sly', action: 'point', hold: 5.5 },
+    { text: `Tricky one, isn’t it? Let’s do it together: ${(c as { instruction: string }).instruction}`, mood: 'helpful', action: 'point', hold: 5.5 },
     { text: `Okay, okay. Let me help you. ${(c as { instruction: string }).instruction}`, mood: 'helpful', action: 'point', hold: 5.5 },
   ],
   'no-hands': () => [
@@ -191,7 +191,7 @@ const POOLS: Record<FairyCueKind, Pool> = {
     { text: 'Psst… I’m bored. Cast something sparkly!', mood: 'sly' },
     { text: 'La la la… just a fairy, fluttering…', mood: 'happy' },
     { text: 'Did you know I’m 312 years old? Fairy years. So, like, four.', mood: 'sly' },
-    { text: 'Your hair looks magical today. Mostly because of me.', mood: 'laughing', action: 'laugh' },
+    { text: 'Your hair looks magical today. I may have sprinkled a little stardust on it.', mood: 'happy', action: 'laugh' },
   ],
   poke: () => [
     { text: 'Hellooo? Is this glass? *tap tap*', mood: 'sly', action: 'poke' },

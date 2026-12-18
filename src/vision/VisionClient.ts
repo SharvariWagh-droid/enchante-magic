@@ -1,5 +1,8 @@
 import { VisionEngine, type FrameRequest, type LoadStep, type VisionCapabilities, type VisionOptions, type VisionResult } from './VisionEngine';
 
+/** width of the frames sent to the vision models */
+const VISION_W = 640;
+
 export interface FrameResult extends VisionResult {
   /** capture time (performance.now) of the frame */
   t: number;
@@ -116,7 +119,13 @@ export class VisionClient {
     this.busy = true;
     const id = this.nextId++;
     // both bitmaps are requested in the same task, so they hold the same frame
-    const forWorker = createImageBitmap(video);
+    // the models shrink every frame to ~256 px anyway: send a 640-px copy, which
+    // makes the copy, the transfer and the GPU upload ~4× cheaper (landmarks are
+    // normalised, so nothing downstream depends on this size)
+    const vw = video.videoWidth || 1280;
+    const vh = video.videoHeight || 720;
+    const k = Math.min(1, VISION_W / vw);
+    const forWorker = k < 1 ? createImageBitmap(video, { resizeWidth: Math.round(vw * k), resizeHeight: Math.round(vh * k), resizeQuality: 'medium' }) : createImageBitmap(video);
     const kept = req.keepFrame ? createImageBitmap(video) : Promise.resolve(null);
     Promise.all([forWorker, kept])
       .then(([bitmap, frame]) => {

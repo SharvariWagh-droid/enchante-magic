@@ -70,7 +70,8 @@ export class HatTrick implements Trick {
   private glow = 0;
   private broken = 0;
   private shake = 0;
-  private posF = new VecFilter(1.4, 0.01);
+  private posF = new VecFilter(2.5, 0.06);
+  private handLen = 0;
   private animals: Animal[] = [];
   private order: AnimalId[] = [];
   /** swings in this show: 0..2 animals, 3 = fail, 4 = phoenix, 5 = dragon, then animals forever */
@@ -102,6 +103,7 @@ export class HatTrick implements Trick {
     this.phoenix = null;
     this.dragon = null;
     this.posF.reset();
+    this.handLen = 0;
   }
 
   // ------------------------------------------------------------ commands
@@ -252,12 +254,18 @@ export class HatTrick implements Trick {
 
     // ---- the hat: appears over an open right palm and rides on it
     const open = hand && !hand.stale && (hand.features.shape === 'open' || hand.features.shape === 'spread');
-    if (hand && open) {
+    // once summoned, the hat stays on the hand whatever the fingers do (a relaxed
+    // or half-closed hand is still holding it); only a lost hand leaves it floating
+    const holding = hand && !hand.stale && (open || this.phase !== 'none');
+    if (hand && holding) {
       const up = { x: hand.lm[LM.MIDDLE_MCP].x - hand.lm[LM.WRIST].x, y: hand.lm[LM.MIDDLE_MCP].y - hand.lm[LM.WRIST].y };
       const ul = Math.hypot(up.x, up.y) || 1;
-      const lift = hand.size * 1.25;
+      // in-picture hand size (the depth part of palmSize swings as the hand tilts)
+      this.handLen = lerp(this.handLen || ul, ul, 0.25);
+      // the crown rests on the fingertips, balanced like a magician's hat
+      const lift = this.handLen * 1.15;
       const crownFoot = ctx.map({ x: hand.palm.x + (up.x / ul) * lift, y: hand.palm.y + (up.y / ul) * lift });
-      const w = clamp(ctx.view.len(hand.size) * 1.7, ctx.view.unit * 0.16, ctx.view.unit * 0.3);
+      const w = clamp(ctx.view.len(this.handLen) * 1.8, ctx.view.unit * 0.16, ctx.view.unit * 0.3);
       this.hatW = lerp(this.hatW, w, 0.2);
       const target = { x: crownFoot.x, y: crownFoot.y - this.hatW * 0.62 };
       if (this.phase === 'none') {

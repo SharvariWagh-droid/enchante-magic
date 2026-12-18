@@ -107,9 +107,11 @@ function loadJSON<T>(key: string, fallback: T): T {
  * full-screen pass (camera, overlay, glows) costs fill-rate per pixel.
  */
 const INTENSITY: Record<Quality, { k: number; dpr: number; maxParticles: number; maxPixels: number }> = {
-  low: { k: 0.35, dpr: 1, maxParticles: 1400, maxPixels: 1.0e6 },
-  medium: { k: 0.7, dpr: 1.5, maxParticles: 3200, maxPixels: 1.8e6 },
-  high: { k: 1, dpr: 2, maxParticles: 5000, maxPixels: 3.0e6 },
+  // a canvas above ~2 Mpx costs a lot of fill-rate on laptop graphics for little
+  // visible gain over a camera picture that is itself only 1280×720
+  low: { k: 0.4, dpr: 1, maxParticles: 1400, maxPixels: 0.9e6 },
+  medium: { k: 0.7, dpr: 1.25, maxParticles: 2800, maxPixels: 1.4e6 },
+  high: { k: 1, dpr: 1.5, maxParticles: 4200, maxPixels: 2.1e6 },
 };
 
 /**
@@ -517,18 +519,18 @@ export class ShowEngine {
     const a = this.autoQ;
     a.sum += frameMs;
     a.n++;
-    if (now - a.since < 2000) return;
+    if (now - a.since < 1500) return;
     const avg = a.sum / a.n;
     const levels: Quality[] = ['low', 'medium', 'high'];
     const i = levels.indexOf(this.quality);
     a.since = now;
     a.sum = 0;
     a.n = 0;
-    if (avg > 25 && i > 0) {
-      this.applyQuality(levels[i - 1]); // under ~40 fps
-    } else if (avg < 18.5) {
-      a.goodFor += 2000;
-      if (a.goodFor >= 8000 && i < levels.length - 1) this.applyQuality(levels[i + 1]);
+    if (avg > 21 && i > 0) {
+      this.applyQuality(levels[i - 1]); // under ~48 fps
+    } else if (avg < 17.5) {
+      a.goodFor += 1500;
+      if (a.goodFor >= 12000 && i < levels.length - 1) this.applyQuality(levels[i + 1]);
     } else {
       a.goodFor = 0;
     }

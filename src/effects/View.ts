@@ -1,7 +1,7 @@
 import type { Vec2 } from '../core/math';
 
 /** the least fraction of the camera's width that stays on screen */
-export const MIN_VISIBLE = 0.62;
+export const MIN_VISIBLE = 0.92;
 
 /**
  * Maps mirrored-video pixels to stage (CSS) pixels for an object-fit: cover

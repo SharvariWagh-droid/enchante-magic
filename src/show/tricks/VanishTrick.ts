@@ -75,7 +75,9 @@ export class VanishTrick implements Trick {
       this.progress = this.phase === 'vanished' ? 1 : 0;
     }
 
-    if (ctx.segmentation) {
+    // other spells also run the mask model (worlds behind you): the per-pixel
+    // background pass is only needed while this spell is on stage or mid-effect
+    if (ctx.segmentation && (active || this.phase !== 'visible')) {
       const emitting = this.phase === 'vanishing' || this.phase === 'appearing';
       // Re-run the per-pixel pass only for a new mask, or once the dissolve
       // front has moved a visible step (~25 updates/s); otherwise the last

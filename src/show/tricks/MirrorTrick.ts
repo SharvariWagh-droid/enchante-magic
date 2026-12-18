@@ -538,7 +538,12 @@ export class MirrorTrick implements Trick {
     g.drawImage(glowSprite(this.phase === 'misty' || this.phase === 'appear' ? '#cfd8e6' : w.aura), c.x - lr, c.y - lr, lr * 2, lr * 2);
     g.restore();
 
-    this.composeGlass(ctx, w);
+    // the glass shows the camera (30 frames/s): composing it more often than
+    // that only burns time on fast screens
+    if (t - this.composedAt >= 30 || t < this.composedAt) {
+      this.composedAt = t;
+      this.composeGlass(ctx, w);
+    }
 
     g.save();
     g.globalAlpha = alpha;
@@ -588,6 +593,7 @@ export class MirrorTrick implements Trick {
   }
 
   /** paint the inside of the glass: the world, you (enchanted), the mist */
+  private composedAt = -1e9;
   private composeGlass(ctx: FrameContext, w: MirrorWorld) {
     const g = this.gg;
     const W = this.glass.width;

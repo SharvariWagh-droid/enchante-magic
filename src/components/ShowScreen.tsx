@@ -77,6 +77,7 @@ export function ShowScreen({ engine, onExit }: { engine: ShowEngine; onExit: () 
       else if (k === 'G') engine.toggleFairyMode();
       else if (k === 'A') engine.askFairy();
       else if (k === 'V') engine.setPipVoice(!s.pipVoice);
+      else if (k === 'X') engine.perform({ type: 'pip-prank' });
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
