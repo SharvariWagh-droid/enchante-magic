@@ -20,6 +20,11 @@ import { makeCanvas, seeded } from '../dragon/texture';
 import { ART_CX, ART_CY, ART_H, ART_W, GA, GB, mirrorArt } from '../mirror/mirrorFrame';
 import { preloadWorlds, SECRET_WORLD, WORLDS, worldPhoto, type MirrorWorld } from '../mirror/worlds';
 import type { FrameContext, Trick, TrickStatus } from '../types';
+import { MAGIC_LINES, type MagicKey } from '../fairy/personality';
+
+/** the mirror's fortunes (Pip reads each one aloud: see MAGIC_LINES) */
+const FORTUNES: MagicKey[] = ['mirror:fortune1', 'mirror:fortune2', 'mirror:fortune3', 'mirror:fortune4', 'mirror:fortune5', 'mirror:fortune6', 'mirror:fortune7', 'mirror:fortune8'];
+const LAG_FRAMES = 24;
 
 const TAU = Math.PI * 2;
 
@@ -135,6 +140,17 @@ export class MirrorTrick implements Trick {
   private transFrom: Vec2 = { x: 0.5, y: 0.5 };
   private glow = 0;
   private cues = new Set<string>();
+  /** the reflection with a mind of its own: a ring of past frames (half size) */
+  private ring: [HTMLCanvasElement, CanvasRenderingContext2D][] = [];
+  private ringAt = 0;
+  private ringHead = 0;
+  private lagUntil = 0;
+  private nextLagAt = 0;
+  /** a fortune written in the glass */
+  private fortune: { text: string; at: number } | null = null;
+  private pointHold = 0;
+  private lastFortune = -1e9;
+  private fortuneIdx = Math.floor(Math.random() * FORTUNES.length);
 
   constructor() {
     [this.fogMask, this.fogG] = makeCanvas(FOG_C * 8, FOG_R * 8);
@@ -167,6 +183,10 @@ export class MirrorTrick implements Trick {
     this.prevWorld = -1;
     this.crop.ready = false;
     this.cues.clear();
+    this.lagUntil = 0;
+    this.nextLagAt = 0;
+    this.fortune = null;
+    this.pointHold = 0;
   }
 
   wantsSegmentation(active: boolean) {
@@ -440,7 +460,32 @@ export class MirrorTrick implements Trick {
         }
         break;
       }
-      case 'revealed':
+      case 'revealed': {
+        // now and then the reflection starts copying you… a second too late
+        if (!this.nextLagAt) this.nextLagAt = t + 15000;
+        if (t > this.nextLagAt && this.lagUntil < t) {
+          this.lagUntil = t + 7000;
+          this.nextLagAt = t + 35000;
+          ctx.fairy({ kind: 'magic', key: 'mirror:lag' });
+          ctx.sfx('ghost-woo', 0.35);
+        }
+        // a finger on the glass: the mirror writes a fortune
+        const pointer = hands.find((h) => (h.features.shape === 'point' || (h.features.extended[1] && !h.features.extended[2] && !h.features.extended[3])) && Math.hypot(this.local(ctx, ctx.map(h.lm[LM.INDEX_TIP])).x, this.local(ctx, ctx.map(h.lm[LM.INDEX_TIP])).y) < 0.9);
+        this.pointHold = pointer ? this.pointHold + dt : 0;
+        if (this.pointHold > 0.7 && t - this.lastFortune > 9000) {
+          this.lastFortune = t;
+          this.pointHold = 0;
+          this.fortuneIdx = (this.fortuneIdx + 1) % FORTUNES.length;
+          const key = FORTUNES[this.fortuneIdx];
+          this.fortune = { text: MAGIC_LINES[key][0].text.replace(/^[^:]*:\s*/, ''), at: t };
+          ctx.fairy({ kind: 'magic', key });
+          ctx.sfx('chime', 0.6);
+        }
+        if (!this.cues.has('hint-fortune') && t - this.phaseAt > 22000) {
+          this.cues.add('hint-fortune');
+          ctx.fairy({ kind: 'magic', key: 'mirror:hint-fortune' });
+        }
+      }
         this.secretHold = pressed ? this.secretHold + dt : Math.max(0, this.secretHold - dt * 1.5);
         if (this.secretHold >= SECRET_S) this.openSecret(ctx);
         if (t - this.phaseAt > 9000 && this.visited.size === 1 && !this.cues.has('hint-swipe')) {
@@ -570,6 +615,9 @@ export class MirrorTrick implements Trick {
         g.stroke();
       }
     }
+    g.globalCompositeOperation = 'source-over';
+    this.drawFortune(g, t);
+    g.globalCompositeOperation = 'lighter';
     // a slow sheen sweeping across the old glass
     const sw = ((s * 0.09) % 1.6) - 0.3;
     const sx = -GA + sw * GA * 2;
@@ -589,6 +637,67 @@ export class MirrorTrick implements Trick {
       g.globalAlpha = alpha * clamp(0.5 * this.glow + 0.25 * this.secretK);
       g.drawImage(glowSprite(w.aura), -GA * 1.5, -GB * 1.4, GA * 3, GB * 2.8);
     }
+    g.restore();
+  }
+
+  /** keep the last second of reflections; while the mirror plays its trick, show the old one */
+  private lagReflection(t: number, W: number, H: number) {
+    const lagging = t < this.lagUntil;
+    if (!this.ring.length) for (let i = 0; i < LAG_FRAMES; i++) this.ring.push(makeCanvas(W / 2, H / 2));
+    if (t - this.ringAt > 50) {
+      this.ringAt = t;
+      this.ringHead = (this.ringHead + 1) % LAG_FRAMES;
+      const [, rg] = this.ring[this.ringHead];
+      rg.clearRect(0, 0, W / 2, H / 2);
+      rg.drawImage(this.pc, 0, 0, W / 2, H / 2);
+    }
+    if (lagging) {
+      // the oldest frame: about 1.2 s ago
+      const [old] = this.ring[(this.ringHead + 1) % LAG_FRAMES];
+      this.pg.globalCompositeOperation = 'copy';
+      this.pg.drawImage(old, 0, 0, W, H);
+      this.pg.globalCompositeOperation = 'source-over';
+    }
+  }
+
+  /** a fortune in glowing gold script, written into the glass (glass coordinates) */
+  private drawFortune(g: CanvasRenderingContext2D, t: number) {
+    const f = this.fortune;
+    if (!f) return;
+    const e = (t - f.at) / 1000;
+    if (e > 8) {
+      this.fortune = null;
+      return;
+    }
+    const a = clamp(e / 0.8) * clamp((8 - e) / 1.2);
+    const fs = 30;
+    g.save();
+    g.font = `italic 600 ${fs}px "Cormorant Garamond", Georgia, serif`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    const words = f.text.split(' ');
+    const lines: string[] = [];
+    let cur = '';
+    for (const w of words) {
+      const tryS = cur ? `${cur} ${w}` : w;
+      if (g.measureText(tryS).width > GA * 1.45 && cur) {
+        lines.push(cur);
+        cur = w;
+      } else cur = tryS;
+    }
+    if (cur) lines.push(cur);
+    const y0 = -GB * 0.55 - ((lines.length - 1) * fs * 1.15) / 2;
+    // written letter by letter, as if by an invisible hand
+    const shown = Math.floor(clamp(e / 2.4) * f.text.length);
+    let used = 0;
+    g.shadowColor = 'rgba(255,200,90,0.9)';
+    g.shadowBlur = 14;
+    g.fillStyle = `rgba(255,232,160,${a})`;
+    lines.forEach((ln, i) => {
+      const part = ln.slice(0, Math.max(0, shown - used));
+      used += ln.length + 1;
+      if (part) g.fillText(part, 0, y0 + i * fs * 1.15);
+    });
     g.restore();
   }
 
@@ -759,6 +868,7 @@ export class MirrorTrick implements Trick {
     pg.scale(-1, 1);
     pg.drawImage(cut ?? video, sx, sy, sw, sh, 0, 0, W, H);
     pg.restore();
+    this.lagReflection(ctx.t, W, H);
     if (!cut) {
       // no mask yet: feather the camera image into the world
       pg.globalCompositeOperation = 'destination-in';

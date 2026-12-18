@@ -46,6 +46,38 @@ interface Animal {
   walk: number;
   look: Vec2;
   seed: number;
+  /** a cute little action it is doing right now */
+  cute: CuteKind | null;
+  cuteT: number; // s since the action began
+  nextCute: number;
+  /** was a hand close last frame? (to notice a hand arriving) */
+  noticed: boolean;
+  /** a squash on landing, 0..1 */
+  squash: number;
+}
+
+type CuteKind = 'tilt' | 'bounce' | 'wiggle' | 'peek' | 'spin';
+const CUTE_DUR: Record<CuteKind, number> = { tilt: 1.3, bounce: 0.9, wiggle: 0.8, peek: 1.2, spin: 0.9 };
+
+interface Heart {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  age: number;
+  life: number;
+  size: number;
+  hue: string;
+}
+
+/** a small filled heart, centred on (0,0), about `s` px wide */
+function heartPath(g: CanvasRenderingContext2D, s: number) {
+  const k = s / 2;
+  g.beginPath();
+  g.moveTo(0, k * 0.7);
+  g.bezierCurveTo(-k * 1.2, -k * 0.1, -k * 0.55, -k * 1.05, 0, -k * 0.45);
+  g.bezierCurveTo(k * 0.55, -k * 1.05, k * 1.2, -k * 0.1, 0, k * 0.7);
+  g.closePath();
 }
 
 /** half the photo's width on stage, px */
@@ -68,6 +100,7 @@ export class HatTrick implements Trick {
   private posF = new VecFilter(2.5, 0.06);
   private handLen = 0;
   private animals: Animal[] = [];
+  private heartList: Heart[] = [];
   private order: AnimalId[] = [];
   /** swings in this show: 0..2 animals, 3 = fail, 4 = phoenix, 5 = dragon, then animals forever */
   swings = 0;
@@ -95,6 +128,7 @@ export class HatTrick implements Trick {
     this.broken = 0;
     this.glow = 0;
     this.animals = [];
+    this.heartList = [];
     this.order = [];
     this.swings = 0;
     this.phoenix = null;
@@ -177,6 +211,11 @@ export class HatTrick implements Trick {
       walk: 0,
       look: { x: 0, y: 0 },
       seed: Math.random() * 100,
+      cute: null,
+      cuteT: 0,
+      nextCute: this.now + rand(2.5, 4.5),
+      noticed: false,
+      squash: 0,
     };
     this.animals.push(a);
     this.glow = 1;
@@ -250,6 +289,13 @@ export class HatTrick implements Trick {
     const dt = ctx.dt;
     if (!active) return;
     const hand = ctx.hands.right;
+    for (const h of this.heartList) {
+      h.age += dt;
+      if (h.age < 0) continue;
+      h.x += (h.vx + Math.sin((h.age + h.size) * 5) * 22) * dt;
+      h.y += h.vy * dt;
+    }
+    this.heartList = this.heartList.filter((h) => h.age < h.life);
 
     // ---- the hat: appears over an open right palm and rides on it
     const open = hand && !hand.stale && (hand.features.shape === 'open' || hand.features.shape === 'spread');
@@ -441,6 +487,27 @@ export class HatTrick implements Trick {
     const ly = look ? clamp((look.y - (a.pos.y - a.S * 0.7)) / (a.S * 2), -1, 1) : 0.2;
     a.look = { x: lerp(a.look.x, lx, clamp(dt * 6)), y: lerp(a.look.y, ly, clamp(dt * 6)) };
     if (handNear > 0.3) a.joy = Math.max(a.joy, handNear);
+    // ---- a hand arrives: it notices, gives a happy hop and a little heart
+    const near = handNear > 0.25;
+    if (near && !a.noticed) {
+      if (a.hopT <= 0 && m !== 'float' && m !== 'flutter') this.hop(a, 0.8);
+      else this.startCute(a, 'wiggle', now);
+      this.hearts(a, 3);
+    }
+    a.noticed = near ? true : handNear < 0.1 ? false : a.noticed;
+    // ---- cute little things it does on its own
+    a.squash = Math.max(0, a.squash - dt * 4);
+    if (a.cute) {
+      a.cuteT += dt;
+      if (a.cuteT >= CUTE_DUR[a.cute]) {
+        if (a.cute === 'bounce' || a.cute === 'spin') this.hearts(a, 2);
+        a.cute = null;
+      }
+    } else if (now > a.nextCute && a.hopT <= 0 && a.walk < 0.25) {
+      a.nextCute = now + rand(3, 6.5);
+      const kinds: CuteKind[] = m === 'float' || m === 'flutter' ? ['spin', 'wiggle', 'tilt'] : m === 'stomp' ? ['tilt', 'wiggle', 'bounce'] : ['tilt', 'bounce', 'wiggle', 'peek', 'bounce'];
+      this.startCute(a, pick(kinds), now);
+    }
     if (Math.abs(lx) > 0.2) a.facing = Math.sign(lx);
 
     // ---- its own way of moving
@@ -458,7 +525,10 @@ export class HatTrick implements Trick {
         const k = 1 - a.hopT / 0.5;
         a.hopT -= dt;
         a.pos.y = a.to.y - Math.sin(clamp(k) * Math.PI) * a.hopH;
-        if (a.hopT <= 0) a.pos.y = a.to.y;
+        if (a.hopT <= 0) {
+          a.pos.y = a.to.y;
+          a.squash = 1; // a soft squish as it lands
+        }
       } else if (now > a.nextMove) {
         a.nextMove = now + rand(1.6, 3.5);
         // hoppers hop about, trotters and waddlers wander a few steps,
@@ -482,6 +552,27 @@ export class HatTrick implements Trick {
       a.callUntil = now + 0.7;
       sound.animal(a.def.id, 0.55);
     }
+  }
+
+  private startCute(a: Animal, kind: CuteKind, now: number) {
+    a.cute = kind;
+    a.cuteT = 0;
+    a.nextCute = Math.max(a.nextCute, now + 2.5);
+    a.joy = Math.max(a.joy, 0.7);
+  }
+
+  private hearts(a: Animal, n: number) {
+    for (let i = 0; i < n && this.heartList.length < 40; i++)
+      this.heartList.push({
+        x: a.pos.x + rand(-0.25, 0.25) * a.S,
+        y: a.pos.y - a.S * a.grow * rand(0.85, 1.05),
+        vx: rand(-18, 18),
+        vy: rand(-70, -45),
+        age: -i * 0.12,
+        life: rand(1.3, 1.8),
+        size: Math.max(14, a.S * rand(0.15, 0.2)),
+        hue: pick(['#ff6f9c', '#ff8fb6', '#ffb3cf', '#ff5f8a']),
+      });
   }
 
   private hop(a: Animal, height: number) {
@@ -526,8 +617,35 @@ export class HatTrick implements Trick {
     // animals, back to front
     const sorted = [...this.animals].sort((a, b) => a.pos.y - b.pos.y);
     for (const a of sorted) this.renderAnimal(g, ctx, a, now);
+    this.renderHearts(g);
     this.phoenix?.render(g, ctx);
     this.dragon?.render(g, ctx);
+  }
+
+  private renderHearts(g: CanvasRenderingContext2D) {
+    for (const h of this.heartList) {
+      if (h.age < 0) continue;
+      const k = h.age / h.life;
+      const a = Math.min(1, h.age * 6) * (1 - k * k);
+      const s = h.size * (0.6 + Math.min(1, h.age * 4) * 0.4);
+      g.save();
+      g.translate(h.x, h.y);
+      g.rotate(Math.sin(h.age * 4 + h.size) * 0.25);
+      g.globalAlpha = a;
+      heartPath(g, s);
+      g.shadowColor = h.hue;
+      g.shadowBlur = s * 0.6;
+      g.fillStyle = h.hue;
+      g.fill();
+      g.shadowBlur = 0;
+      // a little shine
+      g.globalAlpha = a * 0.7;
+      g.fillStyle = '#ffffff';
+      g.beginPath();
+      g.ellipse(-s * 0.2, -s * 0.2, s * 0.09, s * 0.06, -0.6, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+    }
   }
 
   private renderAnimal(g: CanvasRenderingContext2D, ctx: FrameContext, a: Animal, now: number) {
@@ -550,7 +668,43 @@ export class HatTrick implements Trick {
       bob = -Math.abs(Math.sin(step)) * H * 0.025 * gait;
       if (def.motion === 'waddle') tilt += Math.sin(step) * 0.07 * Math.max(gait, 0.15);
     }
-    const breathe = 1 + Math.sin(t * (def.size > 0.24 ? 1.6 : 2.6)) * 0.012;
+    let breathe = 1 + Math.sin(t * (def.size > 0.24 ? 1.6 : 2.6)) * 0.012;
+    // ---- the cute things: a head tilt, a happy bounce, a wiggle, a peek-a-boo, a twirl
+    let sx = 1;
+    if (a.state === 'idle' && a.cute && !ctx.reducedMotion) {
+      const k = clamp(a.cuteT / CUTE_DUR[a.cute]);
+      const env = Math.sin(k * Math.PI);
+      switch (a.cute) {
+        case 'tilt':
+          // a curious tilt to one side, a pause, then back ("who, me?")
+          tilt += Math.sin(k * Math.PI) * 0.16 * (a.seed % 2 < 1 ? 1 : -1);
+          break;
+        case 'bounce': {
+          // two little happy bounces, squishing on each landing
+          const ph = (k * 2) % 1;
+          bob -= Math.sin(ph * Math.PI) * H * 0.09;
+          if (ph < 0.12 || ph > 0.92) breathe *= 0.94;
+          break;
+        }
+        case 'wiggle':
+          tilt += Math.sin(k * Math.PI * 6) * 0.09 * env;
+          sx *= 1 + Math.sin(k * Math.PI * 6) * 0.03 * env;
+          break;
+        case 'peek':
+          // ducks down as if hiding, then pops back up with a stretch
+          breathe *= k < 0.55 ? 1 - Math.sin((k / 0.55) * Math.PI) * 0.16 : 1 + Math.sin(((k - 0.55) / 0.45) * Math.PI) * 0.07;
+          break;
+        case 'spin':
+          // a twirl in the air (a flip of the photo through a squeeze)
+          sx *= Math.cos(k * Math.PI * 2);
+          bob -= env * H * 0.06;
+          break;
+      }
+    }
+    if (a.squash > 0 && !ctx.reducedMotion) {
+      breathe *= 1 - a.squash * 0.07;
+      sx *= 1 + a.squash * 0.05;
+    }
     // ---- a soft contact shadow, so it sits in the room (shrinks as it leaves the floor)
     if (!air && a.state !== 'emerge') {
       const ground = a.state === 'idle' ? a.to.y : Math.max(a.pos.y, a.to.y);
@@ -583,7 +737,7 @@ export class HatTrick implements Trick {
     g.rotate(tilt);
     // flip a side-on photo so the animal faces where it is going
     const flip = def.facing === 'front' ? 1 : def.facing === 'left' ? -a.facing : a.facing;
-    g.scale(flip, breathe);
+    g.scale(flip * sx, breathe);
     if (img) {
       g.imageSmoothingQuality = 'medium';
       g.drawImage(img, -W / 2, -H, W, H);
