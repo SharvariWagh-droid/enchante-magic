@@ -6,7 +6,9 @@ import { drawAurelion, drawFlameTail } from '../awakening/aurelion';
 import { drawSerpentBody, spineFromTrail } from '../awakening/serpent';
 import type { FrameContext } from '../types';
 import { PhoenixLink } from '../../gl/phoenix/phoenixLink';
+import { DragonLink } from '../../gl/dragon/dragonLink';
 export { preloadPhoenixGL } from '../../gl/phoenix/phoenixLink';
+export { preloadDragonGL } from '../../gl/dragon/dragonLink';
 
 /**
  * The hat itself, and the two grand finale creatures (phoenix, dragon).
@@ -282,6 +284,8 @@ export class Dragon {
   private R: number;
   private roared = false;
   private flapT = 0;
+  /** the real 3D dragon on the WebGL layer (null until loaded, or without WebGL) */
+  private gl = new DragonLink('fire');
   constructor(
     private from: Vec2,
     now: number,
@@ -291,6 +295,11 @@ export class Dragon {
     this.head = { ...from };
     this.R = unit * 0.075;
     for (let i = 0; i < SEGS * 4; i++) this.hist.push({ ...from });
+  }
+
+  /** frees the 3D dragon (spell change, reset, or when it has flown away) */
+  dispose() {
+    this.gl.dispose();
   }
 
   /** is it breathing fire now? */
@@ -316,6 +325,7 @@ export class Dragon {
     const e = (ctx.t - this.t0) / 1000;
     if (e > DRAGON_S) {
       this.done = true;
+      this.dispose();
       return;
     }
     if (!this.roared && e > 3.4) {
@@ -337,7 +347,7 @@ export class Dragon {
     const R = this.R * clamp(e / 0.6, 0.3, 1);
     // fire breath: a cone of flame from the jaws
     if (this.breathing(e)) {
-      const n = Math.round(10 * ctx.intensity + 2);
+      const n = Math.round((this.gl.ready ? 4 : 10) * ctx.intensity + 2);
       const mouth = { x: p.x + Math.cos(this.heading) * R * 1.25, y: p.y + Math.sin(this.heading) * R * 1.25 };
       // the jaw opens downward, so the flames angle a little below the snout
       const dir = this.heading + (Math.cos(this.heading) >= 0 ? 0.25 : -0.25);
@@ -378,11 +388,39 @@ export class Dragon {
   render(g: CanvasRenderingContext2D, ctx: FrameContext) {
     const e = (ctx.t - this.t0) / 1000;
     const t = ctx.t / 1000;
-    const { S, L } = this.dims(ctx, e);
+    const d = this.dims(ctx, e);
+    // the 3D dragon reads larger than the flat one (wings, depth), so it is drawn a little smaller
+    const sc = this.gl.ready ? 0.8 : 1;
+    const S = d.S * sc;
+    const L = d.L * sc;
     const N = 56;
     const spine = spineFromTrail(this.hist, N, L / N, { x: 0, y: 1 });
     if (spine.length < 3) return;
     const fire = this.breathing(e);
+    if (this.gl.ready) {
+      // the 3D dragon is on the WebGL layer; here the room dims like a theatre and
+      // its fire lights the air around it
+      const k = clamp(e / 0.8) * (1 - clamp((e - (DRAGON_S - 1.2)) / 1.2));
+      const { w, h } = ctx.view;
+      g.save();
+      g.globalAlpha = 0.42 * k;
+      g.fillStyle = '#0c0612';
+      g.fillRect(0, 0, w, h);
+      g.restore();
+      const br = clamp((e - 3.5) / 0.3) * (1 - clamp((e - 4.85) / 0.25));
+      radialGlow(g, this.head.x, this.head.y, S * 0.6, '#ff7a2e', 0.12 + 0.35 * br);
+      this.gl.update({
+        spine,
+        S,
+        flap: e * 5.2,
+        breath: br,
+        jaw: fire ? 0.8 + 0.12 * Math.sin(t * 14) : 0.12 + 0.08 * Math.sin(t * 3),
+        t,
+        dt: ctx.dt,
+        alpha: clamp(e / 0.35),
+      });
+      return;
+    }
     radialGlow(g, this.head.x, this.head.y, S * 0.45, '#ff7a2e', fire ? 0.45 : 0.16);
     // the body tapers from a thick chest to a whip-thin tail
     const width = (u: number) => S * (u < 0.08 ? 0.03 + u * 0.3 : u < 0.3 ? 0.055 - (u - 0.3) * 0.02 : 0.055 * (1 - (u - 0.3) / 0.7) + 0.004);

@@ -11,11 +11,12 @@ _Last updated: 2026-12-19 · branch `phase7-cinematic` (from `phase3-awakening` 
 
 ## 12. EXACT NEXT STEP
 
-**The butterflies are now 3D (P7-4: hinged wings, 3D body, in the Umbrella &
-Butterflies spell), with real wingbeats, and the garden behind you shows three new
-real flower photos (user feedback, Dec 19). Tested headless and pushed. Waiting for
+**P7-5 dragons, part 1 done: the Never-Ending Hat dragon and Glaciarch (the Frost
+Awakening dragon) fly in real 3D (Dec 19). Tested headless and pushed. Waiting for
 the user's verdict.**
-Next if approved: dragons (hat dragon, Awakening dragons, baby dragons).
+Next: the baby dragon of the Dragon Egg spell. It is still the painted 2.5D hatchling.
+It looks good and is cute already, and it has many interactions (boop, eye-tracking, goodbye).
+A 3D version is a separate, larger job: ask the user before rebuilding it.
 
 ---
 
@@ -26,7 +27,7 @@ Next if approved: dragons (hat dragon, Awakening dragons, baby dragons).
 | 1 | Project audit + this document | ✅ done (audit only, no code changes) |
 | 2 | Visual architecture: WebGL layer, shaders, asset pipeline, per-spell isolation | ✅ core done (GL layer, bloom, fire shaders, lazy loading, isolation); more shader libs come with each spell |
 | 3 | Pip upgrade (animation, expressions, reactions) | ☐ |
-| 4 | Existing spell upgrades (flowers, dragons, phoenix, elements, rose, …) | 🔶 Phoenix v2 done (hat, Fire Awakening, Thunderbird); 3D flowers in Flower Ritual, Living Flower and Enchanted Rose; 3D butterflies; next: dragons |
+| 4 | Existing spell upgrades (flowers, dragons, phoenix, elements, rose, …) | 🔶 Phoenix v2 done (hat, Fire Awakening, Thunderbird); 3D flowers in Flower Ritual, Living Flower and Enchanted Rose; 3D butterflies; 3D hat dragon + Frost Dragon; next: baby dragon (ask) |
 | 5 | New spells: Chronos, Aquaria, Wings of Transformation, Miniatura, Alchemia | ☐ |
 | 6 | UI transformation | ☐ |
 | 7 | Performance optimisation + quality scaling | ☐ |
@@ -162,6 +163,14 @@ different technique is needed, not more tuning.**
 - `src/gl/butterflies/ButterflyGL.ts`: a swarm of 3D butterflies in two instanced batches: two hinged wings each (the six painted species from one texture atlas), turned about the body axis with a slight bend toward the tips; lit by angle, duller pale undersides, scale sheen, Morpho blue→violet at grazing angles; a 3D body (thorax, ringed abdomen, head, clubbed antennae) with a fur rim light; drawn smallest first; inline mode (`drawInto`)
 - `src/gl/butterflies/butterflyLink.ts`: lazy handle with 2D fallback
 - `src/show/butterfly/flight.ts`: how real butterflies move their wings: quick downstroke, slower upstroke, wings dipping below the body, twist through the stroke, the body pushed up by each beat; short glides in a shallow V; perched with wings closed over the back, now and then basking open (unit-tested in `tests/butterflyFlight.test.ts`)
+- `src/gl/dragon/DragonGL.ts` (P7-5): a real 3D western dragon driven by the 2D flight path (spine):
+  - The body is a tube of 64 rings that rolls through turns (3/4 top-down view). It has overlapping arc-edged scales, belly plates and glowing crevices (fire).
+  - Each wing has a rig (shoulder, elbow, wrist and 4 fingers) with a veined membrane that sags between the fingers.
+  - Back spikes and a tail spade, 4 tucked legs with claws.
+  - The head has a skull, brows, horns, cheek spikes, slit-pupil eyes, nostrils, a hinged jaw and teeth.
+  - A fire jet (fbm shader), or a frost mist for the frost palette.
+  - Two palettes: `fire` (black-red with ember glow) and `frost` (ice blue and white).
+- `src/gl/dragon/dragonLink.ts`: a lazy handle, with the 2D dragon as the fallback
 - `public/garden/garden-lantana.webp`, `garden-poppies.webp`, `garden-pink-wildflowers.webp`: the new garden photos (NASA, credits in `docs/GARDEN_CREDITS.md`)
 
 ## 6. Files modified
@@ -184,6 +193,10 @@ different technique is needed, not more tuning.**
   - `ButterflyGL.ts`: wing angle and twist per wing (fore edge leads, hindwing trails), wings may dip below the body, roll about the body, light through the wings when lit from behind, darker furry wing roots, paler undersides, the far wing of each butterfly drawn first
   - `public/garden/meadow-blanketflowers.webp` removed (replaced); `meadow-pink-wildflowers.webp` kept (the Magical Mirror's Fae Meadow uses it)
   - `docs/GARDEN_CREDITS.md`: new credits
+- P7-5 dragons:
+  - `src/show/hat/creatures.ts`: the hat dragon is 3D (drawn at 0.8× the 2D size), the room dims, its fire lights the air, fewer 2D flame particles. The 2D dragon is the fallback.
+  - `HatTrick.ts`: preloads the 3D dragon and disposes it on exit and reset.
+  - `src/show/awakening/iceScene.ts`: Glaciarch is 3D (frost palette, 0.72× the 2D size). It breathes frost mist about 1.6 s into its flight. It is preloaded while the crystal grows and disposed after the flight and on reset. The 2D dragon is the fallback.
 - `src/styles/global.css`: `.stage-gl`
 - `package.json`: `three` 0.181 (+ `@types/three`)
 
@@ -271,6 +284,7 @@ Baseline at f3a4b91, before any change:
 - In the upright display pose the body reads slim and long; acceptable, may be tuned.
 - Real-GPU fps of the v2 phoenix and the 3D flowers is unverified (needs the user's P meter).
 - 3D butterflies: real-GPU fps unverified (P meter); butterflies landing on you can only be seen with a real camera (open both palms, stay still); the glow while flying and the shadow when landed are still 2D; seen far off-centre, perspective makes one wing look broader than the other (real 3D, not a bug); Shadow Puppets' butterfly stays 2D.
+- 3D dragons: real-GPU fps unverified (P meter). The flight paths and timing are the same as the 2D dragons. While the Frost Dragon bursts out of the crystal, its tail trails straight down (as in 2D). The baby dragon (Dragon Egg) is still painted 2.5D. The 3D overlay draws above Pip's bubble while a dragon passes it (same as the phoenix).
 - 3D flowers: lavender stays 2D; tiara, Elements and Finale small flowers are still 2D. Rose: landed petals are 2D sprites.
 
 ## 11. Remaining tasks (plan)

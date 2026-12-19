@@ -6,7 +6,7 @@ import { glowSprite, starSprite } from '../../effects/sprites';
 import { heldFor } from '../../vision/HandTracker';
 import { LM } from '../../vision/types';
 import { ANIMALS, animalById, animalPhoto, preloadAnimals, type AnimalDef, type AnimalId } from '../hat/animals';
-import { Dragon, Phoenix, drawTopHat, popSparkles, preloadPhoenixGL } from '../hat/creatures';
+import { Dragon, Phoenix, drawTopHat, popSparkles, preloadDragonGL, preloadPhoenixGL } from '../hat/creatures';
 import type { FrameContext, Trick, TrickStatus } from '../types';
 
 /**
@@ -121,13 +121,19 @@ export class HatTrick implements Trick {
   enter() {
     preloadAnimals();
     preloadPhoenixGL();
+    preloadDragonGL();
   }
   exit() {
-    // the 3D phoenix never follows you into another spell
+    // the 3D phoenix and dragon never follow you into another spell
     if (this.phoenix) {
       this.phoenix.dispose();
       this.phoenix = null;
       if (this.phase === 'phoenix') this.phase = 'ready';
+    }
+    if (this.dragon) {
+      this.dragon.dispose();
+      this.dragon = null;
+      if (this.phase === 'dragon') this.phase = 'ready';
     }
   }
   reset() {
@@ -141,6 +147,7 @@ export class HatTrick implements Trick {
     this.swings = 0;
     this.phoenix?.dispose();
     this.phoenix = null;
+    this.dragon?.dispose();
     this.dragon = null;
     this.posF.reset();
     this.handLen = 0;

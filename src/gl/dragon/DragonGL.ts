@@ -1,0 +1,1048 @@
+/**
+ * A real 3D dragon on the WebGL layer (the Never-Ending Hat's finale dragon and,
+ * with the frost palette, the Awakening's Frost Dragon).
+ *
+ * It follows the spine the 2D spell already computes from its flight path (head
+ * first, stage px), so the choreography stays the spell's own; this module only
+ * gives it a body:
+ * - a scaled body tube (rebuilt each frame along the spine): overlapping scales of
+ *   an even size along the whole body, belly plates, a darker dorsal ridge, glowing
+ *   crevices between the scales (embers / frost light), glossy highlights;
+ * - raked dorsal spikes and a spade at the tail tip;
+ * - a head: skull, brow ridges, long snout, hinged lower jaw with teeth, a glowing
+ *   mouth, two pairs of swept horns, cheek spikes, eyes with slit pupils;
+ * - two bat-like wings on a bone rig (arm, forearm, four fingers) with a leathery
+ *   membrane between the bones, a scalloped trailing edge, veins, and light shining
+ *   through it when it is lit from behind; a wave runs out along the wing as it beats;
+ * - legs tucked under it in flight, with claws;
+ * - a fire jet (or a frost breath) from the jaws, lighting the head from below.
+ * The body rolls smoothly through a turn: half-way it shows its back to you.
+ */
+import * as THREE from 'three';
+import type { GLLayer } from '../GLLayer';
+import { FIRE_GLSL, NOISE_GLSL } from '../shaders/fireGlsl';
+
+export type DragonPalette = 'fire' | 'frost';
+
+export interface DragonPose {
+  /** body spine, head first, in stage px */
+  spine: { x: number; y: number }[];
+  /** the 2D body scale (px): the body is about 1.15·S long */
+  S: number;
+  /** wingbeat phase (rad) */
+  flap: number;
+  /** 0 … 1 how strongly it breathes fire */
+  breath: number;
+  /** 0 … 1 how far the jaw is open */
+  jaw: number;
+  /** seconds */
+  t: number;
+  dt: number;
+  alpha: number;
+}
+
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+
+function premulBlend<M extends THREE.Material>(m: M): M {
+  m.blending = THREE.CustomBlending;
+  m.blendSrc = THREE.OneFactor;
+  m.blendDst = THREE.OneMinusSrcAlphaFactor;
+  m.blendSrcAlpha = THREE.OneFactor;
+  m.blendDstAlpha = THREE.OneMinusSrcAlphaFactor;
+  m.transparent = true;
+  m.premultipliedAlpha = true;
+  return m;
+}
+
+// ------------------------------------------------------------------ palettes
+interface Pal {
+  back: THREE.Color;
+  side: THREE.Color;
+  belly: THREE.Color;
+  crev: THREE.Color; // glow between the scales
+  horn0: THREE.Color;
+  horn1: THREE.Color;
+  memTop: THREE.Color;
+  memLit: THREE.Color; // membrane with light through it
+  eye: THREE.Color;
+  mouth: THREE.Color;
+  spec: number;
+}
+const lin = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
+const PALETTES: Record<DragonPalette, Pal> = {
+  fire: {
+    back: lin(0.03, 0.007, 0.006),
+    side: lin(0.17, 0.022, 0.012),
+    belly: lin(0.42, 0.2, 0.07),
+    crev: lin(1.4, 0.34, 0.04),
+    horn0: lin(0.06, 0.035, 0.025),
+    horn1: lin(0.62, 0.5, 0.34),
+    memTop: lin(0.06, 0.012, 0.008),
+    memLit: lin(0.9, 0.16, 0.02),
+    eye: lin(2.4, 1.2, 0.12),
+    mouth: lin(2.2, 0.6, 0.06),
+    spec: 0.45,
+  },
+  frost: {
+    back: lin(0.26, 0.45, 0.62),
+    side: lin(0.5, 0.72, 0.86),
+    belly: lin(0.82, 0.92, 0.98),
+    crev: lin(0.35, 0.9, 1.6),
+    horn0: lin(0.6, 0.8, 0.95),
+    horn1: lin(0.95, 0.99, 1.0),
+    memTop: lin(0.34, 0.55, 0.72),
+    memLit: lin(0.55, 0.9, 1.3),
+    eye: lin(0.9, 2.2, 3.0),
+    mouth: lin(0.6, 1.4, 2.2),
+    spec: 0.9,
+  },
+};
+
+// ------------------------------------------------------------------ shaders
+const COMMON_GLSL = /* glsl */ `
+uniform float uAlpha;
+uniform float uTime;
+uniform float uBreath;
+uniform vec3 uMouth;
+uniform vec3 uMouthCol;
+vec3 toSRGB(vec3 c) { return pow(max(c, 0.0), vec3(1.0 / 2.2)); }
+const vec3 KEY = vec3(-0.38, 0.74, 0.56);
+// key light, sky fill, rim, and the warm light of its own breath
+vec3 lightUp(vec3 base, vec3 N, vec3 V, vec3 W, float specK, float gloss) {
+  vec3 L = normalize(KEY);
+  float diff = max(0.0, dot(N, L));
+  float wrap = max(0.0, (dot(N, L) + 0.4) / 1.4);
+  float sky = 0.5 + 0.5 * N.y;
+  vec3 col = base * (0.18 + 0.25 * sky + 0.85 * mix(diff, wrap, 0.35));
+  vec3 H = normalize(L + V);
+  col += vec3(1.0, 0.95, 0.88) * pow(max(0.0, dot(N, H)), gloss) * specK;
+  float rim = pow(1.0 - max(0.0, dot(N, V)), 3.0);
+  col += base * rim * 0.6 + vec3(0.04) * rim;
+  vec3 toM = uMouth - W;
+  float dm = length(toM);
+  col += uMouthCol * base * uBreath * max(0.0, dot(N, toM / max(dm, 1e-3))) * 3.0 / (1.0 + dm * dm * 0.0002);
+  return col;
+}
+`;
+
+const HIDE_VS = /* glsl */ `
+varying vec3 vN;
+varying vec3 vV;
+varying vec3 vW;
+varying vec2 vUv;
+varying vec3 vObj;
+void main() {
+  vUv = uv;
+  vObj = position;
+#ifdef USE_INSTANCING
+  vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0);
+  vN = normalize(normalMatrix * mat3(instanceMatrix) * normal);
+#else
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vN = normalize(normalMatrix * normal);
+#endif
+  vW = w.xyz;
+  vec4 mv = viewMatrix * w;
+  vV = -mv.xyz;
+  gl_Position = projectionMatrix * mv;
+}
+`;
+
+/** the scaled hide: BODY uses the tube's (arc, around) coordinates; otherwise object-space noise */
+const HIDE_FS = /* glsl */ `
+uniform vec3 uBack;
+uniform vec3 uSide;
+uniform vec3 uBelly;
+uniform vec3 uCrev;
+uniform float uSpec;
+uniform float uHeat;
+varying vec3 vN;
+varying vec3 vV;
+varying vec3 vW;
+varying vec2 vUv;
+varying vec3 vObj;
+${NOISE_GLSL}
+${COMMON_GLSL}
+void main() {
+  vec3 N = normalize(vN);
+  vec3 V = normalize(vV);
+  if (dot(N, V) < 0.0) N = -N;
+  vec3 base;
+  float crev = 0.0;
+  float gloss = 1.0;
+#ifdef BODY
+  // around: 0 the spine (dorsal) … 0.5 the belly … 1 the spine again
+  float ar = vUv.y;
+  float belly = 1.0 - smoothstep(0.13, 0.22, abs(ar - 0.5));
+  float dors = 1.0 - smoothstep(0.0, 0.12, min(ar, 1.0 - ar));
+  // overlapping scales, an even size all along the body (arc is in scale rows)
+  vec2 q = vec2(vUv.x, ar * 14.0);
+  float row = floor(q.x);
+  q.y += 0.5 * mod(row, 2.0);
+  vec2 c = fract(q);
+  // each scale's free edge is an arc on its tail side; the next row overlaps the rest
+  float d = length((c - vec2(-0.1, 0.5)) * vec2(1.0, 1.35));
+  float edge = abs(d - 0.98);
+  float side = min(c.y, 1.0 - c.y);
+  float scale = smoothstep(0.0, 0.07, edge) * smoothstep(0.0, 0.05, side + 0.02);
+  // a raised keel down the middle of each scale catches the light
+  float shade = 0.7 + 0.35 * (1.0 - smoothstep(0.0, 0.35, abs(c.y - 0.5))) * (1.0 - c.x * 0.6);
+  // belly plates: wide transverse bands
+  float plate = smoothstep(0.0, 0.12, fract(vUv.x * 0.5)) * (1.0 - smoothstep(0.85, 1.0, fract(vUv.x * 0.5)));
+  base = mix(uSide, uBack, dors);
+  base = mix(base, uBack, smoothstep(0.35, 0.0, abs(ar - 0.5) - 0.15) * 0.0);
+  vec3 scl = base * shade * (0.82 + 0.3 * hash12(vec2(row, floor(q.y))));
+  base = mix(base * 0.3, scl, scale);
+  base = mix(base, uBelly * (0.55 + 0.45 * plate), belly);
+  crev = (1.0 - scale) * (1.0 - belly) + (1.0 - plate) * belly * 0.5;
+  gloss = mix(40.0, 18.0, belly);
+#else
+  float n = vnoise(vObj.xy * 9.0 + vObj.z * 5.0);
+  float n2 = vnoise(vObj.zy * 14.0 + 3.1);
+  base = uSide * (0.7 + 0.5 * n) * (0.85 + 0.25 * n2);
+  base = mix(base, uBack, smoothstep(0.1, 0.5, vObj.y));
+  crev = smoothstep(0.55, 0.3, n) * 0.5;
+  gloss = 30.0;
+#endif
+  vec3 col = lightUp(base, N, V, vW, uSpec * (1.0 - crev * 0.7), gloss);
+  // the glow between the scales: embers that breathe, or frost light
+  float pulse = 0.55 + 0.45 * vnoise(vec2(vUv.x * 0.7 - uTime * 0.9, vUv.y * 6.0));
+  col += uCrev * pow(crev, 3.0) * uHeat * pulse * 0.6;
+  gl_FragColor = vec4(toSRGB(col) * uAlpha, uAlpha);
+}
+`;
+
+/** horns, teeth, spikes, claws, bones: smooth, glossy, darker at the root */
+const HORN_FS = /* glsl */ `
+uniform vec3 uRoot;
+uniform vec3 uTip;
+uniform float uSpec;
+varying vec3 vN;
+varying vec3 vV;
+varying vec3 vW;
+varying vec2 vUv;
+varying vec3 vObj;
+${COMMON_GLSL}
+void main() {
+  vec3 N = normalize(vN);
+  vec3 V = normalize(vV);
+  if (dot(N, V) < 0.0) N = -N;
+  float k = clamp(vUv.x, 0.0, 1.0);
+  vec3 base = mix(uRoot, uTip, smoothstep(0.1, 1.0, k));
+  // fine growth ridges
+  base *= 0.86 + 0.14 * sin(k * 60.0);
+  vec3 col = lightUp(base, N, V, vW, uSpec, 50.0);
+  gl_FragColor = vec4(toSRGB(col) * uAlpha, uAlpha);
+}
+`;
+
+/** a plain emissive part (eyes, mouth, nostrils), optionally with a slit pupil */
+const GLOW_FS = /* glsl */ `
+uniform vec3 uColor;
+uniform float uPower;
+varying vec3 vN;
+varying vec3 vV;
+varying vec3 vW;
+varying vec2 vUv;
+varying vec3 vObj;
+${COMMON_GLSL}
+void main() {
+  vec3 N = normalize(vN);
+  vec3 V = normalize(vV);
+  float f = max(0.0, dot(N, V));
+  vec3 col = uColor * uPower * (0.55 + 0.6 * f);
+#ifdef PUPIL
+  // a vertical slit across the front of the eye
+  float slit = smoothstep(0.16, 0.08, abs(vObj.x) / max(0.0001, length(vObj))) * smoothstep(0.0, 0.5, vObj.z / max(0.0001, length(vObj)));
+  col = mix(col, vec3(0.01), slit);
+  col += vec3(1.0) * pow(max(0.0, dot(N, normalize(normalize(KEY) + V))), 80.0) * 1.5;
+#endif
+  gl_FragColor = vec4(toSRGB(col) * uAlpha, uAlpha);
+}
+`;
+
+const MEM_VS = /* glsl */ `
+attribute float aEdge;
+attribute float aRad;
+varying vec3 vN;
+varying vec3 vV;
+varying vec3 vW;
+varying float vEdge;
+varying float vRad;
+varying vec2 vUv;
+void main() {
+  vEdge = aEdge;
+  vRad = aRad;
+  vUv = uv;
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vW = w.xyz;
+  vec4 mv = viewMatrix * w;
+  vV = -mv.xyz;
+  vN = normalize(normalMatrix * normal);
+  gl_Position = projectionMatrix * mv;
+}
+`;
+const MEM_FS = /* glsl */ `
+uniform vec3 uTop;
+uniform vec3 uLit;
+uniform float uSpec;
+uniform float uThin;
+varying vec3 vN;
+varying vec3 vV;
+varying vec3 vW;
+varying float vEdge;
+varying float vRad;
+varying vec2 vUv;
+${NOISE_GLSL}
+${COMMON_GLSL}
+void main() {
+  vec3 N = normalize(vN);
+  vec3 V = normalize(vV);
+  if (dot(N, V) < 0.0) N = -N;
+  vec3 L = normalize(KEY);
+  // veins branching out from the bones, and the leathery grain
+  float vein = smoothstep(0.05, 0.0, abs(fract(vUv.x * 5.0 + 0.6 * vnoise(vUv * 6.0)) - 0.5) - 0.44);
+  float grain = vnoise(vUv * 60.0);
+  // thicker, darker leather along the bones
+  float thick = 1.0 - smoothstep(0.0, 0.18, vEdge);
+  vec3 base = uTop * (0.75 + 0.3 * grain) * (1.0 + 0.6 * thick);
+  base = mix(base, base * 0.55, vein * 0.6);
+  vec3 col = lightUp(base, N, V, vW, uSpec * 0.08, 70.0);
+  // light shining through the membrane when it is lit from behind
+  float back = max(0.0, -dot(N, L));
+  float through = (back * 0.85 + 0.04) * (1.0 - thick * 0.8) * uThin;
+  col += uLit * through * (0.6 + 0.4 * grain) * (1.0 - vein * 0.5);
+  col += uMouthCol * uBreath * 0.08 * (1.0 - thick);
+  gl_FragColor = vec4(toSRGB(col) * uAlpha, uAlpha);
+}
+`;
+
+const JET_VS = /* glsl */ `
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+const JET_FS = /* glsl */ `
+uniform float uTime;
+uniform float uAlpha;
+uniform float uLen;
+varying vec2 vUv;
+${NOISE_GLSL}
+${FIRE_GLSL}
+vec3 toSRGB(vec3 c) { return pow(max(c, 0.0), vec3(1.0 / 2.2)); }
+void main() {
+  float x = vUv.x;               // 0 at the jaws … 1 at the far end
+  float y = vUv.y - 0.5;         // across
+  float w = mix(0.1, 0.5, pow(x, 0.7));
+  float n = fbm(vec2(x * 4.0 - uTime * 7.0, y * 3.0 / max(w, 0.05) + uTime * 1.3));
+  float n2 = fbm(vec2(x * 9.0 - uTime * 11.0, y * 7.0 - uTime * 2.0));
+  float across = abs(y) / w + 0.45 * (n - 0.5);
+  float dens = (1.0 - smoothstep(0.35, 1.0, across)) * smoothstep(0.0, 0.04, x) * (1.0 - smoothstep(0.55, 1.0, x / max(uLen, 0.01) + 0.35 * (n2 - 0.5)));
+  if (dens < 0.003) discard;
+#ifdef FROST
+  float heat = (1.2 - x) * (0.7 + 0.5 * n2);
+  vec3 col = mix(vec3(0.25, 0.55, 0.9), vec3(0.85, 0.97, 1.0), clamp(heat, 0.0, 1.0)) * (0.5 + 0.8 * n);
+  float a = dens * 0.55 * uAlpha;
+  gl_FragColor = vec4(toSRGB(col) * dens * uAlpha * 0.9, a);
+#else
+  float heat = (1.25 - x * 1.05) * (0.55 + 0.7 * n) * (1.0 - 0.35 * min(1.0, abs(y) / w));
+  vec3 col = fireColor(heat) * 2.2;
+  float a = dens * 0.25 * uAlpha;
+  gl_FragColor = vec4(toSRGB(col) * dens * uAlpha, a);
+#endif
+}
+`;
+
+// ------------------------------------------------------------------ geometry helpers
+/** a tube whose rings are placed every frame (body, bones, legs) */
+class Tube {
+  readonly geo = new THREE.BufferGeometry();
+  private pos: Float32Array;
+  private nor: Float32Array;
+  private uvA: Float32Array;
+  constructor(
+    readonly n: number,
+    readonly m: number,
+  ) {
+    const count = n * (m + 1);
+    this.pos = new Float32Array(count * 3);
+    this.nor = new Float32Array(count * 3);
+    this.uvA = new Float32Array(count * 2);
+    for (let i = 0; i < n; i++)
+      for (let j = 0; j <= m; j++) {
+        const k = i * (m + 1) + j;
+        this.uvA[k * 2] = i / (n - 1);
+        this.uvA[k * 2 + 1] = j / m;
+      }
+    const idx: number[] = [];
+    for (let i = 0; i < n - 1; i++)
+      for (let j = 0; j < m; j++) {
+        const a = i * (m + 1) + j;
+        const b = a + m + 1;
+        idx.push(a, b, a + 1, a + 1, b, b + 1);
+      }
+    this.geo.setIndex(idx);
+    this.geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
+    this.geo.setAttribute('normal', new THREE.BufferAttribute(this.nor, 3).setUsage(THREE.DynamicDrawUsage));
+    this.geo.setAttribute('uv', new THREE.BufferAttribute(this.uvA, 2).setUsage(THREE.DynamicDrawUsage));
+  }
+
+  /** rings at C[i] with radii (dorsal ry, side rx) in the frame (D up, B side) */
+  set(C: THREE.Vector3[], ry: number[], rx: number[], D: THREE.Vector3[], B: THREE.Vector3[], arc?: number[]) {
+    const { n, m } = this;
+    for (let i = 0; i < n; i++) {
+      const c = C[i];
+      const d = D[i];
+      const b = B[i];
+      const a = Math.max(ry[i], 1e-4);
+      const r = Math.max(rx[i], 1e-4);
+      for (let j = 0; j <= m; j++) {
+        const ph = (j / m) * Math.PI * 2;
+        const cs = Math.cos(ph);
+        const sn = Math.sin(ph);
+        const k = (i * (m + 1) + j) * 3;
+        this.pos[k] = c.x + d.x * a * cs + b.x * r * sn;
+        this.pos[k + 1] = c.y + d.y * a * cs + b.y * r * sn;
+        this.pos[k + 2] = c.z + d.z * a * cs + b.z * r * sn;
+        let nx = (d.x * cs) / a + (b.x * sn) / r;
+        let ny = (d.y * cs) / a + (b.y * sn) / r;
+        let nz = (d.z * cs) / a + (b.z * sn) / r;
+        const l = Math.hypot(nx, ny, nz) || 1;
+        nx /= l;
+        ny /= l;
+        nz /= l;
+        this.nor[k] = nx;
+        this.nor[k + 1] = ny;
+        this.nor[k + 2] = nz;
+        if (arc) this.uvA[(i * (m + 1) + j) * 2] = arc[i];
+      }
+    }
+    this.geo.attributes.position.needsUpdate = true;
+    this.geo.attributes.normal.needsUpdate = true;
+    if (arc) this.geo.attributes.uv.needsUpdate = true;
+  }
+
+  /** a tapered round rod through points P (radius r0 → r1), up-hint U */
+  rod(P: THREE.Vector3[], r0: number, r1: number, U: THREE.Vector3) {
+    const n = this.n;
+    const C: THREE.Vector3[] = [];
+    const D: THREE.Vector3[] = [];
+    const Bv: THREE.Vector3[] = [];
+    const R: number[] = [];
+    for (let i = 0; i < n; i++) {
+      const u = i / (n - 1);
+      const f = u * (P.length - 1);
+      const s = Math.min(P.length - 2, Math.floor(f));
+      const c = P[s].clone().lerp(P[s + 1], f - s);
+      const T = P[s + 1].clone().sub(P[s]).normalize();
+      const d = U.clone().addScaledVector(T, -U.dot(T));
+      if (d.lengthSq() < 1e-6) d.set(0, 0, 1).addScaledVector(T, -T.z);
+      d.normalize();
+      C.push(c);
+      D.push(d);
+      Bv.push(V().crossVectors(T, d));
+      R.push(r0 + (r1 - r0) * u);
+    }
+    this.set(C, R, R, D, Bv);
+  }
+
+  dispose() {
+    this.geo.dispose();
+  }
+}
+
+/** a static tapered horn along a curve, uv.x = 0 root … 1 tip */
+function hornGeometry(points: THREE.Vector3[], r0: number, r1: number, seg = 10, radial = 8) {
+  const curve = new THREE.CatmullRomCurve3(points);
+  const geo = new THREE.TubeGeometry(curve, seg, 1, radial, false);
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  const uv = geo.attributes.uv as THREE.BufferAttribute;
+  for (let i = 0; i <= seg; i++) {
+    const u = i / seg;
+    const c = curve.getPointAt(u);
+    const r = r0 + (r1 - r0) * Math.pow(u, 0.8);
+    for (let j = 0; j <= radial; j++) {
+      const k = i * (radial + 1) + j;
+      const p = V(pos.getX(k), pos.getY(k), pos.getZ(k)).sub(c).multiplyScalar(r).add(c);
+      pos.setXYZ(k, p.x, p.y, p.z);
+      uv.setX(k, u);
+    }
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** a cone with its base at the origin pointing along +y, uv.x 0 base … 1 tip */
+function spikeGeometry() {
+  const g = new THREE.ConeGeometry(0.5, 1, 7, 2, false);
+  g.translate(0, 0.5, 0);
+  const pos = g.attributes.position as THREE.BufferAttribute;
+  const uv = g.attributes.uv as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) uv.setX(i, pos.getY(i));
+  return g;
+}
+
+// ------------------------------------------------------------------ wing
+const FINGERS = 4;
+const GT = 8; // along a finger
+const GS = 6; // across a sector
+
+class Wing {
+  readonly mesh: THREE.Mesh;
+  readonly bones: Tube[] = [];
+  readonly boneMeshes: THREE.Mesh[] = [];
+  private geo = new THREE.BufferGeometry();
+  private pos: Float32Array;
+  private sectors: number;
+  private innerA = 12;
+  private innerB = 8;
+  constructor(
+    readonly side: number,
+    memMat: THREE.Material,
+    boneMat: THREE.Material,
+  ) {
+    this.sectors = FINGERS - 1;
+    const outer = this.sectors * (GT + 1) * (GS + 1);
+    const inner = (this.innerA + 1) * (this.innerB + 1);
+    const count = outer + inner;
+    this.pos = new Float32Array(count * 3);
+    const edge = new Float32Array(count);
+    const rad = new Float32Array(count);
+    const uv = new Float32Array(count * 2);
+    const idx: number[] = [];
+    let base = 0;
+    for (let s = 0; s < this.sectors; s++) {
+      for (let i = 0; i <= GT; i++)
+        for (let j = 0; j <= GS; j++) {
+          const k = base + i * (GS + 1) + j;
+          const sj = j / GS;
+          edge[k] = Math.min(sj, 1 - sj) * 2 * Math.max(0.25, i / GT);
+          rad[k] = i / GT;
+          uv[k * 2] = s + sj;
+          uv[k * 2 + 1] = i / GT;
+        }
+      for (let i = 0; i < GT; i++)
+        for (let j = 0; j < GS; j++) {
+          const a = base + i * (GS + 1) + j;
+          const b = a + GS + 1;
+          idx.push(a, b, a + 1, a + 1, b, b + 1);
+        }
+      base += (GT + 1) * (GS + 1);
+    }
+    for (let i = 0; i <= this.innerA; i++)
+      for (let j = 0; j <= this.innerB; j++) {
+        const k = base + i * (this.innerB + 1) + j;
+        const bj = j / this.innerB;
+        edge[k] = Math.min(1 - bj, bj * 0.5 + 0.3);
+        rad[k] = i / this.innerA;
+        uv[k * 2] = this.sectors + bj;
+        uv[k * 2 + 1] = i / this.innerA;
+      }
+    for (let i = 0; i < this.innerA; i++)
+      for (let j = 0; j < this.innerB; j++) {
+        const a = base + i * (this.innerB + 1) + j;
+        const b = a + this.innerB + 1;
+        idx.push(a, b, a + 1, a + 1, b, b + 1);
+      }
+    this.geo.setIndex(idx);
+    this.geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
+    this.geo.setAttribute('aEdge', new THREE.BufferAttribute(edge, 1));
+    this.geo.setAttribute('aRad', new THREE.BufferAttribute(rad, 1));
+    this.geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    this.mesh = new THREE.Mesh(this.geo, memMat);
+    this.mesh.frustumCulled = false;
+    // arm (shoulder → elbow → wrist) and four finger bones
+    for (let i = 0; i < 1 + FINGERS; i++) {
+      const t = new Tube(i === 0 ? 7 : 5, 6);
+      const m = new THREE.Mesh(t.geo, boneMat);
+      m.frustumCulled = false;
+      this.bones.push(t);
+      this.boneMeshes.push(m);
+    }
+  }
+
+  /**
+   * Pose the wing. Frame at the shoulder: F forward (to the head), U up (the back),
+   * O outward (this wing's side). `hip` is where the membrane meets the body behind.
+   */
+  update(sh: THREE.Vector3, hip: THREE.Vector3, F: THREE.Vector3, U: THREE.Vector3, O: THREE.Vector3, span: number, flap: number, open: number, boneR: number) {
+    const dir = (el: number, sw: number) =>
+      V()
+        .addScaledVector(O, Math.cos(el) * Math.cos(sw))
+        .addScaledVector(F, -Math.cos(el) * Math.sin(sw))
+        .addScaledVector(U, Math.sin(el))
+        .normalize();
+    // a wave runs out along the wing: the hand trails the arm
+    const e0 = open * (0.72 * Math.sin(flap) + 0.2) + (1 - open) * 0.9;
+    const e1 = e0 + open * 0.38 * Math.sin(flap - 0.7) - (1 - open) * 1.5;
+    const e2 = e1 + open * 0.42 * Math.sin(flap - 1.4);
+    const fold = 1 - open;
+    const elbow = sh.clone().addScaledVector(dir(e0, -0.35 - fold * 0.6), span * 0.3);
+    const wrist = elbow.clone().addScaledVector(dir(e1, 0.25 + fold * 2.2), span * 0.34);
+    const sweeps = [0.0, 0.55, 1.05, 1.55];
+    const lens = [1.0, 0.88, 0.74, 0.58];
+    const fingers: THREE.Vector3[][] = sweeps.map((sw, k) => {
+      const len = lens[k] * span * (0.35 + 0.65 * open);
+      const swk = sw * (0.35 + 0.65 * open) + fold * 2.0;
+      const mid = wrist.clone().addScaledVector(dir((e1 + e2) / 2, swk - 0.08), len * 0.5);
+      const tip = mid.clone().addScaledVector(dir(e2 - 0.08 * k, swk + 0.12), len * 0.5);
+      return [wrist.clone(), mid, tip];
+    });
+    const along = (pts: THREE.Vector3[], t: number) => {
+      const f = t * (pts.length - 1);
+      const s = Math.min(pts.length - 2, Math.floor(f));
+      return pts[s].clone().lerp(pts[s + 1], f - s);
+    };
+    // membrane between neighbouring fingers, the trailing edge sagging in between
+    let base = 0;
+    const p = V();
+    for (let s = 0; s < this.sectors; s++) {
+      for (let i = 0; i <= GT; i++) {
+        const t = i / GT;
+        const a = along(fingers[s], t);
+        const b = along(fingers[s + 1], t);
+        for (let j = 0; j <= GS; j++) {
+          const sj = j / GS;
+          p.copy(a).lerp(b, sj);
+          const sag = 0.3 * Math.sin(Math.PI * sj) * t * t * t;
+          p.lerp(wrist, sag);
+          const k = (base + i * (GS + 1) + j) * 3;
+          this.pos[k] = p.x;
+          this.pos[k + 1] = p.y;
+          this.pos[k + 2] = p.z;
+        }
+      }
+      base += (GT + 1) * (GS + 1);
+    }
+    // the inner membrane: from the body (shoulder → hip) out to the arm and last finger
+    const lead = [sh, elbow, wrist, fingers[FINGERS - 1][1], fingers[FINGERS - 1][2]];
+    const leadLen: number[] = [0];
+    for (let i = 1; i < lead.length; i++) leadLen.push(leadLen[i - 1] + lead[i].distanceTo(lead[i - 1]));
+    const at = (d: number) => {
+      for (let i = 1; i < lead.length; i++)
+        if (d <= leadLen[i] || i === lead.length - 1) {
+          const k = (d - leadLen[i - 1]) / Math.max(1e-6, leadLen[i] - leadLen[i - 1]);
+          return lead[i - 1].clone().lerp(lead[i], Math.min(1, Math.max(0, k)));
+        }
+      return lead[lead.length - 1].clone();
+    };
+    const total = leadLen[leadLen.length - 1];
+    for (let i = 0; i <= this.innerA; i++) {
+      const a = i / this.innerA;
+      const outerP = at(a * total);
+      const bodyP = sh.clone().lerp(hip, Math.min(1, a * 1.15));
+      for (let j = 0; j <= this.innerB; j++) {
+        const bj = j / this.innerB;
+        p.copy(bodyP).lerp(outerP, bj);
+        // the free trailing edge (from the last finger's tip back to the hip) sags in
+        p.lerp(wrist, 0.22 * Math.sin(Math.PI * bj) * a * a * a);
+        const k = (base + i * (this.innerB + 1) + j) * 3;
+        this.pos[k] = p.x;
+        this.pos[k + 1] = p.y;
+        this.pos[k + 2] = p.z;
+      }
+    }
+    this.geo.attributes.position.needsUpdate = true;
+    this.geo.computeVertexNormals();
+    // bones
+    this.bones[0].rod([sh, elbow, wrist], boneR * 1.6, boneR, U);
+    for (let k = 0; k < FINGERS; k++) this.bones[k + 1].rod(fingers[k], boneR * 0.8, boneR * 0.18, U);
+    return { wrist, elbow };
+  }
+
+  dispose() {
+    this.geo.dispose();
+    for (const b of this.bones) b.dispose();
+  }
+}
+
+// ------------------------------------------------------------------ the dragon
+const BODY_RINGS = 64;
+const RADIAL = 16;
+const SPIKES = 30;
+const LEGS = 4;
+const CLAWS = LEGS * 3 + 2; // three per foot, a thumb claw on each wing
+
+function bodyRadius(u: number) {
+  // the same profile as the 2D dragon: a slim neck, a deep chest, a whip of a tail
+  if (u < 0.08) return 0.03 + u * 0.3;
+  if (u < 0.3) return 0.055 - (u - 0.3) * 0.02;
+  return 0.055 * (1 - (u - 0.3) / 0.7) + 0.004;
+}
+
+export class DragonGL {
+  private group = new THREE.Group();
+  private head = new THREE.Group();
+  private jawPivot = new THREE.Group();
+  private body: Tube;
+  private wings: Wing[];
+  private legs: Tube[] = [];
+  private spikes: THREE.InstancedMesh;
+  private claws: THREE.InstancedMesh;
+  private jet: THREE.Mesh;
+  private jetMat: THREE.ShaderMaterial;
+  private mats: THREE.ShaderMaterial[] = [];
+  private eyeMat: THREE.ShaderMaterial;
+  private mouthMat: THREE.ShaderMaterial;
+  private facing = 1;
+  private C: THREE.Vector3[] = [];
+  private T: THREE.Vector3[] = [];
+  private D: THREE.Vector3[] = [];
+  private B: THREE.Vector3[] = [];
+  private m4 = new THREE.Matrix4();
+  private mouth = V();
+
+  constructor(
+    private layer: GLLayer,
+    readonly palette: DragonPalette = 'fire',
+  ) {
+    const pal = PALETTES[palette];
+    const common = () => ({ uAlpha: { value: 1 }, uTime: { value: 0 }, uBreath: { value: 0 }, uMouth: { value: V() }, uMouthCol: { value: palette === 'fire' ? lin(1.0, 0.45, 0.1) : lin(0.4, 0.7, 1.0) } });
+    const hide = (body: boolean, back = pal.back, side = pal.side) => {
+      const m = premulBlend(
+        new THREE.ShaderMaterial({
+          vertexShader: HIDE_VS,
+          fragmentShader: HIDE_FS,
+          defines: body ? { BODY: '1' } : {},
+          uniforms: { ...common(), uBack: { value: back }, uSide: { value: side }, uBelly: { value: pal.belly }, uCrev: { value: pal.crev }, uSpec: { value: pal.spec }, uHeat: { value: palette === 'fire' ? 0.5 : 0.35 } },
+          side: THREE.DoubleSide,
+        }),
+      );
+      this.mats.push(m);
+      return m;
+    };
+    const horn = (root: THREE.Color, tip: THREE.Color) => {
+      const m = premulBlend(new THREE.ShaderMaterial({ vertexShader: HIDE_VS, fragmentShader: HORN_FS, uniforms: { ...common(), uRoot: { value: root }, uTip: { value: tip }, uSpec: { value: 0.6 } } }));
+      this.mats.push(m);
+      return m;
+    };
+    const glow = (color: THREE.Color, pupil = false) => {
+      const m = premulBlend(new THREE.ShaderMaterial({ vertexShader: HIDE_VS, fragmentShader: GLOW_FS, defines: pupil ? { PUPIL: '1' } : {}, uniforms: { ...common(), uColor: { value: color }, uPower: { value: 1 } } }));
+      this.mats.push(m);
+      return m;
+    };
+
+    // ---- body
+    this.body = new Tube(BODY_RINGS, RADIAL);
+    const bodyMesh = new THREE.Mesh(this.body.geo, hide(true));
+    bodyMesh.frustumCulled = false;
+    this.group.add(bodyMesh);
+    for (let i = 0; i < BODY_RINGS; i++) {
+      this.C.push(V());
+      this.T.push(V());
+      this.D.push(V());
+      this.B.push(V());
+    }
+    const hornMat = horn(pal.horn0, pal.horn1);
+    this.spikes = new THREE.InstancedMesh(spikeGeometry(), hornMat, SPIKES + 1);
+    this.spikes.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.spikes.frustumCulled = false;
+    this.group.add(this.spikes);
+    const clawMat = horn(pal.horn0, palette === 'fire' ? lin(0.85, 0.8, 0.7) : pal.horn1);
+    this.claws = new THREE.InstancedMesh(spikeGeometry(), clawMat, CLAWS);
+    this.claws.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.claws.frustumCulled = false;
+    this.group.add(this.claws);
+
+    // ---- wings
+    const memMat = premulBlend(
+      new THREE.ShaderMaterial({
+        vertexShader: MEM_VS,
+        fragmentShader: MEM_FS,
+        uniforms: { ...common(), uTop: { value: pal.memTop }, uLit: { value: pal.memLit }, uSpec: { value: pal.spec }, uThin: { value: palette === 'fire' ? 1 : 1.2 } },
+        side: THREE.DoubleSide,
+      }),
+    );
+    this.mats.push(memMat);
+    const boneMat = horn(pal.side, pal.horn0);
+    this.wings = [-1, 1].map((sd) => new Wing(sd, memMat, boneMat));
+    for (const w of this.wings) {
+      this.group.add(w.mesh);
+      for (const b of w.boneMeshes) this.group.add(b);
+    }
+
+    // ---- legs
+    const legMat = hide(false, pal.back, pal.side);
+    for (let i = 0; i < LEGS; i++) {
+      const t = new Tube(6, 8);
+      const m = new THREE.Mesh(t.geo, legMat);
+      m.frustumCulled = false;
+      this.legs.push(t);
+      this.group.add(m);
+    }
+
+    // ---- head (head units: x forward, y up, z side; 1 = the 2D head scale)
+    const skinMat = hide(false);
+    const sphere = new THREE.SphereGeometry(1, 24, 16);
+    const part = (mat: THREE.Material, p: [number, number, number], s: [number, number, number], rz = 0, parent: THREE.Object3D = this.head) => {
+      const m = new THREE.Mesh(sphere, mat);
+      m.position.set(...p);
+      m.scale.set(...s);
+      m.rotation.z = rz;
+      m.frustumCulled = false;
+      parent.add(m);
+      return m;
+    };
+    part(skinMat, [-0.05, 0.06, 0], [0.62, 0.42, 0.4]);
+    part(skinMat, [0.62, 0.0, 0], [0.78, 0.25, 0.27], -0.07);
+    part(skinMat, [1.28, 0.02, 0], [0.2, 0.17, 0.2]);
+    for (const sd of [-1, 1]) {
+      const brow = part(skinMat, [0.28, 0.3, 0.2 * sd], [0.34, 0.1, 0.13], -0.25);
+      brow.rotation.y = 0.25 * sd;
+    }
+    // the open mouth glows inside
+    this.mouthMat = glow(pal.mouth);
+    part(this.mouthMat, [0.55, -0.15, 0], [0.52, 0.08, 0.13]);
+    // the hinged lower jaw
+    this.jawPivot.position.set(-0.18, -0.12, 0);
+    this.head.add(this.jawPivot);
+    part(skinMat, [0.74, -0.08, 0], [0.76, 0.14, 0.23], 0.02, this.jawPivot);
+    // teeth
+    const toothMat = horn(lin(0.55, 0.5, 0.42), lin(0.95, 0.92, 0.85));
+    const tooth = spikeGeometry();
+    for (const sd of [-1, 1])
+      for (let i = 0; i < 5; i++) {
+        const up = new THREE.Mesh(tooth, toothMat);
+        up.position.set(0.55 + i * 0.16, -0.17, 0.17 * sd * (1 - i * 0.1));
+        up.rotation.z = Math.PI;
+        up.scale.set(0.05, 0.13 - i * 0.012, 0.05);
+        this.head.add(up);
+        const lo = new THREE.Mesh(tooth, toothMat);
+        lo.position.set(0.72 + i * 0.15, -0.02, 0.15 * sd * (1 - i * 0.1));
+        lo.scale.set(0.045, 0.1, 0.045);
+        this.jawPivot.add(lo);
+      }
+    // horns: a long pair swept back, a shorter pair below, cheek spikes
+    for (const sd of [-1, 1]) {
+      const h1 = new THREE.Mesh(hornGeometry([V(-0.25, 0.3, 0.2 * sd), V(-0.75, 0.62, 0.32 * sd), V(-1.25, 0.78, 0.42 * sd), V(-1.7, 0.7, 0.48 * sd)], 0.15, 0.01), hornMat);
+      const h2 = new THREE.Mesh(hornGeometry([V(-0.2, 0.12, 0.3 * sd), V(-0.65, 0.22, 0.48 * sd), V(-1.1, 0.16, 0.58 * sd)], 0.1, 0.008), hornMat);
+      const ch = new THREE.Mesh(hornGeometry([V(-0.15, -0.12, 0.33 * sd), V(-0.5, -0.2, 0.45 * sd), V(-0.78, -0.18, 0.52 * sd)], 0.05, 0.004), hornMat);
+      for (const h of [h1, h2, ch]) {
+        h.frustumCulled = false;
+        this.head.add(h);
+      }
+    }
+    // eyes with slit pupils, set under the brow
+    this.eyeMat = glow(pal.eye, true);
+    for (const sd of [-1, 1]) {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.085, 18, 12), this.eyeMat);
+      eye.position.set(0.3, 0.18, 0.29 * sd);
+      eye.rotation.y = sd > 0 ? -0.35 : Math.PI + 0.35;
+      this.head.add(eye);
+      const nostril = part(this.mouthMat, [1.36, 0.08, 0.08 * sd], [0.035, 0.025, 0.03]);
+      nostril.renderOrder = 1;
+    }
+    this.group.add(this.head);
+
+    // ---- breath
+    this.jetMat = premulBlend(
+      new THREE.ShaderMaterial({
+        vertexShader: JET_VS,
+        fragmentShader: JET_FS,
+        defines: palette === 'frost' ? { FROST: '1' } : {},
+        uniforms: { uTime: { value: 0 }, uAlpha: { value: 0 }, uLen: { value: 1 } },
+        depthWrite: false,
+        depthTest: false,
+        side: THREE.DoubleSide,
+      }),
+    );
+    const jg = new THREE.PlaneGeometry(1, 1);
+    jg.translate(0.5, 0, 0);
+    this.jet = new THREE.Mesh(jg, this.jetMat);
+    this.jet.matrixAutoUpdate = false;
+    this.jet.frustumCulled = false;
+    this.jet.renderOrder = 10;
+    this.group.add(this.jet);
+
+    this.group.visible = false;
+    layer.add(this.group);
+  }
+
+  update(p: DragonPose) {
+    const sp = p.spine;
+    if (sp.length < 4 || p.alpha <= 0.001) {
+      this.group.visible = false;
+      return;
+    }
+    this.group.visible = true;
+    const S = p.S;
+    const L = this.layer;
+    const n = BODY_RINGS;
+    // ---- resample the spine (head first) into the body rings, in world space
+    const W = sp.map((q) => L.toWorld(q.x, q.y));
+    const len: number[] = [0];
+    for (let i = 1; i < W.length; i++) len.push(len[i - 1] + W[i].distanceTo(W[i - 1]));
+    const total = len[len.length - 1] || 1;
+    let seg = 1;
+    for (let i = 0; i < n; i++) {
+      const d = (i / (n - 1)) * total;
+      while (seg < W.length - 1 && len[seg] < d) seg++;
+      const k = (d - len[seg - 1]) / Math.max(1e-6, len[seg] - len[seg - 1]);
+      const u = i / (n - 1);
+      this.C[i].copy(W[seg - 1]).lerp(W[seg], Math.min(1, Math.max(0, k)));
+      // a little life in depth: the body sways toward and away from you
+      this.C[i].z = Math.sin(u * 7 - p.t * 1.6) * S * 0.025 * u;
+    }
+    // ---- frames: forward (to the head), the back (up, rolled toward you in a turn), the side
+    for (let i = 0; i < n; i++) {
+      const a = this.C[Math.max(0, i - 1)];
+      const b = this.C[Math.min(n - 1, i + 1)];
+      this.T[i].copy(a).sub(b).normalize();
+    }
+    const T0 = this.T[3];
+    const want = T0.x >= 0 ? 1 : -1;
+    this.facing += (want - this.facing) * Math.min(1, p.dt * 3);
+    for (let i = 0; i < n; i++) {
+      const T = this.T[i];
+      const up = V(-T.y * this.facing, T.x * this.facing, 0).multiplyScalar(0.62).addScaledVector(V(0, 0, 1), 1.0 + 0.6 * (1 - Math.abs(this.facing)));
+      up.addScaledVector(T, -up.dot(T)).normalize();
+      this.D[i].copy(up);
+      this.B[i].crossVectors(T, up).normalize();
+    }
+    // ---- body rings: radii, and the arc length in scale rows (so scales stay one size)
+    const ry: number[] = [];
+    const rx: number[] = [];
+    const arc: number[] = [];
+    let acc = 0;
+    for (let i = 0; i < n; i++) {
+      const u = i / (n - 1);
+      const r = bodyRadius(u) * S * 1.08;
+      ry.push(r * 1.08);
+      rx.push(r * 0.92);
+      if (i > 0) acc += this.C[i].distanceTo(this.C[i - 1]) / Math.max(r, S * 0.006) / ((Math.PI * 2) / 14);
+      arc.push(acc);
+    }
+    this.body.set(this.C, ry, rx, this.D, this.B, arc);
+
+    // ---- dorsal spikes, raked back, and the tail spade
+    const place = (mesh: THREE.InstancedMesh, k: number, at: THREE.Vector3, axis: THREE.Vector3, side: THREE.Vector3, h: number, w: number, flat = 1) => {
+      const y = axis.clone().normalize();
+      const x = side.clone().addScaledVector(y, -side.dot(y)).normalize();
+      const z = V().crossVectors(x, y);
+      this.m4.makeBasis(x.multiplyScalar(w * flat), y.multiplyScalar(h), z.multiplyScalar(w));
+      this.m4.setPosition(at);
+      mesh.setMatrixAt(k, this.m4);
+    };
+    for (let k = 0; k < SPIKES; k++) {
+      const u = 0.05 + (k / (SPIKES - 1)) * 0.88;
+      const i = Math.round(u * (n - 1));
+      const r = ry[i];
+      const at = this.C[i].clone().addScaledVector(this.D[i], r * 0.85);
+      const axis = this.D[i].clone().addScaledVector(this.T[i], -0.9);
+      const h = Math.max(S * 0.006, r * (k % 2 ? 0.75 : 1.05) * (u < 0.35 ? 1.2 : 1));
+      place(this.spikes, k, at, axis, this.B[i], h, h * 0.42, 0.45);
+    }
+    {
+      const i = n - 1;
+      const at = this.C[i];
+      const axis = this.T[i].clone().negate();
+      place(this.spikes, SPIKES, at, axis, this.D[i], S * 0.07, S * 0.06, 0.18);
+    }
+    this.spikes.instanceMatrix.needsUpdate = true;
+
+    // ---- head
+    const H = this.C[0];
+    const hs = S * 0.115;
+    const Fh = this.T[0].clone().lerp(this.T[2], 0.5).normalize();
+    const Uh = this.D[0].clone().addScaledVector(Fh, -this.D[0].dot(Fh)).normalize();
+    const Bh = V().crossVectors(Fh, Uh);
+    this.m4.makeBasis(Fh.clone().multiplyScalar(hs), Uh.clone().multiplyScalar(hs), Bh.clone().multiplyScalar(hs));
+    this.m4.setPosition(H.clone().addScaledVector(Fh, hs * 0.15).addScaledVector(Uh, hs * 0.05));
+    this.head.matrixAutoUpdate = false;
+    this.head.matrix.copy(this.m4);
+    this.head.matrixWorldNeedsUpdate = true;
+    this.jawPivot.rotation.z = -(0.06 + 0.55 * p.jaw);
+    this.mouth.copy(H).addScaledVector(Fh, hs * 1.15).addScaledVector(Uh, -hs * 0.22);
+
+    // ---- wings at the shoulders, the membrane meeting the body at the hips
+    const si = Math.round(0.24 * (n - 1));
+    const hi = Math.round(0.4 * (n - 1));
+    const span = S * 0.4;
+    const flapOpen = 1;
+    const boneR = S * 0.011;
+    this.wings.forEach((w, wi) => {
+      const sd = wi === 0 ? -1 : 1;
+      const O = this.B[si].clone().multiplyScalar(sd);
+      const sh = this.C[si].clone().addScaledVector(this.D[si], ry[si] * 0.55).addScaledVector(O, rx[si] * 0.5);
+      const hip = this.C[hi].clone().addScaledVector(this.D[hi], ry[hi] * 0.3).addScaledVector(O, rx[hi] * 0.6);
+      const { wrist } = w.update(sh, hip, this.T[si], this.D[si], O, span, p.flap + (sd > 0 ? 0 : 0.12), flapOpen, boneR);
+      // the thumb claw at the wrist, pointing forward
+      place(this.claws, LEGS * 3 + wi, wrist, this.T[si].clone().addScaledVector(this.D[si], 0.5), O, S * 0.03, S * 0.012);
+    });
+
+    // ---- legs tucked under the body, claws trailing
+    const legAt = [0.22, 0.22, 0.43, 0.43];
+    let c = 0;
+    this.legs.forEach((tube, li) => {
+      const sd = li % 2 ? 1 : -1;
+      const i = Math.round(legAt[li] * (n - 1));
+      const O = this.B[i].clone().multiplyScalar(sd);
+      const F = this.T[i];
+      const Dn = this.D[i].clone().negate();
+      const hind = li >= 2;
+      const r = ry[i];
+      const hipP = this.C[i].clone().addScaledVector(Dn, r * 0.45).addScaledVector(O, rx[i] * 0.55);
+      const knee = hipP.clone().addScaledVector(Dn, S * (hind ? 0.05 : 0.032)).addScaledVector(F, S * (hind ? 0.028 : 0.02)).addScaledVector(O, S * 0.01);
+      const foot = knee.clone().addScaledVector(F, -S * (hind ? 0.065 : 0.04)).addScaledVector(Dn, S * 0.01);
+      tube.rod([hipP, knee, foot], S * (hind ? 0.019 : 0.013), S * 0.006, this.D[i]);
+      for (let k = 0; k < 3; k++) {
+        const ax = F.clone()
+          .negate()
+          .addScaledVector(O, (k - 1) * 0.5)
+          .addScaledVector(Dn, 0.35);
+        place(this.claws, c++, foot, ax, this.D[i], S * 0.016, S * 0.006);
+      }
+    });
+    this.claws.instanceMatrix.needsUpdate = true;
+
+    // ---- breath: a jet of fire (or frost) from the jaws
+    const br = p.breath;
+    this.jetMat.uniforms.uTime.value = p.t;
+    this.jetMat.uniforms.uAlpha.value = br * p.alpha;
+    this.jet.visible = br > 0.01;
+    if (this.jet.visible) {
+      const axis = Fh.clone().addScaledVector(Uh, -0.25).normalize();
+      const jl = S * (0.25 + 0.95 * Math.min(1, br * 1.4));
+      const across = V().crossVectors(axis, V(0, 0, 1));
+      if (across.lengthSq() < 1e-4) across.set(0, 1, 0);
+      across.normalize();
+      const zz = V().crossVectors(axis, across);
+      this.m4.makeBasis(axis.clone().multiplyScalar(jl), across.multiplyScalar(jl * 0.75), zz);
+      this.m4.setPosition(this.mouth);
+      this.jet.matrix.copy(this.m4);
+      this.jet.matrixWorldNeedsUpdate = true;
+      this.jetMat.uniforms.uLen.value = 1;
+    }
+
+    // ---- shared uniforms
+    const glowK = 0.75 + 0.25 * Math.sin(p.t * 3.1);
+    for (const m of this.mats) {
+      m.uniforms.uAlpha.value = p.alpha;
+      m.uniforms.uTime.value = p.t;
+      m.uniforms.uBreath.value = br;
+      (m.uniforms.uMouth.value as THREE.Vector3).copy(this.mouth);
+      if (m.uniforms.uHeat) m.uniforms.uHeat.value = (this.palette === 'fire' ? 0.45 : 0.3) + br * 0.9;
+    }
+    this.eyeMat.uniforms.uPower.value = glowK;
+    this.mouthMat.uniforms.uPower.value = 0.15 + 1.4 * Math.max(br, p.jaw * 0.3);
+  }
+
+  hide() {
+    this.group.visible = false;
+  }
+
+  dispose() {
+    this.layer.remove(this.group);
+    this.body.dispose();
+    for (const w of this.wings) w.dispose();
+    for (const l of this.legs) l.dispose();
+    this.group.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.isMesh && m.geometry && !(m.geometry === this.body.geo)) m.geometry.dispose();
+    });
+    for (const m of this.mats) m.dispose();
+    this.jetMat.dispose();
+  }
+}

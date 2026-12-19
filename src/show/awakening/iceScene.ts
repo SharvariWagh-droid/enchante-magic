@@ -8,6 +8,7 @@ import { clamp, easeInOutCubic, easeOutCubic, lerp, rand, type Vec2 } from '../.
 import { drawIceShard, frostFlake } from '../../effects/elementFx';
 import { glowSprite, starSprite } from '../../effects/sprites';
 import { pushRatio, type PalmTrail } from './motion';
+import { DragonLink, preloadDragonGL } from '../../gl/dragon/dragonLink';
 import { drawSerpentBody, spineFromTrail } from './serpent';
 import type { AwakenFrame, AwakenScene } from './types';
 
@@ -101,10 +102,20 @@ export class IceScene implements AwakenScene {
   private flap = 0;
   private shattered = false;
   private formation: Vec2 = { x: 0, y: 0 };
+  /** Glaciarch in real 3D (WebGL) while it is on stage; the 2D dragon stays as the fallback */
+  private gl: DragonLink | null = null;
 
   reset() {
     this.trail = [];
     this.shattered = false;
+    this.gl?.dispose();
+    this.gl = null;
+  }
+
+  /** frost breath strength over the flight (0..1) */
+  private breath(e: number) {
+    const a = this.emergeS + 1.6;
+    return clamp((e - a) / 0.35) * (1 - clamp((e - a - 1.9) / 0.4));
   }
 
   progress(trail: PalmTrail) {
@@ -138,6 +149,12 @@ export class IceScene implements AwakenScene {
     const v = ctx.view;
     const k = ctx.intensity;
     this.formation = this.home(f);
+    // load the 3D dragon while the crystal grows, so it is ready to burst out of it
+    if (phase === 'surge') preloadDragonGL();
+    if (phase !== 'emerge' && phase !== 'flight' && this.gl) {
+      this.gl.dispose();
+      this.gl = null;
+    }
     // snow falls through the whole awakening
     if (phase !== 'tease' && Math.random() < (2.5 * f.env + 0.2) * k) {
       ctx.particles.spawn({
@@ -310,6 +327,23 @@ export class IceScene implements AwakenScene {
     const N = 30;
     const spine = spineFromTrail(this.trail, N, L / N, { x: 0, y: 1 });
     const S = v.unit * grow;
+    this.gl ??= new DragonLink('frost');
+    if (this.gl.ready) {
+      const t = f.ctx.t / 1000;
+      const br = this.breath(e);
+      const out = clamp((this.emergeS + this.flightS - e) / 0.6);
+      this.gl.update({
+        spine,
+        S: S * 0.72,
+        flap: this.flap * 1.25,
+        breath: br,
+        jaw: br > 0.1 ? 0.75 + 0.1 * Math.sin(t * 12) : 0.1 + 0.06 * Math.sin(t * 3),
+        t,
+        dt: f.ctx.dt,
+        alpha: clamp(e / 0.3) * out,
+      });
+      return;
+    }
     const width = (u: number) => S * (u < 0.08 ? 0.03 + u * 0.3 : u < 0.3 ? 0.055 - (u - 0.3) * 0.02 : 0.055 * (1 - (u - 0.3) / 0.7) + 0.004);
     // wings first (the far one), then the body, then the near wing and the head
     const sh = spine[Math.round(N * 0.24)];
