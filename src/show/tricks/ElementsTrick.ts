@@ -8,6 +8,7 @@ import { crystalSprite, glowSprite, leafSprite, petalSprite, starSprite, waterBe
 import { FINGER_TIPS, type TrackedHand } from '../../vision/types';
 import type { FrameContext, Trick, TrickStatus } from '../types';
 import { Awakening } from '../awakening/Awakening';
+import { ElementLink } from '../../gl/elements/elementLink';
 
 export type Element = 'fire' | 'ice' | 'water' | 'nature' | 'lightning';
 export const ELEMENTS: { id: Element; name: string; color: string; glyph: string }[] = [
@@ -74,6 +75,11 @@ export class ElementsTrick implements Trick {
   private splashes: { x: number; y: number; born: number; r: number }[] = [];
   private lastSplash = 0;
   onElementChange: ((e: Element) => void) | null = null;
+  /** the heart of each element in real 3D (WebGL); the 2D drawing stays as the fallback */
+  private gl: ElementLink | null = null;
+  /** how far the 3D effect is shown (fades in while casting, out after) */
+  private glAmt = 0;
+  private glVel: Vec2 = { x: 0, y: 0 };
 
   /** the secret second level of each element */
   readonly awakening = new Awakening();
@@ -93,9 +99,14 @@ export class ElementsTrick implements Trick {
     this.onElementChange?.(e);
   }
 
-  enter() {}
+  enter() {
+    this.gl ??= new ElementLink();
+  }
   exit() {
     this.casting = false;
+    this.gl?.dispose();
+    this.gl = null;
+    this.glAmt = 0;
   }
   reset() {
     this.awakening.reset();
@@ -128,6 +139,8 @@ export class ElementsTrick implements Trick {
     this.frost = clamp(this.frost + ctx.dt * (icing ? 0.35 : -0.5));
     if (this.frost === 0) this.frostBranches = [];
     if (!(active && this.casting && this.element === 'lightning')) this.charge = Math.max(0, this.charge - ctx.dt * 2);
+    const castingNow = active && this.casting && !this.awakening.engaged;
+    this.glAmt = clamp(this.glAmt + ctx.dt * (castingNow ? 3 : -2.5));
     if (!active) {
       this.casting = false;
       return;
@@ -159,6 +172,7 @@ export class ElementsTrick implements Trick {
     const palm = ctx.map(h.palm);
     const size = ctx.view.len(h.size);
     const hv = { x: h.vel.x * ctx.view.scale * 0.35, y: h.vel.y * ctx.view.scale * 0.35 };
+    this.glVel = { x: h.vel.x * ctx.view.scale, y: h.vel.y * ctx.view.scale };
     const k = ctx.intensity;
     // while a legend is awake the normal spell steps back (the aura stays)
     if (this.awakening.engaged) return;
@@ -324,7 +338,8 @@ export class ElementsTrick implements Trick {
   // ---------------------------------------------------------------- nature
   private castNature(ctx: FrameContext, palm: Vec2, size: number, hv: Vec2, k: number) {
     const t = ctx.t;
-    if (Math.random() < 0.6 * k) {
+    // (with 3D on, the leaves and petals whirl around the hand in 3D instead)
+    if (!this.gl?.ready && Math.random() < 0.6 * k) {
       const flower = Math.random() < 0.4;
       ctx.particles.spawn({
         sprite: flower ? petalSprite(pick(['#ff8fb8', '#ffffff', '#f6c26b']), '#fff6fb') : leafSprite(pick(['#5fbf6a', '#8fd08f', '#3f8f4a'])),
@@ -516,13 +531,14 @@ export class ElementsTrick implements Trick {
   }
 
   /** lightning: a crackling ball of plasma in the palm that grows with the charge */
-  private chargeOrb(g: CanvasRenderingContext2D, ctx: FrameContext, palm: Vec2, size: number) {
+  private chargeOrb(g: CanvasRenderingContext2D, ctx: FrameContext, palm: Vec2, size: number, orb3d = false) {
     const c = this.charge;
     if (c <= 0.02) return;
     const r = size * (0.25 + 0.45 * c);
     const time = ctx.t / 1000;
-    radialGlow(g, palm.x, palm.y, r * 3, '#9d7bff', 0.35 * c);
-    radialGlow(g, palm.x, palm.y, r * 1.2, '#ffffff', 0.5 * c);
+    radialGlow(g, palm.x, palm.y, r * 3, '#9d7bff', (orb3d ? 0.2 : 0.35) * c);
+    // (the 3D plasma ball is the core when it is on)
+    if (!orb3d) radialGlow(g, palm.x, palm.y, r * 1.2, '#ffffff', 0.5 * c);
     const n = 3 + Math.round(4 * c);
     for (let i = 0; i < n; i++) {
       const a = time * 7 + (i * Math.PI * 2) / n + Math.random() * 0.6;
@@ -722,10 +738,14 @@ export class ElementsTrick implements Trick {
       g.stroke();
       g.restore();
     }
+    const gl3d = this.gl?.ready ? this.gl : null;
     // ---- ice: crystals attached to the casting hand
     if (this.shards.length && this.lastPalm) {
       const p = this.lastPalm;
       radialGlow(g, p.x, p.y - this.palmSize * 0.6, this.palmSize * 1.8, '#9ad7ff', 0.18);
+    }
+    if (this.shards.length && this.lastPalm && !gl3d) {
+      const p = this.lastPalm;
       const sorted = [...this.shards].sort((a, b) => a.w - b.w);
       for (const s of sorted) {
         const grow = clamp((t - s.born) / 420);
@@ -757,7 +777,7 @@ export class ElementsTrick implements Trick {
         g.stroke();
         g.restore();
       }
-      for (let r = 0; r < 3; r++) {
+      for (let r = 0; r < (gl3d ? 0 : 3); r++) {
         const pts: Vec2[] = [];
         for (let i = 0; i <= 26; i++) {
           const u = i / 26;
@@ -796,10 +816,12 @@ export class ElementsTrick implements Trick {
         const size = ctx.view.len(r.size);
         const c = ELEMENTS.find((e) => e.id === this.element)!.color;
         radialGlow(g, p.x, p.y - size * 0.4, size * 1.6, c, this.element === 'fire' ? 0.22 : 0.18);
-        if (this.element === 'fire' && !this.awakening.engaged) this.fireBody(g, p, size, t);
-        if (this.element === 'lightning' && !this.awakening.engaged) this.chargeOrb(g, ctx, p, size);
+        if (this.element === 'fire' && !this.awakening.engaged && !gl3d) this.fireBody(g, p, size, t);
+        if (this.element === 'lightning' && !this.awakening.engaged) this.chargeOrb(g, ctx, p, size, !!gl3d);
       }
     }
+    // ---- the element's heart in 3D, in the casting palm
+    if (gl3d && active && this.lastPalm) this.drawGL(g, ctx, gl3d);
     // element change banner near the left hand
     const since = (t - this.changedAt) / 1000;
     if (active && since < 1.6) {
@@ -817,6 +839,31 @@ export class ElementsTrick implements Trick {
       g.restore();
     }
     if (active) this.awakening.render(g, ctx);
+  }
+
+  private drawGL(g: CanvasRenderingContext2D, ctx: FrameContext, gl: ElementLink) {
+    const p = this.lastPalm!;
+    const S = this.palmSize;
+    const t = ctx.t;
+    gl.update({
+      element: this.element,
+      amount: this.glAmt,
+      x: p.x,
+      y: p.y,
+      size: S,
+      vx: this.glVel.x,
+      vy: this.glVel.y,
+      t: t / 1000,
+      dt: ctx.dt,
+      charge: this.charge,
+      shards: this.shards.map((s) => ({ ang: s.ang, len: s.len, w: s.w, grow: clamp((t - s.born) / 420), seed: s.seed })),
+    });
+    const v = ctx.view;
+    const x0 = Math.max(0, p.x - S * 3.2);
+    const y0 = Math.max(0, p.y - S * 6.5);
+    const x1 = Math.min(v.w, p.x + S * 3.2);
+    const y1 = Math.min(v.h, p.y + S * 2.6);
+    if (x1 - x0 > 1 && y1 - y0 > 1) gl.drawInto(g, x0, y0, x1 - x0, y1 - y0);
   }
 
   status(ctx: FrameContext): TrickStatus {
