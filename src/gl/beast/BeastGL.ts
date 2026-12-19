@@ -2,13 +2,20 @@
  * The legendary beasts in real 3D (WebGL): procedural four-legged creatures,
  * built from tubes swept along a skeleton every frame (no models, no images).
  *
- * - WOLF: a wolf of black crystal. Its hide is broken into glassy facets that
- *   each catch the light, with blue lightning running in the seams between
- *   them; jagged crystals jut from its back and shoulders. It breathes lightning.
- * - FOX: a white nine-tailed fox (kitsune). Real fur (shell-rendered strands),
- *   nine great tails fanned out behind it, their tips frozen into glowing ice.
- * - UNICORN: a white winged unicorn. A satin, pearly coat, a long flowing mane
- *   and tail in strands, a spiral horn of pearl and gold, feathered wings.
+ They are SPIRITS, not animals with skin: each is a body of its own element,
+ * seen through. A dark translucent core gives the shape its volume; a bright
+ * rim of light outlines it; energy currents (domain-warped 3D noise) stream
+ * through it; tails and mane dissolve into wisps; a soft halo surrounds it
+ * (two pushed-out "aura" passes, a cheap bloom) and it sheds motes of its
+ * element from its whole surface (GPU points riding the body's own vertices).
+ *
+ * - WOLF (lightning): a storm-dark body crackling with blue-white lightning
+ *   filaments, crystals on its back, sparks flickering off it. It breathes lightning.
+ * - FOX (ice): a nine-tailed fox of frost and pale light, drifting frost mist
+ *   inside, nine great tails fading into ice-fire, snow rising off her.
+ * - UNICORN (nature): a winged unicorn of living gold light, emerald currents
+ *   running through it like sap, feathered wings of light, a crystal horn,
+ *   golden pollen falling from it.
  *
  * Local frame (before the group's transform): +x forward, +y up, +z the
  * creature's left side; one unit = the body length S (nose to rump ≈ 1).
@@ -70,6 +77,10 @@ void main() {
   vUv = uv;
   vObj = position;
   vec3 p = position;
+#ifdef AURA
+  // the halo: the skin pushed straight out
+  p += normal * uFur;
+#endif
 #ifdef SHELL
   // fur: each shell is the skin pushed out along the normal, combed back and down
   vec3 comb = vec3(-0.6, -0.35, 0.0) * uShell * uShell;
@@ -98,96 +109,131 @@ vec3 hash3(vec3 p) {
   p = vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6)));
   return fract(sin(p) * 43758.5453);
 }
+float vn3(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float a = hash3(i).x, b = hash3(i + vec3(1, 0, 0)).x, c = hash3(i + vec3(0, 1, 0)).x, d = hash3(i + vec3(1, 1, 0)).x;
+  float e = hash3(i + vec3(0, 0, 1)).x, g = hash3(i + vec3(1, 0, 1)).x, h = hash3(i + vec3(0, 1, 1)).x, k = hash3(i + vec3(1, 1, 1)).x;
+  return mix(mix(mix(a, b, f.x), mix(c, d, f.x), f.y), mix(mix(e, g, f.x), mix(h, k, f.x), f.y), f.z);
+}
+float fb3(vec3 p) { return (0.5 * vn3(p) + 0.25 * vn3(p * 2.03 + 1.7) + 0.125 * vn3(p * 4.07 + 3.1)) / 0.875; }
 `;
 
-/** the hide of each creature (body, head, legs, tails, mane) */
-const HIDE_FS = /* glsl */ `
+/**
+ * The spirit body (body, head, legs, tails, mane). Premultiplied: rgb = the
+ * dark core × its alpha + emitted light (added on top, any brightness).
+ */
+const SPIRIT_FS = /* glsl */ `
 uniform vec3 uBase;
-uniform vec3 uBase2;
-uniform vec3 uTip;
 uniform vec3 uGlow;
+uniform vec3 uTip;
 uniform float uPart;
 uniform float uShell;
+uniform float uCore;
 varying vec3 vN;
 varying vec3 vV;
 varying vec2 vUv;
 varying vec3 vObj;
-${NOISE_GLSL}
 ${COMMON}
 void main() {
   vec3 N = normalize(vN);
   vec3 Vd = normalize(vV);
   vec3 L = normalize(KEY);
   float ndv = max(0.0, dot(N, Vd));
-  float fres = pow(1.0 - ndv, 3.0);
-  vec3 col;
-  float a = uAlpha;
+  float fres = pow(1.0 - ndv, 3.2);
+#ifdef AURA
+  // the halo: brightest where it overlaps the body, fading to nothing at its edge
+  float h = pow(ndv, 2.0) * 0.045 * (0.7 + 0.6 * uGlowK);
+  gl_FragColor = vec4(toSRGB(uGlow * h) * uAlpha, 0.0);
+  return;
+#endif
+  float t = uTime;
 #ifdef WOLF
-  // black crystal broken into facets; lightning lives in the seams
-  vec3 q = vObj * 11.0;
-  vec3 ip = floor(q);
-  vec3 fp = fract(q);
-  float f1 = 8.0, f2 = 8.0;
-  vec3 id = vec3(0.0);
-  for (int z = -1; z <= 1; z++)
-    for (int y = -1; y <= 1; y++)
-      for (int x = -1; x <= 1; x++) {
-        vec3 g = vec3(float(x), float(y), float(z));
-        vec3 o = hash3(ip + g);
-        float d = length(g + o - fp);
-        if (d < f1) { f2 = f1; f1 = d; id = ip + g; }
-        else if (d < f2) f2 = d;
-      }
-  vec3 h = hash3(id);
-  vec3 Nf = normalize(N + (h - 0.5) * 0.9);
-  float edge = f2 - f1;
-  float diff = max(0.0, dot(Nf, L));
-  vec3 base = mix(uBase, uBase2, h.x * 0.7);
-  col = base * (0.12 + 0.9 * diff);
-  vec3 H = normalize(L + Vd);
-  col += vec3(0.75, 0.85, 1.0) * pow(max(0.0, dot(Nf, H)), 70.0) * (0.6 + 1.4 * h.y);
-  col += vec3(0.35, 0.5, 0.9) * fres * 0.5;
-  float run = 0.5 + 0.5 * sin(uTime * 5.0 - vObj.x * 14.0 + h.z * 6.28);
-  float vein = smoothstep(0.07, 0.0, edge);
-  col += uGlow * vein * (0.35 + 1.4 * run * run) * (0.8 + 1.2 * uGlowK);
-  col += uGlow * 0.025 * uGlowK;
+  vec3 q = vObj * 10.0 + vec3(t * 1.6, t * 0.4, 0.0);
 #elif defined(FOX)
-  // white fur: soft light that wraps round, a bright halo at the edge, ice at the tail tips
-  float n = vnoise(vObj.xy * 40.0 + vObj.z * 23.0);
-  vec3 base = uBase * (0.82 + 0.26 * n);
-  float tip = uPart > 0.5 ? smoothstep(0.45, 1.0, vUv.x) : 0.0;
-  base = mix(base, uTip, tip);
-  float wrap = max(0.0, (dot(N, L) + 0.5) / 1.5);
-  col = base * (0.28 + 0.8 * wrap) + vec3(0.6, 0.75, 0.9) * (0.5 + 0.5 * N.y) * 0.12;
-  col += vec3(0.9, 0.95, 1.0) * fres * 0.45;
-  col += uGlow * tip * tip * (0.8 + 0.6 * sin(uTime * 2.0 + vUv.y * 6.0)) * (0.7 + uGlowK);
+  vec3 q = vObj * 7.0 + vec3(t * 0.35, t * 0.25, 0.0);
 #else
-  // a white satin coat with a pearly sheen; the mane runs through pastel colours
-  float n = vnoise(vObj.xy * 25.0 + vObj.z * 17.0);
-  vec3 base = uBase * (0.92 + 0.1 * n);
+  vec3 q = vObj * 6.0 + vec3(t * 0.5, -t * 0.2, 0.0);
+#endif
+  float n = fb3(q);
+  float m = fb3(q * 1.7 + n * 2.2 + vec3(0.0, t * 0.6, 0.0));
+  float ridge = 1.0 - abs(m * 2.0 - 1.0);
+  vec3 emit;
+  float core = uCore;
+#ifdef WOLF
+  // lightning filaments crackling through a storm-dark body
+  float fil = pow(ridge, 30.0);
+  float flick = 0.55 + 0.45 * step(0.35, fract(sin(floor(t * 18.0) * 12.9 + n * 7.0) * 43.1));
+  float fine = pow(1.0 - abs(fb3(vObj * 26.0 - vec3(t * 3.0)) * 2.0 - 1.0), 22.0);
+  emit = uTip * fil * 1.5 * flick + uGlow * fine * 0.14 + uGlow * fres * 0.45;
+#elif defined(FOX)
+  // frost mist drifting inside pale light; glittering frost
+  float mist = smoothstep(0.42, 0.9, m);
+  float glint = pow(hash3(floor(vObj * 190.0)).x, 60.0) * (0.5 + 0.5 * sin(t * 6.0 + n * 30.0));
+  emit = uGlow * (mist * 0.1 + fres * 0.42) + uTip * (glint * 1.2 + pow(ridge, 12.0) * 0.22);
+#else
+  // living light: gold, with emerald sap running through it
+  float sap = pow(ridge, 7.0);
+  emit = uGlow * (fres * 0.42 + smoothstep(0.55, 0.95, n) * 0.08) + uTip * sap * 0.35;
+#endif
+  emit *= 0.75 + 0.4 * uGlowK;
+  // the core, softly lit so the volume reads
+  vec3 body = uBase * (0.35 + 0.65 * max(0.0, dot(N, L))) + uBase * 0.4 * (0.5 + 0.5 * N.y);
+  float a = core * (0.55 + 0.45 * fres);
+  // tails and mane dissolve into wisps toward their ends, glowing at the frayed edge
   if (uPart > 0.5) {
-    float s = vnoise(vec2(vUv.y * 9.0, vUv.x * 2.0)) * 0.4;
-    base = mix(uBase2, uTip, clamp(vUv.x + s - 0.2, 0.0, 1.0));
+    float edge = vUv.x + (n - 0.5) * 0.45;
+    float keep = smoothstep(1.02, 0.62, edge);
+    float band = smoothstep(0.7, 0.85, edge) * keep;
+    a *= keep;
+    emit = emit * keep + uTip * band * 0.3;
   }
-  float diff = max(0.0, dot(N, L));
-  float wrap = max(0.0, (dot(N, L) + 0.35) / 1.35);
-  // shaded like satin: soft shadow side, a broad sheen, cool sky from above
-  col = base * (0.12 + 0.95 * mix(diff, wrap, 0.35)) + base * vec3(0.55, 0.6, 0.75) * (0.5 + 0.5 * N.y) * 0.18;
-  vec3 H = normalize(L + Vd);
-  col += vec3(1.0, 0.97, 0.92) * pow(max(0.0, dot(N, H)), 24.0) * 0.22;
-  vec3 pearl = 0.5 + 0.5 * cos(6.28 * (fres * 1.2 + vec3(0.0, 0.33, 0.67)));
-  col += pearl * fres * 0.28;
-  col += uGlow * 0.12 * uGlowK;
-#endif
 #ifdef SHELL
-  // strands: each shell keeps only the cells whose hair reaches that high
-  vec3 cell = floor(vObj * 260.0);
-  float hgt = hash3(cell).x;
-  if (hgt < uShell * 0.95) discard;
-  col *= 0.75 + 0.35 * uShell;
-  a *= (1.0 - uShell * 0.55);
+  a *= (1.0 - uShell) * 0.4;
+  emit *= (1.0 - uShell) * 0.5;
 #endif
-  gl_FragColor = vec4(toSRGB(col) * a, a);
+  gl_FragColor = vec4((toSRGB(body) * a + toSRGB(emit)) * uAlpha, a * uAlpha);
+}
+`;
+
+/** motes shed from the body: each point rides a vertex of the body and drifts off it */
+const MOTE_VS = /* glsl */ `
+uniform float uTime;
+uniform float uRate;
+uniform float uDensity;
+uniform float uPx;
+uniform vec3 uDrift;
+uniform float uSpread;
+uniform float uFlicker;
+varying float vA;
+varying float vR;
+void main() {
+  float r = fract(sin(dot(uv, vec2(12.9898, 78.233)) * 1.3 + position.x * 3.1) * 43758.5453);
+  float r2 = fract(r * 91.7 + 0.31);
+  float ph = fract(uTime * uRate * (0.6 + 0.8 * r2) + r);
+  vec3 wob = vec3(sin(ph * 6.0 + r * 20.0), cos(ph * 5.0 + r * 13.0), sin(ph * 4.0 + r2 * 9.0));
+  vec3 p = position + normal * (0.004 + ph * uSpread) + uDrift * ph + wob * 0.012;
+  vA = sin(ph * 3.14159) * step(r2, uDensity);
+  vA *= mix(1.0, step(0.5, fract(r * 7.0 + uTime * 11.0)), uFlicker);
+  vR = r;
+  vec4 mv = modelViewMatrix * vec4(p, 1.0);
+  gl_Position = projectionMatrix * mv;
+  gl_PointSize = uPx * (0.45 + 0.9 * r) * (1.0 - 0.4 * ph);
+}
+`;
+const MOTE_FS = /* glsl */ `
+uniform vec3 uColA;
+uniform vec3 uColB;
+uniform float uAlpha;
+varying float vA;
+varying float vR;
+void main() {
+  if (vA <= 0.01) discard;
+  float d = length(gl_PointCoord - 0.5) * 2.0;
+  float k = pow(max(0.0, 1.0 - d), 2.2) * vA * uAlpha;
+  vec3 c = mix(uColA, uColB, vR);
+  gl_FragColor = vec4(c * k, 0.0);
 }
 `;
 
@@ -242,6 +288,7 @@ void main() {
 /** a feather: a vane round a white shaft, barbs, soft edge */
 const FEATHER_FS = /* glsl */ `
 uniform vec3 uBase;
+uniform vec3 uGlow;
 varying vec3 vN;
 varying vec3 vV;
 varying vec2 vUv;
@@ -262,12 +309,13 @@ void main() {
   float rachis = smoothstep(0.06, 0.0, abs(off));
   vec3 base = uBase * barbs * (0.9 + 0.1 * vnoise(vUv * vec2(40.0, 8.0)));
   float wrap = max(0.0, (abs(dot(N, L)) + 0.4) / 1.4);
-  vec3 col = base * (0.3 + 0.8 * wrap) + vec3(1.0) * rachis * 0.25;
+  vec3 col = base * (0.3 + 0.8 * wrap);
   float fres = pow(1.0 - abs(dot(N, Vd)), 2.0);
-  vec3 pearl = 0.5 + 0.5 * cos(6.28 * (u * 0.6 + fres + vec3(0.0, 0.33, 0.67)));
-  col += pearl * 0.12 * fres;
-  float a = uAlpha * smoothstep(w, w * 0.8, abs(off));
-  gl_FragColor = vec4(toSRGB(col) * a, a);
+  // a feather of light: glowing shaft and edge, see-through vane, brighter to the tip
+  float edgeK = smoothstep(w * 0.55, w, abs(off));
+  float a = uAlpha * smoothstep(w, w * 0.8, abs(off)) * (0.32 + 0.25 * (1.0 - u));
+  vec3 emit = uGlow * (rachis * 0.35 + edgeK * 0.2 + fres * 0.1 + 0.03) * (0.6 + 0.6 * u) * (0.8 + 0.4 * uGlowK);
+  gl_FragColor = vec4((toSRGB(col) * a + toSRGB(emit) * uAlpha * smoothstep(w, w * 0.8, abs(off))), a);
 }
 `;
 
@@ -349,6 +397,7 @@ export class BeastGL {
   private hornTipL = V();
   private eyeMat: THREE.ShaderMaterial;
   private shellCount: number;
+  private moteGeos: THREE.BufferGeometry[] = [];
 
   constructor(
     private layer: GLLayer,
@@ -357,36 +406,84 @@ export class BeastGL {
     const wolf = kind === 'wolf';
     const fox = kind === 'fox';
     const uni = kind === 'unicorn';
-    this.shellCount = fox ? (layer.tier >= 2 ? 5 : layer.tier === 1 ? 3 : 0) : 0;
-    const define = wolf ? { WOLF: '1' } : fox ? { FOX: '1' } : { UNI: '1' };
-    const base = wolf ? lin(0.008, 0.01, 0.018) : fox ? lin(0.86, 0.89, 0.93) : lin(0.74, 0.74, 0.78);
-    const base2 = wolf ? lin(0.03, 0.04, 0.07) : uni ? lin(0.95, 0.72, 0.85) : base;
-    const tip = fox ? lin(0.45, 0.75, 1.0) : uni ? lin(0.62, 0.7, 1.0) : base;
-    const glow = wolf ? lin(0.35, 0.65, 2.4) : fox ? lin(0.5, 0.9, 1.6) : lin(1.0, 0.85, 0.5);
-    const hide = (part: number, shell = -1) => {
+    this.shellCount = 0;
+    const define: Record<string, string> = wolf ? { WOLF: '1' } : fox ? { FOX: '1' } : { UNI: '1' };
+    // the core (dark, seen through), the main light and the second light of each spirit
+    const base = wolf ? lin(0.012, 0.018, 0.05) : fox ? lin(0.1, 0.16, 0.26) : lin(0.12, 0.1, 0.05);
+    const tip = wolf ? lin(0.85, 0.92, 1.8) : fox ? lin(0.85, 0.97, 1.3) : lin(0.35, 1.25, 0.5);
+    const glow = wolf ? lin(0.35, 0.62, 2.4) : fox ? lin(0.5, 0.88, 1.8) : lin(1.45, 1.1, 0.45);
+    const core = wolf ? 0.72 : fox ? 0.5 : 0.5;
+    const hide = (part: number, shell = -1, aura = 0) => {
+      const defs: Record<string, string> = { ...define };
+      if (shell >= 0) defs.SHELL = '1';
+      if (aura > 0) defs.AURA = '1';
       const m = premulBlend(
         new THREE.ShaderMaterial({
           vertexShader: VS,
-          fragmentShader: HIDE_FS,
-          defines: shell >= 0 ? { ...define, SHELL: '1' } : define,
+          fragmentShader: SPIRIT_FS,
+          defines: defs,
           uniforms: {
             uAlpha: { value: 1 },
             uTime: { value: 0 },
             uGlowK: { value: 0 },
             uBase: { value: base },
-            uBase2: { value: base2 },
             uTip: { value: tip },
             uGlow: { value: glow },
             uPart: { value: part },
+            uCore: { value: core },
             uShell: { value: Math.max(0, shell) },
-            uFur: { value: part > 0.5 ? 0.016 : part > 0.2 ? 0.024 : 0.01 },
+            uFur: { value: aura > 0 ? aura : part > 0.5 ? 0.016 : part > 0.2 ? 0.024 : 0.01 },
           },
           side: THREE.FrontSide,
-          depthWrite: shell < 0,
+          depthWrite: shell < 0 && aura === 0,
         }),
       );
       this.mats.push(m);
       return m;
+    };
+    // motes shed from the body
+    const moteCol = wolf ? [lin(0.55, 0.8, 2.6), lin(1.4, 1.5, 2.2)] : fox ? [lin(0.7, 0.95, 1.6), lin(1.3, 1.4, 1.5)] : [lin(1.6, 1.25, 0.45), lin(0.45, 1.3, 0.5)];
+    const moteMat = premulBlend(
+      new THREE.ShaderMaterial({
+        vertexShader: MOTE_VS,
+        fragmentShader: MOTE_FS,
+        uniforms: {
+          uAlpha: { value: 1 },
+          uTime: { value: 0 },
+          uGlowK: { value: 0 },
+          uRate: { value: wolf ? 1.6 : fox ? 0.35 : 0.45 },
+          uDensity: { value: (wolf ? 0.5 : 0.4) * (layer.tier >= 2 ? 1 : 0.55) },
+          uPx: { value: (wolf ? 4 : fox ? 5 : 5) * layer.pixelRatio },
+          uDrift: { value: wolf ? V(-0.1, 0.06, 0) : fox ? V(-0.06, 0.16, 0) : V(-0.04, -0.12, 0) },
+          uSpread: { value: wolf ? 0.05 : 0.03 },
+          uFlicker: { value: wolf ? 1 : 0 },
+          uColA: { value: moteCol[0] },
+          uColB: { value: moteCol[1] },
+        },
+        depthWrite: false,
+      }),
+    );
+    this.mats.push(moteMat);
+    const auraK = layer.tier >= 1 ? [0.022, 0.055] : [0.04];
+    const auraMats = auraK.map((k) => hide(0, -1, k));
+    const motes = (t: Tube) => {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', t.geo.getAttribute('position'));
+      g.setAttribute('normal', t.geo.getAttribute('normal'));
+      g.setAttribute('uv', t.geo.getAttribute('uv'));
+      const pts = new THREE.Points(g, moteMat);
+      pts.frustumCulled = false;
+      pts.renderOrder = 20;
+      this.root.add(pts);
+      this.moteGeos.push(g);
+    };
+    const glowAround = (t: Tube) => {
+      for (const m of auraMats) {
+        const a = new THREE.Mesh(t.geo, m);
+        a.frustumCulled = false;
+        a.renderOrder = 10;
+        this.root.add(a);
+      }
     };
     const hard = (root: THREE.Color, tipC: THREE.Color, crystal: number) => {
       const m = premulBlend(
@@ -425,6 +522,10 @@ export class BeastGL {
     add(this.torso, bodyMat, true);
     add(this.neck, bodyMat, true);
     add(this.head, bodyMat, true);
+    for (const t of [this.torso, this.neck, this.head]) {
+      glowAround(t);
+      motes(t);
+    }
     if (fox) {
       // a deep ruff of long fur over the chest and round the neck
       this.ruff = new Tube(12, 16);
@@ -440,7 +541,7 @@ export class BeastGL {
       add(this.jaw, bodyMat, false);
     }
     // legs (front-left, front-right, hind-left, hind-right) and paws / hooves
-    const pawMat = uni ? hard(lin(0.6, 0.45, 0.15), lin(0.95, 0.8, 0.4), 0) : wolf ? hard(lin(0.02, 0.02, 0.03), lin(0.1, 0.12, 0.2), 0) : bodyMat;
+    const pawMat = uni ? hard(lin(0.6, 0.45, 0.15), lin(0.95, 0.8, 0.4), 0.5) : bodyMat;
     const pawGeo = uni ? new THREE.CylinderGeometry(0.5, 0.62, 1, 12) : new THREE.SphereGeometry(0.5, 12, 8);
     const specs: [boolean, number, number][] = [
       [true, 1, 0],
@@ -451,6 +552,7 @@ export class BeastGL {
     for (const [front, side, phase] of specs) {
       const tube = new Tube(18, 12);
       const shells = add(tube, bodyMat, true);
+      motes(tube);
       const paw = new THREE.Mesh(pawGeo, pawMat);
       this.root.add(paw);
       this.legs.push({ tube, shells, paw, front, side, phase });
@@ -460,7 +562,8 @@ export class BeastGL {
     for (let i = 0; i < nTails; i++) {
       const t = new Tube(fox ? 20 : 16, fox ? 14 : uni ? 6 : 12);
       this.tails.push(t);
-      add(t, uni ? tailMat : wolf ? bodyMat : tailMat, fox, 1);
+      add(t, tailMat, fox, 1);
+      motes(t);
     }
     if (uni)
       for (let i = 0; i < 13; i++) {
@@ -469,7 +572,7 @@ export class BeastGL {
         add(t, tailMat, false, 1);
       }
     // eyes, nose, ears
-    const eyeCol = wolf ? lin(0.6, 1.2, 3.2) : fox ? lin(0.9, 2.4, 4.0) : lin(0.08, 0.05, 0.12);
+    const eyeCol = wolf ? lin(1.2, 1.8, 4.0) : fox ? lin(0.9, 2.4, 4.0) : lin(2.0, 1.7, 0.8);
     this.eyeMat = premulBlend(new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: GLOW_FS, uniforms: { uAlpha: { value: 1 }, uTime: { value: 0 }, uGlowK: { value: 0 }, uColor: { value: eyeCol }, uPower: { value: 1 }, uShell: { value: 0 }, uFur: { value: 0 } } }));
     this.mats.push(this.eyeMat);
     const eg = new THREE.SphereGeometry(1, 12, 10);
@@ -479,11 +582,11 @@ export class BeastGL {
       this.eyes.push(e);
     }
     if (!uni) {
-      this.nose = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), hard(lin(0.01, 0.01, 0.015), lin(0.05, 0.05, 0.06), 0));
+      this.nose = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), bodyMat);
       this.root.add(this.nose);
     }
     const earGeo = spikeGeometry();
-    const earMat = wolf ? hard(lin(0.01, 0.012, 0.02), lin(0.2, 0.35, 0.9), 0.4) : fox ? hide(0) : bodyMat;
+    const earMat = wolf ? hard(lin(0.01, 0.012, 0.02), lin(0.2, 0.35, 0.9), 0.7) : bodyMat;
     for (let i = 0; i < 2; i++) {
       const e = new THREE.Mesh(earGeo, earMat);
       this.root.add(e);
@@ -492,13 +595,13 @@ export class BeastGL {
     // the unicorn's horn and wings; the wolf's crystals
     if (uni) {
       const pts = [V(0, 0, 0), V(0.02, 0.09, 0), V(0.05, 0.19, 0), V(0.09, 0.28, 0)];
-      this.horn = new THREE.Mesh(hornGeometry(pts, 0.022, 0.002, 16, 10), hard(lin(0.95, 0.85, 0.7), lin(1.0, 0.95, 0.75), 0));
+      this.horn = new THREE.Mesh(hornGeometry(pts, 0.022, 0.002, 16, 10), hard(lin(0.9, 0.75, 0.35), lin(1.0, 0.95, 0.8), 0.8));
       this.root.add(this.horn);
       this.hornTipL.set(0.09, 0.28, 0);
       const fg = new THREE.PlaneGeometry(1, 1);
       fg.translate(0.5, 0, 0);
       const fm = premulBlend(
-        new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FEATHER_FS, uniforms: { uAlpha: { value: 1 }, uTime: { value: 0 }, uGlowK: { value: 0 }, uBase: { value: lin(0.9, 0.9, 0.94) }, uShell: { value: 0 }, uFur: { value: 0 } }, side: THREE.DoubleSide }),
+        new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FEATHER_FS, uniforms: { uAlpha: { value: 1 }, uTime: { value: 0 }, uGlowK: { value: 0 }, uBase: { value: lin(0.5, 0.45, 0.3) }, uGlow: { value: lin(1.4, 1.1, 0.5) }, uShell: { value: 0 }, uFur: { value: 0 } }, side: THREE.DoubleSide, depthWrite: false }),
       );
       this.mats.push(fm);
       this.feathers = new THREE.InstancedMesh(fg, fm, 2 * FEATHERS);
@@ -908,6 +1011,10 @@ export class BeastGL {
         m.geometry.dispose();
       }
     });
+    for (const g of this.moteGeos) {
+      // the attributes belong to the tubes; only drop this geometry's own GPU state
+      g.dispose();
+    }
     for (const m of this.mats) m.dispose();
   }
 }

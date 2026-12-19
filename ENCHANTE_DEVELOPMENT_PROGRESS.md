@@ -11,6 +11,16 @@ _Last updated: 2026-12-19 · branch `phase7-cinematic` (from `phase3-awakening` 
 
 ## 12. EXACT NEXT STEP
 
+**P14 (Dec 19): the user found the wolf, fox and unicorn cartoonish ("looks like a
+joke"). They are now SPIRIT BEASTS (`BeastGL.ts`, SPIRIT_FS replaces the old skin
+shader): a dark translucent core, a thin rim of light, domain-warped 3D-noise energy
+inside (lightning filaments / frost mist + glints / gold light with emerald sap),
+tails and mane dissolving into wisps, two pushed-out AURA passes as a soft halo, and
+GPU motes (THREE.Points sharing each tube's vertex buffers) shed from the whole body
+(sparks / rising snow / falling pollen). Fox fur shells are off (shellCount 0, the
+shell code is kept); unicorn feathers and horn glow. Checked by frame captures with
+the hand feed; not yet on the user's laptop.**
+
 **P13 (Dec 19): the creature round, from 7 user reference images (style refs only,
 nothing copied). Tested headless with the recorded hand feed (frame captures, no page
 errors); real-camera play on the user's laptop is NOT verified.**
