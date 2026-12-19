@@ -43,6 +43,7 @@ export type Sfx =
   | 'thunder'
   | 'chant'
   | 'cosmos'
+  | 'applause'
   | 'crack'
   | 'hatch'
   | 'baby'
@@ -544,6 +545,17 @@ export class SoundEngine {
         this.clapHit(t + 0.34, 0.6 * v);
         this.arpeggio(t + 0.45, [1174.66, 1479.98, 1760, 2349.3], 0.06, 0.035 * v, 1.6);
         break;
+      case 'applause': {
+        // a small audience: many claps, swelling in then dying away
+        this.onPercussive?.(5000);
+        for (let i = 0; i < 70; i++) {
+          const at = Math.random() * 4.2;
+          const env = Math.max(0.03, Math.min(1, at / 0.6) * (1 - Math.max(0, at - 2.6) / 1.6));
+          this.clapHit(t + at, (0.12 + Math.random() * 0.22) * env * v);
+        }
+        this.arpeggio(t + 0.2, [587.33, 739.99, 880, 1174.66, 1479.98, 1760], 0.1, 0.05 * v, 3);
+        break;
+      }
       case 'portal':
         this.tone(73.4, t, 3, 0.12 * v, 'sine', 110);
         this.noiseSweep(t, 2.5, 200, 2400, 0.08 * v, 4);

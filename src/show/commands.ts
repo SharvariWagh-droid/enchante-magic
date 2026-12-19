@@ -76,6 +76,10 @@ export type ShowCommand =
   | { type: 'pause'; paused: boolean }
   /** Pip's Revenge: start one of her secret pranks (or the next one) */
   | { type: 'pip-prank'; prank?: 'teleport' | 'raincloud' | 'fizzle' }
+  /** the guided show: Pip hosts the acts in order, then the bow */
+  | { type: 'show-start' }
+  | { type: 'show-next' }
+  | { type: 'show-stop' }
 
 
 export interface CommandResult {
@@ -123,6 +127,9 @@ export const COMMAND_SCHEMA = {
   'rose-fall': {},
   'rose-fade': {},
   'pip-prank': { prank: ['teleport', 'raincloud', 'fizzle'] },
+  'show-start': {},
+  'show-next': {},
+  'show-stop': {},
   'mirror-show': {},
   'mirror-wipe': {},
   'mirror-world': {},

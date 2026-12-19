@@ -45,7 +45,8 @@ import { filterName, type FilterId } from './ghost/faceFilters';
 import { FaceTracker } from '../vision/FaceTracker';
 import type { FaceFrame } from '../vision/VisionEngine';
 import { FairyCompanion } from './fairy/FairyCompanion';
-import type { FairyCue, FairyMode } from './fairy/personality';
+import type { FairyCue, FairyMode, MagicKey } from './fairy/personality';
+import { ShowDirector, type DirectorEvent } from './ShowDirector';
 
 export type Quality = 'low' | 'medium' | 'high';
 /** 'auto' adapts between the fixed levels from the measured frame rate */
@@ -92,6 +93,9 @@ export interface ShowState {
   settings: GestureSettings;
   bgCoverage: number;
   capturing: number | null;
+  /** the guided show: the act on stage (null outside the show), and the closing bow */
+  showAct: { index: number; total: number; title: string } | null;
+  showBow: boolean;
 }
 
 const SETTINGS_KEY = 'enchante.settings.v1';
@@ -195,6 +199,10 @@ export class ShowEngine {
   readonly fairy = new FairyCompanion();
   /** latest status of the selected spell (refreshed with the UI store) */
   private liveStatus: TrickStatus | null = null;
+  /** the guided show (Pip hosts a running order of acts) */
+  private director = new ShowDirector();
+  /** seconds of un-paused show time: the director's clock */
+  private showClock = 0;
 
   /** the one shared wand, used by every wand-based spell */
   readonly wand = new WandSystem();
@@ -279,6 +287,8 @@ export class ShowEngine {
       settings,
       bgCoverage: 0,
       capturing: null,
+      showAct: null,
+      showBow: false,
     });
     sound.setMuted(!prefs.soundOn);
     sound.onPercussive = (ms) => this.mic.suppress(ms);
@@ -465,11 +475,18 @@ export class ShowEngine {
   }
 
   // ------------------------------------------------------------ controls
-  selectTrick(id: TrickId, silent = false) {
+  selectTrick(id: TrickId, silent = false, fromShow = false) {
+    // picking a spell by hand ends the guided show
+    if (!fromShow && this.director.active) this.stopShow();
     const prev = this.store.get().trick;
     const ctx = this.context(performance.now(), 0, []);
-    if (prev !== id || silent) {
+    if (prev !== id || silent || fromShow) {
       this.trick(prev).exit(ctx);
+      // each act of the guided show starts fresh, and leaves nothing behind
+      if (fromShow) {
+        this.trick(prev).reset();
+        this.trick(id).reset();
+      }
       // one spell's sparks, petals and snow never drift into the next
       this.particles.clear();
       this.gestures.reset();
@@ -480,7 +497,7 @@ export class ShowEngine {
       this.voice.stop(); // the old spell's line ends with the spell
       if (!silent) {
         sound.play('select');
-        this.fairy.cue({ kind: 'spell-change', spell: trickInfo(id).name });
+        if (!fromShow) this.fairy.cue({ kind: 'spell-change', spell: trickInfo(id).name });
         // in Guide Mode she demonstrates every new spell's first gesture
         if (this.fairy.mode === 'guide') this.fairy.demo(7);
       }
@@ -488,6 +505,39 @@ export class ShowEngine {
     this.store.set({ trick: id });
     const needs = trickInfo(id).needs ?? [];
     if (needs.includes('mic')) void this.enableMicrophone();
+  }
+
+  // ------------------------------------------------------------ the guided show
+  /** start the guided show: Pip introduces each act in turn, then the bow */
+  startShow() {
+    if (this.store.get().phase !== 'running') return false;
+    this.showDirector(this.director.start(this.showClock));
+    return true;
+  }
+  /** move straight on to the next act (or end the bow) */
+  skipAct() {
+    this.showDirector(this.director.skip(this.showClock));
+  }
+  stopShow() {
+    this.director.stop();
+    this.store.set({ showAct: null, showBow: false });
+  }
+  private showDirector(events: DirectorEvent[]) {
+    for (const e of events) {
+      if (e.type === 'act') {
+        this.selectTrick(e.act.trick, false, true);
+        this.fairy.cue({ kind: 'magic', key: `show:${e.act.trick}` as MagicKey });
+        this.store.set({ showAct: { index: e.index, total: this.director.total, title: e.act.title }, showBow: false });
+      } else if (e.type === 'nudge') {
+        this.fairy.cue({ kind: 'magic', key: 'show:nudge' });
+      } else if (e.type === 'bow') {
+        sound.play('applause');
+        this.fairy.cue({ kind: 'magic', key: 'show:bow' });
+        this.store.set({ showAct: null, showBow: true });
+      } else if (e.type === 'end') {
+        this.store.set({ showAct: null, showBow: false });
+      }
+    }
   }
 
   setPaused(p: boolean) {
@@ -939,6 +989,16 @@ export class ShowEngine {
         this.prank.start(ctx, this.prankInfo(), cmd.prank ?? null);
         return done('Pip is up to something…');
       }
+      case 'show-start':
+        return this.startShow() ? done('The show begins!') : fail('Start the camera first.');
+      case 'show-next':
+        if (!this.director.active) return fail('The guided show is not running.');
+        this.skipAct();
+        return done('On with the show.');
+      case 'show-stop':
+        if (!this.director.active) return fail('The guided show is not running.');
+        this.stopShow();
+        return done('The show is over.');
       case 'pause':
         this.setPaused(cmd.paused);
         return done(cmd.paused ? 'Paused.' : 'Resumed.');
@@ -1035,6 +1095,11 @@ export class ShowEngine {
     this.lastNow = now;
     const video = this.video!;
     if (this.needsResize || this.view.videoW !== (video.videoWidth || 1280) || this.view.videoH !== (video.videoHeight || 720)) this.resize();
+    // the guided show moves between acts before this frame's spell is chosen
+    if (this.director.active && !this.store.get().paused) {
+      this.showClock += dt;
+      this.showDirector(this.director.update(this.showClock, this.liveStatus));
+    }
     const state = this.store.get();
     const trick = state.trick;
     const cameraLive = state.camera === 'live' && !!this.stream && video.readyState >= 2;
@@ -1180,6 +1245,24 @@ export class ShowEngine {
   }
 
   private ambient(ctx: FrameContext) {
+    // the curtain call: golden stars and petals rain down on the magician
+    const st = this.store.get();
+    if (st.showBow && !st.reducedMotion) {
+      const n = Math.random() < 40 * ctx.intensity * ctx.dt ? 1 : 0;
+      for (let i = 0; i < n; i++)
+        ctx.particles.spawn({
+          sprite: Math.random() < 0.5 ? starSprite(pick(['#ffe9a8', '#ffc8f0', '#fff4d6'])) : glowSprite(pick(['#f3c969', '#ff8fbf'])),
+          x: rand(0, ctx.view.w),
+          y: -10,
+          vx: rand(-30, 30),
+          vy: rand(90, 180),
+          turb: 30,
+          size: rand(6, 14),
+          max: rand(2.5, 4),
+          twinkle: rand(3, 7),
+          vrot: rand(-3, 3),
+        });
+    }
     // drifting fireflies keep the stage alive even when nothing is cast
     const target = 26 * ctx.intensity;
     if (Math.random() < (target / 6) * ctx.dt) {
@@ -1390,6 +1473,8 @@ export class ShowEngine {
       { x0: v.w - 300, y0: 0, x1: v.w, y1: 48 }, // the fairy's own controls
     ];
     if (this.store.get().perfHud) rects.push({ x0: 0, y0: 0, x1: 380, y1: 220 });
+    // the guided show's act banner (top centre, see .show-act)
+    if (this.store.get().showAct) rects.push({ x0: v.w / 2 - 260, y0: 40, x1: v.w / 2 + 260, y1: 106 });
     return rects;
   }
 
@@ -1515,6 +1600,11 @@ export class ShowEngine {
   }
 
   /** read-only snapshot for automated tests (enabled with ?debug) */
+  /** the guided show's state (tests, assistant) */
+  showInfo() {
+    return { ...this.director.state, clock: this.showClock };
+  }
+
   inspect() {
     return {
       state: this.store.get(),

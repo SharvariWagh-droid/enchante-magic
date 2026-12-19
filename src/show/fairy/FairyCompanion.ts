@@ -83,7 +83,7 @@ const PRIORITY: Record<FairyCue['kind'], number> = {
 };
 
 /** the mirror's fortune is read at once, whatever she was saying */
-const prio = (c: FairyCue) => (c.kind === 'magic' && c.key.startsWith('mirror:fortune') ? 9 : PRIORITY[c.kind]);
+const prio = (c: FairyCue) => (c.kind === 'magic' && (c.key.startsWith('mirror:fortune') || c.key.startsWith('show:')) ? 9 : PRIORITY[c.kind]);
 
 const TAU = Math.PI * 2;
 
@@ -224,6 +224,17 @@ export class FairyCompanion {
     this.lastDone = false;
     this.stepSince = this.time;
     this.guideMark = null;
+    // the old spell's words end with the spell: no stale hint about a gesture that no longer applies
+    this.line = null;
+    this.onLine?.(null);
+    this.lineKind = null;
+    this.pending = [];
+    this.lastStatus = null;
+    this.guideSayAt = null;
+    this.guideSaid = '';
+    this.handsGoneSince = null;
+    this.place = null;
+    this.whisperAt = null;
   }
 
   // ------------------------------------------------------------ update

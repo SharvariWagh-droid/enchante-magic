@@ -143,6 +143,8 @@ export class ElementsTrick implements Trick {
     this.glAmt = clamp(this.glAmt + ctx.dt * (castingNow ? 3 : -2.5));
     if (!active) {
       this.casting = false;
+      // leaving Elements: crystals held on the hand must not linger in the next spell
+      this.shards = [];
       return;
     }
     for (const e of ctx.events) {

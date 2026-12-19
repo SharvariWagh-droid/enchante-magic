@@ -35,5 +35,7 @@ describe('command API validation (for a future assistant)', () => {
     expect(parseCommand({ type: 'pip-prank' })).toEqual({ type: 'pip-prank' });
     expect(parseCommand({ type: 'pip-prank', prank: 'fizzle' })).toEqual({ type: 'pip-prank', prank: 'fizzle' });
     expect(typeof parseCommand({ type: 'pip-prank', prank: 'scary' })).toBe('string');
+    expect(parseCommand({ type: 'show-start' })).toEqual({ type: 'show-start' });
+    expect(parseCommand({ type: 'show-next' })).toEqual({ type: 'show-next' });
   });
 });

@@ -1842,3 +1842,115 @@ kbd {
   display: block;
   pointer-events: none;
 }
+
+/* ---- the guided show (Pip hosts) */
+.ctl-show {
+  border-color: rgba(243, 201, 105, 0.45);
+  color: var(--gold);
+  font-family: var(--display);
+  letter-spacing: 0.04em;
+}
+.ctl.ctl-show span {
+  display: inline;
+}
+.show-act {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: fit-content;
+  top: 56px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--glass-strong);
+  color: var(--champagne);
+  box-shadow: var(--glow);
+  max-width: calc(100% - 20px);
+  animation: show-in 0.6s ease-out;
+}
+.show-act-count {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.show-act-title {
+  font-family: var(--display);
+  font-size: 1rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.show-btn {
+  border: 1px solid rgba(243, 201, 105, 0.45);
+  background: rgba(139, 92, 246, 0.28);
+  color: var(--champagne);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.show-btn:hover {
+  background: rgba(139, 92, 246, 0.45);
+}
+.show-btn-quiet {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+.show-bow {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(11, 6, 24, 0) 30%, rgba(11, 6, 24, 0.55) 100%);
+  animation: show-in 0.9s ease-out;
+}
+.show-bow-title {
+  font-family: var(--display);
+  font-size: clamp(2.6rem, 9vw, 6rem);
+  color: var(--gold);
+  text-shadow: 0 0 30px rgba(243, 201, 105, 0.6), 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+.show-bow-sub {
+  font-size: clamp(1.1rem, 3vw, 1.6rem);
+  color: var(--champagne);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+}
+.show-bow .show-btn {
+  pointer-events: auto;
+  margin-top: 8px;
+}
+@keyframes show-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (max-width: 720px) {
+  .ctl.ctl-show .ctl-show-label {
+    display: none;
+  }
+  .show-act {
+    top: 52px;
+    gap: 6px;
+  }
+  .show-act-title {
+    font-size: 0.86rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .show-act,
+  .show-bow {
+    animation: none;
+  }
+}

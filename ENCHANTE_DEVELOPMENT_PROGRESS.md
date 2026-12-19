@@ -11,6 +11,28 @@ _Last updated: 2026-12-19 · branch `phase7-cinematic` (from `phase3-awakening` 
 
 ## 12. EXACT NEXT STEP
 
+**P11 (Dec 19): honest review of the whole show + fixes + guided Show Mode. Tested
+headless (tour of all 16 spells, show-mode run on desktop and phone sizes, 0 page
+errors); pushed.**
+- Review method: `tour.mjs` drove every spell with commands and the recorded
+  right-hand feed; three contact sheets reviewed by eye.
+- Bug fixed: Elements ice crystals on the hand stayed on screen in the next spell
+  (Heart Magic). `ElementsTrick.update(!active)` now drops the shards.
+- Bug fixed: Pip's last line (and queued cues) from the previous spell carried over
+  (e.g. the fireflies hint in Elements). `FairyCompanion.reset()` now clears the
+  line, the pending cues, guide state and placement state, and tells the UI.
+- New: guided **Show Mode** (`src/show/ShowDirector.ts`, pure, tested in
+  `tests/showDirector.test.ts`). "Start the Show" in the top bar (or `N`): Pip hosts
+  Butterfly Rain → Five Elements → Dragon Egg → Enchanted Rose → Grand Finale. An act
+  moves on 10 s after its magic completes (`status.done`), Pip nudges at 40 s and
+  moves on kindly at 85 s; "Next act" / "End" on the act banner; the finale moves on
+  when it has played; then a curtain call ("Bravo!", applause sound, falling stars)
+  for 8 s. Picking a spell by hand ends the show. Each act starts fresh and clears
+  the previous one. Commands: `show-start`, `show-next`, `show-stop`.
+- Pip's host lines: `show:*` in MAGIC_LINES (prio 9, no cooldown); 55 new clips
+  recorded (lines.json 2388, 0 orphans).
+- Not verified: real-camera play of the show, and fps on the user's laptop.
+
 **P10 (Dec 19): Time Freeze removed (clap detection, freeze look, T key, `time-freeze`
 command, GL `frozen`, Pip's freeze lines and 37 clips). Then a full honest review of the
 show and the fixes it calls for.**

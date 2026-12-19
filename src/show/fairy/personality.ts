@@ -229,6 +229,35 @@ export const MAGIC_LINES = {
   'mirror:fortune6': [{ text: 'The mirror says: tonight your dreams will be full of fireflies.', mood: 'happy', hold: 5 }],
   'mirror:fortune7': [{ text: 'The mirror says: a wish you made long ago is on its way. Be patient!', mood: 'sly', hold: 5 }],
   'mirror:fortune8': [{ text: 'The mirror says: you are the best magician it has ever seen. Don’t tell the others.', mood: 'sly', hold: 5 }],
+  // ---- the guided show: Pip is the host
+  'show:butterflies': [
+    { text: 'Ladies and gentlemen… welcome to ENCHANTÉ! Act one: the Butterfly Rain. Hold up a fist, like you’re holding an umbrella!', mood: 'excited', action: 'celebrate', hold: 6.5 },
+    { text: 'Welcome, welcome, everyone! Tonight, real magic. First, the Butterfly Rain. Make a fist, like you’re holding an umbrella!', mood: 'excited', action: 'celebrate', hold: 6.5 },
+  ],
+  'show:elements': [
+    { text: 'Act two: the Five Elements! Hold up fingers with your left hand to choose one, then open your right palm!', mood: 'excited', action: 'point', hold: 6 },
+    { text: 'And now… fire, water, earth, ice and lightning! Left hand picks with fingers, right palm open to cast!', mood: 'excited', action: 'point', hold: 6 },
+  ],
+  'show:dragon': [
+    { text: 'Act three! Something precious is about to arrive. Cup both hands together, palms up, and keep them very still.', mood: 'sly', action: 'point', hold: 6.2 },
+    { text: 'Shh… act three is a secret egg. Cup both hands together, palms up. Gently!', mood: 'sly', action: 'point', hold: 5.4 },
+  ],
+  'show:rose': [
+    { text: 'Act four: the Enchanted Rose. Hold your open hand on the glass, and wait for it to wake up…', mood: 'happy', action: 'point', hold: 6 },
+    { text: 'Now for my favourite. The Enchanted Rose. Rest your open hand on the glass… softly.', mood: 'happy', action: 'point', hold: 5.6 },
+  ],
+  'show:finale': [
+    { text: 'And now… the Grand Finale! Show me both hands, then raise them high above your head!', mood: 'excited', action: 'celebrate', hold: 5.6 },
+    { text: 'Last act, everyone! Both hands up, high above your head, and let ALL the magic fly!', mood: 'excited', action: 'celebrate', hold: 5.4 },
+  ],
+  'show:nudge': [
+    { text: 'Take your time, the audience is patient. Look at the little card, it shows you how.', mood: 'helpful', action: 'point', hold: 4.6 },
+    { text: 'Tricky one? Try it a bit slower, and keep your hand where the camera can see it.', mood: 'helpful', action: 'point', hold: 4.6 },
+  ],
+  'show:bow': [
+    { text: 'Ladies and gentlemen… the magician! Take a bow! Bravo! BRAVO!', mood: 'excited', action: 'celebrate', hold: 6 },
+    { text: 'That was the most magical show ever! Everyone, a big round of applause! Take a bow!', mood: 'excited', action: 'celebrate', hold: 6 },
+  ],
 } satisfies Record<string, FairyLine[]>;
 export type MagicKey = keyof typeof MAGIC_LINES;
 
@@ -1090,7 +1119,8 @@ export class ScriptedPersonality implements FairyPersonality {
       (cue.kind === 'vanish' && cue.beat !== 'still-gone' && cue.beat !== 'ready') ||
       (cue.kind === 'magic' && !cue.key.endsWith(':hint') && cue.key !== 'fireflies:pop');
     if (ctx.mode === 'guide' && !GUIDE_ALLOWED.has(cue.kind) && !story) return null;
-    const cd = COOLDOWN[cue.kind] ?? 0;
+    // the host's lines in the guided show are never held back by a cooldown
+    const cd = cue.kind === 'magic' && cue.key.startsWith('show:') ? 0 : (COOLDOWN[cue.kind] ?? 0);
     const last = this.lastAt.get(cue.kind);
     if (last !== undefined && ctx.time - last < cd) return null;
     const pool = ((ctx.mode === 'guide' && GUIDE_POOLS[cue.kind]) || POOLS[cue.kind])(cue);

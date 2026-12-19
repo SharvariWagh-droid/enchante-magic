@@ -229,6 +229,17 @@ hand to use, an animated example, the live status and what the camera sees.
 **Reset (`R`)** starts the ritual again from stage 1. If the wand hand leaves
 the camera for a moment, the wand fades out and returns with your hand.
 
+### The guided show (Start the Show)
+
+Press **✦ Start the Show** in the top bar (or `N`) and Pip becomes your host. She
+introduces five acts in turn: **the Butterfly Rain → the Five Elements → the Dragon
+Egg → the Enchanted Rose → the Grand Finale**, and tells you the first gesture of
+each. When an act's magic is complete, you get a few seconds to enjoy it before the
+curtain moves on. If an act is not working, Pip gives a hint after about 40 seconds
+and moves on kindly after about 85 seconds. **Next act ›** skips ahead, **End**
+leaves the show. At the end comes the curtain call: *Bravo!*, applause and falling
+stars. Picking any spell yourself ends the show.
+
 ### All the spells
 
 The spell list is grouped in five sections, each with its own colour. Every
@@ -330,6 +341,7 @@ For reappearing you can also choose **Both palms open**.
 | `1`–`9`, `O`, `E`, `U`, `I`, `S`, `B`, `L`, `F` | Select a spell (the key is shown next to each spell) |
 | `V` | Pip's voice on / off |
 | `X` | Pip's Revenge (a prank now) |
+| `N` | Start the guided show / next act |
 | `Space` | Pause / resume |
 | `R` | Reset the scene (restarts the ritual) |
 | `M` | Sound on / off |

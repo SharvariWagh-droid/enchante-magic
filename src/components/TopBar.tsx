@@ -19,6 +19,7 @@ export function TopBar({ engine, onHelp, onSettings, onExit, onFullscreen, panel
   const intensity = useShow(engine, (s) => s.intensity);
   const quality = useShow(engine, (s) => s.quality);
   const running = useShow(engine, (s) => s.phase === 'running');
+  const inShow = useShow(engine, (s) => !!s.showAct || s.showBow);
 
   return (
     <header className="topbar">
@@ -28,6 +29,16 @@ export function TopBar({ engine, onHelp, onSettings, onExit, onFullscreen, panel
         <span className="brand-sub">The Art of Living Magic</span>
       </div>
       <nav className="controls" aria-label="Show controls">
+        <button
+          className={`ctl ctl-show ${inShow ? 'ctl-on' : ''}`}
+          onClick={() => (inShow ? engine.stopShow() : engine.startShow())}
+          disabled={!running}
+          title="Pip hosts a guided show: five acts and a grand finale (N)"
+          aria-label={inShow ? 'End the show' : 'Start the Show'}
+        >
+          <span aria-hidden>✦</span>
+          <span className="ctl-show-label">{inShow ? 'End show' : 'Start the Show'}</span>
+        </button>
         <button className={`ctl ${paused ? 'ctl-on' : ''}`} onClick={() => engine.setPaused(!paused)} disabled={!running} title="Start / pause magic (Space)">
           <UiIcon name={paused ? 'play' : 'pause'} />
           <span>{paused ? 'Resume' : 'Pause'}</span>
