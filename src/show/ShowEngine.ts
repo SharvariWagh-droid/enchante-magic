@@ -967,11 +967,12 @@ export class ShowEngine {
       case 'dragon-egg':
       case 'dragon-hatch':
       case 'dragon-next':
-      case 'dragon-magic': {
+      case 'dragon-magic':
+      case 'dragon-boop': {
         if (this.store.get().trick !== 'dragon') return fail('Select the Dragon Egg first.');
         const d = this.tricks.dragon;
-        const err = cmd.type === 'dragon-egg' ? d.commandEgg(ctx) : cmd.type === 'dragon-hatch' ? d.commandHatch(ctx) : cmd.type === 'dragon-magic' ? d.commandMagic(ctx) : d.commandNext(ctx);
-        return err ? fail(err) : done(cmd.type === 'dragon-egg' ? `${/^[AEIOU]/.test(d.variant.name) ? 'An' : 'A'} ${d.variant.name} egg appears.` : cmd.type === 'dragon-hatch' ? 'It is hatching!' : cmd.type === 'dragon-magic' ? `It shows you its magic: ${d.variant.power}.` : 'The baby dragon flies away.');
+        const err = cmd.type === 'dragon-egg' ? d.commandEgg(ctx) : cmd.type === 'dragon-hatch' ? d.commandHatch(ctx) : cmd.type === 'dragon-magic' ? d.commandMagic(ctx) : cmd.type === 'dragon-boop' ? d.commandBoop(ctx) : d.commandNext(ctx);
+        return err ? fail(err) : done(cmd.type === 'dragon-egg' ? `${/^[AEIOU]/.test(d.variant.name) ? 'An' : 'A'} ${d.variant.name} egg appears.` : cmd.type === 'dragon-hatch' ? 'It is hatching!' : cmd.type === 'dragon-magic' ? `It shows you its magic: ${d.variant.power}.` : cmd.type === 'dragon-boop' ? `Boop! The ${d.variant.name} grows to full size: ${d.variant.power}.` : 'The baby dragon flies away.');
       }
       case 'universe-open':
       case 'universe-next':

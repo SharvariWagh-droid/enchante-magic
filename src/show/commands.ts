@@ -48,6 +48,8 @@ export type ShowCommand =
   | { type: 'dragon-hatch' }
   | { type: 'dragon-next' }
   | { type: 'dragon-magic' }
+  /** boop the hatchling's nose: it grows to full size and shows its power */
+  | { type: 'dragon-boop' }
   /** The Enchanted Rose (the spell must be selected) */
   | { type: 'rose-show' }
   | { type: 'rose-bloom' }
@@ -116,6 +118,7 @@ export const COMMAND_SCHEMA = {
   'dragon-hatch': {},
   'dragon-next': {},
   'dragon-magic': {},
+  'dragon-boop': {},
   'rose-show': {},
   'rose-bloom': {},
   'rose-fall': {},

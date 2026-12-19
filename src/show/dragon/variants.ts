@@ -1,22 +1,29 @@
 /**
- * The five kinds of dragon an egg can hold. Each egg, and the dragon that
- * hatches from it, share one palette. Colours are chosen to read as real
- * reptile skin under warm light (deep base, mid tone, lit edge), with the
- * show's purple / rose-gold family first.
+ * The four kinds of dragon an egg can hold. Each egg, and the dragon that
+ * hatches from it, share one palette; each has a power of its own, and grows
+ * into a full-sized 3D dragon (DragonGL palette of the same name) when you
+ * boop its nose:
+ *
+ * - SHADOW: black scales, violet void-fire;
+ * - SOLAR: molten-gold scales, a sun-flare;
+ * - CRYSTAL: amethyst scales, a storm of crystal shards;
+ * - VENOM: emerald-black scales, a cloud of acid mist.
  */
 import { hex, type RGB } from '../../effects/color';
 
-export type DragonMagic = 'arcane' | 'fire' | 'frost' | 'bloom' | 'stars';
+export type DragonMagic = 'void' | 'sun' | 'shards' | 'acid';
 
 export interface DragonVariant {
-  id: 'amethyst' | 'ember' | 'frost' | 'verdant' | 'celestial';
+  id: 'shadow' | 'solar' | 'crystal' | 'venom';
   name: string;
-  /** its own kind of magic (ambient effect, signature burst, halo) */
+  /** its own kind of magic (ambient effect, signature burst, halo, full-grown breath) */
   magic: DragonMagic;
   /** that magic, in words */
   power: string;
   /** what Pip says when it hatches */
   hello: string;
+  /** what Pip says when it grows to full size */
+  ascend: string;
   /** scales: shadowed base, body colour, lit edge */
   dark: RGB;
   mid: RGB;
@@ -29,84 +36,79 @@ export interface DragonVariant {
   horn: RGB;
   /** the magic inside the egg (patterns, cracks, breath) */
   glow: string;
+  /** a second, hotter colour of the same magic */
+  glow2: string;
   /** iris */
   iris: RGB;
 }
 
 export const VARIANTS: DragonVariant[] = [
   {
-    id: 'amethyst',
-    magic: 'arcane',
-    power: 'arcane runes',
-    hello: 'An AMETHYST dragon! It does real arcane magic. Look at those glowing runes!',
-    name: 'Amethyst Dragon',
-    dark: hex('#1f0b2e'),
-    mid: hex('#5d2a80'),
-    light: hex('#b77fd6'),
-    accent: hex('#e27ab4'),
-    belly: hex('#e9c3ae'),
-    horn: hex('#efdcc6'),
-    glow: '#ff7ad9',
-    iris: hex('#ffb12e'),
+    id: 'shadow',
+    name: 'Shadow Dragon',
+    magic: 'void',
+    power: 'void-fire',
+    hello: 'A Shadow Dragon. Black as a moonless sky… and its fire burns violet. Do not let the size fool you.',
+    ascend: 'There it is. The shadow it was always going to become. Violet fire, from the void itself.',
+    dark: hex('#050309'),
+    mid: hex('#1b1226'),
+    light: hex('#4b3a66'),
+    accent: hex('#5a2a8a'),
+    belly: hex('#2c2238'),
+    horn: hex('#1a1520'),
+    glow: '#a64dff',
+    glow2: '#e0b3ff',
+    iris: hex('#c78bff'),
   },
   {
-    id: 'ember',
-    magic: 'fire',
-    power: 'fire',
-    hello: 'An EMBER dragon! Careful… its sneezes are SPICY!',
-    name: 'Ember Dragon',
-    dark: hex('#2c0806'),
-    mid: hex('#8f2213'),
-    light: hex('#f0743a'),
-    accent: hex('#f2a23a'),
-    belly: hex('#efc277'),
-    horn: hex('#e6d3b8'),
-    glow: '#ff8a1f',
-    iris: hex('#ffe04d'),
+    id: 'solar',
+    name: 'Solar Dragon',
+    magic: 'sun',
+    power: 'the sun-flare',
+    hello: 'A Solar Dragon. Scales of molten gold. It hatched warm, because it carries a small sun inside.',
+    ascend: 'Shield your eyes. A Solar Dragon at full size breathes the light of a dying star.',
+    dark: hex('#4a2606'),
+    mid: hex('#b8740f'),
+    light: hex('#ffd36b'),
+    accent: hex('#ff9b1f'),
+    belly: hex('#ffe6a8'),
+    horn: hex('#fff1c8'),
+    glow: '#ffb02e',
+    glow2: '#fff3c0',
+    iris: hex('#fff0a0'),
   },
   {
-    id: 'frost',
-    magic: 'frost',
-    power: 'snow and frost',
-    hello: 'A FROST dragon! It’s snowing. Indoors. I LOVE it!',
-    name: 'Frost Dragon',
-    dark: hex('#0b2238'),
-    mid: hex('#2c6f9e'),
-    light: hex('#a9dcf5'),
-    accent: hex('#8fdcf0'),
-    belly: hex('#e2f1f8'),
-    horn: hex('#f3f8fb'),
-    glow: '#79e4ff',
-    iris: hex('#7fd6ff'),
+    id: 'crystal',
+    name: 'Crystal Dragon',
+    magic: 'shards',
+    power: 'a crystal-shard storm',
+    hello: 'A Crystal Dragon. Amethyst scales, sharp as cut glass. Listen… it rings when it breathes.',
+    ascend: 'Every scale is a blade now. Hear that? That is a storm of crystal, and it sings.',
+    dark: hex('#1d0a33'),
+    mid: hex('#5b2a91'),
+    light: hex('#c9a2ff'),
+    accent: hex('#9b5cff'),
+    belly: hex('#e3d4ff'),
+    horn: hex('#f2eaff'),
+    glow: '#c08bff',
+    glow2: '#f0e4ff',
+    iris: hex('#e7d0ff'),
   },
   {
-    id: 'verdant',
-    magic: 'bloom',
-    power: 'blossoms',
-    hello: 'A VERDANT dragon! Flowers grow wherever it smiles!',
-    name: 'Verdant Dragon',
-    dark: hex('#0c2414'),
-    mid: hex('#2b6b3c'),
-    light: hex('#8fcf6d'),
-    accent: hex('#d9b552'),
-    belly: hex('#e4dcaa'),
-    horn: hex('#d8c6a0'),
-    glow: '#b6ff66',
-    iris: hex('#ffad2a'),
-  },
-  {
-    id: 'celestial',
-    name: 'Celestial Dragon',
-    magic: 'stars',
-    power: 'starlight',
-    hello: 'A CELESTIAL dragon! It’s made of starlight! I’m not crying, YOU’RE crying!',
-    dark: hex('#070a22'),
-    mid: hex('#1c2c69'),
-    light: hex('#7f9ce6'),
-    accent: hex('#b99cff'),
-    belly: hex('#d6d0ee'),
-    horn: hex('#f2dc9c'),
-    glow: '#ffe7a0',
-    iris: hex('#ffd76a'),
+    id: 'venom',
+    name: 'Venom Dragon',
+    magic: 'acid',
+    power: 'acid mist',
+    hello: 'A Venom Dragon. Emerald and black. Beautiful… just keep your fingers away from its breath.',
+    ascend: 'Do not breathe in. The Venom Dragon is awake, and its mist eats through stone.',
+    dark: hex('#020804'),
+    mid: hex('#0d2e17'),
+    light: hex('#2f8a45'),
+    accent: hex('#1c6b2e'),
+    belly: hex('#56702c'),
+    horn: hex('#1b2414'),
+    glow: '#7dff3a',
+    glow2: '#e0ff9a',
+    iris: hex('#c8ff3a'),
   },
 ];

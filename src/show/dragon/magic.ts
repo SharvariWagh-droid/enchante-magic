@@ -1,63 +1,51 @@
 /**
  * Each dragon's own magic:
  *
- * - AMETHYST (arcane): a slowly turning circle of glowing runes under it,
- *   rose-gold motes spiralling up;
- * - EMBER (fire): embers rising from the shell, a little flame when it breathes;
- * - FROST (frost): snowflakes drifting down around it, a frosty mist when it breathes;
- * - VERDANT (bloom): petals and leaves fluttering about, a burst of blossoms;
- * - CELESTIAL (stars): stars twinkling in and out around it, a halo of
- *   nebula light, a shower of stardust.
+ * - SHADOW (void): violet void-fire, motes falling into it, a turning circle
+ *   of void runes under the shell;
+ * - SOLAR (sun): golden embers and a sun-flare;
+ * - CRYSTAL (shards): crystal shards orbiting it, a ringing shard storm;
+ * - VENOM (acid): green mist pooling, glowing drips, a cloud of acid.
  *
  * `ambient` runs every frame (a few particles a second), `burst` is its
- * signature move (when it shows off, and when you boop it), `drawHalo`
- * paints the lasting light behind it.
+ * signature move (when it shows off), `drawHalo` paints the lasting light
+ * behind it. The full-grown show is in DragonEggTrick (`ascend`).
  */
 import { rand, type Vec2 } from '../../core/math';
-import { crystalSprite, flameSprite, glowSprite, leafSprite, petalSprite, starSprite } from '../../effects/sprites';
+import { crystalSprite, flameSprite, glowSprite, starSprite } from '../../effects/sprites';
 import type { FrameContext } from '../types';
 import { TAU, hexA } from './texture';
 import type { DragonVariant } from './variants';
 
 /** a few particles a second around the dragon (`at` = its chest, E = egg height in px) */
 export function ambient(ctx: FrameContext, v: DragonVariant, at: Vec2, E: number) {
-  const rate = { arcane: 7, fire: 9, frost: 6, bloom: 3.5, stars: 9 }[v.magic] * ctx.intensity;
+  const rate = { void: 8, sun: 9, shards: 6, acid: 7 }[v.magic] * ctx.intensity;
   if (Math.random() > rate * ctx.dt) return;
   const P = ctx.particles;
   switch (v.magic) {
-    case 'arcane': {
-      const a = rand(0, TAU);
-      const r = E * rand(0.45, 0.8);
-      P.spawn({ sprite: starSprite(Math.random() < 0.5 ? '#ffb3e6' : '#f6c88f'), x: at.x + Math.cos(a) * r, y: at.y + E * 0.45 + Math.sin(a) * r * 0.3, vx: -Math.sin(a) * E * 0.35, vy: -E * rand(0.35, 0.6), size: rand(5, 10), max: rand(1.2, 2), drag: 0.4, additive: true, twinkle: 6 });
+    case 'void': {
+      // violet void-fire licking upward, and motes falling INTO it
+      if (Math.random() < 0.6) P.spawn({ sprite: flameSprite(Math.random() < 0.6 ? v.glow : '#5a1d9e'), x: at.x + rand(-0.45, 0.45) * E, y: at.y + E * 0.45, vx: rand(-0.1, 0.1) * E, vy: -E * rand(0.4, 0.8), size: rand(0.03, 0.06) * E, grow: 0.3, max: rand(0.8, 1.3), turb: 35, additive: true });
+      else {
+        const a = rand(0, TAU);
+        const r = E * rand(0.7, 1.1);
+        P.spawn({ sprite: starSprite(v.glow2), x: at.x + Math.cos(a) * r, y: at.y + Math.sin(a) * r * 0.7, vx: -Math.cos(a) * r * 0.8, vy: -Math.sin(a) * r * 0.56, size: rand(4, 8), max: rand(0.9, 1.3), drag: 0.2, additive: true });
+      }
       break;
     }
-    case 'fire':
-      P.spawn({ sprite: flameSprite(Math.random() < 0.6 ? '#ff8a1f' : '#ffd36b'), x: at.x + rand(-0.45, 0.45) * E, y: at.y + E * 0.45, vx: rand(-0.1, 0.1) * E, vy: -E * rand(0.5, 0.9), size: rand(0.03, 0.06) * E, grow: 0.2, max: rand(0.8, 1.4), turb: 40, additive: true });
+    case 'sun':
+      P.spawn({ sprite: flameSprite(Math.random() < 0.5 ? '#ffb02e' : '#fff1b0'), x: at.x + rand(-0.45, 0.45) * E, y: at.y + E * 0.45, vx: rand(-0.1, 0.1) * E, vy: -E * rand(0.5, 0.9), size: rand(0.03, 0.06) * E, grow: 0.2, max: rand(0.8, 1.4), turb: 40, additive: true });
       break;
-    case 'frost':
-      P.spawn({ sprite: crystalSprite('#e4f7ff'), x: at.x + rand(-1, 1) * E, y: at.y - E * rand(0.6, 1.1), vx: rand(-0.1, 0.1) * E, vy: E * rand(0.15, 0.3), size: rand(0.03, 0.06) * E, max: rand(2, 3), flutter: 0.6, rot: rand(0, TAU), vrot: rand(-1, 1), turb: 18 });
-      break;
-    case 'bloom':
-      P.spawn({
-        sprite: Math.random() < 0.6 ? petalSprite('#ffe3f0', '#ff8fc8') : leafSprite('#8fcf6d'),
-        x: at.x + rand(-0.9, 0.9) * E,
-        y: at.y - E * rand(0.3, 0.8),
-        vx: rand(-0.15, 0.15) * E,
-        vy: E * rand(0.1, 0.25),
-        size: rand(0.05, 0.08) * E,
-        max: rand(2, 3),
-        flutter: 0.9,
-        rot: rand(0, TAU),
-        vrot: rand(-2, 2),
-        turb: 25,
-      });
-      break;
-    case 'stars': {
+    case 'shards': {
       const a = rand(0, TAU);
-      const r = E * rand(0.5, 1.1);
-      P.spawn({ sprite: starSprite(Math.random() < 0.7 ? '#fff3c4' : '#c9b6ff'), x: at.x + Math.cos(a) * r, y: at.y - E * 0.2 + Math.sin(a) * r * 0.8, vx: -Math.sin(a) * E * 0.12, vy: Math.cos(a) * E * 0.06, size: rand(7, 16), max: rand(1.2, 2.2), additive: true, twinkle: 8 });
+      const r = E * rand(0.6, 1.0);
+      P.spawn({ sprite: crystalSprite(Math.random() < 0.6 ? '#d8c0ff' : '#f4ecff'), x: at.x + Math.cos(a) * r, y: at.y + Math.sin(a) * r * 0.5, vx: -Math.sin(a) * E * 0.5, vy: Math.cos(a) * E * 0.25 - E * 0.1, size: rand(0.03, 0.06) * E, max: rand(1.2, 2), rot: rand(0, TAU), vrot: rand(-3, 3), drag: 0.3 });
       break;
     }
+    case 'acid':
+      if (Math.random() < 0.55) P.spawn({ sprite: glowSprite('#4fd12a'), x: at.x + rand(-0.6, 0.6) * E, y: at.y + E * 0.4, vx: rand(-0.1, 0.1) * E, vy: -E * rand(0.1, 0.25), size: rand(0.12, 0.2) * E, grow: 1.6, alpha: 0.35, max: rand(1.5, 2.5), turb: 20, additive: true });
+      else P.spawn({ sprite: glowSprite(v.glow2), x: at.x + rand(-0.3, 0.3) * E, y: at.y + E * 0.1, vx: 0, vy: E * 0.1, size: rand(0.02, 0.035) * E, max: rand(0.8, 1.2), gravity: E * 3, additive: true });
+      break;
   }
 }
 
@@ -66,38 +54,29 @@ export function burst(ctx: FrameContext, v: DragonVariant, mouth: Vec2, E: numbe
   const P = ctx.particles;
   const n = Math.round(30 * ctx.intensity);
   for (let i = 0; i < n; i++) {
+    // fanning up and out on both sides of its head (never over its face)
+    const a = -Math.PI / 2 + (i % 2 ? 1 : -1) * rand(0.5, 1.2);
     switch (v.magic) {
-      case 'arcane': {
-        const a = (i / n) * TAU;
-        const sp = E * rand(0.9, 1.3);
-        P.spawn({ sprite: starSprite(i % 2 ? '#ffb3e6' : '#f6c88f'), x: mouth.x, y: mouth.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.6, size: rand(7, 12), max: rand(0.8, 1.2), drag: 1.8, additive: true, twinkle: 5 });
+      case 'void': {
+        const sp = E * rand(1.0, 2.0);
+        P.spawn({ sprite: flameSprite(i % 3 ? v.glow : '#3a0f6e'), x: mouth.x, y: mouth.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, size: rand(0.06, 0.12) * E, grow: 2, max: rand(0.4, 0.8), drag: 1.5, additive: i % 3 !== 0, turb: 60 });
         break;
       }
-      case 'fire': {
-        // flame fanning up and out on both sides of its head (never over its face)
-        const a = -Math.PI / 2 + (i % 2 ? 1 : -1) * rand(0.55, 1.15);
+      case 'sun': {
         const sp = E * rand(1.2, 2.2);
-        P.spawn({ sprite: flameSprite(i % 3 ? '#ff8a1f' : '#ffe08a'), x: mouth.x, y: mouth.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, size: rand(0.06, 0.12) * E, grow: 2, max: rand(0.35, 0.7), drag: 1.5, additive: true, turb: 60 });
+        P.spawn({ sprite: flameSprite(i % 3 ? '#ffb02e' : '#fff6d0'), x: mouth.x, y: mouth.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, size: rand(0.06, 0.12) * E, grow: 2, max: rand(0.35, 0.7), drag: 1.5, additive: true, turb: 60 });
         break;
       }
-      case 'frost': {
-        const a = -Math.PI / 2 + (i % 2 ? 1 : -1) * rand(0.5, 1.2);
-        const sp = E * rand(0.7, 1.6);
-        const mist = i % 4 === 0;
-        P.spawn({ sprite: mist ? glowSprite('#bfefff') : crystalSprite('#e4f7ff'), x: mouth.x, y: mouth.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, size: mist ? rand(0.1, 0.16) * E : rand(0.04, 0.07) * E, grow: mist ? 2 : 1, alpha: mist ? 0.45 : 1, max: rand(0.8, 1.4), drag: 2, additive: mist, rot: rand(0, TAU), vrot: rand(-3, 3) });
+      case 'shards': {
+        const b = rand(0, TAU);
+        const sp = E * rand(1.0, 2.4);
+        P.spawn({ sprite: crystalSprite(i % 3 ? '#d8c0ff' : '#ffffff'), x: mouth.x, y: mouth.y, vx: Math.cos(b) * sp, vy: Math.sin(b) * sp, size: rand(0.04, 0.08) * E, max: rand(0.8, 1.3), drag: 1.8, rot: rand(0, TAU), vrot: rand(-8, 8) });
         break;
       }
-      case 'bloom': {
-        const a = rand(0, TAU);
-        const sp = E * rand(0.7, 1.5);
-        P.spawn({ sprite: i % 3 ? petalSprite('#ffe3f0', '#ff8fc8') : petalSprite('#fff6c8', '#f2c94c'), x: mouth.x, y: mouth.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - E * 0.3, size: rand(0.05, 0.09) * E, max: rand(1.4, 2.2), drag: 1.6, flutter: 0.9, gravity: E * 0.4, rot: rand(0, TAU), vrot: rand(-4, 4) });
-        break;
-      }
-      case 'stars': {
-        const a = rand(0, TAU);
-        const sp = E * rand(0.8, 2.2);
-        P.spawn({ sprite: starSprite(i % 4 ? '#fff3c4' : '#c9b6ff'), x: mouth.x, y: mouth.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, size: rand(10, 22), max: rand(1.2, 2.2), drag: 1.3, additive: true, twinkle: 7 });
-        if (i % 3 === 0) P.spawn({ sprite: starSprite('#fff8dc'), x: mouth.x, y: mouth.y, vx: Math.cos(a) * sp * 0.5, vy: Math.sin(a) * sp * 0.5, size: rand(5, 9), max: rand(1.6, 2.6), drag: 0.8, additive: true, twinkle: 10 });
+      case 'acid': {
+        const sp = E * rand(0.6, 1.4);
+        const mist = i % 2 === 0;
+        P.spawn({ sprite: glowSprite(mist ? '#3fbf1f' : v.glow), x: mouth.x, y: mouth.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, size: mist ? rand(0.12, 0.2) * E : rand(0.03, 0.05) * E, grow: mist ? 2.2 : 1, alpha: mist ? 0.4 : 1, max: rand(0.8, 1.5), drag: 2, gravity: mist ? 0 : E * 2.5, additive: true });
         break;
       }
     }
@@ -114,11 +93,10 @@ export function drawHalo(g: CanvasRenderingContext2D, v: DragonVariant, base: Ve
   g.save();
   g.globalCompositeOperation = 'lighter';
   const halo: Record<string, [string, string]> = {
-    arcane: ['#c04bff', '#ff7ad9'],
-    fire: ['#ff5a1f', '#ffb347'],
-    frost: ['#4fc3ff', '#d8f6ff'],
-    bloom: ['#7bd96a', '#ffd1e8'],
-    stars: ['#5b3bd6', '#ffe7a0'],
+    void: ['#5a1d9e', '#a64dff'],
+    sun: ['#ff8a1f', '#fff1b0'],
+    shards: ['#7a3cff', '#e7d0ff'],
+    acid: ['#1f8f1a', '#a8ff4a'],
   };
   const [c1, c2] = halo[v.magic];
   g.globalAlpha = k * (0.22 + 0.25 * flare);
@@ -126,25 +104,25 @@ export function drawHalo(g: CanvasRenderingContext2D, v: DragonVariant, base: Ve
   g.drawImage(glowSprite(c1), chest.x - R, chest.y - R, R * 2, R * 2);
   g.globalAlpha = k * (0.14 + 0.2 * flare);
   g.drawImage(glowSprite(c2), chest.x - R * 0.6, chest.y - R * 0.8, R * 1.2, R * 1.2);
-  if (v.magic === 'arcane') {
-    // a turning circle of runes on the hands, seen at a slant
+  if (v.magic === 'void') {
+    // a turning circle of void runes on the hands, seen at a slant
     g.translate(base.x, base.y);
     g.scale(1, 0.32);
     g.rotate(t * 0.4);
     const r = E * 0.85;
     g.globalAlpha = k * (0.55 + 0.4 * flare);
     g.lineWidth = Math.max(1.5, E * 0.012);
-    g.strokeStyle = hexA('#ff9be3', 0.85);
+    g.strokeStyle = hexA('#b06bff', 0.85);
     g.beginPath();
     g.arc(0, 0, r, 0, TAU);
     g.stroke();
-    g.strokeStyle = hexA('#f6c88f', 0.7);
+    g.strokeStyle = hexA('#6a2ab8', 0.7);
     g.beginPath();
     g.arc(0, 0, r * 0.78, 0, TAU);
     g.stroke();
     // runes between the rings
     g.lineWidth = Math.max(1.2, E * 0.009);
-    g.strokeStyle = hexA('#ffe0f5', 0.9);
+    g.strokeStyle = hexA('#e6ccff', 0.9);
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * TAU;
       g.save();
@@ -176,7 +154,7 @@ export function drawHalo(g: CanvasRenderingContext2D, v: DragonVariant, base: Ve
       g.restore();
     }
     // a six-point star in the middle
-    g.strokeStyle = hexA('#ff9be3', 0.5);
+    g.strokeStyle = hexA('#b06bff', 0.5);
     for (const off of [0, Math.PI / 3]) {
       g.beginPath();
       for (let i = 0; i <= 3; i++) {

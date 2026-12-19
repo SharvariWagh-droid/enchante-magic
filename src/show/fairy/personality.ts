@@ -197,6 +197,22 @@ export const MAGIC_LINES = {
     { text: 'IT’S COMING STRAIGHT AT US! GET DOWN!', mood: 'surprised', action: 'surprise', hold: 2.8 },
     { text: 'AAAH! Hot hot hot! Is my hair on fire? Tell me honestly!', mood: 'surprised', action: 'surprise', hold: 3.2 },
   ],
+  'egg:shadow': [
+    { text: 'Violet fire. It does not burn, it ERASES. Stand very still.', mood: 'surprised', action: 'surprise', hold: 3.2 },
+    { text: 'Do you feel that cold? That is the void, breathing on you.', mood: 'worried', action: 'surprise', hold: 3.2 },
+  ],
+  'egg:solar': [
+    { text: 'Close your eyes! That is sunlight, poured straight from its throat!', mood: 'surprised', action: 'surprise', hold: 3.2 },
+    { text: 'A sun-flare. Ancient kings built temples for a single glimpse of this.', mood: 'excited', action: 'celebrate', hold: 3.6 },
+  ],
+  'egg:crystal': [
+    { text: 'Shards! A whole storm of them! Hear how they ring?', mood: 'surprised', action: 'surprise', hold: 3 },
+    { text: 'Every shard is a song. Every song is a blade. Beautiful… and terrifying.', mood: 'excited', action: 'point', hold: 3.6 },
+  ],
+  'egg:venom': [
+    { text: 'Hold your breath! That mist melts stone!', mood: 'surprised', action: 'surprise', hold: 3 },
+    { text: 'Emerald death, drifting so softly. It is showing off for you.', mood: 'worried', action: 'surprise', hold: 3.4 },
+  ],
   'awaken:fire-breath': [
     { text: 'Down! Get down! It is breathing fire at YOU!', mood: 'surprised', action: 'surprise', hold: 2.8 },
     { text: 'Do not run. Dragons chase whatever runs. Just… stand very, very still.', mood: 'worried', action: 'surprise', hold: 3.4 },
@@ -805,6 +821,7 @@ export const POOLS: Record<FairyCueKind, Pool> = {
           { text: 'Point a finger near its nose. Go on, boop it!', mood: 'sly', action: 'point', hold: 3.4 },
         ];
       case 'poke':
+        if (d.line) return [{ text: d.line, mood: 'surprised', action: 'surprise', hold: 4.2 }];
         return [
           { text: 'Aww, it likes you! Gentle boops only!', mood: 'happy', action: 'celebrate', hold: 3 },
           { text: 'BOOP! It made a happy noise! Do it again!', mood: 'excited', hold: 2.8 },

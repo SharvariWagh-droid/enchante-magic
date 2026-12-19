@@ -5,22 +5,27 @@
  * move. Keep it warm and its heart beats faster, the patterns glow, it
  * shakes and cracks (three times), light pours out… the top flies off and a
  * baby dragon climbs out. It looks at you, blinks, tilts its head, yawns,
- * sneezes sparkles, hops and flaps. Point a finger near its face for a boop.
- * Make two fists to let it fly away; the next egg is another kind. Five
- * kinds, each with its own magic: Amethyst (arcane runes), Ember (fire),
- * Frost (snow), Verdant (blossoms), Celestial (starlight).
+ * sneezes, hops and flaps. Point a finger at its nose to boop it: it flares
+ * up, bursts out of the shell and GROWS into a full-sized 3D dragon that
+ * rises over you, circles and breathes its power at you, then dives back
+ * into the shell as the baby. Make two fists to let it fly away; the next
+ * egg is another kind. Four kinds, each with its own power: Shadow (violet
+ * void-fire), Solar (sun-flare), Crystal (crystal-shard storm) and Venom
+ * (acid mist).
  *
  * The art is painted once per kind (src/show/dragon); each frame only
  * places sprites and draws the eyes, cracks and a few shapes.
  */
 import { clamp, easeOutBack, easeOutCubic, lerp, pick, rand, type Vec2 } from '../../core/math';
 import { css, mix } from '../../effects/color';
-import { cachedSprite, flameSprite, glowSprite, starSprite } from '../../effects/sprites';
+import { cachedSprite, crystalSprite, flameSprite, glowSprite, starSprite } from '../../effects/sprites';
 import { handsCupped } from '../../gestures/palmOrientation';
 import { LM } from '../../vision/types';
 import { CUT_Y, CX, CY, EGG_H, drawCracks, eggArt, type EggArt } from '../dragon/eggArt';
 import { dragonArt, drawDragonBack, drawDragonFront, drawShellInside, headFrame, rimY, type DragonArt, type DragonPose } from '../dragon/babyDragon';
 import { BabyDragonLink, preloadBabyDragonGL } from '../../gl/dragon/babyDragonLink';
+import { DragonLink, preloadDragonGL } from '../../gl/dragon/dragonLink';
+import { drawSerpentBody, spineFromTrail } from '../awakening/serpent';
 import { aoSprite } from '../dragon/texture';
 import { ambient, burst, drawHalo } from '../dragon/magic';
 import { VARIANTS, type DragonVariant } from '../dragon/variants';
@@ -28,11 +33,27 @@ import type { FrameContext, Trick, TrickStatus } from '../types';
 
 const TAU = Math.PI * 2;
 
-export type DragonPhase = 'idle' | 'appear' | 'warming' | 'hatching' | 'alive' | 'leaving';
+export type DragonPhase = 'idle' | 'appear' | 'warming' | 'hatching' | 'alive' | 'ascend' | 'leaving';
 type Action = 'tilt' | 'yawn' | 'sneeze' | 'hop' | 'flap' | 'look' | 'magic';
 
 /** the sound of each dragon's magic */
-const MAGIC_SFX = { arcane: 'stars', fire: 'element', frost: 'stars', bloom: 'flutter', stars: 'stars' } as const;
+const MAGIC_SFX = { void: 'vortex', sun: 'element', shards: 'stars', acid: 'serpent' } as const;
+/** the sound of its full-grown breath */
+const BREATH_SFX = { void: 'vortex', sun: 'element', shards: 'crack', acid: 'serpent' } as const;
+
+/** the full-grown show (seconds from the boop) */
+const ASCEND = {
+  /** it flares up in the shell */
+  charge: 1.1,
+  /** it bursts out and rises, growing */
+  rise: 2.4,
+  /** it breathes from … to … */
+  breath0: 3.6,
+  breath1: 6.6,
+  /** it dives back into the shell */
+  dive: 7.8,
+  end: 9.2,
+} as const;
 
 const APPEAR_S = 1.1;
 /** seconds of holding it warm until it hatches */
@@ -100,6 +121,10 @@ export class DragonEggTrick implements Trick {
   private dropCueAt = -1e9;
   private fists = 0;
   private cues = new Set<string>();
+  /** the full-grown dragon (3D), while it shows its power */
+  private big: DragonLink | null = null;
+  private bigFlap = 0;
+  private nextBreathFx = 0;
 
   get variant(): DragonVariant {
     return VARIANTS[this.variantIndex % VARIANTS.length];
@@ -109,6 +134,7 @@ export class DragonEggTrick implements Trick {
     // paint the first egg ahead of time, so it appears without a hitch
     eggArt(this.variant);
     preloadBabyDragonGL();
+    preloadDragonGL();
   }
   exit() {
     this.reset();
@@ -116,6 +142,8 @@ export class DragonEggTrick implements Trick {
   reset() {
     this.gl?.dispose();
     this.gl = null;
+    this.big?.dispose();
+    this.big = null;
     this.phase = 'idle';
     this.warmth = 0;
     this.stage = 0;
@@ -151,6 +179,13 @@ export class DragonEggTrick implements Trick {
   commandMagic(ctx: FrameContext): string | null {
     if (this.phase !== 'alive') return 'Hatch the dragon first.';
     this.startAction(ctx, 'magic');
+    return null;
+  }
+  /** boop its nose: it grows to full size */
+  commandBoop(ctx: FrameContext): string | null {
+    if (this.phase === 'ascend') return 'It is already full-grown.';
+    if (this.phase !== 'alive') return 'Hatch the dragon first.';
+    this.ascend(ctx);
     return null;
   }
   commandNext(ctx: FrameContext): string | null {
@@ -325,6 +360,9 @@ export class DragonEggTrick implements Trick {
         }
         break;
       }
+      case 'ascend':
+        this.updateAscend(ctx);
+        break;
       case 'leaving':
         this.fly = clamp((t - this.phaseAt) / (LEAVE_S * 1000));
         if (this.fly >= 1) {
@@ -342,7 +380,7 @@ export class DragonEggTrick implements Trick {
     this.heart += (dt * bpm) / 60;
     const ph = this.heart % 1;
     this.pulse = Math.exp(-Math.pow((ph - 0.08) / 0.05, 2)) + 0.6 * Math.exp(-Math.pow((ph - 0.26) / 0.05, 2));
-    if (this.phase === 'hatching' || this.phase === 'alive' || this.phase === 'leaving') this.animateDragon(ctx);
+    if (this.phase === 'hatching' || this.phase === 'alive' || this.phase === 'ascend' || this.phase === 'leaving') this.animateDragon(ctx);
     // the flying shell cap
     if (this.cap) {
       const c = this.cap;
@@ -438,17 +476,9 @@ export class DragonEggTrick implements Trick {
       gaze = { x: clamp(dx * 1.4, -1, 1), y: clamp(dy * 1.4, -1, 1) };
       this.yawTarget = clamp(dx * 0.6, -0.6, 0.6);
       // a boop on the nose
-      if (Math.hypot(dx, dy) < 0.6 && t - this.boopAt > 2500) {
-        this.boopAt = t;
-        this.happy = 1;
-        this.excite = 1;
+      if (this.phase === 'alive' && Math.hypot(dx, dy) < 0.6 && t - this.boopAt > 4000) {
         this.tiltTarget = clamp(dx, -0.35, 0.35);
-        ctx.sfx('baby', 0.7);
-        ctx.fairy({ kind: 'dragon', beat: 'poke' });
-        this.castMagic(ctx);
-        for (let i = 0; i < 8; i++) {
-          ctx.particles.spawn({ sprite: starSprite('#ffb3d9'), x: head.x + rand(-0.3, 0.3) * this.eggH, y: head.y - this.eggH * 0.2, vx: rand(-40, 40), vy: rand(-120, -60), size: rand(8, 14), max: rand(0.7, 1.1), drag: 1, additive: true });
-        }
+        this.ascend(ctx);
       }
     } else if (t > this.nextLook) {
       this.nextLook = t + rand(2500, 5000);
@@ -530,6 +560,238 @@ export class DragonEggTrick implements Trick {
     } else p.flap = lerp(p.flap, 0, clamp(dt * 8));
     p.wing = lerp(p.wing, flapping ? 1 : 0.82 + Math.sin(s * 0.9) * 0.06, clamp(dt * 6));
     p.rise = 1;
+  }
+
+  // ------------------------------------------------------------ full-grown
+  /** the boop: it flares up, bursts out and grows into a full-sized dragon */
+  private ascend(ctx: FrameContext) {
+    this.go('ascend', ctx.t);
+    this.boopAt = ctx.t;
+    this.action = null;
+    this.happy = 1;
+    this.excite = 1;
+    this.flare = 1;
+    this.cues.clear();
+    this.cues.add('hatch').add('squeak');
+    ctx.sfx('baby', 0.7);
+    ctx.sfx('awaken', 0.8);
+    ctx.fairy({ kind: 'dragon', beat: 'poke', line: this.variant.ascend });
+    this.big ??= new DragonLink(this.variant.id);
+  }
+
+  /** seconds since the boop */
+  private ascendE(t: number) {
+    return this.phase === 'ascend' ? (t - this.phaseAt) / 1000 : -1;
+  }
+
+  /** how big it is (px, the 3D dragon's S), 0 while still a baby */
+  private bigSize(ctx: FrameContext, e: number) {
+    const u = ctx.view.unit;
+    const full = u * 0.95;
+    const small = this.eggH * 0.9;
+    if (e < ASCEND.charge) return small;
+    if (e < ASCEND.rise) return lerp(small, full, easeOutCubic((e - ASCEND.charge) / (ASCEND.rise - ASCEND.charge)));
+    if (e < ASCEND.dive) return full;
+    return lerp(full, small, easeOutCubic(clamp((e - ASCEND.dive) / (ASCEND.end - ASCEND.dive))));
+  }
+
+  /** where its head is at `e` seconds (stage px) */
+  private bigHead(ctx: FrameContext, e: number): Vec2 {
+    const v = ctx.view;
+    const egg = { x: this.pos.x, y: this.pos.y - this.eggH * 0.2 };
+    const C = { x: v.w * 0.5, y: v.h * 0.3 };
+    const loopS = 5.4;
+    const hover = (te: number) => {
+      const k = ((te - ASCEND.rise) / loopS) * TAU;
+      return { x: C.x + Math.sin(k) * v.w * 0.24, y: C.y + Math.sin(2 * k) * v.h * 0.07 };
+    };
+    if (e < ASCEND.charge) return egg;
+    if (e < ASCEND.rise) {
+      // bursts straight up, then curls over into the hover
+      const k = (e - ASCEND.charge) / (ASCEND.rise - ASCEND.charge);
+      const top = { x: (egg.x + C.x) / 2 - v.w * 0.08, y: Math.min(egg.y, C.y) - v.h * 0.12 };
+      const q = easeOutCubic(k);
+      const a = { x: lerp(egg.x, top.x, q), y: lerp(egg.y, top.y, q) };
+      const b = { x: lerp(top.x, C.x, q), y: lerp(top.y, C.y, q) };
+      return { x: lerp(a.x, b.x, q), y: lerp(a.y, b.y, q) };
+    }
+    if (e < ASCEND.dive) return hover(e);
+    const from = hover(ASCEND.dive);
+    const k = clamp((e - ASCEND.dive) / (ASCEND.end - ASCEND.dive));
+    const q = k * k * (3 - 2 * k);
+    // a swooping dive back into the shell
+    const mid = { x: (from.x + egg.x) / 2 + v.w * 0.14, y: Math.max(from.y, egg.y) - v.h * 0.05 };
+    const a = { x: lerp(from.x, mid.x, q), y: lerp(from.y, mid.y, q) };
+    const b = { x: lerp(mid.x, egg.x, q), y: lerp(mid.y, egg.y, q) };
+    return { x: lerp(a.x, b.x, q), y: lerp(a.y, b.y, q) };
+  }
+
+  /** 0 … 1 how strongly it breathes */
+  private bigBreath(e: number) {
+    if (e < ASCEND.breath0 || e > ASCEND.breath1) return 0;
+    return clamp((e - ASCEND.breath0) / 0.3) * clamp((ASCEND.breath1 - e) / 0.4);
+  }
+
+  /** where it breathes: at you */
+  private aim(ctx: FrameContext): Vec2 {
+    return ctx.head ? ctx.map(ctx.head.center) : { x: ctx.view.w / 2, y: ctx.view.h * 0.55 };
+  }
+
+  private updateAscend(ctx: FrameContext) {
+    const { t } = ctx;
+    const e = this.ascendE(t);
+    const v = this.variant;
+    this.flare = Math.max(this.flare, e < ASCEND.charge ? 1 : 0.4);
+    // charging: its magic pours into it
+    if (e < ASCEND.charge) {
+      this.shake = Math.max(this.shake, 0.5 * (e / ASCEND.charge));
+      if (Math.random() < 30 * ctx.dt * ctx.intensity) {
+        const c = this.world({ x: 0, y: -120 });
+        const a = rand(0, TAU);
+        const r = this.eggH * rand(1.2, 2);
+        ctx.particles.spawn({ sprite: starSprite(Math.random() < 0.5 ? v.glow : v.glow2), x: c.x + Math.cos(a) * r, y: c.y + Math.sin(a) * r, vx: -Math.cos(a) * r * 2.2, vy: -Math.sin(a) * r * 2.2, size: rand(6, 12), max: 0.45, drag: 0.5, additive: true });
+      }
+    }
+    if (e >= ASCEND.charge && !this.cues.has('burst')) {
+      this.cues.add('burst');
+      this.flash = 1;
+      ctx.sfx('dragon', 1);
+      burst(ctx, v, this.world({ x: 0, y: -80 }), this.eggH * 1.6);
+    }
+    if (e >= ASCEND.breath0 - 0.5 && !this.cues.has('roar')) {
+      this.cues.add('roar');
+      ctx.sfx('dragon', 0.9);
+      ctx.fairy({ kind: 'magic', key: `egg:${v.id}` });
+    }
+    const br = this.bigBreath(e);
+    if (br > 0.2) {
+      if (!this.cues.has('breath')) {
+        this.cues.add('breath');
+        ctx.sfx(BREATH_SFX[v.magic], 1);
+      }
+      this.breathFx(ctx, e, br);
+    }
+    if (e >= ASCEND.end - 0.15 && !this.cues.has('home')) {
+      this.cues.add('home');
+      this.flash = 0.8;
+      ctx.sfx('hatch', 0.6);
+      ctx.sfx('baby', 0.8);
+    }
+    if (e >= ASCEND.end) {
+      this.big?.hide();
+      this.go('alive', t);
+      this.boopAt = t;
+      this.happy = 1;
+      this.lastComment = t;
+      this.nextAction = t + 3000;
+    }
+  }
+
+  /** its power, landing on you (2D, on top of the 3D breath) */
+  private breathFx(ctx: FrameContext, e: number, br: number) {
+    const { t } = ctx;
+    const v = this.variant;
+    const u = ctx.view.unit;
+    const T = this.aim(ctx);
+    const M = this.bigHead(ctx, e);
+    const P = ctx.particles;
+    const dx = T.x - M.x;
+    const dy = T.y - M.y;
+    const n = Math.round((v.magic === 'shards' ? 22 : 16) * ctx.intensity * ctx.dt * 60 * 0.25 * br);
+    for (let i = 0; i < n; i++) {
+      const k = rand(0.15, 1);
+      const x = M.x + dx * k + rand(-1, 1) * u * 0.04 * k;
+      const y = M.y + dy * k + rand(-1, 1) * u * 0.04 * k;
+      switch (v.magic) {
+        case 'void':
+          P.spawn({ sprite: flameSprite(Math.random() < 0.7 ? v.glow : '#2a0a52'), x, y, vx: dx * 0.6, vy: dy * 0.6, size: rand(0.04, 0.08) * u, grow: 2, max: rand(0.3, 0.6), drag: 2, additive: Math.random() < 0.7, turb: 80 });
+          break;
+        case 'sun':
+          P.spawn({ sprite: flameSprite(Math.random() < 0.6 ? '#ffd36b' : '#fff8e0'), x, y, vx: dx * 0.7, vy: dy * 0.7, size: rand(0.04, 0.08) * u, grow: 2, max: rand(0.25, 0.5), drag: 2, additive: true, turb: 70 });
+          break;
+        case 'shards':
+          P.spawn({ sprite: crystalSprite(Math.random() < 0.7 ? '#d8c0ff' : '#ffffff'), x: M.x, y: M.y, vx: dx * rand(1.4, 2.2) + rand(-0.15, 0.15) * u, vy: dy * rand(1.4, 2.2) + rand(-0.15, 0.15) * u, size: rand(0.02, 0.045) * u, max: 0.55, rot: rand(0, TAU), vrot: rand(-12, 12) });
+          break;
+        case 'acid':
+          P.spawn({ sprite: glowSprite(Math.random() < 0.6 ? '#3fbf1f' : v.glow), x, y, vx: dx * 0.4, vy: dy * 0.4, size: rand(0.06, 0.12) * u, grow: 2.4, alpha: 0.5, max: rand(0.5, 1), drag: 2.4, additive: true, turb: 40 });
+          break;
+      }
+    }
+    // the impact on you, every so often
+    if (t > this.nextBreathFx) {
+      this.nextBreathFx = t + (v.magic === 'shards' ? 160 : 260);
+      if (v.magic === 'shards') ctx.sfx('crack', 0.35);
+      for (let i = 0; i < Math.round(8 * ctx.intensity); i++) {
+        const a = rand(0, TAU);
+        const sp = u * rand(0.2, 0.6);
+        P.spawn({ sprite: v.magic === 'shards' ? crystalSprite('#efe4ff') : glowSprite(v.glow2), x: T.x, y: T.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, size: rand(0.015, 0.035) * u, max: rand(0.3, 0.6), drag: 2, gravity: v.magic === 'acid' ? u * 1.5 : 0, additive: v.magic !== 'shards', rot: rand(0, TAU), vrot: rand(-6, 6) });
+      }
+    }
+  }
+
+  /** the full-grown dragon: the 3D one, or a 2D body while it loads (or without WebGL) */
+  private renderBig(g: CanvasRenderingContext2D, ctx: FrameContext, stageT: DOMMatrix) {
+    const e = this.ascendE(ctx.t);
+    if (e < ASCEND.charge - 0.05 || e > ASCEND.end) return;
+    const t = ctx.t / 1000;
+    const S = this.bigSize(ctx, e);
+    const br = this.bigBreath(e);
+    // the spine: where its head has been, a moment ago
+    const trail: Vec2[] = [];
+    for (let i = 0; i < 220; i++) {
+      const te = e - i * 0.02;
+      trail.push(this.bigHead(ctx, te));
+      if (te < ASCEND.charge) break;
+    }
+    const L = S * 1.05;
+    const N = 30;
+    // what has not come out yet is still coiled up in the shell
+    const spine = spineFromTrail(trail, N, L / N, { x: 0.004, y: 0.012 });
+    this.bigFlap += ctx.dt * TAU * (br > 0 ? 1.1 : 1.6);
+    const alpha = clamp((e - ASCEND.charge + 0.05) / 0.25) * clamp((ASCEND.end - e) / 0.25);
+    const v = this.variant;
+    if (this.big?.ready) {
+      this.big.update({
+        spine,
+        S: S * 0.72,
+        flap: this.bigFlap,
+        breath: br,
+        jaw: br > 0.1 ? 0.8 + 0.1 * Math.sin(t * 13) : 0.15 + 0.08 * Math.sin(t * 3),
+        t,
+        dt: ctx.dt,
+        alpha,
+        aim: br > 0 ? this.aim(ctx) : null,
+      });
+    } else {
+      g.save();
+      g.setTransform(stageT);
+      drawSerpentBody(g, spine, {
+        width: (q) => S * (q < 0.08 ? 0.035 + q * 0.3 : 0.06 * (1 - q) + 0.005),
+        back: css(v.mid),
+        backDark: css(v.dark),
+        belly: css(v.belly),
+        scale: v.glow,
+        highlight: v.glow2,
+        alpha,
+      });
+      g.restore();
+    }
+    // its power washes over you
+    if (br > 0) {
+      const T = this.aim(ctx);
+      const r = ctx.view.unit * (0.4 + 0.12 * Math.sin(t * 20));
+      g.save();
+      g.setTransform(stageT);
+      g.globalCompositeOperation = v.magic === 'void' ? 'source-over' : 'lighter';
+      g.globalAlpha = (v.magic === 'void' ? 0.35 : 0.3) * br;
+      g.drawImage(glowSprite(v.magic === 'void' ? '#1a0630' : v.glow), T.x - r, T.y - r, r * 2, r * 2);
+      // the void darkens the world; the others light it up
+      g.globalCompositeOperation = v.magic === 'void' ? 'source-over' : 'lighter';
+      g.globalAlpha = (v.magic === 'void' ? 0.22 : 0.07) * br;
+      g.fillStyle = v.magic === 'void' ? '#0b0216' : v.glow;
+      g.fillRect(0, 0, ctx.view.w, ctx.view.h);
+      g.restore();
+    }
   }
 
   private startAction(ctx: FrameContext, a: Action) {
@@ -745,7 +1007,12 @@ export class DragonEggTrick implements Trick {
       g.globalAlpha = 1;
       const gl = this.gl?.ready ? this.gl : null;
       if (gl) this.poseGL(gl, ctx, egg, angle, sc, leaving);
-      if (this.phase === 'leaving') {
+      const ae = this.ascendE(t);
+      const away = ae >= ASCEND.charge && ae < ASCEND.end;
+      if (away) {
+        // the baby is out there, full-grown: only the empty shell stays in your hands
+        g.drawImage(egg.cup, -CX, -CY);
+      } else if (this.phase === 'leaving') {
         g.globalAlpha = fadeShell;
         g.drawImage(egg.cup, -CX, -CY);
         g.globalAlpha = 1;
@@ -775,6 +1042,8 @@ export class DragonEggTrick implements Trick {
       }
     }
     g.restore();
+
+    if (this.phase === 'ascend') this.renderBig(g, ctx, stageT);
 
     // the cap of the shell, flying off
     if (this.cap) {
@@ -814,9 +1083,11 @@ export class DragonEggTrick implements Trick {
       case 'hatching':
         return { text: 'It’s hatching!', progress: null, step: 2, focus };
       case 'alive':
-        return { text: `✦ A baby ${name}, magic of ${this.variant.power} · move gently · point a finger near its nose to boop it · two fists: say goodbye`, progress: null, step: 3, done: true, focus };
+        return { text: `✦ A baby ${name}, magic of ${this.variant.power} · move gently · point a finger at its nose: boop it and see what it becomes · two fists: say goodbye`, progress: null, step: 3, done: true, focus };
+      case 'ascend':
+        return { text: `✦ The ${name}, full-grown · ${this.variant.power}`, progress: null, step: 3, done: true };
       case 'leaving':
-        return { text: 'Bye bye, little dragon!', progress: null, step: 3 };
+        return { text: 'Farewell, little dragon.', progress: null, step: 3 };
       default: {
         if (!ctx.hands.left || !ctx.hands.right) return { text: 'Show both hands to the camera', progress: null, step: 0 };
         const ch = handsCupped(ctx.hands.left, ctx.hands.right);
