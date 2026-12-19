@@ -477,7 +477,7 @@ export interface PhoenixPose {
   size: number;
   /** seconds since it was summoned */
   e: number;
-  /** show time, seconds (frozen while time is frozen) */
+  /** show time, seconds  */
   t: number;
   dt: number;
   /** overall fade 0..1 (for the exit) */

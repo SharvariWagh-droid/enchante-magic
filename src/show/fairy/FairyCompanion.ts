@@ -82,8 +82,8 @@ const PRIORITY: Record<FairyCue['kind'], number> = {
   idle: 1,
 };
 
-/** Time Freeze is announced at once, whatever she was saying */
-const prio = (c: FairyCue) => (c.kind === 'magic' && c.key.startsWith('freeze') ? 10 : c.kind === 'magic' && c.key.startsWith('mirror:fortune') ? 9 : PRIORITY[c.kind]);
+/** the mirror's fortune is read at once, whatever she was saying */
+const prio = (c: FairyCue) => (c.kind === 'magic' && c.key.startsWith('mirror:fortune') ? 9 : PRIORITY[c.kind]);
 
 const TAU = Math.PI * 2;
 

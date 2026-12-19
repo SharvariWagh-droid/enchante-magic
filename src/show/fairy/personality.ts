@@ -153,7 +153,7 @@ export interface FairyPersonality {
 
 type Pool = (cue: FairyCue) => FairyLine[];
 
-/** lines for the newer spells (Snow Globe, Shadow Puppets, Firefly Bubbles, Time Freeze) */
+/** lines for the newer spells (Snow Globe, Shadow Puppets, Firefly Bubbles) */
 export const MAGIC_LINES = {
   'snowglobe:hint': [
     { text: 'Bring your palms close together, like you’re holding a tiny ball… then slowly open them.', mood: 'helpful', action: 'point', hold: 4.6 },
@@ -229,15 +229,6 @@ export const MAGIC_LINES = {
   'mirror:fortune6': [{ text: 'The mirror says: tonight your dreams will be full of fireflies.', mood: 'happy', hold: 5 }],
   'mirror:fortune7': [{ text: 'The mirror says: a wish you made long ago is on its way. Be patient!', mood: 'sly', hold: 5 }],
   'mirror:fortune8': [{ text: 'The mirror says: you are the best magician it has ever seen. Don’t tell the others.', mood: 'sly', hold: 5 }],
-  'freeze:stop': [
-    { text: 'Clap! Time… stopped! Nothing is moving! Not even me! Okay, a little bit me.', mood: 'surprised', action: 'surprise', hold: 4 },
-    { text: 'WAIT! Time froze! Look, the magic is just hanging in the air!', mood: 'surprised', action: 'surprise', hold: 3.6 },
-    { text: 'Shhh… time is sleeping. Clap again to wake it up.', mood: 'sly', hold: 3.4 },
-  ],
-  'freeze:go': [
-    { text: 'And… time goes on! Did anyone notice? Hehehe!', mood: 'laughing', action: 'laugh', hold: 3 },
-    { text: 'Whoosh! Time is back. That was so cool!', mood: 'excited', action: 'celebrate', hold: 3 },
-  ],
 } satisfies Record<string, FairyLine[]>;
 export type MagicKey = keyof typeof MAGIC_LINES;
 
@@ -443,7 +434,6 @@ export const POOLS: Record<FairyCueKind, Pool> = {
     { text: 'The hat is getting lonely. Just saying.', mood: 'sly' },
     { text: 'Hum… I wonder what the dragon egg is dreaming about.', mood: 'happy' },
     { text: 'You know what this room needs? More magic. Go on!', mood: 'sly' },
-    { text: "Psst... come closer. I have a little secret. Clap your hands and time stands still!", mood: 'sly' },
     { text: "Hehehe... should we try something a LITTLE dangerous? The dragon egg, maybe?", mood: 'sly' },
     { text: "I’m practising my sparkle. Ta-da! Did you see it? It was very small.", mood: 'laughing', action: 'laugh' },
     { text: "Fairies don’t sleep. We just close our eyes and think about glitter.", mood: 'happy' },
@@ -899,7 +889,6 @@ const EXTRA_LINES: Record<string, FairyLine[]> = {
     { text: 'If you ever need help, just tap me. I’ll switch to Guide mode.', mood: 'helpful', hold: 4 },
     { text: 'Your hands are full of magic. I can see it glowing.', mood: 'happy', hold: 3.6 },
     { text: 'Sometimes I count the stars. I always lose count at a thousand and two.', mood: 'happy', hold: 4 },
-    { text: 'Clap your hands once, and time will freeze. Try it whenever you like.', mood: 'sly', hold: 4 },
   ],
   poke: [
     { text: 'Hee-hee, that tickles! Gently, I’m very small.', mood: 'laughing', action: 'laugh' },
@@ -999,8 +988,6 @@ const EXTRA_LINES: Record<string, FairyLine[]> = {
   'magic:fireflies:gather': [{ text: 'The fireflies are coming to you. They feel safe in your hands.', mood: 'happy', hold: 3.8 }],
   'magic:fireflies:release': [{ text: 'Open your hands… and let them float away.', mood: 'happy', hold: 3.4 }],
   'magic:fireflies:blow': [{ text: 'More bubbles! Each one has a little surprise inside.', mood: 'excited', hold: 3.4 }],
-  'magic:freeze:stop': [{ text: 'Shh… time is holding its breath.', mood: 'surprised', action: 'surprise', hold: 3 }],
-  'magic:freeze:go': [{ text: 'And… everything breathes again.', mood: 'happy', hold: 2.8 }],
   'magic:mirror:lag': [{ text: 'Did your reflection just wave late? Hee-hee, it’s a little sleepy.', mood: 'laughing', action: 'laugh', hold: 3.6 }],
 };
 

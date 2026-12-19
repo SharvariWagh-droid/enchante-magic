@@ -253,12 +253,6 @@ spell is **one view**: pick it in the list or press its key.
 | Showtime | 2 | **Vanishing Spell** | Either | Stand still a moment so the stage learns the room (or press **Capture background** and step out of view for 3 s). **Snap your fingers**: flames, golden embers and petals travel outward from your silhouette as you burn away, until **nothing of you remains**. The real room stays, live. Snap again for a golden reverse reappearance. |
 | Showtime | F | **Grand Finale** | Both | Face visible, **raise both hands above your head** and hold. |
 
-### Time Freeze (works in every spell)
-
-**Clap your hands** once (hands apart, then together quickly): time stops. Everything
-freezes in mid-air, the colours drain to a cold blue and a ripple passes over the
-stage; Pip can still talk. **Clap again** to start time. Key **T** does the same.
-
 ### Elemental Awakening (inside Elemental Magic)
 
 Cast an element for about 4 s and Pip dares you to wake its legend. A progress
@@ -334,7 +328,6 @@ For reappearing you can also choose **Both palms open**.
 | Key | Action |
 |---|---|
 | `1`–`9`, `O`, `E`, `U`, `I`, `S`, `B`, `L`, `F` | Select a spell (the key is shown next to each spell) |
-| `T` | Time Freeze on / off (or clap) |
 | `V` | Pip's voice on / off |
 | `X` | Pip's Revenge (a prank now) |
 | `Space` | Pause / resume |

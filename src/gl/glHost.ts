@@ -12,8 +12,6 @@ export interface GLFrameInfo {
   dpr: number;
   /** 0 = low … 2 = high */
   tier: number;
-  /** Time Freeze: the 3D layer drains of colour with the rest of the stage */
-  frozen?: boolean;
 }
 
 let stage: HTMLCanvasElement | null = null;

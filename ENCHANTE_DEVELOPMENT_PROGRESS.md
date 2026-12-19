@@ -11,8 +11,12 @@ _Last updated: 2026-12-19 · branch `phase7-cinematic` (from `phase3-awakening` 
 
 ## 12. EXACT NEXT STEP
 
+**P10 (Dec 19): Time Freeze removed (clap detection, freeze look, T key, `time-freeze`
+command, GL `frozen`, Pip's freeze lines and 37 clips). Then a full honest review of the
+show and the fixes it calls for.**
+
 **P9 (Dec 19): angel voice, more dialogue, Guide coaching, puppet hand signs, more
-lag fixes. Tested headless; pushed. Waiting for the user's verdict (voice: A/B/C/angel-1/2
+lag fixes. Tested headless; pushed. (voice: A/B/C/angel-1/2
 samples were sent; angel-1 is used).**
 - Pip's voice re-recorded (all lines): soft, angelic, more human. Kokoro af_heart +
   af_nicole, slight lift (1.03–1.06, formants kept; was 1.10–1.22, which sounded

@@ -622,7 +622,7 @@ export class ShowEngine {
   /** Shadow Puppets' hand-sign cards (null when another spell is on stage) */
   shadowSigns() {
     if (this.store.get().trick !== 'shadows' || this.store.get().phase !== 'running') return null;
-    return this.tricks.shadows.signs(this.frozenAt ?? performance.now());
+    return this.tricks.shadows.signs(performance.now());
   }
 
   perfSnapshot() {
@@ -934,9 +934,6 @@ export class ShowEngine {
       case 'set-quality':
         this.setIntensity(cmd.quality);
         return done(`Effects quality: ${cmd.quality}.`);
-      case 'time-freeze':
-        this.toggleFreeze(ctx.t, null);
-        return done(this.frozenAt !== null ? 'Time stands still.' : 'Time flows again.');
       case 'pip-prank': {
         if (this.prank.active) return fail('Pip is already up to something.');
         this.prank.start(ctx, this.prankInfo(), cmd.prank ?? null);
@@ -1133,34 +1130,24 @@ export class ShowEngine {
       this.face.tick(state.paused ? 0 : dt, now);
     } else if (this.face.info || this.face.present) this.face.reset();
 
-    // TIME FREEZE: a quick clap stops every spell's magic where it is (you
-    // can still move, and Pip, being a fairy, a little); clap again to go on
-    if (!state.paused && cameraLive) this.detectClap(now);
-    const frozen = this.frozenAt !== null;
-    const ctx = this.context(frozen ? this.frozenAt! : now, state.paused || frozen ? 0 : dt, frozen ? [] : events);
+    const ctx = this.context(now, state.paused ? 0 : dt, events);
     const tl = performance.now();
     if (!state.paused) {
-      if (!frozen) {
-        this.wand.update(ctx, !!this.trick(trick).usesWand);
-        for (const tr of this.trickList) tr.update(ctx, tr.id === trick);
-        this.liveStatus ??= this.tricks[trick].status(ctx);
-        this.prank.update(ctx, this.prankInfo());
-      } else this.liveStatus = { text: 'Time is frozen… clap again to let it flow', progress: null, step: this.tricks[trick].status(ctx).step, handsFree: true };
+      this.wand.update(ctx, !!this.trick(trick).usesWand);
+      for (const tr of this.trickList) tr.update(ctx, tr.id === trick);
+      this.liveStatus ??= this.tricks[trick].status(ctx);
+      this.prank.update(ctx, this.prankInfo());
       this.fairy.busy = !!this.prank.active;
-      const fctx = frozen ? this.context(now, dt, []) : ctx;
-      this.fairy.update(fctx, { status: this.liveStatus, avoid: this.fairyAvoid(), cameraLive, bothHands: trickInfo(trick).hands.startsWith('BOTH HANDS') });
+      this.fairy.update(ctx, { status: this.liveStatus, avoid: this.fairyAvoid(), cameraLive, bothHands: trickInfo(trick).hands.startsWith('BOTH HANDS') });
       // her voice comes out of the speakers: don't let the snap detector hear it
       if (this.voice.speaking) this.mic.suppress(250);
-      if (!frozen) {
-        this.ambient(ctx);
-        this.particles.update(dt);
-      }
+      this.ambient(ctx);
+      this.particles.update(dt);
     }
     const tr0 = performance.now();
     this.ema('logic', tr0 - tl);
     this.render(ctx, trick, cameraLive);
-    glFrame({ w: this.view.w, h: this.view.h, dpr: this.view.dpr, tier: this.quality === 'high' ? 2 : this.quality === 'medium' ? 1 : 0, frozen });
-    if (frozen || now - this.unfrozeAt < 500) this.renderFreeze(ctx, now);
+    glFrame({ w: this.view.w, h: this.view.h, dpr: this.view.dpr, tier: this.quality === 'high' ? 2 : this.quality === 'medium' ? 1 : 0 });
     const tEnd = performance.now();
     this.ema('render', tEnd - tr0);
     this.ema('frame', tEnd - now);
@@ -1183,7 +1170,7 @@ export class ShowEngine {
         handsCount: n,
         headTracked: !!this.head && now - this.head.lastSeen < 1000,
         gesture: last && now - last.t < 2500 ? last.label : null,
-        trickStatus: (this.liveStatus = sameStatus(this.store.get().trickStatus, this.frozenAt !== null ? (this.liveStatus ?? this.tricks[trick].status(ctx)) : this.tricks[trick].status(ctx))),
+        trickStatus: (this.liveStatus = sameStatus(this.store.get().trickStatus, this.tricks[trick].status(ctx))),
         inferenceMs: Math.round(this.infMs * 10) / 10,
         bgCoverage: Math.round(this.tricks.vanish.comp.coverage * 100) / 100,
         capturing: now < this.capturingUntil ? Math.ceil((this.capturingUntil - now) / 1000) : null,
@@ -1394,79 +1381,6 @@ export class ShowEngine {
     return v.ox + v.videoW * v.scale * (1 - this.centreX);
   }
 
-  /** when time stopped (show time), or null while it flows */
-  private frozenAt: number | null = null;
-  private freezeReal = 0;
-  private unfrozeAt = -1e9;
-  private freezePoint: { x: number; y: number } | null = null;
-  private clapHist: { t: number; d: number }[] = [];
-  private lastClap = -1e9;
-
-  /** a clap: both palms rush together (from apart to touching in under half a second) */
-  private detectClap(now: number) {
-    const l = this.hands.left;
-    const r = this.hands.right;
-    if (!l || !r || l.stale || r.stale) {
-      this.clapHist = [];
-      return;
-    }
-    const d = Math.hypot(l.palm.x - r.palm.x, l.palm.y - r.palm.y) / ((l.size + r.size) / 2);
-    this.clapHist.push({ t: now, d });
-    while (this.clapHist.length && now - this.clapHist[0].t > 450) this.clapHist.shift();
-    if (d < 1.5 && now - this.lastClap > 1400 && this.clapHist.some((h) => h.d > 2.6)) {
-      this.lastClap = now;
-      this.clapHist = [];
-      const v = this.view;
-      const mid = { x: (l.palm.x + r.palm.x) / 2, y: (l.palm.y + r.palm.y) / 2 };
-      this.toggleFreeze(now, v.map(mid));
-    }
-  }
-
-  private toggleFreeze(now: number, at: { x: number; y: number } | null) {
-    if (this.frozenAt === null) {
-      this.frozenAt = now;
-      this.freezeReal = now;
-      this.freezePoint = at;
-      sound.play('clap', 0.9);
-      sound.play('chime', 0.5);
-      this.fairy.cue({ kind: 'magic', key: 'freeze:stop' });
-    } else {
-      this.frozenAt = null;
-      this.unfrozeAt = now;
-      sound.play('whoosh', 0.6);
-      this.fairy.cue({ kind: 'magic', key: 'freeze:go' });
-    }
-  }
-
-  /** frozen time: colours drain to a cool still blue, a ripple runs out from the clap */
-  private renderFreeze(ctx: FrameContext, now: number) {
-    const g = this.g;
-    if (!g) return;
-    const v = ctx.view;
-    const k = this.frozenAt !== null ? clamp((now - this.freezeReal) / 350) : 1 - clamp((now - this.unfrozeAt) / 500);
-    g.save();
-    g.globalAlpha = 0.55 * k;
-    g.globalCompositeOperation = 'saturation';
-    g.fillStyle = '#808080';
-    g.fillRect(0, 0, v.w, v.h);
-    g.globalCompositeOperation = 'source-over';
-    g.globalAlpha = k;
-    g.fillStyle = 'rgba(90,130,220,0.10)';
-    g.fillRect(0, 0, v.w, v.h);
-    // the ripple of stopped time
-    const e = (now - this.freezeReal) / 900;
-    if (this.frozenAt !== null && e < 1) {
-      const p = this.freezePoint ?? { x: v.w / 2, y: v.h / 2 };
-      g.globalAlpha = 1 - e;
-      g.strokeStyle = 'rgba(220,235,255,0.9)';
-      g.lineWidth = 3;
-      g.beginPath();
-      g.arc(p.x, p.y, e * Math.hypot(v.w, v.h) * 0.8, 0, Math.PI * 2);
-      g.stroke();
-    }
-    g.restore();
-  }
-
   /** stage areas the fairy keeps clear of: the instruction ribbon and the meters */
   private fairyAvoid() {
     const v = this.view;
@@ -1635,7 +1549,6 @@ export class ShowEngine {
       rose: { phase: this.tricks.rose.phase, fallen: this.tricks.rose.fallen, bloom: Math.round(this.tricks.rose.bloom * 100) / 100, castle: Math.round(this.tricks.rose.castleK * 100) / 100 },
       dragon: { phase: this.tricks.dragon.phase, warmth: Math.round(this.tricks.dragon.warmth * 100) / 100, stage: this.tricks.dragon.stage, variant: this.tricks.dragon.variant.name, action: this.tricks.dragon.action },
       awaken: { phase: this.tricks.elements.awakening.phase, progress: Math.round(this.tricks.elements.awakening.progress * 100) / 100 },
-      frozen: this.frozenAt !== null,
       voice: { mode: this.voice.lastMode, speaking: this.voice.speaking, recordings: this.voice.recordings, misses: this.voice.misses.slice(-10) },
       fairy: { mode: this.fairy.mode, line: this.fairy.currentLine, activity: this.fairy.currentActivity, x: this.fairy.pos.x, y: this.fairy.pos.y },
       particles: this.particles.count,

@@ -85,8 +85,6 @@ export class GLLayer {
       this.canvas.style.display = 'block';
       this.shown = true;
     }
-    const filter = info.frozen ? 'saturate(0.2) brightness(0.85)' : '';
-    if (this.canvas.style.filter !== filter) this.canvas.style.filter = filter;
     this.renderer.render(this.scene, this.camera);
   }
 
