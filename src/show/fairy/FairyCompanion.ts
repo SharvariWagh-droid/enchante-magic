@@ -2,10 +2,10 @@ import type { Vec2 } from '../../core/math';
 import { clamp, lerp } from '../../core/math';
 import { glowSprite, starSprite } from '../../effects/sprites';
 import { bubbleSprite, drawPip } from './pipArt';
-import type { HandSide } from '../../vision/types';
+import type { HandSide, TrackedHand } from '../../vision/types';
 import { heldFor } from '../../vision/HandTracker';
 import type { FrameContext, TrickStatus } from '../types';
-import { ScriptedPersonality, type FairyCue, type FairyLine, type FairyMode, type FairyMood, type FairyPersonality } from './personality';
+import { ScriptedPersonality, type FairyCue, type FairyLine, type FairyMode, type FairyMood, type FairyPersonality, type PlacementIssue } from './personality';
 
 /**
  * Pip, the fairy companion: a small character drawn on the stage canvas.
@@ -38,6 +38,8 @@ export interface FairyFrameInfo {
   /** stage rectangles the fairy must never cover (instruction ribbon, meters…) */
   avoid: Rect[];
   cameraLive: boolean;
+  /** the selected spell is cast with both hands */
+  bothHands?: boolean;
 }
 
 interface ShownLine {
@@ -75,6 +77,7 @@ const PRIORITY: Record<FairyCue['kind'], number> = {
   'flower-transform': 4,
   'spell-change': 4,
   'no-hands': 3,
+  placement: 6,
   poke: 2,
   idle: 1,
 };
@@ -560,6 +563,7 @@ export class FairyCompanion {
         this.cue({ kind: 'no-hands' });
       }
     } else this.handsGoneSince = null;
+    this.coachPlacement(ctx, s, !!info.bothHands);
     // the right shape on the wrong hand
     const ex = s?.expect;
     if (ex) {
@@ -571,6 +575,92 @@ export class FairyCompanion {
         if (this.mode === 'guide') this.markGuide(ex.side, ex.label, 3);
       }
     }
+  }
+
+  // ------------------------------------------------------------ hand placement coach
+  /** the issue seen now, and since when (it must last a moment before she says it) */
+  private place: { issue: PlacementIssue; since: number } | null = null;
+  /** the last issue she spoke about (so she can say "that's it" once it is fixed) */
+  private placeSaid: { issue: PlacementIssue; at: number } | null = null;
+  private placeAt = new Map<PlacementIssue, number>();
+
+  /** what is wrong with this hand's position in the picture, if anything */
+  static placementIssue(h: TrackedHand, W: number, H: number): PlacementIssue | null {
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -Infinity;
+    let y1 = -Infinity;
+    for (const p of h.lm) {
+      x0 = Math.min(x0, p.x);
+      y0 = Math.min(y0, p.y);
+      x1 = Math.max(x1, p.x);
+      y1 = Math.max(y1, p.y);
+    }
+    const m = 0.012;
+    const rel = h.size / H;
+    // very close to the lens it also spills out of the picture: "move back" is the fix
+    if (rel > 0.34) return 'too-close';
+    // the hand's fingertips run off an edge (the model still guesses them a bit outside)
+    if (y0 < H * m) return 'cut-top';
+    if (x0 < W * m) return 'cut-left';
+    if (x1 > W * (1 - m)) return 'cut-right';
+    if (y1 > H * (1 - m) && h.palm.y > H * 0.8) return 'cut-bottom';
+    if (rel < 0.06) return 'too-far';
+    if (Math.hypot(h.vel.x, h.vel.y) > H * 2.6) return 'too-fast';
+    return null;
+  }
+
+  /**
+   * Watches where the hands are and tells you, kindly, when one is half out of
+   * the picture, too far, too close, moving too fast, or (when the step expects
+   * a shape) in the wrong shape. The Guide does this always; Mischief only
+   * when you have been stuck for a while.
+   */
+  private okSince = 0;
+  private coachPlacement(ctx: FrameContext, s: TrickStatus | null, bothHands: boolean) {
+    const now = this.time;
+    if (!s || s.done || this.busy) {
+      this.place = null;
+      return;
+    }
+    const W = ctx.view.videoW;
+    const H = ctx.view.videoH;
+    const ex = s.expect;
+    const hands = [ctx.hands.left, ctx.hands.right].filter((h): h is TrackedHand => !!h && !h.stale);
+    const target = ex ? ctx.hands[ex.side] : null;
+    let issue: PlacementIssue | null = null;
+    let shape: string | undefined;
+    for (const h of target && !target.stale ? [target] : hands) {
+      issue = FairyCompanion.placementIssue(h, W, H);
+      if (issue) break;
+    }
+    if (!issue && ex && target && !target.stale && !ex.shapes.includes(target.features.shape) && heldFor(target, ctx.t) > 2500) {
+      issue = 'shape';
+      shape = ex.shapes[0];
+    }
+    if (!issue && bothHands && hands.length === 1 && s.step === 0) issue = 'both-hands';
+    if (!issue) {
+      if (this.place) this.okSince = now;
+      this.place = null;
+      // fixed after she asked: one short "that's it", once it has stayed right a moment
+      if (this.placeSaid && hands.length && now - this.okSince > 1 && now - this.placeSaid.at < 15 && this.mode === 'guide') {
+        this.placeSaid = null;
+        this.cue({ kind: 'placement', issue: 'good' });
+      }
+      return;
+    }
+    if (!this.place || this.place.issue !== issue) this.place = { issue, since: now };
+    const holdFor = issue === 'too-fast' ? 2.2 : issue === 'both-hands' ? 4 : issue === 'shape' ? 1 : 1.4;
+    const patience = this.mode === 'guide' ? 0 : 6; // Mischief lets you try for a while first
+    if (now - this.place.since < holdFor + patience) return;
+    // never over another line (it would just be dropped): wait for her to finish
+    if (this.line) return;
+    const last = this.placeAt.get(issue) ?? -1e9;
+    if (now - last < (this.mode === 'guide' ? 12 : 30)) return;
+    this.placeAt.set(issue, now);
+    this.placeSaid = { issue, at: now };
+    this.cue({ kind: 'placement', issue, shape });
+    if (ex && issue === 'shape') this.markGuide(ex.side, ex.label, 4);
   }
 
   private markGuide(side: HandSide, label: string, seconds: number) {

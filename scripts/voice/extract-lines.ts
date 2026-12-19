@@ -16,7 +16,7 @@
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
-import { MAGIC_LINES, POOLS } from '../../src/show/fairy/personality';
+import { GUIDE_POOLS, MAGIC_LINES, POOLS, SHAPE_WORDS } from '../../src/show/fairy/personality';
 import type { FairyCue, FairyCueKind } from '../../src/show/fairy/personality';
 import { TRICKS } from '../../src/show/tricks';
 import { ANIMALS } from '../../src/show/hat/animals';
@@ -94,14 +94,21 @@ for (const kind of Object.keys(POOLS) as FairyCueKind[]) {
   if (kind === 'ghost') expand('filter', values.filter);
   if (kind === 'struggle' || kind === 'help') expand('instruction', values.instruction);
   if (kind === 'magic') expand('key', Object.keys(MAGIC_LINES));
+  if (kind === 'placement') {
+    expand('issue', union('PlacementIssue'));
+    expand('shape', Object.keys(SHAPE_WORDS));
+  }
   for (const v of variants) {
-    let lines: { text: string; mood: LineMood }[] = [];
-    try {
-      lines = POOLS[kind]({ kind, ...v } as FairyCue) ?? [];
-    } catch {
-      continue;
+    for (const pool of [POOLS[kind], GUIDE_POOLS[kind]]) {
+      if (!pool) continue;
+      let lines: { text: string; mood: LineMood }[] = [];
+      try {
+        lines = pool({ kind, ...v } as FairyCue) ?? [];
+      } catch {
+        continue;
+      }
+      for (const l of lines) add(l.text, l.mood, 'pool', false);
     }
-    for (const l of lines) add(l.text, l.mood, 'pool', false);
   }
 }
 const fromPools = out.size;

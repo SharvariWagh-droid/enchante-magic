@@ -21,6 +21,8 @@ export type FairyCue =
   | { kind: 'rotate-wrist' }
   | { kind: 'struggle'; instruction: string }
   | { kind: 'no-hands' }
+  /** the hand is there but badly placed for the camera (Guide coaching) */
+  | { kind: 'placement'; issue: PlacementIssue; shape?: string }
   | { kind: 'spell-change'; spell: string }
   | { kind: 'flower-transform'; species: string }
   | { kind: 'animal'; animal: string }
@@ -107,6 +109,21 @@ const AWAKEN_LINES: Record<AwakenElement, Partial<Record<AwakenBeat, string>>> =
 
 /** the moments of the Ghost spell's little play */
 export type GhostBeat = 'psst' | 'behind' | 'turn' | 'nudge' | 'away' | 'reveal' | 'filter';
+
+/**
+ * What is wrong with where the hand is. cut-* = part of the hand is outside the
+ * picture on that side of the SCREEN (as you see yourself, mirrored).
+ */
+export type PlacementIssue = 'cut-left' | 'cut-right' | 'cut-top' | 'cut-bottom' | 'too-far' | 'too-close' | 'too-fast' | 'shape' | 'both-hands' | 'good';
+/** spoken names of the hand shapes (for the 'shape' coaching) */
+export const SHAPE_WORDS: Record<string, string> = {
+  open: 'an open palm, fingers together, facing the camera',
+  spread: 'an open hand with your fingers spread wide',
+  fist: 'a closed fist',
+  point: 'just your index finger pointing up',
+  pinch: 'your thumb and index finger touching',
+  peace: 'two fingers up, like a peace sign',
+};
 
 export type FairyCueKind = FairyCue['kind'];
 
@@ -308,6 +325,66 @@ export const POOLS: Record<FairyCueKind, Pool> = {
     { text: "Hands, hands, where are you? Come back into the light!", mood: 'helpful' },
     { text: "I can only do magic with you, silly. Hands up!", mood: 'happy' },
   ],
+  placement: (c) => {
+    const { issue, shape } = c as { issue: PlacementIssue; shape?: string };
+    switch (issue) {
+      case 'cut-left':
+        return [
+          { text: 'Part of your hand is hiding off the left edge. Move it a little to the right, toward the middle.', mood: 'helpful', action: 'point', hold: 4.5 },
+          { text: 'I can only see half of your hand. Slide it gently to the right, into the picture.', mood: 'helpful', action: 'point', hold: 4.5 },
+        ];
+      case 'cut-right':
+        return [
+          { text: 'Part of your hand is hiding off the right edge. Move it a little to the left, toward the middle.', mood: 'helpful', action: 'point', hold: 4.5 },
+          { text: 'I can only see half of your hand. Slide it gently to the left, into the picture.', mood: 'helpful', action: 'point', hold: 4.5 },
+        ];
+      case 'cut-top':
+        return [
+          { text: 'Your fingertips are above the picture. Lower your hand just a little.', mood: 'helpful', action: 'point', hold: 4.2 },
+          { text: 'A little lower, please. I can’t see the tips of your fingers.', mood: 'helpful', action: 'point', hold: 4 },
+        ];
+      case 'cut-bottom':
+        return [
+          { text: 'Your hand is too low, it’s slipping out of the picture. Lift it up a little.', mood: 'helpful', action: 'point', hold: 4.2 },
+          { text: 'Raise your hand a bit, up to about chest height. That’s where the magic sees best.', mood: 'helpful', action: 'point', hold: 4.5 },
+        ];
+      case 'too-far':
+        return [
+          { text: 'Your hand looks very small from here. Come a little closer to the camera.', mood: 'helpful', action: 'point', hold: 4.2 },
+          { text: 'You’re a bit far away. Step closer, so I can see your fingers clearly.', mood: 'helpful', action: 'point', hold: 4.2 },
+        ];
+      case 'too-close':
+        return [
+          { text: 'Whoa, your hand is very close to the camera. Move it back a little.', mood: 'helpful', action: 'point', hold: 4 },
+          { text: 'A little further from the camera, please. Your whole hand should fit in the picture.', mood: 'helpful', action: 'point', hold: 4.5 },
+        ];
+      case 'too-fast':
+        return [
+          { text: 'Gently, gently. Move a little slower, so the magic can follow your hand.', mood: 'helpful', hold: 4 },
+          { text: 'Slow and smooth works best. Nice calm movements.', mood: 'helpful', hold: 3.6 },
+        ];
+      case 'both-hands':
+        return [
+          { text: 'This one needs both hands. Show me your other hand too.', mood: 'helpful', action: 'point', hold: 4 },
+          { text: 'I can see one hand. Bring the other one into the picture as well.', mood: 'helpful', action: 'point', hold: 4 },
+        ];
+      case 'good':
+        return [
+          { text: 'Perfect, your hand is in just the right place now.', mood: 'happy', hold: 3 },
+          { text: 'That’s it. I can see your hand clearly now.', mood: 'happy', hold: 3 },
+        ];
+      case 'shape': {
+        const w = shape && SHAPE_WORDS[shape];
+        return w
+          ? [
+              { text: `Your hand is in the right place. Now make ${w}.`, mood: 'helpful', action: 'point', hold: 4.5 },
+              { text: `Almost! Try making ${w}.`, mood: 'helpful', action: 'point', hold: 4.2 },
+            ]
+          : [];
+      }
+    }
+    return [];
+  },
   'spell-change': (c) => [
     { text: `Ooh, ${(c as { spell: string }).spell}! My favourite. (They're all my favourite.)`, mood: 'excited' },
     { text: `${(c as { spell: string }).spell}? Fancy! Let's do it.`, mood: 'happy' },
@@ -781,14 +858,209 @@ export const POOLS: Record<FairyCueKind, Pool> = {
   },
 };
 
+/**
+ * More things for Pip to say (Dec 19): gentler, warmer lines added to each
+ * moment. Key = 'kind' (every cue of that kind) or 'kind:beat' (one beat; for
+ * 'magic' the beat is the MAGIC_LINES key). Merged into POOLS below.
+ */
+const EXTRA_LINES: Record<string, FairyLine[]> = {
+  hello: [
+    { text: 'Hello, magician. I’ve been waiting for you. The stars said you’d come today.', mood: 'happy', action: 'celebrate', hold: 4.5 },
+    { text: 'Oh, you’re here! My wings are all fluttery. Let’s make something beautiful.', mood: 'excited', action: 'celebrate', hold: 4.5 },
+    { text: 'Hi, I’m Pip. Raise your hands into the light, and I’ll show you a little wonder.', mood: 'happy', hold: 4.5 },
+  ],
+  step: [
+    { text: 'Ooh, so graceful. Like a real magician.', mood: 'happy' },
+    { text: 'Mmm, I felt that one in my wings.', mood: 'happy' },
+    { text: 'Gently does it. You’re wonderful at this.', mood: 'happy' },
+    { text: 'There it is! The magic is listening to you.', mood: 'excited' },
+    { text: 'Look how the sparkles follow your fingers.', mood: 'happy' },
+    { text: 'You make it look so easy.', mood: 'happy' },
+  ],
+  success: [
+    { text: 'Oh, that was so beautiful, I almost forgot to fly.', mood: 'happy', action: 'celebrate', hold: 3.5 },
+    { text: 'You made real magic. I’ll remember this one forever.', mood: 'happy', action: 'celebrate', hold: 3.5 },
+    { text: 'My heart is all sparkly. That was perfect.', mood: 'excited', action: 'celebrate', hold: 3.2 },
+    { text: 'Look what you did! The whole room is glowing.', mood: 'excited', action: 'celebrate', hold: 3.2 },
+  ],
+  fail: [
+    { text: 'Aww, the magic slipped away. That’s alright, it always comes back.', mood: 'helpful', hold: 3.8 },
+    { text: 'Oopsie. Even fairies drop their wands sometimes. Let’s try again.', mood: 'laughing', action: 'laugh', hold: 3.8 },
+  ],
+  'no-hands': [
+    { text: 'Where are your lovely hands? Bring them back into the light for me.', mood: 'helpful' },
+    { text: 'I miss your hands already. Hold them up in front of you.', mood: 'happy' },
+  ],
+  idle: [
+    { text: 'Did you know? Every sparkle you see is a tiny wish that came true.', mood: 'happy', hold: 4.2 },
+    { text: 'I love it here with you. It’s my favourite part of the day.', mood: 'happy', hold: 3.8 },
+    { text: 'Shall we try another spell? The menu has so many wonders.', mood: 'helpful', hold: 3.8 },
+    { text: 'Hmm hmm hmm… sorry, I’m humming a fairy song.', mood: 'happy', hold: 3.6 },
+    { text: 'If you ever need help, just tap me. I’ll switch to Guide mode.', mood: 'helpful', hold: 4 },
+    { text: 'Your hands are full of magic. I can see it glowing.', mood: 'happy', hold: 3.6 },
+    { text: 'Sometimes I count the stars. I always lose count at a thousand and two.', mood: 'happy', hold: 4 },
+    { text: 'Clap your hands once, and time will freeze. Try it whenever you like.', mood: 'sly', hold: 4 },
+  ],
+  poke: [
+    { text: 'Hee-hee, that tickles! Gently, I’m very small.', mood: 'laughing', action: 'laugh' },
+    { text: 'Oh! Hello to you too.', mood: 'happy' },
+    { text: 'Boop! Now you have fairy dust on your finger.', mood: 'laughing', action: 'laugh' },
+  ],
+  'wrong-hand': [
+    { text: 'So close, sweetheart. Just switch hands and it will work.', mood: 'helpful', action: 'point' },
+  ],
+  'rotate-wrist': [
+    { text: 'Gently turn your wrist, as if you’re stirring honey.', mood: 'helpful' },
+    { text: 'Slow little circles with your wrist. That’s all it needs.', mood: 'helpful' },
+  ],
+  'vanish:ready': [
+    { text: 'Ready to become invisible? Snap your fingers when you’re ready.', mood: 'sly', hold: 4 },
+    { text: 'Stand nice and still for a moment. The room is learning what’s behind you.', mood: 'helpful', hold: 4.5 },
+  ],
+  'vanish:start': [
+    { text: 'Here we go… gently, gently, into the light.', mood: 'happy' },
+    { text: 'Ooh, you’re turning into sparkles!', mood: 'excited', action: 'celebrate' },
+  ],
+  'vanish:gone': [
+    { text: 'You’re completely invisible now. Not even I can see you.', mood: 'surprised', action: 'surprise', hold: 4 },
+    { text: 'Gone, like a dream in the morning. So magical.', mood: 'happy', hold: 4 },
+  ],
+  'vanish:still-gone': [
+    { text: 'It’s very quiet without you. Snap your fingers to come back.', mood: 'happy', hold: 4.5 },
+  ],
+  'vanish:back': [
+    { text: 'Welcome back! You’re glowing a little. That’s the magic.', mood: 'happy', action: 'celebrate' },
+    { text: 'There you are. I knew you’d come back to me.', mood: 'happy', action: 'celebrate' },
+  ],
+  'rose:appear': [
+    { text: 'An enchanted rose… isn’t it the most beautiful thing you’ve ever seen?', mood: 'happy', hold: 4 },
+  ],
+  'rose:bloom': [
+    { text: 'Look at it opening, petal by petal. Like a little heartbeat.', mood: 'happy', hold: 4 },
+  ],
+  'rose:petal': [
+    { text: 'A petal is falling… make a wish before it lands.', mood: 'happy', hold: 3.8 },
+  ],
+  'rose:castle': [
+    { text: 'Look around you. The castle has woken up for you.', mood: 'excited', action: 'celebrate', hold: 4 },
+  ],
+  'dragon:appear': [
+    { text: 'A dragon egg… it’s warm. I think something inside is dreaming.', mood: 'happy', hold: 4 },
+  ],
+  'dragon:hatch': [
+    { text: 'Oh, hello, little one! Welcome to the world.', mood: 'excited', action: 'celebrate', hold: 3.6 },
+  ],
+  'dragon:play': [
+    { text: 'It likes you. Look at its happy little wings.', mood: 'happy', hold: 3.6 },
+    { text: 'Gently, gently. Baby dragons love soft hands.', mood: 'helpful', hold: 3.6 },
+  ],
+  'lantern:appear': [
+    { text: 'Hold it softly. A lantern carries your wish all the way to the stars.', mood: 'happy', hold: 4.2 },
+  ],
+  'lantern:release': [
+    { text: 'There it goes… I hope your wish comes true. I really do.', mood: 'happy', hold: 4 },
+  ],
+  'cloud:appear': [
+    { text: 'Hello, little cloud. Aren’t you soft and fluffy?', mood: 'happy', hold: 3.4 },
+  ],
+  'cloud:bye': [
+    { text: 'Goodbye, sweet cloud. Come and visit us again.', mood: 'happy', hold: 3.2 },
+  ],
+  'umbrella:open': [
+    { text: 'Listen to the rain. Pitter, patter, pitter, patter. So peaceful.', mood: 'happy', hold: 3.8 },
+  ],
+  'umbrella:garden': [
+    { text: 'A whole garden of butterflies, just for you.', mood: 'excited', action: 'celebrate', hold: 3.6 },
+  ],
+  'umbrella:land': [
+    { text: 'Shh, stay very still. A butterfly is resting on you.', mood: 'happy', hold: 3.8 },
+  ],
+  'mirror:appear': [
+    { text: 'An old magic mirror. I wonder what it wants to show you.', mood: 'sly', hold: 3.8 },
+  ],
+  'mirror:world': [
+    { text: 'Look, you’re standing in another world. You look like you belong there.', mood: 'happy', hold: 4 },
+  ],
+  'magic:snowglobe:hint': [{ text: 'Bring both palms together, then slowly pull them apart.', mood: 'helpful', action: 'point', hold: 4 }],
+  'magic:snowglobe:appear': [{ text: 'A tiny snowy village… and look, there’s a little you inside!', mood: 'excited', action: 'celebrate', hold: 4 }],
+  'magic:snowglobe:shake': [{ text: 'Whee! Look at the snow dance.', mood: 'excited', hold: 3 }],
+  'magic:snowglobe:storm': [{ text: 'It’s snowing everywhere! Catch a snowflake!', mood: 'excited', action: 'celebrate', hold: 3.4 }],
+  'magic:snowglobe:settle': [{ text: 'Shh… the snow is settling, soft and quiet.', mood: 'happy', hold: 3.4 }],
+  'magic:snowglobe:bye': [{ text: 'The little village says goodbye. Wave back!', mood: 'happy', hold: 3.2 }],
+  'magic:shadows:hint': [
+    { text: 'Look at the little hand pictures. Copy one with your hand and hold it still.', mood: 'helpful', action: 'point', hold: 4.5 },
+    { text: 'Make a shape with your hand and hold it for a second. Your shadow will come alive.', mood: 'helpful', action: 'point', hold: 4.5 },
+  ],
+  'magic:shadows:bird': [{ text: 'A little shadow bird! Fly, little one, fly!', mood: 'excited', action: 'celebrate', hold: 3.2 }],
+  'magic:shadows:bunny': [{ text: 'Hop, hop, hop! What a sweet little bunny.', mood: 'happy', action: 'celebrate', hold: 3.2 }],
+  'magic:shadows:wolf': [{ text: 'Awoooo! Don’t worry, he’s a friendly wolf.', mood: 'laughing', action: 'laugh', hold: 3.2 }],
+  'magic:shadows:butterfly': [{ text: 'A shadow butterfly, made with both your hands. So lovely.', mood: 'happy', action: 'celebrate', hold: 3.4 }],
+  'magic:fireflies:hint': [{ text: 'Cup both hands together, like you’re holding water.', mood: 'helpful', action: 'point', hold: 4 }],
+  'magic:fireflies:gather': [{ text: 'The fireflies are coming to you. They feel safe in your hands.', mood: 'happy', hold: 3.8 }],
+  'magic:fireflies:release': [{ text: 'Open your hands… and let them float away.', mood: 'happy', hold: 3.4 }],
+  'magic:fireflies:blow': [{ text: 'More bubbles! Each one has a little surprise inside.', mood: 'excited', hold: 3.4 }],
+  'magic:freeze:stop': [{ text: 'Shh… time is holding its breath.', mood: 'surprised', action: 'surprise', hold: 3 }],
+  'magic:freeze:go': [{ text: 'And… everything breathes again.', mood: 'happy', hold: 2.8 }],
+  'magic:mirror:lag': [{ text: 'Did your reflection just wave late? Hee-hee, it’s a little sleepy.', mood: 'laughing', action: 'laugh', hold: 3.6 }],
+};
+
+for (const [key, lines] of Object.entries(EXTRA_LINES)) {
+  const i = key.indexOf(':');
+  const kind = (i < 0 ? key : key.slice(0, i)) as FairyCueKind;
+  const beat = i < 0 ? null : key.slice(i + 1);
+  const base = POOLS[kind];
+  POOLS[kind] = (c) => {
+    const r = base(c);
+    const b = (c as { beat?: string; key?: string }).beat ?? (c as { key?: string }).key;
+    return beat === null || beat === b ? [...r, ...lines] : r;
+  };
+}
+
 /** the lines she says most often (her voice fetches these ahead of time) */
 export function commonLines(): string[] {
   const kinds: FairyCue[] = [{ kind: 'hello' }, { kind: 'step' }, { kind: 'success' }, { kind: 'fail' }, { kind: 'no-hands' }, { kind: 'mode', mode: 'guide' }, { kind: 'mode', mode: 'mischief' }];
   return kinds.flatMap((c) => POOLS[c.kind](c).map((l) => l.text));
 }
 
-/** Cues the fairy may voice in Quiet Guide mode (everything else is unsolicited). */
-const GUIDE_ALLOWED: ReadonlySet<FairyCueKind> = new Set(['help', 'mode']);
+/** Cues the fairy voices in Guide mode: coaching, calm praise and greetings (no teasing, idle chatter or pokes). */
+const GUIDE_ALLOWED: ReadonlySet<FairyCueKind> = new Set(['help', 'mode', 'placement', 'wrong-hand', 'no-hands', 'rotate-wrist', 'step', 'success', 'fail', 'hello', 'spell-change']);
+
+/**
+ * The Guide's own, calmer words for the moments she shares with Mischief mode
+ * (praise, a miss, a greeting): warm and encouraging, never teasing.
+ */
+export const GUIDE_POOLS: Partial<Record<FairyCueKind, Pool>> = {
+  hello: () => [
+    { text: 'Hello, I’m Pip. I’ll guide you gently, one small step at a time.', mood: 'helpful', hold: 4.5 },
+    { text: 'Hi there. Take a breath, relax your shoulders, and let’s make some magic together.', mood: 'helpful', hold: 4.8 },
+  ],
+  step: () => [
+    { text: 'Lovely. That’s exactly right.', mood: 'happy' },
+    { text: 'Well done. Let’s take the next step.', mood: 'happy' },
+    { text: 'Beautiful. You’re doing really well.', mood: 'happy' },
+    { text: 'Yes, just like that. Gently on to the next one.', mood: 'happy' },
+    { text: 'Perfect. Your hands are doing great.', mood: 'happy' },
+    { text: 'Good. Nice and calm, just like that.', mood: 'happy' },
+  ],
+  success: () => [
+    { text: 'You did it. That was truly beautiful.', mood: 'happy', action: 'celebrate', hold: 3.5 },
+    { text: 'Wonderful. You made real magic, all by yourself.', mood: 'happy', action: 'celebrate', hold: 3.5 },
+    { text: 'That was lovely. I’m so proud of you.', mood: 'happy', action: 'celebrate', hold: 3.2 },
+  ],
+  fail: () => [
+    { text: 'That’s okay. Magic takes a little practice. Let’s try again, slowly.', mood: 'helpful', hold: 4 },
+    { text: 'No worries at all. Take a breath, and we’ll try once more.', mood: 'helpful', hold: 4 },
+  ],
+  'no-hands': () => [
+    { text: 'I can’t see your hands right now. Raise them in front of you, about chest height.', mood: 'helpful', hold: 4.5 },
+    { text: 'Your hands have left the picture. Bring them back in front of the camera, please.', mood: 'helpful', hold: 4.5 },
+    { text: 'Let me see your hands. Hold them up in the light, in the middle of the picture.', mood: 'helpful', hold: 4.5 },
+  ],
+  'spell-change': (c) => [
+    { text: `${(c as { spell: string }).spell}. I’ll show you each step as we go.`, mood: 'helpful' },
+    { text: `Let’s try ${(c as { spell: string }).spell} together. Follow my lead.`, mood: 'helpful' },
+  ],
+};
 /** the Ghost spell's story beats are part of the act, so even the Quiet Guide says them */
 const GHOST_STORY: ReadonlySet<GhostBeat> = new Set(['psst', 'behind', 'turn', 'away', 'reveal']);
 
@@ -798,6 +1070,7 @@ const COOLDOWN: Partial<Record<FairyCueKind, number>> = {
   idle: 30,
   poke: 45,
   'no-hands': 25,
+  placement: 5,
   'wrong-hand': 12,
   'rotate-wrist': 15,
   struggle: 30,
@@ -833,7 +1106,7 @@ export class ScriptedPersonality implements FairyPersonality {
     const cd = COOLDOWN[cue.kind] ?? 0;
     const last = this.lastAt.get(cue.kind);
     if (last !== undefined && ctx.time - last < cd) return null;
-    const pool = POOLS[cue.kind](cue);
+    const pool = ((ctx.mode === 'guide' && GUIDE_POOLS[cue.kind]) || POOLS[cue.kind])(cue);
     if (!pool.length) return null;
     // avoid repeating herself: pick among the lines said longest ago (never
     // said counts as oldest), at random within that group

@@ -619,6 +619,12 @@ export class ShowEngine {
    * Nothing here is estimated: rates come from counted frames, model times
    * from timing each inference call, memory from the browser (Chrome only).
    */
+  /** Shadow Puppets' hand-sign cards (null when another spell is on stage) */
+  shadowSigns() {
+    if (this.store.get().trick !== 'shadows' || this.store.get().phase !== 'running') return null;
+    return this.tricks.shadows.signs(this.frozenAt ?? performance.now());
+  }
+
   perfSnapshot() {
     const n = Math.min(this.perf.frames, this.frameTimes.length);
     const ft = Array.from(this.frameTimes.subarray(0, n)).sort((a, b) => a - b);
@@ -1015,6 +1021,7 @@ export class ShowEngine {
   };
   private lastErrorT = 0;
   private segTick = 0;
+  private lastSubmitAt = 0;
 
   private setSegSource(src: ImageBitmap | HTMLVideoElement | null) {
     if (this.segSource instanceof ImageBitmap && this.segSource !== src) this.segSource.close();
@@ -1053,7 +1060,14 @@ export class ShowEngine {
       const ritual = this.tricks.ritual;
       const needHead = trick === 'finale' || ritual.tiara.running || (trick === 'ritual' && (ritual.stage === 'crown' || ritual.stage === 'done'));
       const wantSeg = !!caps?.segmentation && (this.prank.wantsSegmentation() || this.trickList.some((tr) => tr.wantsSegmentation?.(tr.id === trick) ?? (tr.id === 'vanish' && this.tricks.vanish.needsSegmentation(trick === 'vanish'))));
-      if (video.currentTime !== this.lastVideoTime && !this.vision.busy) {
+      // The models share the graphics chip with the drawing. Starting the next
+      // frame the moment the last one finished kept the chip busy all the time
+      // on laptops (the whole page stuttered). Leave it idle ~30 % of the time:
+      // at most every infMs / 0.7 (24-30 fps when inference is quick, ~18 fps at
+      // worst), and a little less often while the stage is already struggling.
+      const duty = this.renderScale < 1 ? 0.6 : 0.7;
+      const visionGap = clamp(this.infMs / duty, 1000 / 30, 1000 / 18);
+      if (video.currentTime !== this.lastVideoTime && !this.vision.busy && now - this.lastSubmitAt >= visionGap - 4) {
         const wantFace = this.wantsFace(trick);
         // with a face in view the face landmarks place the tiara, so the pose model only runs now and then
         const faceGood = wantFace && this.face.present;
@@ -1063,7 +1077,10 @@ export class ShowEngine {
         // work and half the full-size frame copies. The vanish needs every one.
         const segForVanish = trick === 'vanish' && this.tricks.vanish.needsSegmentation(true);
         const segNow = wantSeg && (segForVanish || this.smallMe < 0.9 || !this.seg || this.segTick++ % 2 === 0);
-        if (this.vision.submit(video, now, { pose: wantPose, seg: segNow, face: wantFace, keepFrame: segNow })) this.lastVideoTime = video.currentTime;
+        if (this.vision.submit(video, now, { pose: wantPose, seg: segNow, face: wantFace, keepFrame: segNow })) {
+          this.lastVideoTime = video.currentTime;
+          this.lastSubmitAt = now;
+        }
       }
       const res = this.vision.take();
       if (res) {
@@ -1131,7 +1148,7 @@ export class ShowEngine {
       } else this.liveStatus = { text: 'Time is frozen… clap again to let it flow', progress: null, step: this.tricks[trick].status(ctx).step, handsFree: true };
       this.fairy.busy = !!this.prank.active;
       const fctx = frozen ? this.context(now, dt, []) : ctx;
-      this.fairy.update(fctx, { status: this.liveStatus, avoid: this.fairyAvoid(), cameraLive });
+      this.fairy.update(fctx, { status: this.liveStatus, avoid: this.fairyAvoid(), cameraLive, bothHands: trickInfo(trick).hands.startsWith('BOTH HANDS') });
       // her voice comes out of the speakers: don't let the snap detector hear it
       if (this.voice.speaking) this.mic.suppress(250);
       if (!frozen) {

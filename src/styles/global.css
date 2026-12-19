@@ -115,7 +115,7 @@ kbd {
   background-clip: text;
   color: transparent;
   filter: drop-shadow(0 0 28px rgba(243, 201, 105, 0.45));
-  animation: shimmer 6s linear infinite;
+  animation: shimmer 6s linear 2; /* twice, then still (no endless repaint of a large filtered title) */
 }
 .welcome-subtitle {
   font-style: italic;
@@ -406,7 +406,8 @@ kbd {
 .rail-btn.active .rail-icon {
   color: var(--accent);
   background: radial-gradient(circle, color-mix(in srgb, var(--accent) 28%, transparent), transparent 70%);
-  animation: icon-breathe 3.2s ease-in-out infinite;
+  /* a still glow: an endlessly animated drop-shadow filter repaints the rail every frame */
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--accent) 70%, transparent));
 }
 /* the icon draws itself when its spell is chosen */
 .rail-btn.active svg [stroke]:not([stroke-dasharray]),
@@ -1335,6 +1336,91 @@ kbd {
 }
 
 /* ------------------------------------------------------------------ performance meter */
+/* Shadow Puppets: the four hand-sign cards, down the left side of the stage */
+.shadow-signs {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+.shadow-sign {
+  width: 118px;
+  padding: 6px 8px 7px;
+  border-radius: 12px;
+  background: rgba(16, 8, 30, 0.7);
+  border: 1px solid rgba(243, 201, 105, 0.28);
+  color: #f3e6ff;
+  text-align: center;
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+}
+.shadow-sign.live {
+  border-color: #f3c969;
+  box-shadow: 0 0 16px rgba(243, 201, 105, 0.55);
+  transform: scale(1.05);
+}
+.shadow-sign.made .shadow-sign-name {
+  color: #9fffc0;
+}
+.shadow-sign-pic {
+  position: relative;
+  height: 64px;
+  border-radius: 8px;
+  background: radial-gradient(circle at 50% 45%, rgba(255, 236, 200, 0.22), rgba(255, 236, 200, 0.04));
+  overflow: hidden;
+}
+.shadow-sign-pic svg {
+  width: 100%;
+  height: 100%;
+}
+.shadow-sign-hold {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: #f3c969;
+  transform-origin: left center;
+  transition: transform 0.14s linear;
+}
+.shadow-sign-name {
+  margin-top: 3px;
+  font: 600 13px/1.2 Cinzel, Georgia, serif;
+  letter-spacing: 0.04em;
+}
+.shadow-sign-how {
+  margin-top: 2px;
+  font-size: 10.5px;
+  line-height: 1.25;
+  opacity: 0.85;
+}
+@media (max-width: 700px) {
+  .shadow-signs {
+    top: auto;
+    bottom: 150px;
+    transform: none;
+    flex-direction: row;
+    left: 6px;
+    right: 6px;
+    justify-content: center;
+    gap: 5px;
+  }
+  .shadow-sign {
+    width: 76px;
+    padding: 4px;
+  }
+  .shadow-sign-pic {
+    height: 44px;
+  }
+  .shadow-sign-how {
+    display: none;
+  }
+}
+
 .perf-meter {
   position: absolute;
   top: 10px;

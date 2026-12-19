@@ -3,6 +3,7 @@ import type { ShowEngine } from '../show/ShowEngine';
 import { TRICKS } from '../show/tricks';
 import { InstructionPanel } from './InstructionPanel';
 import { PerfMeter } from './PerfMeter';
+import { ShadowSigns } from './ShadowSigns';
 import { FairyBar, PipDemo } from './FairyBar';
 import { ErrorOverlay, InitOverlay, StageNotices } from './StageOverlays';
 import { SettingsDrawer } from './SettingsDrawer';
@@ -118,6 +119,7 @@ export function ShowScreen({ engine, onExit }: { engine: ShowEngine; onExit: () 
         />
         <StageNotices engine={engine} />
         <PerfMeter engine={engine} />
+        <ShadowSigns engine={engine} />
         <FairyBar engine={engine} />
         <PipDemo engine={engine} />
       </div>

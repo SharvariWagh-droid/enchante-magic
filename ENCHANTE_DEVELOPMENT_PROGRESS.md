@@ -11,26 +11,28 @@ _Last updated: 2026-12-19 · branch `phase7-cinematic` (from `phase3-awakening` 
 
 ## 12. EXACT NEXT STEP
 
-**P8 Performance + Paint the Air removed + Vanish (Dec 19): done, tested headless and
-pushed. Waiting for the user's real-laptop check with the P meter.**
-- Paint the Air removed completely (trick, command, illustration, icon, Pip lines and
-  their 61 voice clips; key B is free).
-- Tearing fix: the stage 2D context is no longer `desynchronized` (the raw camera
-  flashed through in bands on the user's Windows laptop).
-- WebGL layer: no MSAA (each inline stamp resolved the whole multisampled buffer);
-  High draws the GL layer at 1.25× (was 1.5×).
-- `Trick.coversStage()`: under an opaque full-stage world (Rose castle, butterfly
-  garden) the camera picture and colour grade are not drawn at all.
-- Butterflies: the per-frame canvas blur filter on the far flock is gone.
-- Resolution safety net (`ShowEngine.adaptScale`): with a manual quality (and Auto at
-  Low), slow frames (>26 ms avg over 2 s) drop the stage to 85 %, then 70 % of the
-  quality's resolution; it climbs back after 14 s under 18 ms. Shown in the P meter.
-- Segmentation: while you are shown small in the corner (a world fills the stage), the
-  mask model and the full-size frame copy run on every other vision frame.
-- Vanish: the room outside your (padded) box is drawn from the LIVE camera at full
-  frame rate; only the region around you uses the mask-synced composite (it was the whole
-  picture at the vision rate, ~10 fps on the user's laptop). The person layer is half
-  resolution. No ghost: fully vanished, the padded region is still all plate.
+**P9 (Dec 19): angel voice, more dialogue, Guide coaching, puppet hand signs, more
+lag fixes. Tested headless; pushed. Waiting for the user's verdict (voice: A/B/C/angel-1/2
+samples were sent; angel-1 is used).**
+- Pip's voice re-recorded (all lines): soft, angelic, more human. Kokoro af_heart +
+  af_nicole, slight lift (1.03–1.06, formants kept; was 1.10–1.22, which sounded
+  synthetic), slower, soft warm EQ, gentle compression, faint shimmer (short early
+  reflections), 56 kbps, same loudness as before (~-20 dB mean).
+- More dialogue: ~100 new pool lines (`EXTRA_LINES` merged into POOLS) for greetings,
+  praise, misses, idle, pokes and the beats of Vanish, Rose, Dragon, Lantern, Cloud,
+  Umbrella, Mirror, Snow Globe, Shadows, Fireflies, Time Freeze. lines.json: 2370.
+- Guide mode now coaches (`FairyCompanion.coachPlacement` + `placementIssue`): hand
+  half out of the picture (left/right/top/bottom as seen on screen), too far, too
+  close, too fast, wrong shape for the step (spoken name of the expected shape), one
+  hand when the spell needs both; a short "that's it" once fixed. Mischief mode says
+  the same only after you've been stuck ~6 s longer. Guide also has its own calm
+  pools (GUIDE_POOLS) for hello/step/success/fail/no-hands/spell-change.
+- Shadow Puppets: `ShadowSigns.tsx`, four SVG hand-sign cards on the stage (left
+  column; a row above the ribbon on phones); the shape seen lights up and fills while
+  held, made ones get a tick.
+- Lag: vision duty cycle (`visionGap` = infMs/0.7, 18–30 fps) so the models leave the
+  GPU idle part of the time; the active rail icon no longer animates a drop-shadow
+  filter forever; the welcome title shimmer runs twice, not forever.
 Next (if approved): the user's choice. Open ideas: the Elements "worlds" (D2: Air
 and Light), Pip in WebGL, the 3D small flowers (tiara, Finale).
 
@@ -270,6 +272,11 @@ golden filigree phoenix image as style reference, not copied):
 
 ## 9. Tests performed
 
+P9 (Dec 19): tsc, eslint clean; vitest 105/105 (new placement tests; the Guide test now
+expects coaching); pipVoice 2/2; build OK; browser: Guide mode with simulated hands
+says cut-left, wrong-shape, too-far and too-close lines; Shadow Puppets cards on
+desktop and phone; new recordings checked for level (mean ~-20 dB, peak ~-3 dB).
+
 P8 (Dec 19): tsc, eslint clean; vitest 101/101; pipVoice 2/2; build OK; full headless
 pass 0 page errors, all 4 layouts fit; per-spell render sweep before/after; Rose and
 butterfly garden screenshots identical with and without the covered-stage skip; vanish
@@ -327,6 +334,7 @@ Baseline at f3a4b91, before any change:
 - 3D butterflies: real-GPU fps unverified (P meter); butterflies landing on you can only be seen with a real camera (open both palms, stay still); the glow while flying and the shadow when landed are still 2D; seen far off-centre, perspective makes one wing look broader than the other (real 3D, not a bug); Shadow Puppets' butterfly stays 2D.
 - 3D dragons: real-GPU fps unverified (P meter). The flight paths and timing are the same as the 2D dragons. While the Frost Dragon bursts out of the crystal, its tail trails straight down (as in 2D). Baby dragon: its scales are fine at this size and read as texture rather than individual scales. The boop, gaze-follow and two-fist goodbye need a real camera to try. The 3D overlay draws above Pip's bubble while a dragon passes it (same as the phoenix).
 - Elements 3D: real-GPU fps unverified (P meter). The volumetric fire is the heaviest shader (10 ray steps) and is slow under software rendering. Casting needs the real camera (open right palm, left-hand finger count to choose).
+- P9: real-laptop smoothness still unverified (no GPU here). The vision cap (18–30 fps) makes hand-following effects update a little less often when inference is slow. Placement coaching thresholds (too far < 6 % of frame height wrist→knuckle, too close > 34 %) are tuned on synthetic hands, not yet on the user's camera.
 - P8 performance: measured headless only (software GL, same 802×720 stage): render ms Rose 24→18, butterflies 56→36, hat dragon / baby dragon 40→27, Elements 43→40 (the fire shader dominates under software GL). Real-laptop fps unverified: needs the P meter. A fast sideways move (over ~8 % of the frame width within one vision frame) while invisible could briefly show an edge of you outside the vanish region; slow moves are covered.
 - 3D flowers: lavender stays 2D; tiara, Elements and Finale small flowers are still 2D. Rose: landed petals are 2D sprites.
 

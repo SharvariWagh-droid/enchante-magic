@@ -2,7 +2,8 @@ import { clamp, rand, type Vec2 } from '../../core/math';
 import type { TrackedHand } from '../../vision/types';
 import type { FrameContext, Trick, TrickStatus } from '../types';
 
-type Kind = 'bird' | 'bunny' | 'wolf' | 'butterfly';
+export type ShadowKind = 'bird' | 'bunny' | 'wolf' | 'butterfly';
+type Kind = ShadowKind;
 
 interface Puppet {
   kind: Kind;
@@ -77,6 +78,12 @@ export class ShadowTrick implements Trick {
     const horizontal = Math.abs(Math.cos(h.angle)) > 0.6;
     if (ix && mi && ri && horizontal && f.spreadRatio < 1.1) return 'wolf';
     return null;
+  }
+
+  /** for the on-stage hand-sign cards: the shape seen now, how long it has been held (0..1), and the shapes made */
+  signs(t: number): { current: Kind | null; hold: number; made: Kind[] } {
+    const hold = this.holdKind ? Math.max(0, Math.min(1, (t - this.holdSince) / 900)) : 0;
+    return { current: this.holdKind, hold, made: [...this.made] };
   }
 
   update(ctx: FrameContext, active: boolean) {

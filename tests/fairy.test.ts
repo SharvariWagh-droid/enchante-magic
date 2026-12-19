@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ScriptedPersonality, type FairyCue } from '../src/show/fairy/personality';
+import { GUIDE_POOLS, ScriptedPersonality, type FairyCue } from '../src/show/fairy/personality';
 
 const ctx = (mode: 'mischief' | 'guide', time: number) => ({ mode, time });
 
@@ -12,19 +12,20 @@ describe('fairy personality', () => {
     expect(p.respond({ kind: 'wrong-hand', expected: 'right' }, ctx('mischief', 1))?.text).toMatch(/right/);
   });
 
-  it('stays silent in Quiet Guide mode unless asked', () => {
+  it('Guide mode coaches calmly but skips chatter', () => {
     const p = new ScriptedPersonality();
-    const unsolicited: FairyCue[] = [
-      { kind: 'step' },
-      { kind: 'success' },
+    const chatter: FairyCue[] = [
       { kind: 'idle' },
       { kind: 'poke' },
-      { kind: 'wrong-hand', expected: 'left' },
       { kind: 'struggle', instruction: 'x' },
       { kind: 'animal', animal: 'panda' },
-      { kind: 'spell-change', spell: 'Hat' },
     ];
-    for (const c of unsolicited) expect(p.respond(c, ctx('guide', 100))).toBeNull();
+    for (const c of chatter) expect(p.respond(c, ctx('guide', 100))).toBeNull();
+    // the Guide speaks up about where your hand is, and praises in her calm voice
+    expect(p.respond({ kind: 'placement', issue: 'cut-left' }, ctx('guide', 100))?.text).toMatch(/left edge|half of your hand/);
+    expect(p.respond({ kind: 'placement', issue: 'shape', shape: 'fist' }, ctx('guide', 110))?.text).toMatch(/closed fist/);
+    expect(GUIDE_POOLS.step!({ kind: 'step' }).map((l) => l.text)).toContain(p.respond({ kind: 'step' }, ctx('guide', 100))?.text);
+    expect(p.respond({ kind: 'wrong-hand', expected: 'left' }, ctx('guide', 100))?.text).toMatch(/left/);
     expect(p.respond({ kind: 'help', instruction: 'Open your right palm' }, ctx('guide', 100))?.text).toMatch(/Open your right palm$/);
     expect(p.respond({ kind: 'mode', mode: 'guide' }, ctx('guide', 100))?.text).toMatch(/Guide mode|guide|show you/);
   });

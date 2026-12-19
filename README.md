@@ -186,7 +186,9 @@ into a folder (not into the project), then:
 
 On Windows use `.venv-voice\Scripts\pip` and `.venv-voice\Scripts\python` instead.
 It only records lines that are new (add `--force` to redo everything). The mood
-settings (voice blend, speed, pitch) are at the top of `generate.py`.
+settings (voice blend, speed, pitch) are at the top of `generate.py`. Pip's voice is
+soft and angelic: a natural warm voice blended with a breathy one, only slightly
+lifted, with a faint shimmer.
 
 ### Other commands
 
@@ -246,7 +248,7 @@ spell is **one view**: pick it in the list or press its key.
 | Other Worlds | U | **Pocket Universe** | Both, palms facing | Hold your hands **side by side, palms facing each other**, like holding a small ball: a tiny real galaxy turns between them. Keep holding while Pip chants: the universe opens **behind you** with 20 real NASA photographs. **Swipe** a hand sideways for the next place; **two fists** to come home. |
 | Other Worlds | 4 | **Snow Globe** | Both | Bring both **open palms together**, hold, then **slowly pull them apart**: a snow globe forms between them, with a tiny snowy village and a little **you** inside. **Shake your hands**: the snow swirls. **Shake hard**: the snow bursts out and it snows across the whole room. Keep still and it settles. Two fists: it melts away. |
 | Other Worlds | I | **Magical Mirror** | One | **Open palm**, hold: an antique gilded mirror rises out of the mist **beside** you (never over your face). **Wave your hand over the glass** to wipe the mist: your reflection appears, cut out and standing in another world, lit by it, with an aura and a crown of light. **Swipe** across the glass for the next of 5 worlds. **Press your palm flat on the glass and hold it** ~2 s: the mirror's secret world opens around you. Two fists close it. **New:** now and then your reflection **lags behind you** (it copies you a moment late). **Point one finger at the glass and hold** ~1 s: the mirror writes your **fortune** in glowing gold, and Pip reads it. |
-| Creatures | S | **Shadow Puppets** | One or both | A lamp dims the room and your hands cast shadows on the wall. Make a shape and **hold it about 1 s** to bring it to life: **pinch** (thumb to index) → a **bird** that flies off; **index + middle up** → a **bunny** that hops; **flat hand, sideways** → a **wolf** that howls at the moon; **two hands, thumbs crossed** → a **butterfly**. |
+| Creatures | S | **Shadow Puppets** | One or both | A lamp dims the room and your hands cast shadows on the wall. Make a shape and **hold it about 1 s** to bring it to life: **pinch** (thumb to index) → a **bird** that flies off; **index + middle up** → a **bunny** that hops; **flat hand, sideways** → a **wolf** that howls at the moon; **two hands, thumbs crossed** → a **butterfly**. Picture cards of the four hand signs sit on the stage; the one you are making lights up and fills as you hold it, and gets a tick once made. |
 | Garden of Wonders | L | **Firefly Bubbles** | Both | **Cup both hands** together: fireflies gather into them. **Open your hands**: they float away inside soap bubbles. **Touch a bubble** with a fingertip to pop it: a surprise comes out (butterflies, stars, hearts or petals). **Push a palm toward the camera** to blow more bubbles. |
 | Showtime | 2 | **Vanishing Spell** | Either | Stand still a moment so the stage learns the room (or press **Capture background** and step out of view for 3 s). **Snap your fingers**: flames, golden embers and petals travel outward from your silhouette as you burn away, until **nothing of you remains**. The real room stays, live. Snap again for a golden reverse reappearance. |
 | Showtime | F | **Grand Finale** | Both | Face visible, **raise both hands above your head** and hold. |
@@ -284,7 +286,7 @@ pokes the screen, and tells you which hand to use when you get it wrong.
 She is **scripted, not AI** (see `docs/AI_ASSISTANT.md`).
 - **Her voice** is a real recorded neural voice (Kokoro, generated offline, see *Pip's voice* below), with different moods: happy, mischievous, surprised, whispering, encouraging, excited, a calm guide voice and a "magic failed" voice. Only one line plays at a time; changing spell stops her mid-line; captions stay up as long as she speaks; music dips while she talks. `V` or the **Voice** badge mutes her; the sound volume applies. If a line has no recording, the browser's voice reads it instead.
 - Her speech bubble always stays **next to Pip**, with a tail pointing at her.
-- **Click Pip**, the `Pip · …` badge or press `G` to switch between **Mischievous** and **Quiet Guide** (only speaks when asked).
+- **Click Pip**, the `Pip · …` badge or press `G` to switch between **Mischievous** and **Guide** (calm and helpful: she explains each step, praises gently, and tells you when your hand is half out of the picture, too far, too close, moving too fast, in the wrong shape, or when a spell needs both hands; no teasing or chatter).
 - **Ask Pip** (or `A`) shows the current instruction and points at where to act.
 - She keeps away from your hands and face.
 
@@ -376,7 +378,7 @@ Please try them in front of your own webcam.
 
 | # | Check | Expected |
 |---|---|---|
-| 14 | Pip | She greets you, cheers each completed step, laughs on the Hat's failed swing. Use your **wrong hand** on a step (e.g. hold your left palm open for 2 s in ritual stage 2, which needs the right): she tells you the right hand. Click her: the badge turns teal (Quiet Guide) and she stops chatting; **Ask Pip** still answers. She should never sit on your face or hands for long. |
+| 14 | Pip | She greets you, cheers each completed step, laughs on the Hat's failed swing. Use your **wrong hand** on a step (e.g. hold your left palm open for 2 s in ritual stage 2, which needs the right): she tells you the right hand. Click her: the badge turns teal (Guide) and she stops chatting but keeps coaching: move your hand half off the left edge, or far back, and she tells you how to fix it; **Ask Pip** still answers. She should never sit on your face or hands for long. |
 | 15 | Living Flower (`7`) | Right palm up under, left palm down above (then the other way round). A seed glows, then grows and blooms in about 6 s. Move, rotate and squeeze it. Thrust both hands quickly toward the camera: it flies out and bursts into a petal rain. **Report if palm-up/down is not recognised** (the status shows the palm directions). |
 | 16 | Hat (`8`) | Open right palm → hat. Left index circle → wand. Quick wand flicks with a pause between: one animal per flick. Flick 4: smoke and a broken hat, Pip laughs. Flick 5: Phoenix repairs the hat. Flick 6: Dragon. **Report if slow swings count or fast ones don't.** |
 | 17 | Ghost (`9`) | Face the camera; Pip whispers three lines. Turn fully around for 1–2 s and back: BOO, a filter appears on your face. Pinch to cycle filters; blink and smile (Big Eyes blinks, Moustache curls, Big Smile opens with your mouth). Also try turning your head far to the side instead of turning around. |
