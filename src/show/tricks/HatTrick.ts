@@ -87,6 +87,73 @@ const SWING_SPEED = 1.5; // × view unit per second: a quick flick of the wand
 const MAX_ANIMALS = 5;
 const FAIL_AFTER = 3;
 
+/**
+ * Draw an animal photo as a living body: the photo is cut into thin slices,
+ * each moved a little, so the animal is not a rigid cut-out. Side-on animals
+ * are sliced into columns (head end nods and looks up/down, the chest
+ * breathes, the tail end wags); front-on ones into rows (the head sways
+ * and turns toward what it looks at, the chest breathes, the paws stay put).
+ */
+const SLICES = 16;
+function drawLiving(
+  g: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  def: AnimalDef,
+  W: number,
+  H: number,
+  b: { t: number; gait: number; lookX: number; lookY: number; joy: number; still: boolean },
+) {
+  if (b.still) {
+    g.drawImage(img, -W / 2, -H, W, H);
+    return;
+  }
+  const iw = img.naturalWidth || def.w;
+  const ih = img.naturalHeight || def.h;
+  const t = b.t;
+  const breath = Math.sin(t * (def.size > 0.24 ? 1.6 : 2.6));
+  const step = t * (def.motion === 'stomp' ? 5 : 9);
+  if (def.facing === 'front') {
+    // rows, top (head) to bottom (paws)
+    for (let i = 0; i < SLICES; i++) {
+      const v0 = i / SLICES;
+      const v1 = (i + 1) / SLICES;
+      const vm = (v0 + v1) / 2;
+      const head = clamp(1 - vm / 0.5); // 1 at the top, 0 from the middle down
+      const chest = Math.sin(clamp((vm - 0.25) / 0.55) * Math.PI);
+      // the head sways gently, leans toward what it looks at, and bobs with each step
+      const dx = W * (head * head * (0.035 * Math.sin(t * 1.3) + 0.07 * b.lookX) + head * 0.02 * Math.sin(step) * b.gait);
+      const wide = 1 + chest * 0.025 * breath + head * 0.01 * Math.sin(t * 2.1);
+      const dy = -H * head * (0.012 * breath + 0.03 * Math.max(0, -b.lookY) * head + 0.02 * b.joy * Math.abs(Math.sin(t * 6)));
+      const sy = v0 * ih;
+      const sh = (v1 - v0) * ih + 1;
+      g.drawImage(img, 0, sy, iw, sh, -(W * wide) / 2 + dx, -H + v0 * H + dy, W * wide, (v1 - v0) * H + 1);
+    }
+    return;
+  }
+  // columns; the head is at the end the photo faces
+  const headAtLeft = def.facing === 'left';
+  const wag = def.id === 'dog' || def.id === 'cat' ? 1 : 0.4;
+  for (let i = 0; i < SLICES; i++) {
+    const u0 = i / SLICES;
+    const u1 = (i + 1) / SLICES;
+    const um = (u0 + u1) / 2;
+    const fromHead = headAtLeft ? um : 1 - um; // 0 at the head end, 1 at the tail end
+    const head = clamp(1 - fromHead / 0.4);
+    const tail = clamp((fromHead - 0.75) / 0.25);
+    const chest = Math.sin(clamp((fromHead - 0.2) / 0.6) * Math.PI);
+    // head: nods with each step, looks up/down, a happy little bob; tail end: a wag
+    const dy =
+      H *
+      (head * (0.03 * Math.sin(step) * b.gait + 0.05 * b.lookY * head - 0.015 * Math.sin(t * 1.7) - 0.03 * b.joy * Math.abs(Math.sin(t * 7)) * head) +
+        tail * tail * (0.04 * wag * Math.sin(t * (6 + 4 * b.joy)) - 0.02 * b.gait * Math.sin(step + 1.5)));
+    const tall = 1 + chest * 0.03 * breath;
+    const x0 = -W / 2 + u0 * W;
+    const sw = (u1 - u0) * iw + 1;
+    const hh = H * tall;
+    g.drawImage(img, u0 * iw, 0, sw, ih, x0, -hh + dy, (u1 - u0) * W + 1, hh);
+  }
+}
+
 export class HatTrick implements Trick {
   readonly id = 'hat' as const;
   readonly usesWand = true;
@@ -756,12 +823,16 @@ export class HatTrick implements Trick {
     g.scale(flip * sx, breathe);
     if (img) {
       g.imageSmoothingQuality = 'medium';
-      g.drawImage(img, -W / 2, -H, W, H);
+      // the body itself moves: the head nods and looks about, the chest breathes, the tail end wags
+      const still = ctx.reducedMotion || a.state === 'emerge';
+      const lookX = a.look.x * flip;
+      const body = { t, gait: a.state === 'idle' ? clamp(a.walk * 2) : a.state === 'jump' ? 1 : 0, lookX, lookY: a.look.y, joy: a.joy, still };
+      drawLiving(g, img, def, W, H, body);
       if (magic > 0.02) {
         // a glow over the fur that fades as the magic lets go
         g.globalCompositeOperation = 'lighter';
         g.globalAlpha = fade * magic * 0.35;
-        g.drawImage(img, -W / 2, -H, W, H);
+        drawLiving(g, img, def, W, H, body);
       }
     }
     g.restore();

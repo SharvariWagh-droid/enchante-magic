@@ -193,6 +193,10 @@ export const MAGIC_LINES = {
     { text: 'A wolf! Listen to it howl at the moon! I am a little scared. Just a little.', mood: 'worried', action: 'surprise', hold: 3.8 },
   ],
   'shadows:butterfly': [{ text: 'Two hands, one butterfly! Look at it flutter across the wall!', mood: 'excited', action: 'celebrate', hold: 3.4 }],
+  'hat:phoenix-dive': [
+    { text: 'IT’S COMING STRAIGHT AT US! GET DOWN!', mood: 'surprised', action: 'surprise', hold: 2.8 },
+    { text: 'AAAH! Hot hot hot! Is my hair on fire? Tell me honestly!', mood: 'surprised', action: 'surprise', hold: 3.2 },
+  ],
   'fireflies:hint': [
     { text: 'Cup your hands together, like you’re catching water. The fireflies will come to you!', mood: 'helpful', action: 'point', hold: 4.4 },
     { text: 'Psst… make a little cup with both hands. Fireflies love cosy places.', mood: 'sly', action: 'point', hold: 4.2 },
@@ -439,14 +443,14 @@ export const POOLS: Record<FairyCueKind, Pool> = {
   legend: (c) =>
     (c as { creature: string }).creature === 'phoenix'
       ? [
-          { text: 'WHOA! A real PHOENIX! Look at those wings!', mood: 'excited', action: 'surprise', hold: 3.5 },
-          { text: 'A phoenix! Feel that warmth? That’s real fire magic!', mood: 'excited', action: 'surprise', hold: 3.5 },
-          { text: "Look at it shine! A phoenix only comes to the bravest magicians.", mood: 'excited', action: 'surprise', hold: 3.5 },
+          { text: 'A PHOENIX! Don’t move… they don’t like being stared at. You’re staring. STOP STARING!', mood: 'surprised', action: 'surprise', hold: 3.8 },
+          { text: 'That is NOT a pet! That is a firebird! Keep your eyebrows safe!', mood: 'surprised', action: 'surprise', hold: 3.6 },
+          { text: 'Phoenix! It’s angry about being stuck in a hat. Very, VERY angry!', mood: 'worried', action: 'surprise', hold: 3.6 },
         ]
       : [
           { text: 'A DRAGON!!! Everybody stay calm! …I am NOT calm!', mood: 'surprised', action: 'surprise', hold: 3.8 },
-          { text: 'Dragon! Dragon! Duck! Oh, it’s friendly. Phew!', mood: 'surprised', action: 'surprise', hold: 3.8 },
-          { text: "WAIT! WHAT?! A real dragon came out of a hat?! Hide the marshmallows!", mood: 'surprised', action: 'surprise', hold: 3.8 },
+          { text: 'Dragon! It’s looking at you. Why is it looking at YOU?! DUCK!', mood: 'worried', action: 'surprise', hold: 3.8 },
+          { text: 'WAIT! A real dragon came out of a hat?! And it’s hungry! RUN!', mood: 'worried', action: 'surprise', hold: 3.8 },
         ],
   idle: () => [
     { text: 'Psst… I’m bored. Cast something sparkly!', mood: 'sly' },

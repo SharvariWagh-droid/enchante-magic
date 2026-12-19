@@ -144,6 +144,9 @@ export function drawTopHat(g: CanvasRenderingContext2D, w: number, look: HatLook
 
 // ------------------------------------------------------------ PHOENIX
 const PHOENIX_S = 7.2;
+/** when it dives at you, and for how long (s) */
+const DIVE_AT = 2.6;
+const DIVE_S = 1.3;
 
 export class Phoenix {
   done = false;
@@ -153,6 +156,9 @@ export class Phoenix {
   private heading = -Math.PI / 2;
   private size: number;
   private cried = false;
+  private blasted = false;
+  /** 0..1 the white-hot flash when it dives at you */
+  private blast = 0;
   /** the real 3D phoenix on the WebGL layer (null until loaded, or without WebGL) */
   private gl = new PhoenixLink();
   constructor(
@@ -206,7 +212,26 @@ export class Phoenix {
       this.cried = true;
       ctx.sfx('phoenix', 1.2);
     }
-    const p = this.path(e, ctx.view.w, ctx.view.h);
+    let p = this.path(e, ctx.view.w, ctx.view.h);
+    // it is not tame: halfway round its loop it turns and DIVES at you, screaming,
+    // and bursts into a firestorm right in your face before it soars away
+    const dive = DIVE_AT < e && e < DIVE_AT + DIVE_S ? Math.sin(((e - DIVE_AT) / DIVE_S) * Math.PI) : 0;
+    const target = ctx.head ? ctx.map(ctx.head.center) : { x: ctx.view.w / 2, y: ctx.view.h * 0.45 };
+    if (dive > 0) p = { x: lerp(p.x, target.x, dive), y: lerp(p.y, target.y, dive) };
+    if (!this.blasted && e > DIVE_AT + DIVE_S * 0.5) {
+      this.blasted = true;
+      this.blast = 1;
+      ctx.sfx('phoenix', 1.4);
+      ctx.sfx('whoosh', 1);
+      ctx.fairy({ kind: 'magic', key: 'hat:phoenix-dive' });
+      const n = Math.round(60 * ctx.intensity + 20);
+      for (let i = 0; i < n; i++) {
+        const a = rand(0, Math.PI * 2);
+        const sp = rand(300, 900);
+        ctx.particles.spawn({ sprite: flameTongue(i % 3 === 0 ? 2 : i % 3 === 1 ? 1 : 0), x: p.x, y: p.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, size: this.size * rand(0.5, 1.1), grow: 2.2, max: rand(0.5, 0.9), drag: 1.6, rot: a + Math.PI / 2 });
+      }
+    }
+    this.blast = Math.max(0, this.blast - ctx.dt * 0.9);
     const dx = p.x - this.pos.x;
     const dy = p.y - this.pos.y;
     if (Math.hypot(dx, dy) > 0.5) this.heading = Math.atan2(dy, dx);
@@ -214,7 +239,8 @@ export class Phoenix {
     this.trail.unshift({ ...p });
     if (this.trail.length > 34) this.trail.pop();
     if (this.gl.ready) {
-      this.gl.update({ x: p.x, y: p.y, heading: this.heading, size: this.size * 1.6, e, t: ctx.t / 1000, dt: ctx.dt, alpha: 1 - clamp((e - (PHOENIX_S - 0.9)) / 0.9) });
+      // coming at the camera: it grows huge
+      this.gl.update({ x: p.x, y: p.y, heading: this.heading, size: this.size * 1.6 * (1 + 1.6 * dive), e, t: ctx.t / 1000, dt: ctx.dt, alpha: 1 - clamp((e - (PHOENIX_S - 0.9)) / 0.9) });
       return;
     }
     // fire: from the tail and the wing tips
@@ -253,6 +279,7 @@ export class Phoenix {
       g.fillRect(0, 0, w, h);
       g.restore();
       radialGlow(g, this.pos.x, this.pos.y, this.size * 7, '#ff8a30', 0.2 * k);
+      this.renderBlast(g, ctx);
       return;
     }
     // the same painted firebird as the Elemental Awakening's phoenix, smaller
@@ -267,6 +294,23 @@ export class Phoenix {
     g.scale(dx < -0.05 ? -1 : 1, 1);
     g.rotate(clamp(Math.sin(this.heading), -0.5, 0.5));
     drawAurelion(g, S, { t, flap: e * (e < 1.1 ? 4 : 6.5), spread: clamp(e / 0.9), glow: e < 1.1 ? 1 - e / 1.1 : 0.3 });
+    g.restore();
+    this.renderBlast(g, ctx);
+  }
+
+  /** the firestorm in your face: a white-hot flash fading through orange */
+  private renderBlast(g: CanvasRenderingContext2D, ctx: FrameContext) {
+    if (this.blast <= 0.01) return;
+    const { w, h } = ctx.view;
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    g.globalAlpha = this.blast * (ctx.reducedMotion ? 0.25 : 0.7);
+    const rg = g.createRadialGradient(this.pos.x, this.pos.y, 0, this.pos.x, this.pos.y, Math.hypot(w, h) * 0.6);
+    rg.addColorStop(0, '#fff3c0');
+    rg.addColorStop(0.25, '#ff9a2e');
+    rg.addColorStop(1, 'rgba(120,20,0,0)');
+    g.fillStyle = rg;
+    g.fillRect(0, 0, w, h);
     g.restore();
   }
 }
@@ -349,8 +393,15 @@ export class Dragon {
     if (this.breathing(e)) {
       const n = Math.round((this.gl.ready ? 4 : 10) * ctx.intensity + 2);
       const mouth = { x: p.x + Math.cos(this.heading) * R * 1.25, y: p.y + Math.sin(this.heading) * R * 1.25 };
-      // the jaw opens downward, so the flames angle a little below the snout
-      const dir = this.heading + (Math.cos(this.heading) >= 0 ? 0.25 : -0.25);
+      // it turns its fire on YOU: the flames aim at the performer
+      const you = ctx.head ? ctx.map(ctx.head.center) : { x: ctx.view.w / 2, y: ctx.view.h * 0.55 };
+      const dir = Math.atan2(you.y - mouth.y, you.x - mouth.x);
+      // and the floor around you catches fire
+      const nf = Math.round(3 * ctx.intensity + 1);
+      for (let i = 0; i < nf; i++) {
+        const x = rand(0, ctx.view.w);
+        ctx.particles.spawn({ sprite: flameTongue((i % 3) as 0 | 1 | 2), x, y: ctx.view.h + R * 0.5, vx: rand(-20, 20), vy: rand(-260, -140), size: R * rand(1, 2), grow: 1.4, max: rand(0.6, 1.1), drag: 0.6, rot: 0 });
+      }
       for (let i = 0; i < n; i++) {
         const a = dir + rand(-0.22, 0.22);
         const s = rand(380, 700);
@@ -409,6 +460,19 @@ export class Dragon {
       g.restore();
       const br = clamp((e - 3.5) / 0.3) * (1 - clamp((e - 4.85) / 0.25));
       radialGlow(g, this.head.x, this.head.y, S * 0.6, '#ff7a2e', 0.12 + 0.35 * br);
+      // the heat of its breath washes over the whole room, flickering
+      if (br > 0.01) {
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        g.globalAlpha = br * (0.22 + 0.08 * Math.sin(t * 23)) * (ctx.reducedMotion ? 0.4 : 1);
+        const hg = g.createLinearGradient(0, h, 0, 0);
+        hg.addColorStop(0, '#ff5a14');
+        hg.addColorStop(0.5, 'rgba(255,90,20,0.35)');
+        hg.addColorStop(1, 'rgba(255,90,20,0)');
+        g.fillStyle = hg;
+        g.fillRect(0, 0, w, h);
+        g.restore();
+      }
       this.gl.update({
         spine,
         S,
