@@ -126,13 +126,6 @@
   "from": "pool"
  },
  {
-  "key": "00i7pqs",
-  "text": "A new pattern",
-  "tts": "A new pattern",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "00inmef",
   "text": "it's warm.",
   "tts": "it's warm.",
@@ -224,6 +217,13 @@
   "from": "src/show/tricks/HeartTrick.ts"
  },
  {
+  "key": "00xgr6r",
+  "text": "First, the Butterflies.",
+  "tts": "First, the Butterflies.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "00yqkjx",
   "text": "a flash, and the universe opens all around you.",
   "tts": "a flash, and the universe opens all around you.",
@@ -252,6 +252,13 @@
   "from": "pool"
  },
  {
+  "key": "013251j",
+  "text": "The petals are running out!",
+  "tts": "The petals are running out!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0132quu",
   "text": "Keep your palm on the glass... something is waking",
   "tts": "Keep your palm on the glass... something is waking",
@@ -259,11 +266,11 @@
   "from": "src/show/tricks/MirrorTrick.ts"
  },
  {
-  "key": "017iiky",
-  "text": "One open palm... a little cloud is coming",
-  "tts": "One open palm... a little cloud is coming",
-  "style": "guide",
-  "from": "src/show/tricks/HeartTrick.ts"
+  "key": "017bgtb",
+  "text": "Ladies and gentlemen... welcome to ENCHANTÉ! Act one: the Butterflies. Open both palms toward me, and hold them very still!",
+  "tts": "Ladies and gentlemen... welcome to enchantÉ! Act one: the Butterflies. Open both palms toward me, and hold them very still!",
+  "style": "excited",
+  "from": "pool"
  },
  {
   "key": "018dq1i",
@@ -271,13 +278,6 @@
   "tts": "ooooh, Heart Magic! My favourite. They're all my favourite.",
   "style": "excited",
   "from": "pool"
- },
- {
-  "key": "018pwtj",
-  "text": "A rose under glass, a falling petal at a time , and a castle wakes around you",
-  "tts": "A rose under glass, a falling petal at a time , and a castle wakes around you",
-  "style": "guide",
-  "from": "src/show/tricks.ts"
  },
  {
   "key": "01cn5k6",
@@ -399,25 +399,11 @@
   "from": "src/show/tricks/UniverseTrick.ts"
  },
  {
-  "key": "01vm05f",
-  "text": "A petal is falling...",
-  "tts": "A petal is falling...",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "01w7hl3",
-  "text": "Open both palms: butterflies land on you.",
-  "tts": "Open both palms: butterflies land on you.",
-  "style": "guide",
-  "from": "src/show/tricks.ts"
- },
- {
-  "key": "01w9e7i",
-  "text": "The spell is BROKEN!",
-  "tts": "The spell is broken!",
-  "style": "surprised",
-  "from": "src/show/fairy/personality.ts"
+  "key": "01w5ol4",
+  "text": "Butterflies? Fancy! Let's do it.",
+  "tts": "Butterflies? Fancy! Let's do it.",
+  "style": "warm",
+  "from": "pool"
  },
  {
   "key": "01xljoy",
@@ -452,13 +438,6 @@
   "text": "Wait... THAT'S THE FOREST GUARDIAN!",
   "tts": "Wait... that's the forest guardian!",
   "style": "surprised",
-  "from": "pool"
- },
- {
-  "key": "0258ze9",
-  "text": "Ready for Umbrella & Butterflies? Deep breath... and go!",
-  "tts": "Ready for Umbrella & Butterflies? Deep breath... and go!",
-  "style": "happy",
   "from": "pool"
  },
  {
@@ -511,6 +490,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "02e8pyf",
+  "text": "They turned into rose petals.",
+  "tts": "They turned into rose petals.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "02ea3ij",
   "text": "Hello in there!",
   "tts": "Hello in there!",
@@ -533,9 +519,9 @@
  },
  {
   "key": "02i5xy3",
-  "text": "Duck!",
-  "tts": "Duck!",
-  "style": "encourage",
+  "text": "DUCK!",
+  "tts": "duck!",
+  "style": "surprised",
   "from": "src/show/fairy/personality.ts"
  },
  {
@@ -623,6 +609,13 @@
   "from": "src/show/tricks/HatTrick.ts"
  },
  {
+  "key": "02z8iz0",
+  "text": "the castle awakens",
+  "tts": "the castle awakens",
+  "style": "guide",
+  "from": "src/show/tricks/RoseTrick.ts"
+ },
+ {
   "key": "02zxwnw",
   "text": "Your browser could not create a drawing surface Canvas 2D.",
   "tts": "Your browser could not create a drawing surface Canvas 2D.",
@@ -651,13 +644,6 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "034153u",
-  "text": "The spell is breaking!",
-  "tts": "The spell is breaking!",
-  "style": "encourage",
-  "from": "src/show/tricks/RoseTrick.ts"
- },
- {
   "key": "034zqbl",
   "text": "Start the camera first.",
   "tts": "Start the camera first.",
@@ -670,6 +656,13 @@
   "tts": "Choose the flower species with the buttons below before or while it grows.",
   "style": "guide",
   "from": "src/show/tricks.ts"
+ },
+ {
+  "key": "037tgyq",
+  "text": "the rose was cursed.",
+  "tts": "the rose was cursed.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "039kyin",
@@ -742,13 +735,6 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "03o2m5t",
-  "text": "Now for my favourite.",
-  "tts": "Now for my favourite.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "03o8eth",
   "text": "Keep your hands close together, side by side, at the same height, like a little bowl.",
   "tts": "Keep your hands close together, side by side, at the same height, like a little bowl.",
@@ -763,11 +749,11 @@
   "from": "pool"
  },
  {
-  "key": "03pnj91",
-  "text": "Dragon! Dragon! Duck! Oh, it's friendly. Phew!",
-  "tts": "Dragon! Dragon! Duck! Oh, it's friendly. Phew!",
-  "style": "surprised",
-  "from": "pool"
+  "key": "03q5nkf",
+  "text": "Hot hot hot!",
+  "tts": "Hot hot hot!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "03rjphj",
@@ -803,13 +789,6 @@
   "tts": "Let's try again.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "03w8qv7",
-  "text": "You squeezed it! It's raining HEARTS! That tickles, says the cloud.",
-  "tts": "You squeezed it! It's raining hearts! That tickles, says the cloud.",
-  "style": "excited",
-  "from": "pool"
  },
  {
   "key": "03wpgul",
@@ -868,9 +847,23 @@
   "from": "pool"
  },
  {
+  "key": "0425m6b",
+  "text": "You broke the thorns!",
+  "tts": "You broke the thorns!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "04298t5",
   "text": "Promise!",
   "tts": "Promise!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "042d7ye",
+  "text": "Thorns!",
+  "tts": "Thorns!",
   "style": "encourage",
   "from": "src/show/fairy/personality.ts"
  },
@@ -910,25 +903,11 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "0490hs3",
-  "text": "if you're ready for a surprise.",
-  "tts": "if you're ready for a surprise.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "0496xpg",
   "text": "The room is learning what's behind you.",
   "tts": "The room is learning what's behind you.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "04b5sez",
-  "text": "There is no cloud.",
-  "tts": "There is no cloud.",
-  "style": "guide",
-  "from": "src/show/heart/FriendlyCloud.ts"
  },
  {
   "key": "04b8c24",
@@ -966,11 +945,11 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "04f2bzz",
-  "text": "Umbrella & Butterflies. Good choice, magician.",
-  "tts": "Umbrella & Butterflies. Good choice, magician.",
-  "style": "mischief",
-  "from": "pool"
+  "key": "04hf9dp",
+  "text": "Arms out wide breaks them, even if your hands leave the picture.",
+  "tts": "Arms out wide breaks them, even if your hands leave the picture.",
+  "style": "guide",
+  "from": "src/show/tricks.ts"
  },
  {
   "key": "04ierkn",
@@ -1120,13 +1099,6 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "0564q9s",
-  "text": "Twist your wrist to open it: the magic rain begins.",
-  "tts": "Twist your wrist to open it: the magic rain begins.",
-  "style": "guide",
-  "from": "src/show/tricks.ts"
- },
- {
   "key": "05817rc",
   "text": "How did a corgi even fit in there?",
   "tts": "How did a corgi even fit in there?",
@@ -1218,6 +1190,13 @@
   "from": "src/show/tricks/HatTrick.ts"
  },
  {
+  "key": "05j0jy7",
+  "text": "Butterflies! Your hands were full of BUTTERFLIES! Hold still... they want to land on you!",
+  "tts": "Butterflies! Your hands were full of butterflies! Hold still... they want to land on you!",
+  "style": "excited",
+  "from": "pool"
+ },
+ {
   "key": "05k6f3u",
   "text": "LOOK! It's spinning! Keep holding, I'll say the magic words!",
   "tts": "look! It's spinning! Keep holding, I'll say the magic words!",
@@ -1253,18 +1232,25 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "05q7v9a",
-  "text": "Now for my favourite. The Enchanted Rose. Rest your open hand on the glass... softly.",
-  "tts": "Now for my favourite. The Enchanted Rose. Rest your open hand on the glass... softly.",
-  "style": "warm",
-  "from": "pool"
- },
- {
   "key": "05qfmpd",
   "text": "I love it here with you. It's my favourite part of the day.",
   "tts": "I love it here with you. It's my favourite part of the day.",
   "style": "warm",
   "from": "pool"
+ },
+ {
+  "key": "05tsw2q",
+  "text": "Ha! Take that, thorns! You're free!",
+  "tts": "Ha! Take that, thorns! You're free!",
+  "style": "excited",
+  "from": "pool"
+ },
+ {
+  "key": "05uij33",
+  "text": "Open both your palms and hold them still!",
+  "tts": "Open both your palms and hold them still!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "05w5lyn",
@@ -1288,6 +1274,13 @@
   "from": "pool"
  },
  {
+  "key": "05wwhws",
+  "text": "It's angry about being stuck in a hat.",
+  "tts": "It's angry about being stuck in a hat.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "05wx8hp",
   "text": "The magic sneezed.",
   "tts": "The magic sneezed.",
@@ -1309,25 +1302,18 @@
   "from": "pool"
  },
  {
-  "key": "05xdvnj",
-  "text": "The cloud rains little hearts.",
-  "tts": "The cloud rains little hearts.",
-  "style": "guide",
-  "from": "src/show/ShowEngine.ts"
- },
- {
-  "key": "05xnud0",
-  "text": "Hello, little cloud. Aren't you soft and fluffy?",
-  "tts": "Hello, little cloud. Aren't you soft and fluffy?",
-  "style": "warm",
+  "key": "05z6acn",
+  "text": "It takes BOTH hands! Open both palms toward me and hold them still.",
+  "tts": "It takes both hands! Open both palms toward me and hold them still.",
+  "style": "surprised",
   "from": "pool"
  },
  {
-  "key": "060a0jc",
-  "text": "One open palm: a friendly cloud.",
-  "tts": "One open palm: a friendly cloud.",
+  "key": "05zscx5",
+  "text": "Show both hands: make a heart, or open both palms for a lantern",
+  "tts": "Show both hands: make a heart, or open both palms for a lantern",
   "style": "guide",
-  "from": "src/show/tricks.ts"
+  "from": "src/show/tricks/HeartTrick.ts"
  },
  {
   "key": "060gshz",
@@ -1372,6 +1358,13 @@
   "from": "pool"
  },
  {
+  "key": "06ccrzr",
+  "text": "Arms out, wide and strong.",
+  "tts": "Arms out, wide and strong.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "06cij05",
   "text": "Moustache! Hehe, I can't stop looking!",
   "tts": "Moustache! Hehe, I can't stop looking!",
@@ -1391,13 +1384,6 @@
   "tts": "Hands, hands, where are you? Come back into the light!",
   "style": "encourage",
   "from": "pool"
- },
- {
-  "key": "06flwep",
-  "text": "And here comes the magic rain...",
-  "tts": "And here comes the magic rain...",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "06h230j",
@@ -1440,6 +1426,13 @@
   "tts": "ha! Gotcha! Fairy magic never breaks! Your face! hehehe!",
   "style": "mischief",
   "from": "pool"
+ },
+ {
+  "key": "06msjyk",
+  "text": "Look, the thorns turned into rose petals!",
+  "tts": "Look, the thorns turned into rose petals!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "06n3jw6",
@@ -1568,6 +1561,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "06yyd4q",
+  "text": "Now for the most beautiful rose in the world.",
+  "tts": "Now for the most beautiful rose in the world.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "07080hd",
   "text": "Enchanted Flower Ritual! Ooh, I've been waiting for this one.",
   "tts": "Enchanted Flower Ritual! ooooh, I've been waiting for this one.",
@@ -1622,13 +1622,6 @@
   "tts": "Push your palm toward me, slowly",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "075qnee",
-  "text": "A magic umbrella in the rain, then a garden of butterflies",
-  "tts": "A magic umbrella in the rain, then a garden of butterflies",
-  "style": "guide",
-  "from": "src/show/tricks.ts"
  },
  {
   "key": "076ud3c",
@@ -1727,6 +1720,13 @@
   "tts": "A white tiger from a hat. Your magic is getting wild!",
   "style": "surprised",
   "from": "pool"
+ },
+ {
+  "key": "07hb8p9",
+  "text": "Keep your eyebrows safe!",
+  "tts": "Keep your eyebrows safe!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "07i746v",
@@ -1869,10 +1869,10 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "07yakes",
-  "text": "Aww, it's following you! Raise your hand, let it grow!",
-  "tts": "Aww, it's following you! Raise your hand, let it grow!",
-  "style": "excited",
+  "key": "07y9iyh",
+  "text": "The curse is BROKEN! Look how it shines! I'm not crying, it's pollen!",
+  "tts": "The curse is broken! Look how it shines! I'm not crying, it's pollen!",
+  "style": "surprised",
   "from": "pool"
  },
  {
@@ -1911,17 +1911,17 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "085msxb",
-  "text": "Twist again, I want to see them all!",
-  "tts": "Twist again, I want to see them all!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "086cn18",
   "text": "A whole tiny winter between your hands!",
   "tts": "A whole tiny winter between your hands!",
   "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "087h5ef",
+  "text": "Act one: the Butterflies.",
+  "tts": "Act one: the Butterflies.",
+  "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
  {
@@ -1967,13 +1967,6 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "08czc3w",
-  "text": "WHOA! A real PHOENIX! Look at those wings!",
-  "tts": "whoa! A real phoenix! Look at those wings!",
-  "style": "surprised",
-  "from": "pool"
- },
- {
   "key": "08d2247",
   "text": "I once turned a pumpkin into a pumpkin. It was a very small spell.",
   "tts": "I once turned a pumpkin into a pumpkin. It was a very small spell.",
@@ -2016,25 +2009,11 @@
   "from": "src/show/universe/photos.ts"
  },
  {
-  "key": "08j2fc8",
-  "text": "It opened!",
-  "tts": "It opened!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "08jht0h",
   "text": "Quick, say something nice to it!",
   "tts": "Quick, say something nice to it!",
   "style": "encourage",
   "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "08kqccd",
-  "text": "A RAINBOW! Your cloud made a rainbow! I'm so proud of it.",
-  "tts": "A rainbow! Your cloud made a rainbow! I'm so proud of it.",
-  "style": "surprised",
-  "from": "pool"
  },
  {
   "key": "08l7hh5",
@@ -2051,32 +2030,11 @@
   "from": "pool"
  },
  {
-  "key": "08narhp",
-  "text": "Your cloud is getting sleepy...",
-  "tts": "Your cloud is getting sleepy...",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "08s453u",
-  "text": "Shake the cloud and see what happens.",
-  "tts": "Shake the cloud and see what happens.",
-  "style": "guide",
-  "from": "src/show/tricks.ts"
- },
- {
-  "key": "08wq1sy",
-  "text": "It's off to find its friends.",
-  "tts": "It's off to find its friends.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "08x2je8",
-  "text": "It's raining HEARTS!",
-  "tts": "It's raining hearts!",
-  "style": "surprised",
-  "from": "src/show/fairy/personality.ts"
+  "key": "08xboa1",
+  "text": "Now for the most beautiful rose in the world. Raise your hand and touch the glass... what could possibly go wrong?",
+  "tts": "Now for the most beautiful rose in the world. Raise your hand and touch the glass... what could possibly go wrong?",
+  "style": "mischief",
+  "from": "pool"
  },
  {
   "key": "08xhmw5",
@@ -2233,13 +2191,6 @@
   "from": "src/show/ShowEngine.ts"
  },
  {
-  "key": "09m90c3",
-  "text": "Act one: the Butterfly Rain.",
-  "tts": "Act one: the Butterfly Rain.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "09mm9er",
   "text": "Your wish is flying! And look, the whole sky is joining in...",
   "tts": "Your wish is flying! And look, the whole sky is joining in...",
@@ -2373,6 +2324,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0a819c3",
+  "text": "You break free of the thorns.",
+  "tts": "You break free of the thorns.",
+  "style": "guide",
+  "from": "src/show/ShowEngine.ts"
+ },
+ {
   "key": "0aa1txo",
   "text": "Gently on to the next one.",
   "tts": "Gently on to the next one.",
@@ -2391,13 +2349,6 @@
   "text": "Slide it gently to the right, into the picture.",
   "tts": "Slide it gently to the right, into the picture.",
   "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "0ackper",
-  "text": "don't worry, you're dry!",
-  "tts": "don't worry, you're dry!",
-  "style": "encourage",
   "from": "src/show/fairy/personality.ts"
  },
  {
@@ -2422,23 +2373,9 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "0aj4k11",
-  "text": "One open palm: a friendly cloud. Raise it to grow it, close your hand for heart rain.",
-  "tts": "One open palm: a friendly cloud. Raise it to grow it, close your hand for heart rain.",
-  "style": "guide",
-  "from": "src/show/tricks.ts"
- },
- {
   "key": "0ajf3xw",
   "text": "I counted.",
   "tts": "I counted.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "0ajj5mu",
-  "text": "Ooh, is it going to rain?",
-  "tts": "ooooh, is it going to rain?",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
@@ -2460,6 +2397,13 @@
   "key": "0ale7q7",
   "text": "Raise your hands!",
   "tts": "Raise your hands!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0alzpd9",
+  "text": "And it's hungry!",
+  "tts": "And it's hungry!",
   "style": "encourage",
   "from": "src/show/fairy/personality.ts"
  },
@@ -2604,6 +2548,13 @@
   "from": "pool"
  },
  {
+  "key": "0b5nbzy",
+  "text": "You're staring.",
+  "tts": "You're staring.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0b5uwpt",
   "text": "A baby elephant?! A real one!",
   "tts": "A baby elephant?! A real one!",
@@ -2695,13 +2646,6 @@
   "from": "pool"
  },
  {
-  "key": "0bkq1te",
-  "text": "The Thunderbird! My hair is standing up. Like, MORE than usual.",
-  "tts": "The Thunderbird! My hair is standing up. Like, more than usual.",
-  "style": "excited",
-  "from": "pool"
- },
- {
   "key": "0bm4dc2",
   "text": "Body segmentation could not be loaded on this device",
   "tts": "Body segmentation could not be loaded on this device",
@@ -2714,6 +2658,13 @@
   "tts": "A wolf!",
   "style": "encourage",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0bnrwuq",
+  "text": "Okay, okay, I'll help! Fairy power... GO!",
+  "tts": "Okay, okay, I'll help! Fairy power... go!",
+  "style": "excited",
+  "from": "pool"
  },
  {
   "key": "0bo8xj0",
@@ -2735,13 +2686,6 @@
   "tts": "ooooh...",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "0bsd31f",
-  "text": "When the last petal falls, the spell breaks.",
-  "tts": "When the last petal falls, the spell breaks.",
-  "style": "guide",
-  "from": "src/show/tricks.ts"
  },
  {
   "key": "0btdtcr",
@@ -2784,6 +2728,13 @@
   "tts": "It likes you. Look at its happy little wings.",
   "style": "warm",
   "from": "pool"
+ },
+ {
+  "key": "0bwvk6k",
+  "text": "It was a trap!",
+  "tts": "It was a trap!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0bxamuv",
@@ -2863,13 +2814,6 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "0ca8jg7",
-  "text": "The butterflies are here. Two fists or reset to start again.",
-  "tts": "The butterflies are here. Two fists or reset to start again.",
-  "style": "guide",
-  "from": "src/show/tricks/ButterflyTrick.ts"
- },
- {
   "key": "0cd9gck",
   "text": "Oh good, you came back with all your fingers. I counted.",
   "tts": "Oh good, you came back with all your fingers. I counted.",
@@ -2882,13 +2826,6 @@
   "tts": "More bubbles! Each one has a little surprise inside.",
   "style": "excited",
   "from": "pool"
- },
- {
-  "key": "0ce1lqs",
-  "text": "Raise it to grow it, close your hand for heart rain.",
-  "tts": "Raise it to grow it, close your hand for heart rain.",
-  "style": "guide",
-  "from": "src/show/tricks.ts"
  },
  {
   "key": "0cfupfd",
@@ -2917,13 +2854,6 @@
   "tts": "The Enchanted Rose. Good choice, magician.",
   "style": "mischief",
   "from": "pool"
- },
- {
-  "key": "0cl24ph",
-  "text": "A RAINBOW!",
-  "tts": "A rainbow!",
-  "style": "surprised",
-  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0cocbk3",
@@ -3101,18 +3031,18 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "0d8vv5e",
-  "text": "The umbrella opens and the magic rain begins.",
-  "tts": "The umbrella opens and the magic rain begins.",
-  "style": "guide",
-  "from": "src/show/ShowEngine.ts"
- },
- {
   "key": "0d91s6p",
   "text": "Ta-da!",
   "tts": "Ta-da!",
   "style": "encourage",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0d9a0ym",
+  "text": "Ooh, Butterflies! My favourite. They're all my favourite.",
+  "tts": "ooooh, Butterflies! My favourite. They're all my favourite.",
+  "style": "excited",
+  "from": "pool"
  },
  {
   "key": "0dbcf6k",
@@ -3175,6 +3105,20 @@
   "text": "It's coming OUT of the mirror!",
   "tts": "It's coming out of the mirror!",
   "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0do606t",
+  "text": "Break free!",
+  "tts": "Break free!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0dokfxw",
+  "text": "PUSH!",
+  "tts": "push!",
+  "style": "surprised",
   "from": "src/show/fairy/personality.ts"
  },
  {
@@ -3297,13 +3241,6 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "0e10r7p",
-  "text": "The butterflies are here.",
-  "tts": "The butterflies are here.",
-  "style": "guide",
-  "from": "src/show/tricks/ButterflyTrick.ts"
- },
- {
   "key": "0e6q5bz",
   "text": "The enchanted rose...",
   "tts": "The enchanted rose...",
@@ -3332,25 +3269,11 @@
   "from": "src/show/tricks/GhostTrick.ts"
  },
  {
-  "key": "0eb5m6y",
-  "text": "Look at it shine!",
-  "tts": "Look at it shine!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "0ebazvz",
   "text": "Stargazer Lily... smells like magic!",
   "tts": "Stargazer Lily... smells like magic!",
   "style": "happy",
   "from": "pool"
- },
- {
-  "key": "0edd45p",
-  "text": "make a wish before it lands.",
-  "tts": "make a wish before it lands.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0eeufhh",
@@ -3395,18 +3318,18 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0eju1cy",
+  "text": "The rose blooms... and curses you.",
+  "tts": "The rose blooms... and curses you.",
+  "style": "guide",
+  "from": "src/show/ShowEngine.ts"
+ },
+ {
   "key": "0ek4wm7",
   "text": "Ooh, Elemental Magic. Let me just fluff my wings first.",
   "tts": "ooooh, Elemental Magic. Let me just fluff my wings first.",
   "style": "warm",
   "from": "pool"
- },
- {
-  "key": "0emtz12",
-  "text": "The umbrella is already open.",
-  "tts": "The umbrella is already open.",
-  "style": "guide",
-  "from": "src/show/tricks/ButterflyTrick.ts"
  },
  {
   "key": "0enc0bq",
@@ -3535,6 +3458,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0exgu7h",
+  "text": "It's now or never.",
+  "tts": "It's now or never.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0ey0wgx",
   "text": "How did a red panda even fit in there?",
   "tts": "How did a red panda even fit in there?",
@@ -3619,6 +3549,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0fhszch",
+  "text": "why is it getting dark?",
+  "tts": "why is it getting dark?",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0fnundz",
   "text": "I thought it was sleeping!",
   "tts": "I thought it was sleeping!",
@@ -3643,13 +3580,6 @@
   "key": "0fup8y3",
   "text": "My heart is all sparkly. That was perfect.",
   "tts": "My heart is all sparkly. That was perfect.",
-  "style": "excited",
-  "from": "pool"
- },
- {
-  "key": "0fv12tv",
-  "text": "It's growing! Higher, higher! Don't let it eat the moon.",
-  "tts": "It's growing! Higher, higher! Don't let it eat the moon.",
   "style": "excited",
   "from": "pool"
  },
@@ -3731,13 +3661,6 @@
   "from": "pool"
  },
  {
-  "key": "0gc2gjc",
-  "text": "here it goes...",
-  "tts": "here it goes...",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "0gdgv45",
   "text": "I love it.",
   "tts": "I love it.",
@@ -3792,13 +3715,6 @@
   "tts": "Gently, gently. Move a little slower, so the magic can follow your hand.",
   "style": "guide",
   "from": "pool"
- },
- {
-  "key": "0gmbwhk",
-  "text": "softly.",
-  "tts": "softly.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0gnggt4",
@@ -3876,6 +3792,13 @@
   "tts": "A highland calf! Quick, say something nice to it!",
   "style": "excited",
   "from": "pool"
+ },
+ {
+  "key": "0gzk85u",
+  "text": "Raise your open hand, then touch the glass...",
+  "tts": "Raise your open hand, then touch the glass...",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0gzsd1z",
@@ -3983,11 +3906,25 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0hg6m9a",
+  "text": "IT'S COMING STRAIGHT AT US! GET DOWN!",
+  "tts": "it's coming straight at us! get down!",
+  "style": "surprised",
+  "from": "pool"
+ },
+ {
   "key": "0hg7nu4",
   "text": "A whole butterfly garden!",
   "tts": "A whole butterfly garden!",
   "style": "encourage",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0hgmbc5",
+  "text": "Open both palms toward the camera and hold them: butterflies burst out.",
+  "tts": "Open both palms toward the camera and hold them: butterflies burst out.",
+  "style": "guide",
+  "from": "src/show/tricks.ts"
  },
  {
   "key": "0hh948y",
@@ -4058,20 +3995,6 @@
   "tts": "Splashy and majestic. I'm soaked, but worth it!",
   "style": "excited",
   "from": "pool"
- },
- {
-  "key": "0hs7xxq",
-  "text": "An umbrella! Now twist your wrist, like opening a jar!",
-  "tts": "An umbrella! Now twist your wrist, like opening a jar!",
-  "style": "excited",
-  "from": "pool"
- },
- {
-  "key": "0hspc86",
-  "text": "Bye-bye, little cloud!",
-  "tts": "Bye-bye, little cloud!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0httvqg",
@@ -4172,13 +4095,6 @@
   "from": "pool"
  },
  {
-  "key": "0i35zfq",
-  "text": "A phoenix! Feel that warmth? That's real fire magic!",
-  "tts": "A phoenix! Feel that warmth? That's real fire magic!",
-  "style": "excited",
-  "from": "pool"
- },
- {
   "key": "0i4f6ax",
   "text": "In full bloom Show both hands, then bring your palms together",
   "tts": "In full bloom Show both hands, then bring your palms together",
@@ -4186,9 +4102,9 @@
   "from": "src/show/tricks/RitualTrick.ts"
  },
  {
-  "key": "0i692xh",
-  "text": "Open BOTH palms.",
-  "tts": "Open both palms.",
+  "key": "0i6rirn",
+  "text": "Roses have thorns.",
+  "tts": "Roses have thorns.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
@@ -4205,6 +4121,13 @@
   "tts": "look!",
   "style": "surprised",
   "from": "src/show/universe/photos.ts"
+ },
+ {
+  "key": "0ia7p0k",
+  "text": "A STORM WOLF! Did you hear that howl? My hair is standing up. Like, MORE than usual.",
+  "tts": "A storm wolf! Did you hear that howl? My hair is standing up. Like, more than usual.",
+  "style": "surprised",
+  "from": "pool"
  },
  {
   "key": "0ibc02w",
@@ -4312,13 +4235,6 @@
   "from": "src/show/universe/photos.ts"
  },
  {
-  "key": "0isiiz2",
-  "text": "The castle appears behind you, so stay where you are and let it build up.",
-  "tts": "The castle appears behind you, so stay where you are and let it build up.",
-  "style": "guide",
-  "from": "src/show/tricks.ts"
- },
- {
   "key": "0itsumr",
   "text": "White Lily... smells like magic!",
   "tts": "White Lily... smells like magic!",
@@ -4372,6 +4288,13 @@
   "text": "make a little cup with both hands.",
   "tts": "make a little cup with both hands.",
   "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0j8t75h",
+  "text": "Push both arms out to the sides, HARD!",
+  "tts": "Push both arms out to the sides, hard!",
+  "style": "surprised",
   "from": "src/show/fairy/personality.ts"
  },
  {
@@ -4473,13 +4396,6 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "0jh8rwp",
-  "text": "A baby cloud! Hello, little fluff! It likes you!",
-  "tts": "A baby cloud! Hello, little fluff! It likes you!",
-  "style": "excited",
-  "from": "pool"
- },
- {
   "key": "0jhowr5",
   "text": "Grand Finale. I'll show you each step as we go.",
   "tts": "Grand Finale. I'll show you each step as we go.",
@@ -4497,6 +4413,13 @@
   "key": "0jl8r8a",
   "text": "Lift both hands high: a butterfly garden.",
   "tts": "Lift both hands high: a butterfly garden.",
+  "style": "guide",
+  "from": "src/show/tricks.ts"
+ },
+ {
+  "key": "0jlc69j",
+  "text": "The thorns burst into rose petals and the room becomes an enchanted castle. Make two fists to let it all fade away.",
+  "tts": "The thorns burst into rose petals and the room becomes an enchanted castle. Make two fists to let it all fade away.",
   "style": "guide",
   "from": "src/show/tricks.ts"
  },
@@ -4606,6 +4529,13 @@
   "from": "pool"
  },
  {
+  "key": "0k1cbeq",
+  "text": "Reach out and touch the glass with your hand or a finger: the rose blooms...",
+  "tts": "Reach out and touch the glass with your hand or a finger: the rose blooms...",
+  "style": "guide",
+  "from": "src/show/tricks.ts"
+ },
+ {
   "key": "0k2m6ru",
   "text": "I promise nothing terrible will happen!",
   "tts": "I promise nothing terrible will happen!",
@@ -4655,6 +4585,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0k7bk53",
+  "text": "Open both palms toward me, and hold them very still!",
+  "tts": "Open both palms toward me, and hold them very still!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0k7kkgk",
   "text": "Now you have fairy dust on your finger.",
   "tts": "Now you have fairy dust on your finger.",
@@ -4676,6 +4613,13 @@
   "from": "pool"
  },
  {
+  "key": "0k8xctn",
+  "text": "That rose was cursed!",
+  "tts": "That rose was cursed!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0k9ngpj",
   "text": "Aurora over the Indian Ocean",
   "tts": "Aurora over the Indian Ocean",
@@ -4695,6 +4639,13 @@
   "tts": "what happens?",
   "style": "surprised",
   "from": "src/show/tricks/SnowGlobeTrick.ts"
+ },
+ {
+  "key": "0kchx3t",
+  "text": "Whoa! Where did they all come from? Stay still, they like you!",
+  "tts": "Whoa! Where did they all come from? Stay still, they like you!",
+  "style": "surprised",
+  "from": "pool"
  },
  {
   "key": "0kd2c1f",
@@ -4746,6 +4697,13 @@
   "from": "pool"
  },
  {
+  "key": "0kj4aip",
+  "text": "Welcome, welcome, everyone! Tonight, real magic. First, the Butterflies. Open both your palms and hold them still!",
+  "tts": "Welcome, welcome, everyone! Tonight, real magic. First, the Butterflies. Open both your palms and hold them still!",
+  "style": "excited",
+  "from": "pool"
+ },
+ {
   "key": "0kj6nfe",
   "text": "The mirror says: you will find something sparkly very soon.",
   "tts": "The mirror says: you will find something sparkly very soon.",
@@ -4765,13 +4723,6 @@
   "tts": "The flower flies out and bursts into a rain of petals.",
   "style": "guide",
   "from": "src/show/ShowEngine.ts"
- },
- {
-  "key": "0km7a70",
-  "text": "Twist your wrist to open the umbrella",
-  "tts": "Twist your wrist to open the umbrella",
-  "style": "guide",
-  "from": "src/show/tricks/ButterflyTrick.ts"
  },
  {
   "key": "0knvql5",
@@ -4835,6 +4786,13 @@
   "tts": "Turn around and look behind you away from the camera, then turn back.",
   "style": "guide",
   "from": "src/show/tricks.ts"
+ },
+ {
+  "key": "0ktcpou",
+  "text": "Open the other one too, palms facing me!",
+  "tts": "Open the other one too, palms facing me!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0kux3jd",
@@ -4907,6 +4865,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0l553w1",
+  "text": "RUN!",
+  "tts": "run!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0l96qqv",
   "text": "Your shadow will come alive.",
   "tts": "Your shadow will come alive.",
@@ -4926,6 +4891,13 @@
   "tts": "Hold one hand up, side-on to the camera.",
   "style": "guide",
   "from": "src/show/tricks.ts"
+ },
+ {
+  "key": "0le5q84",
+  "text": "The petals are running out! Arms out, wide and strong. Push!",
+  "tts": "The petals are running out! Arms out, wide and strong. Push!",
+  "style": "encourage",
+  "from": "pool"
  },
  {
   "key": "0lfcyfv",
@@ -4963,13 +4935,6 @@
   "from": "src/show/tricks/LivingFlowerTrick.ts"
  },
  {
-  "key": "0lipqc5",
-  "text": "Call the cloud first.",
-  "tts": "Call the cloud first.",
-  "style": "guide",
-  "from": "src/show/heart/FriendlyCloud.ts"
- },
- {
   "key": "0llr12r",
   "text": "Did your reflection just wave late? Hee-hee, it's a little sleepy.",
   "tts": "Did your reflection just wave late? hee hee, it's a little sleepy.",
@@ -4982,6 +4947,13 @@
   "tts": "A verdant dragon! Flowers grow wherever it smiles!",
   "style": "surprised",
   "from": "src/show/dragon/variants.ts"
+ },
+ {
+  "key": "0lm8n5g",
+  "text": "The thorns are wrapping around you.",
+  "tts": "The thorns are wrapping around you.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0loqf5m",
@@ -5061,6 +5033,13 @@
   "from": "pool"
  },
  {
+  "key": "0m102te",
+  "text": "One hand is lonely. Open the other one too, palms facing me!",
+  "tts": "One hand is lonely. Open the other one too, palms facing me!",
+  "style": "mischief",
+  "from": "pool"
+ },
+ {
   "key": "0m5h7fi",
   "text": "Each one has a little surprise inside.",
   "tts": "Each one has a little surprise inside.",
@@ -5099,13 +5078,6 @@
   "key": "0m8l3c1",
   "text": "I asked for a cupcake. But a bear is even better!",
   "tts": "I asked for a cupcake. But a bear is even better!",
-  "style": "mischief",
-  "from": "pool"
- },
- {
-  "key": "0m9o19j",
-  "text": "Ooh, is it going to rain? Twist your wrist to open it, quick!",
-  "tts": "ooooh, is it going to rain? Twist your wrist to open it, quick!",
   "style": "mischief",
   "from": "pool"
  },
@@ -5173,18 +5145,18 @@
   "from": "src/show/tricks/VanishTrick.ts"
  },
  {
+  "key": "0mlnzep",
+  "text": "Oh NO.",
+  "tts": "Oh no.",
+  "style": "fail",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0mn6xz5",
   "text": "I'm not crying, YOU'RE crying!",
   "tts": "I'm not crying, you're crying!",
   "style": "encourage",
   "from": "src/show/dragon/variants.ts"
- },
- {
-  "key": "0mnpwl6",
-  "text": "Open the umbrella first.",
-  "tts": "Open the umbrella first.",
-  "style": "guide",
-  "from": "src/show/tricks/ButterflyTrick.ts"
  },
  {
   "key": "0mocxbn",
@@ -5299,6 +5271,13 @@
   "from": "pool"
  },
  {
+  "key": "0n69e26",
+  "text": "Butterflies! Hehehe, this one is SO much fun.",
+  "tts": "Butterflies! hehehe, this one is so much fun.",
+  "style": "mischief",
+  "from": "pool"
+ },
+ {
   "key": "0n7nh6u",
   "text": "Umm... that's not quite right! Your right hand!",
   "tts": "Umm... that's not quite right! Your right hand!",
@@ -5327,18 +5306,18 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0n9g0ht",
+  "text": "A PHOENIX! Don't move... they don't like being stared at. You're staring. STOP STARING!",
+  "tts": "A phoenix! Don't move... they don't like being stared at. You're staring. stop staring!",
+  "style": "surprised",
+  "from": "pool"
+ },
+ {
   "key": "0n9o4br",
   "text": "A snowy owl! Quick, nobody tell the hat how big it is.",
   "tts": "A snowy owl! Quick, nobody tell the hat how big it is.",
   "style": "mischief",
   "from": "pool"
- },
- {
-  "key": "0nc3vzo",
-  "text": "Hello, little cloud.",
-  "tts": "Hello, little cloud.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0nccu04",
@@ -5381,13 +5360,6 @@
   "tts": "Pink Rose... smells like magic!",
   "style": "happy",
   "from": "pool"
- },
- {
-  "key": "0njlh3e",
-  "text": "Twist again for a new umbrella pattern.",
-  "tts": "Twist again for a new umbrella pattern.",
-  "style": "guide",
-  "from": "src/show/tricks.ts"
  },
  {
   "key": "0njp1oo",
@@ -5472,13 +5444,6 @@
   "tts": "A red panda?! A real one!",
   "style": "surprised",
   "from": "pool"
- },
- {
-  "key": "0nrv7da",
-  "text": "Twist, twist!",
-  "tts": "Twist, twist!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0ns4dle",
@@ -5635,13 +5600,6 @@
   "from": "pool"
  },
  {
-  "key": "0ohmgmi",
-  "text": "It opened! And here comes the magic rain... don't worry, you're dry!",
-  "tts": "It opened! And here comes the magic rain... don't worry, you're dry!",
-  "style": "excited",
-  "from": "pool"
- },
- {
   "key": "0oi6g3l",
   "text": "Lavender Bouquet! It's even prettier than me. Almost.",
   "tts": "Lavender Bouquet! It's even prettier than me. Almost.",
@@ -5670,6 +5628,13 @@
   "from": "pool"
  },
  {
+  "key": "0ooqqv8",
+  "text": "Butterflies! Ooh, I've been waiting for this one.",
+  "tts": "Butterflies! ooooh, I've been waiting for this one.",
+  "style": "excited",
+  "from": "pool"
+ },
+ {
   "key": "0oqluuc",
   "text": "Ooh, The Living Flower. Let me just fluff my wings first.",
   "tts": "ooooh, The Living Flower. Let me just fluff my wings first.",
@@ -5689,20 +5654,6 @@
   "tts": "Hold still... Pip is looking at you",
   "style": "guide",
   "from": "src/show/tricks/GhostTrick.ts"
- },
- {
-  "key": "0ovlqr1",
-  "text": "Ladies and gentlemen... welcome to ENCHANTÉ! Act one: the Butterfly Rain. Hold up a fist, like you're holding an umbrella!",
-  "tts": "Ladies and gentlemen... welcome to enchantÉ! Act one: the Butterfly Rain. Hold up a fist, like you're holding an umbrella!",
-  "style": "excited",
-  "from": "pool"
- },
- {
-  "key": "0ovmcpi",
-  "text": "A fist? You can't hold an umbrella like you're about to punch the rain! Open your hand!",
-  "tts": "A fist? You can't hold an umbrella like you're about to punch the rain! Open your hand!",
-  "style": "mischief",
-  "from": "pool"
  },
  {
   "key": "0ow9i7k",
@@ -5738,6 +5689,13 @@
   "tts": "an old mirror.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0p0qren",
+  "text": "AAAH! Hot hot hot! Is my hair on fire? Tell me honestly!",
+  "tts": "aaah! Hot hot hot! Is my hair on fire? Tell me honestly!",
+  "style": "surprised",
+  "from": "pool"
  },
  {
   "key": "0p3imms",
@@ -5810,13 +5768,6 @@
   "from": "src/show/tricks/RitualTrick.ts"
  },
  {
-  "key": "0plwroc",
-  "text": "The umbrella folds away...",
-  "tts": "The umbrella folds away...",
-  "style": "guide",
-  "from": "src/show/tricks/ButterflyTrick.ts"
- },
- {
   "key": "0pmdjl9",
   "text": "Press your palm flat on the glass and hold it still: the mirror reveals its secret world.",
   "tts": "Press your palm flat on the glass and hold it still: the mirror reveals its secret world.",
@@ -5873,13 +5824,6 @@
   "from": "pool"
  },
  {
-  "key": "0pueg91",
-  "text": "Like you're opening the world's stickiest jar!",
-  "tts": "Like you're opening the world's stickiest jar!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "0pvqf8a",
   "text": "Gold star for you! Well, gold sparkle.",
   "tts": "Gold star for you! Well, gold sparkle.",
@@ -5925,6 +5869,13 @@
   "key": "0q28bvc",
   "text": "A personal raincloud, just for you!",
   "tts": "A personal raincloud, just for you!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0q2g29q",
+  "text": "The thorns are coming for you!",
+  "tts": "The thorns are coming for you!",
   "style": "encourage",
   "from": "src/show/fairy/personality.ts"
  },
@@ -6013,13 +5964,6 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "0qlaene",
-  "text": "WAIT! WHAT?! A real dragon came out of a hat?! Hide the marshmallows!",
-  "tts": "wait! what?! A real dragon came out of a hat?! Hide the marshmallows!",
-  "style": "surprised",
-  "from": "pool"
- },
- {
   "key": "0qlevao",
   "text": "Completely invisible! Quick, go steal a cookie.",
   "tts": "Completely invisible! Quick, go steal a cookie.",
@@ -6046,6 +5990,13 @@
   "tts": "I think something inside is dreaming.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0qp3d1y",
+  "text": "The thorns burst into rose petals and the room becomes an enchanted castle.",
+  "tts": "The thorns burst into rose petals and the room becomes an enchanted castle.",
+  "style": "guide",
+  "from": "src/show/tricks.ts"
  },
  {
   "key": "0qpi6yo",
@@ -6083,13 +6034,6 @@
   "from": "pool"
  },
  {
-  "key": "0qvucjk",
-  "text": "Umbrella away!",
-  "tts": "Umbrella away!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "0qwydrr",
   "text": "Look at all that snow!",
   "tts": "Look at all that snow!",
@@ -6102,13 +6046,6 @@
   "tts": "I checked.",
   "style": "guide",
   "from": "src/show/universe/photos.ts"
- },
- {
-  "key": "0qxfhh2",
-  "text": "Pop! Listen to that rain on your umbrella. I'm hiding under it with you.",
-  "tts": "Pop! Listen to that rain on your umbrella. I'm hiding under it with you.",
-  "style": "warm",
-  "from": "pool"
  },
  {
   "key": "0qyeusb",
@@ -6137,6 +6074,13 @@
   "tts": "Poke one with your finger, there's a surprise inside!",
   "style": "encourage",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0r3nnff",
+  "text": "The curse is breaking...",
+  "tts": "The curse is breaking...",
+  "style": "guide",
+  "from": "src/show/tricks/RoseTrick.ts"
  },
  {
   "key": "0r4xgco",
@@ -6170,13 +6114,6 @@
   "key": "0reed8l",
   "text": "Isn't it beautiful?",
   "tts": "Isn't it beautiful?",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "0rffnk6",
-  "text": "The last petal...",
-  "tts": "The last petal...",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
@@ -6272,6 +6209,13 @@
   "from": "src/show/tricks/HeartTrick.ts"
  },
  {
+  "key": "0rsqo16",
+  "text": "The last petal! It's now or never. PUSH!",
+  "tts": "The last petal! It's now or never. push!",
+  "style": "surprised",
+  "from": "pool"
+ },
+ {
   "key": "0rt2evq",
   "text": "The petals are still falling , wait a moment.",
   "tts": "The petals are still falling , wait a moment.",
@@ -6293,13 +6237,6 @@
   "from": "pool"
  },
  {
-  "key": "0rwa808",
-  "text": "Look at its eyes, it's all swirly!",
-  "tts": "Look at its eyes, it's all swirly!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "0rwj6sq",
   "text": "OH! THE OCEAN SPIRIT! I thought it was sleeping!",
   "tts": "oh! the ocean spirit! I thought it was sleeping!",
@@ -6311,13 +6248,6 @@
   "text": "Snow everywhere!",
   "tts": "Snow everywhere!",
   "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "0rx7sp8",
-  "text": "Listen to the rain.",
-  "tts": "Listen to the rain.",
-  "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
  {
@@ -6468,6 +6398,13 @@
   "from": "pool"
  },
  {
+  "key": "0t1nnku",
+  "text": "You're so brave.",
+  "tts": "You're so brave.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0t2hg2e",
   "text": "I asked for a cupcake. But a duck is even better!",
   "tts": "I asked for a cupcake. But a duck is even better!",
@@ -6479,13 +6416,6 @@
   "text": "Look around you. The castle has woken up for you.",
   "tts": "Look around you. The castle has woken up for you.",
   "style": "excited",
-  "from": "pool"
- },
- {
-  "key": "0t3t1qx",
-  "text": "Stop shaking it! Look at its eyes, it's all swirly!",
-  "tts": "Stop shaking it! Look at its eyes, it's all swirly!",
-  "style": "mischief",
   "from": "pool"
  },
  {
@@ -6587,13 +6517,6 @@
   "from": "src/show/tricks.ts"
  },
  {
-  "key": "0ticyiq",
-  "text": "Only four petals left... hold your breath!",
-  "tts": "Only four petals left... hold your breath!",
-  "style": "encourage",
-  "from": "pool"
- },
- {
   "key": "0tjlmyj",
   "text": "If you can hear me, wave!",
   "tts": "If you can hear me, wave!",
@@ -6657,13 +6580,6 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "0tsj1v7",
-  "text": "Goodbye, sweet cloud. Come and visit us again.",
-  "tts": "Goodbye, sweet cloud. Come and visit us again.",
-  "style": "warm",
-  "from": "pool"
- },
- {
   "key": "0tvee5g",
   "text": "See?!",
   "tts": "See?!",
@@ -6699,6 +6615,13 @@
   "from": "pool"
  },
  {
+  "key": "0ty5p3n",
+  "text": "Did you hear that howl?",
+  "tts": "Did you hear that howl?",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0ty99cp",
   "text": "The snow globe melted.",
   "tts": "The snow globe melted.",
@@ -6723,6 +6646,13 @@
   "key": "0u27c7q",
   "text": "Wolf: flat hand, thumb up for the ear.",
   "tts": "Wolf: flat hand, thumb up for the ear.",
+  "style": "guide",
+  "from": "src/show/tricks.ts"
+ },
+ {
+  "key": "0u3kew6",
+  "text": "Push BOTH arms out to the sides, hard, and hold for a moment.",
+  "tts": "Push both arms out to the sides, hard, and hold for a moment.",
   "style": "guide",
   "from": "src/show/tricks.ts"
  },
@@ -6755,6 +6685,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0u6vf24",
+  "text": "Wait... why is it getting dark? Oh no. Oh NO. It was a trap! Thorns!",
+  "tts": "Wait... why is it getting dark? Oh no. Oh no. It was a trap! Thorns!",
+  "style": "surprised",
+  "from": "pool"
+ },
+ {
   "key": "0u733c5",
   "text": "The rose has to bloom first.",
   "tts": "The rose has to bloom first.",
@@ -6772,13 +6709,6 @@
   "key": "0u9fscg",
   "text": "Did you bring me a souvenir?",
   "tts": "Did you bring me a souvenir?",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "0ua6w5h",
-  "text": "Come and visit us again.",
-  "tts": "Come and visit us again.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
@@ -6860,13 +6790,6 @@
   "from": "pool"
  },
  {
-  "key": "0un5y0z",
-  "text": "Rest your open hand on the glass...",
-  "tts": "Rest your open hand on the glass...",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "0uqvd15",
   "text": "Everything's back to normal.",
   "tts": "Everything's back to normal.",
@@ -6888,13 +6811,6 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "0uudbd8",
-  "text": "Now twist your wrist, like opening a jar!",
-  "tts": "Now twist your wrist, like opening a jar!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "0uueov4",
   "text": "My hair is standing up.",
   "tts": "My hair is standing up.",
@@ -6906,6 +6822,13 @@
   "text": "Pocket-Sized Universe? Fancy! Let's do it.",
   "tts": "Pocket-Sized Universe? Fancy! Let's do it.",
   "style": "warm",
+  "from": "pool"
+ },
+ {
+  "key": "0ux1of3",
+  "text": "Dragon! It's looking at you. Why is it looking at YOU?! DUCK!",
+  "tts": "Dragon! It's looking at you. Why is it looking at you?! duck!",
+  "style": "surprised",
   "from": "pool"
  },
  {
@@ -6972,13 +6895,6 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "0v6c3hi",
-  "text": "The umbrella bursts into butterflies.",
-  "tts": "The umbrella bursts into butterflies.",
-  "style": "guide",
-  "from": "src/show/ShowEngine.ts"
- },
- {
   "key": "0v6vbhr",
   "text": "And we're back! Total accident. Completely. Hehehe!",
   "tts": "And we're back! Total accident. Completely. hehehe!",
@@ -7007,6 +6923,13 @@
   "from": "src/show/tricks.ts"
  },
  {
+  "key": "0vbx932",
+  "text": "WAIT! A real dragon came out of a hat?! And it's hungry! RUN!",
+  "tts": "wait! A real dragon came out of a hat?! And it's hungry! run!",
+  "style": "surprised",
+  "from": "pool"
+ },
+ {
   "key": "0vc0o7n",
   "text": "Like a little heartbeat.",
   "tts": "Like a little heartbeat.",
@@ -7033,13 +6956,6 @@
   "tts": "An amethyst dragon!",
   "style": "surprised",
   "from": "src/show/dragon/variants.ts"
- },
- {
-  "key": "0vkfph2",
-  "text": "A real PHOENIX!",
-  "tts": "A real phoenix!",
-  "style": "surprised",
-  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0vkylzs",
@@ -7161,6 +7077,13 @@
   "from": "src/show/tricks/FinaleTrick.ts"
  },
  {
+  "key": "0vzre9g",
+  "text": "Take that, thorns!",
+  "tts": "Take that, thorns!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0w0gbtm",
   "text": "Hold them: fireflies gather in your hands.",
   "tts": "Hold them: fireflies gather in your hands.",
@@ -7173,6 +7096,13 @@
   "tts": "The wand appears.",
   "style": "guide",
   "from": "src/show/ShowEngine.ts"
+ },
+ {
+  "key": "0w1lokj",
+  "text": "One hand is lonely.",
+  "tts": "One hand is lonely.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0w4u0fm",
@@ -7194,13 +7124,6 @@
   "tts": "Little twirls, like stirring tea! Just your wrist.",
   "style": "warm",
   "from": "pool"
- },
- {
-  "key": "0w72254",
-  "text": "I'm so proud of it.",
-  "tts": "I'm so proud of it.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0w7wmh5",
@@ -7235,13 +7158,6 @@
   "text": "Make a shadow animal with your hand!",
   "tts": "Make a shadow animal with your hand!",
   "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "0wadgah",
-  "text": "That tickles, says the cloud.",
-  "tts": "That tickles, says the cloud.",
-  "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
  {
@@ -7294,13 +7210,6 @@
   "from": "pool"
  },
  {
-  "key": "0wih8f5",
-  "text": "A new pattern! Very fashionable. Twist again, I want to see them all!",
-  "tts": "A new pattern! Very fashionable. Twist again, I want to see them all!",
-  "style": "excited",
-  "from": "pool"
- },
- {
   "key": "0wihzx2",
   "text": "The Tarantula Nebula! Don't worry, it doesn't bite. I checked.",
   "tts": "The Tarantula Nebula! Don't worry, it doesn't bite. I checked.",
@@ -7323,9 +7232,9 @@
  },
  {
   "key": "0wlznj6",
-  "text": "A phoenix!",
+  "text": "A PHOENIX!",
   "tts": "A phoenix!",
-  "style": "encourage",
+  "style": "surprised",
   "from": "src/show/fairy/personality.ts"
  },
  {
@@ -7427,13 +7336,6 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "0x6cv25",
-  "text": "I'm hiding under it with you.",
-  "tts": "I'm hiding under it with you.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "0x6ymij",
   "text": "Open palm the hat appears",
   "tts": "Open palm the hat appears",
@@ -7452,13 +7354,6 @@
   "text": "Nearly! The magic was this close. Again!",
   "tts": "Nearly! The magic was this close. Again!",
   "style": "happy",
-  "from": "pool"
- },
- {
-  "key": "0x9a68i",
-  "text": "Umbrella & Butterflies! Hehehe, this one is SO much fun.",
-  "tts": "Umbrella & Butterflies! hehehe, this one is so much fun.",
-  "style": "mischief",
   "from": "pool"
  },
  {
@@ -7515,6 +7410,13 @@
   "text": "Fancy!",
   "tts": "Fancy!",
   "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0xhunfg",
+  "text": "STOP STARING!",
+  "tts": "stop staring!",
+  "style": "surprised",
   "from": "src/show/fairy/personality.ts"
  },
  {
@@ -7616,13 +7518,6 @@
   "from": "pool"
  },
  {
-  "key": "0xyrhha",
-  "text": "It likes you!",
-  "tts": "It likes you!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "0xzvone",
   "text": "Your hair looks magical today. I may have sprinkled a little stardust on it.",
   "tts": "Your hair looks magical today. I may have sprinkled a little stardust on it.",
@@ -7656,13 +7551,6 @@
   "tts": "A llama! Quick, nobody tell the hat how big it is.",
   "style": "mischief",
   "from": "pool"
- },
- {
-  "key": "0y5yb4a",
-  "text": "a little cloud is coming",
-  "tts": "a little cloud is coming",
-  "style": "guide",
-  "from": "src/show/tricks/HeartTrick.ts"
  },
  {
   "key": "0y68e6h",
@@ -7721,13 +7609,6 @@
   "from": "pool"
  },
  {
-  "key": "0yaasek",
-  "text": "Listen to that rain on your umbrella.",
-  "tts": "Listen to that rain on your umbrella.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "0yae3nq",
   "text": "BOO!",
   "tts": "boo!",
@@ -7739,6 +7620,13 @@
   "text": "Pssst.",
   "tts": "Pssst.",
   "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0yeokej",
+  "text": "Okay, okay, I'll help!",
+  "tts": "Okay, okay, I'll help!",
+  "style": "encourage",
   "from": "src/show/fairy/personality.ts"
  },
  {
@@ -7817,6 +7705,13 @@
   "tts": "I saved you the best seat.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0ypsbrh",
+  "text": "Reach out and touch the glass with your hand or a finger: the rose blooms... and curses you.",
+  "tts": "Reach out and touch the glass with your hand or a finger: the rose blooms... and curses you.",
+  "style": "guide",
+  "from": "src/show/tricks.ts"
  },
  {
   "key": "0yre0xc",
@@ -7952,11 +7847,11 @@
   "from": "pool"
  },
  {
-  "key": "0z5qzq6",
-  "text": "Twist, twist! Like you're opening the world's stickiest jar!",
-  "tts": "Twist, twist! Like you're opening the world's stickiest jar!",
-  "style": "mischief",
-  "from": "pool"
+  "key": "0z5xt13",
+  "text": "Fairy power...",
+  "tts": "Fairy power...",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0z65pn4",
@@ -7977,6 +7872,13 @@
   "text": "It's spinning!",
   "tts": "It's spinning!",
   "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0z8t54g",
+  "text": "Raise your hand and touch the glass...",
+  "tts": "Raise your hand and touch the glass...",
+  "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
  {
@@ -8062,13 +7964,6 @@
   "tts": "Baby stars are being born in there.",
   "style": "guide",
   "from": "src/show/universe/photos.ts"
- },
- {
-  "key": "0zr40m5",
-  "text": "Raise one hand to the camera",
-  "tts": "Raise one hand to the camera",
-  "style": "guide",
-  "from": "src/show/tricks/ButterflyTrick.ts"
  },
  {
   "key": "0zr4klf",
@@ -8211,9 +8106,23 @@
   "from": "src/show/universe/photos.ts"
  },
  {
+  "key": "10cqag2",
+  "text": "YOU DID IT! Look, the thorns turned into rose petals!",
+  "tts": "you did it! Look, the thorns turned into rose petals!",
+  "style": "excited",
+  "from": "pool"
+ },
+ {
   "key": "10cugz6",
   "text": "Ooh, flowers everywhere!",
   "tts": "ooooh, flowers everywhere!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "10dm47y",
+  "text": "GO!",
+  "tts": "go!",
   "style": "encourage",
   "from": "src/show/fairy/personality.ts"
  },
@@ -8246,13 +8155,6 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "10h8u3n",
-  "text": "Raise one open hand: an umbrella appears.",
-  "tts": "Raise one open hand: an umbrella appears.",
-  "style": "guide",
-  "from": "src/show/tricks.ts"
- },
- {
   "key": "10hv3jx",
   "text": "Oh my stars.",
   "tts": "Oh my stars.",
@@ -8265,6 +8167,13 @@
   "tts": "You're welcome!",
   "style": "encourage",
   "from": "src/show/universe/photos.ts"
+ },
+ {
+  "key": "10kfc88",
+  "text": "and curses you.",
+  "tts": "and curses you.",
+  "style": "guide",
+  "from": "src/show/tricks.ts"
  },
  {
   "key": "10kpbvz",
@@ -8316,13 +8225,6 @@
   "from": "pool"
  },
  {
-  "key": "10r1z8g",
-  "text": "Every drop is a tiny star.",
-  "tts": "Every drop is a tiny star.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "10vilkj",
   "text": "Last act, everyone!",
   "tts": "Last act, everyone!",
@@ -8342,13 +8244,6 @@
   "tts": "Elemental Magic. Good choice, magician.",
   "style": "mischief",
   "from": "pool"
- },
- {
-  "key": "10xxmys",
-  "text": "Hold your open hand on the glass, and wait for it to wake up...",
-  "tts": "Hold your open hand on the glass, and wait for it to wake up...",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "10zhwkn",
@@ -8491,6 +8386,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "11qx9ex",
+  "text": "Why is it looking at YOU?!",
+  "tts": "Why is it looking at you?!",
+  "style": "surprised",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "11shujf",
   "text": "The hat is getting lonely. Just saying.",
   "tts": "The hat is getting lonely. Just saying.",
@@ -8526,11 +8428,11 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "11vg1x8",
-  "text": "Feel that warmth?",
-  "tts": "Feel that warmth?",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
+  "key": "11w2lly",
+  "text": "Oh no... the rose was cursed. The thorns are wrapping around you. Push your arms out, you can break them!",
+  "tts": "Oh no... the rose was cursed. The thorns are wrapping around you. Push your arms out, you can break them!",
+  "style": "fail",
+  "from": "pool"
  },
  {
   "key": "11x4mx5",
@@ -8558,6 +8460,20 @@
   "text": "You shook it too hard!",
   "tts": "You shook it too hard!",
   "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "121pvj8",
+  "text": "Butterflies burst from your hands, then a whole garden of them",
+  "tts": "Butterflies burst from your hands, then a whole garden of them",
+  "style": "guide",
+  "from": "src/show/tricks.ts"
+ },
+ {
+  "key": "122zd8z",
+  "text": "It's looking at you.",
+  "tts": "It's looking at you.",
+  "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
  {
@@ -8750,13 +8666,6 @@
   "from": "pool"
  },
  {
-  "key": "131fcdv",
-  "text": "A little cloud appears.",
-  "tts": "A little cloud appears.",
-  "style": "guide",
-  "from": "src/show/ShowEngine.ts"
- },
- {
   "key": "13219gc",
   "text": "That was pure magic.",
   "tts": "That was pure magic.",
@@ -8825,6 +8734,13 @@
   "tts": "Let's try Enchanted Flower Ritual together. Follow my lead.",
   "style": "guide",
   "from": "pool"
+ },
+ {
+  "key": "13dxm0q",
+  "text": "Push your arms out, you can break them!",
+  "tts": "Push your arms out, you can break them!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "13eard4",
@@ -8897,13 +8813,6 @@
   "from": "src/show/tricks/MirrorTrick.ts"
  },
  {
-  "key": "13onf75",
-  "text": "Raise one open hand and hold it",
-  "tts": "Raise one open hand and hold it",
-  "style": "guide",
-  "from": "src/show/tricks/ButterflyTrick.ts"
- },
- {
   "key": "13p6nzo",
   "text": "I'm Pip!",
   "tts": "I'm Pip!",
@@ -8922,13 +8831,6 @@
   "text": "What happened to our magic?",
   "tts": "What happened to our magic?",
   "style": "surprised",
-  "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "13sjffy",
-  "text": "hold your breath!",
-  "tts": "hold your breath!",
-  "style": "encourage",
   "from": "src/show/fairy/personality.ts"
  },
  {
@@ -9016,13 +8918,6 @@
   "from": "src/show/ShowEngine.ts"
  },
  {
-  "key": "146ffev",
-  "text": "The Enchanted Rose.",
-  "tts": "The Enchanted Rose.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "146se9f",
   "text": "Ready for Shadow Puppets? Deep breath... and go!",
   "tts": "Ready for Shadow Puppets? Deep breath... and go!",
@@ -9035,13 +8930,6 @@
   "tts": "The camera was disconnected. Reconnect it and turn the camera back on.",
   "style": "guide",
   "from": "src/show/ShowEngine.ts"
- },
- {
-  "key": "149vw9j",
-  "text": "It won't open by staring at it!",
-  "tts": "It won't open by staring at it!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "14ab2ky",
@@ -9086,6 +8974,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "14i4y7i",
+  "text": "Stand back so your upper body is in view: the thorns wrap around it. Arms out wide breaks them, even if your hands leave the picture.",
+  "tts": "Stand back so your upper body is in view: the thorns wrap around it. Arms out wide breaks them, even if your hands leave the picture.",
+  "style": "guide",
+  "from": "src/show/tricks.ts"
+ },
+ {
   "key": "14iww0l",
   "text": "An enchanted rose... isn't it the most beautiful thing you've ever seen?",
   "tts": "An enchanted rose... isn't it the most beautiful thing you've ever seen?",
@@ -9097,6 +8992,13 @@
   "text": "Look at the highland calf! I think it likes you.",
   "tts": "Look at the highland calf! I think it likes you.",
   "style": "warm",
+  "from": "pool"
+ },
+ {
+  "key": "14jhqpu",
+  "text": "You broke the thorns! They turned into rose petals. You're so brave.",
+  "tts": "You broke the thorns! They turned into rose petals. You're so brave.",
+  "style": "excited",
   "from": "pool"
  },
  {
@@ -9168,6 +9070,13 @@
   "tts": "Can we keep it?",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "14yi40l",
+  "text": "Ready for Butterflies? Deep breath... and go!",
+  "tts": "Ready for Butterflies? Deep breath... and go!",
+  "style": "happy",
+  "from": "pool"
  },
  {
   "key": "14zu24z",
@@ -9296,11 +9205,11 @@
   "from": "pool"
  },
  {
-  "key": "15b9hvj",
-  "text": "One open palm...",
-  "tts": "One open palm...",
-  "style": "guide",
-  "from": "src/show/tricks/HeartTrick.ts"
+  "key": "15csao5",
+  "text": "what could possibly go wrong?",
+  "tts": "what could possibly go wrong?",
+  "style": "surprised",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "15f626r",
@@ -9377,6 +9286,13 @@
   "text": "Ladies and gentlemen... the most magnificent magic in the universe! Ready?",
   "tts": "Ladies and gentlemen... the most magnificent magic in the universe! Ready?",
   "style": "excited",
+  "from": "pool"
+ },
+ {
+  "key": "15otrgj",
+  "text": "Butterflies. Good choice, magician.",
+  "tts": "Butterflies. Good choice, magician.",
+  "style": "mischief",
   "from": "pool"
  },
  {
@@ -9583,6 +9499,13 @@
   "from": "pool"
  },
  {
+  "key": "16k7cxb",
+  "text": "Your hands were full of BUTTERFLIES!",
+  "tts": "Your hands were full of butterflies!",
+  "style": "surprised",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "16kk7am",
   "text": "Aww, look at the corgi! Can we keep it? Please?",
   "tts": "Aww, look at the corgi! Can we keep it? Please?",
@@ -9612,8 +9535,8 @@
  },
  {
   "key": "16otmi9",
-  "text": "You did it!",
-  "tts": "You did it!",
+  "text": "YOU DID IT!",
+  "tts": "you did it!",
   "style": "encourage",
   "from": "src/show/fairy/personality.ts"
  },
@@ -9660,6 +9583,13 @@
   "from": "pool"
  },
  {
+  "key": "16yadpb",
+  "text": "Act four: the Enchanted Rose. Raise your open hand, then touch the glass... but careful. Roses have thorns.",
+  "tts": "Act four: the Enchanted Rose. Raise your open hand, then touch the glass... but careful. Roses have thorns.",
+  "style": "mischief",
+  "from": "pool"
+ },
+ {
   "key": "16ymlj7",
   "text": "Make a fist and hold it for a moment.",
   "tts": "Make a fist and hold it for a moment.",
@@ -9671,6 +9601,13 @@
   "text": "Poof! Bye-bye, magician! Hee-hee!",
   "tts": "Poof! Bye-bye, magician! hee hee!",
   "style": "mischief",
+  "from": "pool"
+ },
+ {
+  "key": "171tlt8",
+  "text": "That is NOT a pet! That is a firebird! Keep your eyebrows safe!",
+  "tts": "That is not a pet! That is a firebird! Keep your eyebrows safe!",
+  "style": "surprised",
   "from": "pool"
  },
  {
@@ -9749,13 +9686,6 @@
   "tts": "Act three!",
   "style": "encourage",
   "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "179i3yf",
-  "text": "It won't open by staring at it! Twist your wrist, like turning a doorknob.",
-  "tts": "It won't open by staring at it! Twist your wrist, like turning a doorknob.",
-  "style": "mischief",
-  "from": "pool"
  },
  {
   "key": "17abj39",
@@ -9954,13 +9884,6 @@
   "from": "pool"
  },
  {
-  "key": "180z9dw",
-  "text": "Ooh, Umbrella & Butterflies. Let me just fluff my wings first.",
-  "tts": "ooooh, Umbrella & Butterflies. Let me just fluff my wings first.",
-  "style": "warm",
-  "from": "pool"
- },
- {
   "key": "183hoq1",
   "text": "Touch a bubble with a fingertip to pop it: surprise!",
   "tts": "Touch a bubble with a fingertip to pop it: surprise!",
@@ -10046,17 +9969,10 @@
  },
  {
   "key": "18bn57d",
-  "text": "HA!",
-  "tts": "ha!",
+  "text": "Ha!",
+  "tts": "Ha!",
   "style": "encourage",
   "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "18bnpz4",
-  "text": "Umbrella & Butterflies! Ooh, I've been waiting for this one.",
-  "tts": "Umbrella & Butterflies! ooooh, I've been waiting for this one.",
-  "style": "excited",
-  "from": "pool"
  },
  {
   "key": "18c0r89",
@@ -10122,13 +10038,6 @@
   "from": "pool"
  },
  {
-  "key": "18krgoh",
-  "text": "Watch: its petals fall one by one the gems on the stand count them and the room becomes an enchanted castle.",
-  "tts": "Watch: its petals fall one by one the gems on the stand count them and the room becomes an enchanted castle.",
-  "style": "guide",
-  "from": "src/show/tricks.ts"
- },
- {
   "key": "18kxtdp",
   "text": "Okay, touch everything.",
   "tts": "Okay, touch everything.",
@@ -10140,13 +10049,6 @@
   "text": "Ooh, a rose under glass.",
   "tts": "ooooh, a rose under glass.",
   "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "18lk9fl",
-  "text": "Hold up a fist, like you're holding an umbrella!",
-  "tts": "Hold up a fist, like you're holding an umbrella!",
-  "style": "encourage",
   "from": "src/show/fairy/personality.ts"
  },
  {
@@ -10169,13 +10071,6 @@
   "tts": "Open your right palm toward the camera: a magician's top hat appears above it.",
   "style": "guide",
   "from": "src/show/tricks.ts"
- },
- {
-  "key": "18mnhnz",
-  "text": "Whoa! Your umbrella was full of butterflies! Stay still, they like you!",
-  "tts": "Whoa! Your umbrella was full of butterflies! Stay still, they like you!",
-  "style": "surprised",
-  "from": "pool"
  },
  {
   "key": "18nrcti",
@@ -10204,13 +10099,6 @@
   "tts": "You're a natural.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "18rabnf",
-  "text": "Umbrella away! The rain is shy now.",
-  "tts": "Umbrella away! The rain is shy now.",
-  "style": "warm",
-  "from": "pool"
  },
  {
   "key": "18smuio",
@@ -10252,13 +10140,6 @@
   "text": "Bye bye, little one! Send us a postcard!",
   "tts": "Bye bye, little one! Send us a postcard!",
   "style": "happy",
-  "from": "pool"
- },
- {
-  "key": "18tv2nd",
-  "text": "The last petal... here it goes...",
-  "tts": "The last petal... here it goes...",
-  "style": "encourage",
   "from": "pool"
  },
  {
@@ -10402,6 +10283,13 @@
   "from": "pool"
  },
  {
+  "key": "19eh23r",
+  "text": "Throw your arms out wide and snap those thorns!",
+  "tts": "Throw your arms out wide and snap those thorns!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "19fusuc",
   "text": "Don't tell the others.",
   "tts": "Don't tell the others.",
@@ -10454,6 +10342,20 @@
   "key": "19k29el",
   "text": "Bring them back in front of the camera, please.",
   "tts": "Bring them back in front of the camera, please.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "19lb8mj",
+  "text": "Let's try Butterflies together. Follow my lead.",
+  "tts": "Let's try Butterflies together. Follow my lead.",
+  "style": "guide",
+  "from": "pool"
+ },
+ {
+  "key": "19lnqga",
+  "text": "but careful.",
+  "tts": "but careful.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
@@ -10528,13 +10430,6 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "19xjgq5",
-  "text": "Pitter, patter, pitter, patter.",
-  "tts": "Pitter, patter, pitter, patter.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "19y48f8",
   "text": "It follows you everywhere!",
   "tts": "It follows you everywhere!",
@@ -10573,13 +10468,6 @@
   "key": "1a2k7uy",
   "text": "The Ghost Behind You? Fancy! Let's do it.",
   "tts": "The Ghost Behind You? Fancy! Let's do it.",
-  "style": "warm",
-  "from": "pool"
- },
- {
-  "key": "1a2qfne",
-  "text": "Act four: the Enchanted Rose. Hold your open hand on the glass, and wait for it to wake up...",
-  "tts": "Act four: the Enchanted Rose. Hold your open hand on the glass, and wait for it to wake up...",
   "style": "warm",
   "from": "pool"
  },
@@ -10650,6 +10538,13 @@
   "key": "1afujzi",
   "text": "Select Heart Magic first.",
   "tts": "Select Heart Magic first.",
+  "style": "guide",
+  "from": "src/show/ShowEngine.ts"
+ },
+ {
+  "key": "1ag5li6",
+  "text": "Butterflies burst out of your hands.",
+  "tts": "Butterflies burst out of your hands.",
   "style": "guide",
   "from": "src/show/ShowEngine.ts"
  },
@@ -10773,25 +10668,11 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "1azq3aa",
-  "text": "Ooh, Umbrella & Butterflies! My favourite. They're all my favourite.",
-  "tts": "ooooh, Umbrella & Butterflies! My favourite. They're all my favourite.",
-  "style": "excited",
-  "from": "pool"
- },
- {
   "key": "1b0tpq8",
   "text": "Perfect.",
   "tts": "Perfect.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "1b1rnxz",
-  "text": "Bye-bye, little cloud! It's off to find its friends.",
-  "tts": "Bye-bye, little cloud! It's off to find its friends.",
-  "style": "warm",
-  "from": "pool"
  },
  {
   "key": "1b3u4xv",
@@ -10841,13 +10722,6 @@
   "tts": "I'm honoured.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "1bbve9t",
-  "text": "A petal is falling... make a wish before it lands.",
-  "tts": "A petal is falling... make a wish before it lands.",
-  "style": "warm",
-  "from": "pool"
  },
  {
   "key": "1bbw690",
@@ -10917,6 +10791,13 @@
   "text": "Slow little circles with your wrist.",
   "tts": "Slow little circles with your wrist.",
   "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1bqy2ev",
+  "text": "Phoenix!",
+  "tts": "Phoenix!",
+  "style": "encourage",
   "from": "src/show/fairy/personality.ts"
  },
  {
@@ -11067,13 +10948,6 @@
   "from": "src/show/tricks.ts"
  },
  {
-  "key": "1cbezf6",
-  "text": "wiggle a little, wake it up!",
-  "tts": "wiggle a little, wake it up!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "1cc4r3e",
   "text": "They're resting on your hands! That means they trust you. They never land on ME.",
   "tts": "They're resting on your hands! That means they trust you. They never land on me.",
@@ -11109,6 +10983,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "1cj2qef",
+  "text": "The room goes dark and thorn vines wind around you while the petals fall the gems on the stand count them. Push BOTH arms out to the sides, hard, and hold for a moment.",
+  "tts": "The room goes dark and thorn vines wind around you while the petals fall the gems on the stand count them. Push both arms out to the sides, hard, and hold for a moment.",
+  "style": "guide",
+  "from": "src/show/tricks.ts"
+ },
+ {
   "key": "1cmacsd",
   "text": "Copy one with your hand and hold it still.",
   "tts": "Copy one with your hand and hold it still.",
@@ -11135,13 +11016,6 @@
   "tts": "Look up! hehehe! Don't worry, it only rains on special people!",
   "style": "mischief",
   "from": "pool"
- },
- {
-  "key": "1cojwx0",
-  "text": "That's real fire magic!",
-  "tts": "That's real fire magic!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1cp5bku",
@@ -11191,13 +11065,6 @@
   "tts": "Select The Living Flower first.",
   "style": "guide",
   "from": "src/show/ShowEngine.ts"
- },
- {
-  "key": "1cwkng4",
-  "text": "Higher, higher!",
-  "tts": "Higher, higher!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1cxiqou",
@@ -11319,6 +11186,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "1dfd1t1",
+  "text": "Stay still: they land on your fingers and shoulders.",
+  "tts": "Stay still: they land on your fingers and shoulders.",
+  "style": "guide",
+  "from": "src/show/tricks.ts"
+ },
+ {
   "key": "1dfh710",
   "text": "Ready for Elemental Magic? Deep breath... and go!",
   "tts": "Ready for Elemental Magic? Deep breath... and go!",
@@ -11379,20 +11253,6 @@
   "text": "Your hand looks very small from here.",
   "tts": "Your hand looks very small from here.",
   "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "1dpz95u",
-  "text": "It's growing!",
-  "tts": "It's growing!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "1dro6wo",
-  "text": "Open your hand!",
-  "tts": "Open your hand!",
-  "style": "encourage",
   "from": "src/show/fairy/personality.ts"
  },
  {
@@ -11515,13 +11375,6 @@
   "from": "pool"
  },
  {
-  "key": "1ebid15",
-  "text": "The spell is BROKEN! Look how it shines! I'm not crying, it's pollen!",
-  "tts": "The spell is broken! Look how it shines! I'm not crying, it's pollen!",
-  "style": "surprised",
-  "from": "pool"
- },
- {
   "key": "1ecufeu",
   "text": "Psst!",
   "tts": "Psst!",
@@ -11534,6 +11387,13 @@
   "tts": "Blink back!",
   "style": "encourage",
   "from": "src/show/universe/photos.ts"
+ },
+ {
+  "key": "1ed65fe",
+  "text": "The room goes dark and thorn vines wind around you while the petals fall the gems on the stand count them.",
+  "tts": "The room goes dark and thorn vines wind around you while the petals fall the gems on the stand count them.",
+  "style": "guide",
+  "from": "src/show/tricks.ts"
  },
  {
   "key": "1edgsbf",
@@ -11669,6 +11529,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "1entcv7",
+  "text": "Where did they all come from?",
+  "tts": "Where did they all come from?",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "1eoluzz",
   "text": "Snow everywhere! Tiny you is going to need a scarf.",
   "tts": "Snow everywhere! Tiny you is going to need a scarf.",
@@ -11711,6 +11578,13 @@
   "from": "pool"
  },
  {
+  "key": "1ey3l9j",
+  "text": "Very, VERY angry!",
+  "tts": "Very, very angry!",
+  "style": "surprised",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "1eyk5h6",
   "text": "My wings are jealous.",
   "tts": "My wings are jealous.",
@@ -11732,23 +11606,9 @@
   "from": "pool"
  },
  {
-  "key": "1f0r3l0",
-  "text": "Umbrella & Butterflies? Fancy! Let's do it.",
-  "tts": "Umbrella & Butterflies? Fancy! Let's do it.",
-  "style": "warm",
-  "from": "pool"
- },
- {
   "key": "1f14g5w",
   "text": "Bring your palms close together, like you're holding a tiny ball...",
   "tts": "Bring your palms close together, like you're holding a tiny ball...",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "1f1yvn2",
-  "text": "Oh, it's friendly.",
-  "tts": "Oh, it's friendly.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
@@ -11921,11 +11781,25 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "1fn73av",
+  "text": "Break free! Push both arms out to the sides, HARD!",
+  "tts": "Break free! Push both arms out to the sides, hard!",
+  "style": "surprised",
+  "from": "pool"
+ },
+ {
   "key": "1fon2go",
   "text": "Magic needs hands! Show me yours, nice and clear.",
   "tts": "Magic needs hands! Show me yours, nice and clear.",
   "style": "guide",
   "from": "pool"
+ },
+ {
+  "key": "1foslzh",
+  "text": "AAAH!",
+  "tts": "aaah!",
+  "style": "surprised",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1fq5lel",
@@ -11938,13 +11812,6 @@
   "key": "1fqnl4b",
   "text": "Your hand is in the right place. Now make a closed fist.",
   "tts": "Your hand is in the right place. Now make a closed fist.",
-  "style": "guide",
-  "from": "pool"
- },
- {
-  "key": "1fstw13",
-  "text": "Let's try Umbrella & Butterflies together. Follow my lead.",
-  "tts": "Let's try Umbrella & Butterflies together. Follow my lead.",
   "style": "guide",
   "from": "pool"
  },
@@ -12003,20 +11870,6 @@
   "tts": "The tiara comes after the flower has bloomed.",
   "style": "guide",
   "from": "src/show/tricks/RitualTrick.ts"
- },
- {
-  "key": "1g39pqp",
-  "text": "Look at those wings!",
-  "tts": "Look at those wings!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "1g3tcif",
-  "text": "Twist your wrist, like turning a doorknob.",
-  "tts": "Twist your wrist, like turning a doorknob.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1g4y6a2",
@@ -12117,25 +11970,11 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "1gi24if",
-  "text": "Aren't you soft and fluffy?",
-  "tts": "Aren't you soft and fluffy?",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "1gj7n81",
   "text": "Wave hello to the camera, so I can see you!",
   "tts": "Wave hello to the camera, so I can see you!",
   "style": "happy",
   "from": "pool"
- },
- {
-  "key": "1gjlh0f",
-  "text": "A fist?",
-  "tts": "A fist?",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1gjopr5",
@@ -12159,25 +11998,11 @@
   "from": "pool"
  },
  {
-  "key": "1gl8dfa",
-  "text": "Pssst. Open BOTH palms. Trust me.",
-  "tts": "Pssst. Open both palms. Trust me.",
-  "style": "mischief",
-  "from": "pool"
- },
- {
   "key": "1gnbwv4",
   "text": "Poof!",
   "tts": "Poof!",
   "style": "encourage",
   "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "1go40qo",
-  "text": "Look at it shine! A phoenix only comes to the bravest magicians.",
-  "tts": "Look at it shine! A phoenix only comes to the bravest magicians.",
-  "style": "excited",
-  "from": "pool"
  },
  {
   "key": "1gq8gli",
@@ -12254,6 +12079,13 @@
   "text": "The glass ripples like water when you touch it.",
   "tts": "The glass ripples like water when you touch it.",
   "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1gwyuf2",
+  "text": "That is NOT a pet!",
+  "tts": "That is not a pet!",
+  "style": "encourage",
   "from": "src/show/fairy/personality.ts"
  },
  {
@@ -12418,11 +12250,25 @@
   "from": "pool"
  },
  {
-  "key": "1hltbt9",
-  "text": "Don't let it eat the moon.",
-  "tts": "Don't let it eat the moon.",
+  "key": "1hkftnt",
+  "text": "Butterflies. I'll show you each step as we go.",
+  "tts": "Butterflies. I'll show you each step as we go.",
   "style": "guide",
+  "from": "pool"
+ },
+ {
+  "key": "1hlol22",
+  "text": "A STORM WOLF!",
+  "tts": "A storm wolf!",
+  "style": "surprised",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1hlu7z1",
+  "text": "The rose blooms...",
+  "tts": "The rose blooms...",
+  "style": "guide",
+  "from": "src/show/ShowEngine.ts"
  },
  {
   "key": "1hmby4s",
@@ -12577,6 +12423,13 @@
   "tts": "Open your right palm toward the camera to summon the hat",
   "style": "guide",
   "from": "src/show/tricks/HatTrick.ts"
+ },
+ {
+  "key": "1i41rqo",
+  "text": "It takes BOTH hands!",
+  "tts": "It takes both hands!",
+  "style": "surprised",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1i42783",
@@ -12887,20 +12740,6 @@
   "from": "pool"
  },
  {
-  "key": "1j90ngk",
-  "text": "Aww, it's following you!",
-  "tts": "Aww, it's following you!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "1j9ye1l",
-  "text": "Two fists or reset to start again.",
-  "tts": "Two fists or reset to start again.",
-  "style": "guide",
-  "from": "src/show/tricks/ButterflyTrick.ts"
- },
- {
   "key": "1jd0luy",
   "text": "Ooh, Tiny Nose! Very you.",
   "tts": "ooooh, Tiny Nose! Very you.",
@@ -12913,13 +12752,6 @@
   "tts": "I think it likes you.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "1jf9w9f",
-  "text": "An umbrella appears in your hand.",
-  "tts": "An umbrella appears in your hand.",
-  "style": "guide",
-  "from": "src/show/ShowEngine.ts"
  },
  {
   "key": "1jfi027",
@@ -13160,6 +12992,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "1kgkfg9",
+  "text": "You're free!",
+  "tts": "You're free!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "1kk7sgw",
   "text": "The Enchanted Rose. I'll show you each step as we go.",
   "tts": "The Enchanted Rose. I'll show you each step as we go.",
@@ -13262,13 +13101,6 @@
   "text": "Hum...",
   "tts": "Hum...",
   "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "1l886d4",
-  "text": "Stop shaking it!",
-  "tts": "Stop shaking it!",
-  "style": "encourage",
   "from": "src/show/fairy/personality.ts"
  },
  {
@@ -13482,6 +13314,13 @@
   "from": "pool"
  },
  {
+  "key": "1lyolgk",
+  "text": "A heart of petals and a lantern festival",
+  "tts": "A heart of petals and a lantern festival",
+  "style": "guide",
+  "from": "src/show/tricks.ts"
+ },
+ {
   "key": "1lz8wx6",
   "text": "I call the tallest tower!",
   "tts": "I call the tallest tower!",
@@ -13494,6 +13333,13 @@
   "tts": "Look up...",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1lznz6e",
+  "text": "Don't just stand there! Throw your arms out wide and snap those thorns!",
+  "tts": "Don't just stand there! Throw your arms out wide and snap those thorns!",
+  "style": "encourage",
+  "from": "pool"
  },
  {
   "key": "1m015g7",
@@ -13657,6 +13503,13 @@
   "from": "pool"
  },
  {
+  "key": "1mlw0vn",
+  "text": "The last petal!",
+  "tts": "The last petal!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "1mm3anh",
   "text": "Wow. Just... wow. My wings went all tingly.",
   "tts": "Wow. Just... wow. My wings went all tingly.",
@@ -13720,6 +13573,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "1mqckkd",
+  "text": "they don't like being stared at.",
+  "tts": "they don't like being stared at.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "1mqsx22",
   "text": "So, like, four.",
   "tts": "So, like, four.",
@@ -13746,13 +13606,6 @@
   "tts": "Swipe your hand across the glass to visit another world.",
   "style": "guide",
   "from": "src/show/tricks.ts"
- },
- {
-  "key": "1msjfv9",
-  "text": "The rose blooms.",
-  "tts": "The rose blooms.",
-  "style": "guide",
-  "from": "src/show/ShowEngine.ts"
  },
  {
   "key": "1mua7h8",
@@ -13853,6 +13706,13 @@
   "from": "pool"
  },
  {
+  "key": "1n7v05i",
+  "text": "Uh oh. That rose was cursed! The thorns are coming for you!",
+  "tts": "Uh oh. That rose was cursed! The thorns are coming for you!",
+  "style": "fail",
+  "from": "pool"
+ },
+ {
   "key": "1n8w3yy",
   "text": "I once raced a butterfly. It won. I let it win. Mostly.",
   "tts": "I once raced a butterfly. It won. I let it win. Mostly.",
@@ -13881,18 +13741,18 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "1ncwcer",
-  "text": "Raise your hand, let it grow!",
-  "tts": "Raise your hand, let it grow!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "1ncx3z0",
   "text": "Aww, look at the koala! Can we keep it? Please?",
   "tts": "Aww, look at the koala! Can we keep it? Please?",
   "style": "excited",
   "from": "pool"
+ },
+ {
+  "key": "1nddj0a",
+  "text": "Don't just stand there!",
+  "tts": "Don't just stand there!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1ndzdtv",
@@ -13996,13 +13856,6 @@
   "key": "1nswlxx",
   "text": "It's snowing on ME!",
   "tts": "It's snowing on me!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "1nvijzk",
-  "text": "The Thunderbird!",
-  "tts": "The Thunderbird!",
   "style": "encourage",
   "from": "src/show/fairy/personality.ts"
  },
@@ -14126,20 +13979,6 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "1ogccex",
-  "text": "Listen to the rain. Pitter, patter, pitter, patter. So peaceful.",
-  "tts": "Listen to the rain. Pitter, patter, pitter, patter. So peaceful.",
-  "style": "warm",
-  "from": "pool"
- },
- {
-  "key": "1ojfzo7",
-  "text": "Make a fist, like you're holding an umbrella!",
-  "tts": "Make a fist, like you're holding an umbrella!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "1ojnt95",
   "text": "Oh!",
   "tts": "Oh!",
@@ -14214,13 +14053,6 @@
   "text": "A lantern carries your wish all the way to the stars.",
   "tts": "A lantern carries your wish all the way to the stars.",
   "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "1p0x2z9",
-  "text": "Hide the marshmallows!",
-  "tts": "Hide the marshmallows!",
-  "style": "encourage",
   "from": "src/show/fairy/personality.ts"
  },
  {
@@ -14343,13 +14175,6 @@
   "from": "pool"
  },
  {
-  "key": "1pgr7yt",
-  "text": "Goodbye, sweet cloud.",
-  "tts": "Goodbye, sweet cloud.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "1pkaqk2",
   "text": "It's looking at us! The Eye of the universe. Blink back!",
   "tts": "It's looking at us! The Eye of the universe. Blink back!",
@@ -14432,13 +14257,6 @@
   "tts": "careful...",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "1ptqwik",
-  "text": "The cloud floats away.",
-  "tts": "The cloud floats away.",
-  "style": "guide",
-  "from": "src/show/ShowEngine.ts"
  },
  {
   "key": "1pukzp9",
@@ -14770,13 +14588,6 @@
   "from": "pool"
  },
  {
-  "key": "1r07bfy",
-  "text": "The rain is shy now.",
-  "tts": "The rain is shy now.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "1r0ul16",
   "text": "Ooh, a Sunflower. So pretty!",
   "tts": "ooooh, a Sunflower. So pretty!",
@@ -14908,6 +14719,13 @@
   "tts": "want to see what's really inside that magic?",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1rjts96",
+  "text": "A cursed rose, a trap of thorns , break free and a castle wakes around you",
+  "tts": "A cursed rose, a trap of thorns , break free and a castle wakes around you",
+  "style": "guide",
+  "from": "src/show/tricks.ts"
  },
  {
   "key": "1rlzzei",
@@ -15183,25 +15001,11 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "1soll2p",
-  "text": "You can't hold an umbrella like you're about to punch the rain!",
-  "tts": "You can't hold an umbrella like you're about to punch the rain!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "1spjt9k",
   "text": "The Cosmic Cliffs, Carina Nebula",
   "tts": "The Cosmic Cliffs, Carina Nebula",
   "style": "guide",
   "from": "src/show/universe/photos.ts"
- },
- {
-  "key": "1sprusx",
-  "text": "A heart of petals, a lantern festival and a friendly cloud",
-  "tts": "A heart of petals, a lantern festival and a friendly cloud",
-  "style": "guide",
-  "from": "src/show/tricks.ts"
  },
  {
   "key": "1sqtu09",
@@ -15218,13 +15022,6 @@
   "from": "src/show/tricks/ShadowTrick.ts"
  },
  {
-  "key": "1ss5t44",
-  "text": "Every drop is a tiny star. Open both palms... if you're ready for a surprise.",
-  "tts": "Every drop is a tiny star. Open both palms... if you're ready for a surprise.",
-  "style": "mischief",
-  "from": "pool"
- },
- {
   "key": "1ssdrp5",
   "text": "Magic level: LEGENDARY.",
   "tts": "Magic level: legendary.",
@@ -15237,13 +15034,6 @@
   "tts": "Hmm, the spell got shy.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "1sughwe",
-  "text": "The cloud grows big and makes a rainbow.",
-  "tts": "The cloud grows big and makes a rainbow.",
-  "style": "guide",
-  "from": "src/show/ShowEngine.ts"
  },
  {
   "key": "1sv6248",
@@ -15281,10 +15071,10 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "1syshcl",
-  "text": "Trust me.",
-  "tts": "Trust me.",
-  "style": "guide",
+  "key": "1sxackz",
+  "text": "Tell me honestly!",
+  "tts": "Tell me honestly!",
+  "style": "encourage",
   "from": "src/show/fairy/personality.ts"
  },
  {
@@ -15407,13 +15197,6 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "1tf7h6l",
-  "text": "Umbrella & Butterflies. I'll show you each step as we go.",
-  "tts": "Umbrella & Butterflies. I'll show you each step as we go.",
-  "style": "guide",
-  "from": "pool"
- },
- {
   "key": "1tfkook",
   "text": "Aww, it likes you! Gentle boops only!",
   "tts": "Aww, it likes you! Gentle boops only!",
@@ -15482,13 +15265,6 @@
   "tts": "It has already bloomed.",
   "style": "guide",
   "from": "src/show/tricks/RoseTrick.ts"
- },
- {
-  "key": "1tpsm6w",
-  "text": "Your cloud is getting sleepy... wiggle a little, wake it up!",
-  "tts": "Your cloud is getting sleepy... wiggle a little, wake it up!",
-  "style": "mischief",
-  "from": "pool"
  },
  {
   "key": "1tpyz55",
@@ -15561,13 +15337,6 @@
   "from": "src/show/universe/photos.ts"
  },
  {
-  "key": "1tzt5cl",
-  "text": "Hello, little fluff!",
-  "tts": "Hello, little fluff!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "1u07ndq",
   "text": "That was perfect.",
   "tts": "That was perfect.",
@@ -15580,13 +15349,6 @@
   "tts": "That red spot is a storm bigger than the whole Earth. Hold onto your hat!",
   "style": "encourage",
   "from": "src/show/universe/photos.ts"
- },
- {
-  "key": "1u1b6t6",
-  "text": "When the last petal falls, the spell breaks. Make two fists to let it all fade away.",
-  "tts": "When the last petal falls, the spell breaks. Make two fists to let it all fade away.",
-  "style": "guide",
-  "from": "src/show/tricks.ts"
  },
  {
   "key": "1u1z2cp",
@@ -15615,13 +15377,6 @@
   "tts": "It bloomed! Look at those petals... so velvety!",
   "style": "excited",
   "from": "pool"
- },
- {
-  "key": "1ua2n8j",
-  "text": "Only four petals left...",
-  "tts": "Only four petals left...",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1ubdlrt",
@@ -15657,6 +15412,13 @@
   "tts": "Cup both hands together, like you're holding water.",
   "style": "guide",
   "from": "pool"
+ },
+ {
+  "key": "1uiuqcu",
+  "text": "The curse is BROKEN!",
+  "tts": "The curse is broken!",
+  "style": "surprised",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1uj9zy5",
@@ -15750,13 +15512,6 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "1uwi16p",
-  "text": "Welcome, welcome, everyone! Tonight, real magic. First, the Butterfly Rain. Make a fist, like you're holding an umbrella!",
-  "tts": "Welcome, welcome, everyone! Tonight, real magic. First, the Butterfly Rain. Make a fist, like you're holding an umbrella!",
-  "style": "excited",
-  "from": "pool"
- },
- {
   "key": "1uwlkrb",
   "text": "It has already hatched.",
   "tts": "It has already hatched.",
@@ -15764,11 +15519,11 @@
   "from": "src/show/tricks/DragonEggTrick.ts"
  },
  {
-  "key": "1uz2kib",
-  "text": "A phoenix only comes to the bravest magicians.",
-  "tts": "A phoenix only comes to the bravest magicians.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
+  "key": "1uwzrzw",
+  "text": "Phoenix! It's angry about being stuck in a hat. Very, VERY angry!",
+  "tts": "Phoenix! It's angry about being stuck in a hat. Very, very angry!",
+  "style": "surprised",
+  "from": "pool"
  },
  {
   "key": "1uzf2q3",
@@ -15820,17 +15575,17 @@
   "from": "pool"
  },
  {
+  "key": "1v6dgwb",
+  "text": "Uh oh.",
+  "tts": "Uh oh.",
+  "style": "fail",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "1v7cp8g",
   "text": "SURPRISE!!",
   "tts": "surprise!",
   "style": "surprised",
-  "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "1v7rd2q",
-  "text": "Twist your wrist to open it, quick!",
-  "tts": "Twist your wrist to open it, quick!",
-  "style": "encourage",
   "from": "src/show/fairy/personality.ts"
  },
  {
@@ -15839,13 +15594,6 @@
   "tts": "A tiny galaxy! Keep holding it...",
   "style": "guide",
   "from": "src/show/tricks/UniverseTrick.ts"
- },
- {
-  "key": "1vcvtw0",
-  "text": "Your cloud made a rainbow!",
-  "tts": "Your cloud made a rainbow!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1vdg7im",
@@ -15995,13 +15743,6 @@
   "from": "pool"
  },
  {
-  "key": "1w1thl4",
-  "text": "You squeezed it!",
-  "tts": "You squeezed it!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "1w26nm5",
   "text": "An enchanted rose...",
   "tts": "An enchanted rose...",
@@ -16009,11 +15750,11 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "1w3ltvp",
-  "text": "An umbrella!",
-  "tts": "An umbrella!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
+  "key": "1w2dp9u",
+  "text": "Open both palms toward the camera and hold them",
+  "tts": "Open both palms toward the camera and hold them",
+  "style": "guide",
+  "from": "src/show/tricks/ButterflyTrick.ts"
  },
  {
   "key": "1w4pzdk",
@@ -16021,13 +15762,6 @@
   "tts": "Yes, just like that.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "1w5tw7n",
-  "text": "The cloud is already here.",
-  "tts": "The cloud is already here.",
-  "style": "guide",
-  "from": "src/show/heart/FriendlyCloud.ts"
  },
  {
   "key": "1w7wy3d",
@@ -16149,6 +15883,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "1wj5uhh",
+  "text": "That is a firebird!",
+  "tts": "That is a firebird!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "1wkcukm",
   "text": "Raise an open palm toward the camera and hold it",
   "tts": "Raise an open palm toward the camera and hold it",
@@ -16240,6 +15981,20 @@
   "from": "pool"
  },
  {
+  "key": "1wz13ps",
+  "text": "Ooh, Butterflies. Let me just fluff my wings first.",
+  "tts": "ooooh, Butterflies. Let me just fluff my wings first.",
+  "style": "warm",
+  "from": "pool"
+ },
+ {
+  "key": "1wz6f9k",
+  "text": "The curse is breaking... the castle awakens",
+  "tts": "The curse is breaking... the castle awakens",
+  "style": "guide",
+  "from": "src/show/tricks/RoseTrick.ts"
+ },
+ {
   "key": "1wzv82v",
   "text": "I asked for a cupcake. But a snowy owl is even better!",
   "tts": "I asked for a cupcake. But a snowy owl is even better!",
@@ -16282,13 +16037,6 @@
   "from": "pool"
  },
  {
-  "key": "1x5yab0",
-  "text": "The umbrella is already here.",
-  "tts": "The umbrella is already here.",
-  "style": "guide",
-  "from": "src/show/tricks/ButterflyTrick.ts"
- },
- {
   "key": "1x6wkqn",
   "text": "Do you hear that? That's the sound of magic waiting for you.",
   "tts": "Do you hear that? That's the sound of magic waiting for you.",
@@ -16308,13 +16056,6 @@
   "tts": "ooooh, a Sacred Lotus. So pretty!",
   "style": "happy",
   "from": "pool"
- },
- {
-  "key": "1x81ho8",
-  "text": "A baby cloud!",
-  "tts": "A baby cloud!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1x84dm9",
@@ -16387,13 +16128,6 @@
   "from": "src/show/tricks/GhostTrick.ts"
  },
  {
-  "key": "1xm4kmf",
-  "text": "First, the Butterfly Rain.",
-  "tts": "First, the Butterfly Rain.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "1xnq5eo",
   "text": "Keep going... if the magic misbehaves, swing once more , something legendary is coming.",
   "tts": "Keep going... if the magic misbehaves, swing once more , something legendary is coming.",
@@ -16443,25 +16177,11 @@
   "from": "src/show/tricks/GhostTrick.ts"
  },
  {
-  "key": "1xsw50m",
-  "text": "Reach out and touch the glass with your hand or a finger: the rose blooms.",
-  "tts": "Reach out and touch the glass with your hand or a finger: the rose blooms.",
-  "style": "guide",
-  "from": "src/show/tricks.ts"
- },
- {
   "key": "1xtalvt",
   "text": "Look! The fireflies are coming! Keep your hands cupped... gently...",
   "tts": "Look! The fireflies are coming! Keep your hands cupped... gently...",
   "style": "excited",
   "from": "pool"
- },
- {
-  "key": "1xvqz19",
-  "text": "Open both palms...",
-  "tts": "Open both palms...",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1xw9p7n",
@@ -16499,6 +16219,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "1xysy9u",
+  "text": "Select Butterflies first.",
+  "tts": "Select Butterflies first.",
+  "style": "guide",
+  "from": "src/show/ShowEngine.ts"
+ },
+ {
   "key": "1xzx1de",
   "text": "Being invisible is fun, but I miss your face.",
   "tts": "Being invisible is fun, but I miss your face.",
@@ -16520,6 +16247,13 @@
   "from": "src/show/tricks/VanishTrick.ts"
  },
  {
+  "key": "1y54b21",
+  "text": "Is my hair on fire?",
+  "tts": "Is my hair on fire?",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "1y6i5jb",
   "text": "You almost had it!",
   "tts": "You almost had it!",
@@ -16534,17 +16268,17 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "1yapsrc",
-  "text": "The rain turned into BUTTERFLIES!",
-  "tts": "The rain turned into butterflies!",
-  "style": "surprised",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "1yb8aai",
   "text": "It's snowing everywhere!",
   "tts": "It's snowing everywhere!",
   "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1yd2gta",
+  "text": "Open both palms toward me and hold them still.",
+  "tts": "Open both palms toward me and hold them still.",
+  "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
  {
@@ -16597,13 +16331,6 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "1yo9gm5",
-  "text": "Your umbrella was full of butterflies!",
-  "tts": "Your umbrella was full of butterflies!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "1youdgm",
   "text": "Two fists close the mirror.",
   "tts": "Two fists close the mirror.",
@@ -16611,11 +16338,18 @@
   "from": "src/show/tricks.ts"
  },
  {
-  "key": "1yprjpk",
-  "text": "Butterflies! The rain turned into BUTTERFLIES! Hold still... they want to land on you!",
-  "tts": "Butterflies! The rain turned into butterflies! Hold still... they want to land on you!",
-  "style": "excited",
-  "from": "pool"
+  "key": "1yovpte",
+  "text": "Stand back so your upper body is in view: the thorns wrap around it.",
+  "tts": "Stand back so your upper body is in view: the thorns wrap around it.",
+  "style": "guide",
+  "from": "src/show/tricks.ts"
+ },
+ {
+  "key": "1ypa9w5",
+  "text": "You are not trapped in the thorns.",
+  "tts": "You are not trapped in the thorns.",
+  "style": "guide",
+  "from": "src/show/tricks/RoseTrick.ts"
  },
  {
   "key": "1ypyvnn",

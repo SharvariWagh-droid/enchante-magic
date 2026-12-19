@@ -11,6 +11,50 @@ _Last updated: 2026-12-19 · branch `phase7-cinematic` (from `phase3-awakening` 
 
 ## 12. EXACT NEXT STEP
 
+**P12 (Dec 19): the user's feedback round (graphics fading, flowers, elements,
+tiara, rose, cloud/rain, fireflies, hat, wand, performance). Tested headless with
+the recorded feeds and simulated hands; real-camera play and the user's laptop fps
+are NOT verified.**
+- Graphics fading: Auto quality judged 1.5 s averages, so spell-switch shader stalls
+  pushed it down and it hardly came back. Now `framePacing.judgeFrames` (median, p90,
+  CPU work) per 2 s window, windows near a spell switch or with the tab hidden are
+  skipped, two slow windows to step down, 8 s good to step up, and a 30 fps
+  power-saving cap is recognised as "capped" (not slow; P meter says so). Low tier GL
+  pixel ratio 0.75 → 0.9.
+- Petals: white seams came from alpha-to-coverage without MSAA; the petal shader now
+  cuts its edge hard and darkens it slightly (no fringe).
+- Removed (asked by the user): the Heart Magic cloud and the butterfly umbrella and
+  rain (Pip's own raincloud prank is kept). Butterflies: open both palms → butterflies
+  + golden stars; lift both hands → garden.
+- Elements: the lightning legend is now **the Storm Wolf** (`awakening/stormWolf.ts`,
+  2D silhouette with lightning rim, runs, leaps, howls; `howl` sound). Finger counting
+  is a majority vote over 420 ms (60 % agreement, ≥4 samples) and the thumb must be
+  away from the middle knuckle too: steadier element choice.
+- Tiara: a colourful mixed crown: red rose centre, violet orchids, stargazer lilies,
+  fuchsia peonies, apricot and white roses, lavender, forget-me-nots, baby's breath.
+- Enchanted Rose: touching the rose now **curses** you. The room goes dark behind you,
+  thorn vines (`rose/thorns.ts`) wind up around your body (back half behind you using
+  the person mask), petals fall to a quickening heartbeat; **push both arms out to
+  the sides** (`pushingOut`: hands ≥ 50 % of the frame apart, or ≥ 4.2 head widths;
+  a hand that just left the frame at the edge counts) for 0.6 s → the thorns burst
+  into rose petals → the castle wakes. If the last petal falls, Pip frees you 9 s
+  later. Command `rose-break`. New sounds `thorns`, `heartbeat`, `thornburst`.
+- Fireflies: a swarm (28–58 + more while cupped, was 8–18); the cup survives a short
+  tracking drop-out (hysteresis 2.3/2.9 palm widths, 0.2 s to open, 1.2 s to forget);
+  bubbles pop along the fingertip's path and by palm; up to 30 fireflies per release.
+- Hat: animal bodies move (the photo is drawn in 16 slices: head nods/looks, chest
+  breathes, tail end wags; rows for front-facing animals). The phoenix dives at you
+  and bursts into a firestorm; the dragon aims its fire at you and the floor catches
+  fire; Pip's lines are scared, not cosy.
+- Wand: the grip is carried along the hand's velocity between camera frames (≤ 60 ms),
+  so it glides instead of stepping; summoning circle accepts any non-fist hand with
+  the index out, 300° sweep, radius variation 0.45 (tests: a wobbly 310° circle passes,
+  a wave does not).
+- Voice: lines re-extracted; 128 new clips recorded, old umbrella/cloud clips removed (lines.json 2350 = 2350 clips, 0 orphans).
+- Tests: 123 unit tests pass; tsc, eslint, build clean; tour of all 16 spells with 0 page errors.
+- Not verified: real-camera gestures (rose push, fireflies cup, wand circle), real
+  laptop fps.
+
 **P11 (Dec 19): honest review of the whole show + fixes + guided Show Mode. Tested
 headless (tour of all 16 spells, show-mode run on desktop and phone sizes, 0 page
 errors); pushed.**

@@ -232,7 +232,7 @@ the camera for a moment, the wand fades out and returns with your hand.
 ### The guided show (Start the Show)
 
 Press **✦ Start the Show** in the top bar (or `N`) and Pip becomes your host. She
-introduces five acts in turn: **the Butterfly Rain → the Five Elements → the Dragon
+introduces five acts in turn: **the Butterflies → the Five Elements → the Dragon
 Egg → the Enchanted Rose → the Grand Finale**, and tells you the first gesture of
 each. When an act's magic is complete, you get a few seconds to enjoy it before the
 curtain moves on. If an act is not working, Pip gives a hint after about 40 seconds
@@ -249,18 +249,18 @@ spell is **one view**: pick it in the list or press its key.
 |---|---|---|---|---|
 | Garden of Wonders | 1 | **Flower Ritual** | Left wand · right flower | See above. |
 | Garden of Wonders | 7 | **Living Flower** | Both | Hold an **invisible seed**: one palm facing **up** underneath, the other facing **down** above it, about a hand-width apart. A seed sprouts, grows a stem and leaves, and blooms. Move, turn, squeeze or stretch it with your hands. **Thrust both hands toward the camera** to release it: it bursts into a rain of petals. |
-| Garden of Wonders | O | **Enchanted Rose** | One | **Open palm** toward the camera, hold: a crimson rose under a glass dome appears. **Touch the glass** (palm or fingertip): the rose blooms. Its petals fall one by one (the 12 gems count them) while an **enchanted castle** builds up behind you. Last petal: the spell breaks. **Two fists** let it fade. |
-| Garden of Wonders | 3 | **Umbrella & Butterflies** | One, then both | **Raise one open hand**: a folded umbrella. **Twist your wrist** to open it: magic rain falls around you (never on you). Twist again for the next of 5 patterns. **Open both palms**: the umbrella bursts into 14 real butterfly species that land on your hands and shoulders. **Lift both hands high**: a real photo butterfly garden opens behind you. Two fists: goodbye. |
+| Garden of Wonders | O | **Enchanted Rose** | One | **Open palm** toward the camera, hold: a crimson rose under a glass dome appears. **Touch the glass** (palm or fingertip): the rose blooms… and **curses you**. The room goes dark, **thorn vines wind around your body** and the petals start to fall (the 12 gems count them) to a quickening heartbeat. **Push both arms out to the sides, hard**, and hold a moment: the thorns **burst into rose petals** and an **enchanted castle** wakes behind you. (If the last petal falls, Pip breaks the curse for you.) **Two fists** let it fade. |
+| Garden of Wonders | 3 | **Butterflies** | Both | **Open both palms** toward the camera and hold: golden stars and 14 real butterfly species burst from your palms and land on your hands and shoulders. **Lift both hands high**: a real photo butterfly garden opens behind you. Two fists: goodbye. |
 | Elements & Hearts | 6 | **Elemental Magic** | Left chooses · Right casts | Hold up **1–5 fingers on your left hand** (1 Fire · 2 Ice · 3 Water · 4 Nature · 5 Lightning), then **open your right palm** to cast and move it to aim. A fist stops casting. Keep casting ~4 s and Pip dares you to **awaken the element's legend** (see below). |
-| Elements & Hearts | 5 | **Heart Magic** | One or both | **Hand-heart** (index tips together, thumb tips together): a heart of petals. **Both open palms**: a sky lantern lights between them; **lift both hands slowly** to release it into a festival of hundreds. **One open palm**: a friendly little cloud; raise your hand to grow it (rainbow), close it for heart rain. |
+| Elements & Hearts | 5 | **Heart Magic** | One or both | **Hand-heart** (index tips together, thumb tips together): a heart of petals. **Both open palms**: a sky lantern lights between them; **lift both hands slowly** to release it into a festival of hundreds. |
 | Creatures | E | **Dragon Egg** | Both, palms up | Hold both hands together, palms up, **like a bowl**: a dark, dirty dragon egg appears. Keep it warm (hold still): it glows, its heart beats faster, it cracks and **hatches**. One of 5 baby dragons (Amethyst, Ember, Frost, Verdant, Celestial), each with its own magic. Point a finger near its nose to **boop** it. Two fists: it flies off and a new egg comes. |
-| Creatures | 8 | **Never-Ending Hat** | Right hat · Left wand | **Open your right palm**: a top hat appears on it. Summon the wand (left index circle), then **swing the wand quickly**: a real animal (a photograph, see docs/HAT_CREDITS.md) jumps out. Swing again for more (19 animals). Swing 4 goes wrong on purpose; swing 5 brings the **Phoenix**, swing 6 the **Dragon**. The animals are alive and cute: they tilt their heads, do happy bounces, wiggle, play peek-a-boo, and **notice your hand** (bring it close: a happy hop and little hearts). |
+| Creatures | 8 | **Never-Ending Hat** | Right hat · Left wand | **Open your right palm**: a top hat appears on it. Summon the wand (left index circle), then **swing the wand quickly**: a real animal (a photograph, see docs/HAT_CREDITS.md) jumps out. Swing again for more (19 animals). Swing 4 goes wrong on purpose; swing 5 brings the **Phoenix**, which dives at you in a firestorm, swing 6 the **Dragon**, which turns its fire on you. The animals are alive and cute: their bodies move (heads nod and look about, chests breathe, tails wag), they tilt their heads, do happy bounces, wiggle, play peek-a-boo, and **notice your hand** (bring it close: a happy hop and little hearts). |
 | Creatures | 9 | **Ghost Behind You** | Your face, then a pinch | Look at the camera. Pip whispers that something is behind you. **Turn around** (face out of the picture, or far to the side), then turn back: **BOO!** A ghost gives you a face filter. **Pinch** thumb and index to change it (10 filters). |
 | Other Worlds | U | **Pocket Universe** | Both, palms facing | Hold your hands **side by side, palms facing each other**, like holding a small ball: a tiny real galaxy turns between them. Keep holding while Pip chants: the universe opens **behind you** with 20 real NASA photographs. **Swipe** a hand sideways for the next place; **two fists** to come home. |
 | Other Worlds | 4 | **Snow Globe** | Both | Bring both **open palms together**, hold, then **slowly pull them apart**: a snow globe forms between them, with a tiny snowy village and a little **you** inside. **Shake your hands**: the snow swirls. **Shake hard**: the snow bursts out and it snows across the whole room. Keep still and it settles. Two fists: it melts away. |
 | Other Worlds | I | **Magical Mirror** | One | **Open palm**, hold: an antique gilded mirror rises out of the mist **beside** you (never over your face). **Wave your hand over the glass** to wipe the mist: your reflection appears, cut out and standing in another world, lit by it, with an aura and a crown of light. **Swipe** across the glass for the next of 5 worlds. **Press your palm flat on the glass and hold it** ~2 s: the mirror's secret world opens around you. Two fists close it. **New:** now and then your reflection **lags behind you** (it copies you a moment late). **Point one finger at the glass and hold** ~1 s: the mirror writes your **fortune** in glowing gold, and Pip reads it. |
 | Creatures | S | **Shadow Puppets** | One or both | A lamp dims the room and your hands cast shadows on the wall. Make a shape and **hold it about 1 s** to bring it to life: **pinch** (thumb to index) → a **bird** that flies off; **index + middle up** → a **bunny** that hops; **flat hand, sideways** → a **wolf** that howls at the moon; **two hands, thumbs crossed** → a **butterfly**. Picture cards of the four hand signs sit on the stage; the one you are making lights up and fills as you hold it, and gets a tick once made. |
-| Garden of Wonders | L | **Firefly Bubbles** | Both | **Cup both hands** together: fireflies gather into them. **Open your hands**: they float away inside soap bubbles. **Touch a bubble** with a fingertip to pop it: a surprise comes out (butterflies, stars, hearts or petals). **Push a palm toward the camera** to blow more bubbles. |
+| Garden of Wonders | L | **Firefly Bubbles** | Both | **Cup both hands** together: a swarm of fireflies gathers into them (the cup holds through a brief tracking blink). **Open your hands**: they float away inside soap bubbles. **Touch a bubble** with a fingertip to pop it: a surprise comes out (butterflies, stars, hearts or petals). **Push a palm toward the camera** to blow more bubbles. |
 | Showtime | 2 | **Vanishing Spell** | Either | Stand still a moment so the stage learns the room (or press **Capture background** and step out of view for 3 s). **Snap your fingers**: flames, golden embers and petals travel outward from your silhouette as you burn away, until **nothing of you remains**. The real room stays, live. Snap again for a golden reverse reappearance. |
 | Showtime | F | **Grand Finale** | Both | Face visible, **raise both hands above your head** and hold. |
 
@@ -275,7 +275,7 @@ bar shows the movement; the world appears **behind you** (you stay in front):
 | Ice | **Push your palm slowly toward the camera.** | Glaciarch, an ice dragon, breaks out of a crystal. |
 | Water | **Wave** your casting hand side to side (2 full waves). | Thalassa, a celestial sea serpent, circles you. |
 | Nature | **Lift** your casting palm from low to high. | Sylvaryn, a glowing stag, walks out of the forest and bows. |
-| Lightning | Raise **both open palms** into the top half of the picture and hold. | The Thunderbird bursts from a storm portal. |
+| Lightning | Raise **both open palms** into the top half of the picture and hold. | The Storm Wolf leaps out of a storm portal, runs across the stage and howls down the thunder. |
 
 What each element looks like (both hands glow with an **aura** in the element's colours):
 - **Fire:** tall layered flame tongues (white-hot core, orange body, red tips), rising embers, smoke and heat shimmer.
@@ -308,9 +308,10 @@ first after 2 minutes, then at most every 4 minutes). She may:
 
 ### The royal tiara
 
-At the end of the ritual the petals form a 3D circlet of pink roses, white
-lilies, blush peonies, leaves, a gold band with pearls, filigree spires and
-gems. It is fitted to your face (forehead, width, tilt and head turn): the far
+At the end of the ritual the petals form a 3D circlet of mixed flowers: a red
+rose centrepiece, violet orchids, stargazer lilies, fuchsia peonies, apricot and
+white roses, lavender, blue forget-me-nots and baby's breath, with leaves, a gold
+band with pearls, filigree spires and gems. It is fitted to your face (forehead, width, tilt and head turn): the far
 side hides behind your head and the sides foreshorten as you turn.
 
 ### Snap alternatives (Settings ⚙)
@@ -399,12 +400,15 @@ Please try them in front of your own webcam.
 | 22 | Elemental Awakening (`6`) | Cast each element for ~4 s until Pip dares you, then do its movement (table in section 3). The world builds **behind you**; you stay in front. **Report which movements are hard to trigger.** |
 | 23 | Pocket Universe (`U`) | Palms **sideways, facing each other**, a hand-width apart, hold: galaxy, chant, the universe opens behind you. Swipe sideways a few times. Two fists for ~1 s: home. Palms flat to the camera should **not** start it. |
 | 24 | Dragon Egg (`E`) | Both hands together, palms up, like a bowl: egg. Hold still ~8 s: cracks, hatch. Move your hands gently (it rocks), point near its nose (boop). Two fists: it flies away, a new species next time. |
-| 25 | Enchanted Rose (`O`) | Open palm ~1 s: dome. Touch the glass: bloom. Petals fall, gems go dark, the castle grows behind you. Two fists: fade. |
-| 26 | Umbrella & Butterflies (`3`) | One open hand: umbrella. **Twist your wrist** (turn it like a door knob): it opens, rain. Twist again: next pattern. Both palms: butterflies land on your hands/shoulders. Both hands up high: garden. **Report how easily the twist opens it.** |
-| 27 | Heart Magic (`5`) | Both palms apart → lantern; lift slowly → festival. One palm → little cloud; raise it to grow (rainbow); fist → heart rain. Hand-heart → petal heart. |
+| 25 | Enchanted Rose (`O`) | Stand back so your upper body is in view. Open palm ~1 s: dome. Touch the glass: bloom, then the curse: the room darkens, thorns grow around your body (the dome drifts aside), petals fall with a heartbeat. Push both arms **out to the sides** as wide as you can and hold ~½ s: thorns burst into petals, castle appears. Also try: arms only half out (must NOT break); one hand leaving the picture at the edge (should still break); doing nothing (Pip frees you ~9 s after the last petal). Two fists: fade. **Report whether the thorns sit around your body.** |
+| 26 | Butterflies (`3`) | Both open palms toward the camera, hold: stars and butterflies burst from the palms and land on your hands/shoulders. Both hands up high: garden. Two fists: goodbye. |
+| 27 | Heart Magic (`5`) | Both palms apart → lantern; lift slowly → festival. Hand-heart → petal heart. |
 | 28 | Magical Mirror (`I`) | Open palm: mirror beside you. Wave over the glass until it clears (about half of it). Swipe quickly across it: next world (5). Press your palm flat on the glass and hold still ~2 s: secret world around you; swipe to come back. Walk to the mirror's side: it glides across. Two fists: close. |
 | 29 | Pip's Revenge | Mischievous mode: hold a fingertip on Pip for a moment (she moves, so follow her): a prank starts. Click her during a prank: it stops and she apologises. Or stand still with no hands for 2+ minutes. The cloud and glows should never cover your face. |
-| 30 | Switching | Switch spells in the middle of each one: the previous one's objects fade away (umbrella butterflies within ~6 s). |
+| 30 | Switching | Switch spells in the middle of each one: the previous one's objects fade away (butterflies within ~6 s). |
+| 31 | Fireflies (`L`) | Cup both hands close together ~1 s: the swarm gathers. Keep them cupped while you move a little (the cup should not break). Open your hands wide: bubbles float off. Poke bubbles with a quick finger jab: they pop. **Report how often a cup or a poke is missed.** |
+| 32 | Wand | In the Hat or the Ritual, draw a circle with the wand hand's index finger, a little sloppily: the wand should appear. Move the hand fast: the wand should stay on it without stepping. Wave side to side: no wand. |
+| 33 | Elements finger count | Hold 1, 2, 3, 4, 5 fingers on the left hand; switch between them. The element should change after about half a second and not flicker between two. |
 
 ---
 
@@ -554,8 +558,7 @@ vision rate.
 - **Living Flower** relies on MediaPipe's depth estimate to tell palm up from palm down, which is noisier on real hands than in tests.
 - **Turning around** is detected as "the face is gone for half a second" or a strong head turn; someone else's face in view can confuse it.
 - **Worlds behind you** (castle, garden, universe, mirror, legends, Moon/Mars) need the segmentation model to cut you out. Busy backgrounds or poor light make the edge of the cut-out softer.
-- **A relaxed open hand** in Heart Magic (for example arms crossed in view) can call the little cloud. It is harmless and floats away when the hand goes.
-- **The wrist twist** (umbrella) and **palms facing** (universe) depend on MediaPipe's depth estimate, which is noisier on real hands than in tests.
+- **Palms facing** (universe) depends on MediaPipe's depth estimate, which is noisier on real hands than in tests.
 - **Photos** in the universe, garden, mirror and pranks are real NASA images (credits in `docs/*_CREDITS.md`). They ship with the app, so no network is needed.
 - **Performance:** on slow machines, keep Effects on Auto or Low. Add `?cpu` to the URL to force the CPU path if a GPU driver misbehaves, or `?mainthread` to disable the vision worker.
 
@@ -582,9 +585,9 @@ src/
     awakening/ the 5 elemental legends (worlds + creatures) and their movements
     universe/  the 20 NASA photo places and the hand galaxy
     dragon/    egg, baby dragon, 5 species and their magic
-    rose/      the rose, glass dome and castle
-    umbrella/, butterfly/  the 3D umbrella and 6 butterfly species
-    heart/     lanterns and the friendly cloud
+    rose/      the rose, glass dome, thorn trap and castle
+    butterfly/ the 3D butterfly species
+    heart/     lanterns (and the cloud art used by Pip's raincloud prank)
     mirror/    the gilded frame and the mirror worlds
     tricks/    one file per spell (RitualTrick, VanishTrick, ElementsTrick…)
     commands.ts  the command vocabulary + validation (see docs/AI_ASSISTANT.md)
