@@ -22,7 +22,6 @@ export type IllustrationKind =
   | 'mirror'
   | 'globe'
   | 'shadow'
-  | 'paint'
   | 'cup';
 
 export type TrickGroupId = 'garden' | 'elements' | 'creatures' | 'worlds' | 'showtime';
@@ -49,7 +48,7 @@ export const TRICK_GROUPS: { id: TrickGroupId; name: string; accent: string; tri
   { id: 'elements', name: 'Elements & Hearts', accent: '#ffc46b', tricks: ['elements', 'heart'] },
   { id: 'creatures', name: 'Creatures', accent: '#7fe0b8', tricks: ['dragon', 'hat', 'ghost', 'shadows'] },
   { id: 'worlds', name: 'Other Worlds', accent: '#9fb8ff', tricks: ['universe', 'snowglobe', 'mirror'] },
-  { id: 'showtime', name: 'Showtime', accent: '#e7c2ff', tricks: ['vanish', 'paint', 'finale'] },
+  { id: 'showtime', name: 'Showtime', accent: '#e7c2ff', tricks: ['vanish', 'finale'] },
 ];
 
 /** The catalogue shown in the trick selector and the instructions panel. */
@@ -312,18 +311,6 @@ export const TRICKS: TrickInfo[] = [
     tips: ['Hold a shape still for a second to bring it to life.', 'Two open hands with crossed thumbs make a butterfly.'],
     illustration: 'shadow',
     key: 'S',
-  },
-  {
-    id: 'paint',
-    short: 'Paint the Air',
-    group: 'showtime',
-    name: 'Paint the Air',
-    tagline: 'Paint with light, and your drawing comes alive',
-    hands: 'ONE HAND',
-    steps: ['Pinch your thumb and index finger together.', 'Move your hand to paint glowing ink in the air.', 'Open your hand to finish the drawing.', 'A star becomes a star, a heart a pink cloud, a circle a moon!'],
-    tips: ['Draw slowly for smooth lines.', 'Two fists to wipe the sky clean.'],
-    illustration: 'paint',
-    key: 'B',
   },
   {
     id: 'fireflies',

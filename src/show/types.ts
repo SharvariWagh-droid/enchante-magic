@@ -88,4 +88,10 @@ export interface Trick {
    * (`ctx.segmentation === null`).
    */
   renderBehind?(g: CanvasRenderingContext2D, ctx: FrameContext, active: boolean): boolean;
+  /**
+   * True when this frame's `renderBehind` scene is fully opaque over the whole
+   * stage: the camera picture and colour grade under it are then not drawn at
+   * all (they would be painted over anyway), which saves full-stage passes.
+   */
+  coversStage?(ctx: FrameContext, active: boolean): boolean;
 }

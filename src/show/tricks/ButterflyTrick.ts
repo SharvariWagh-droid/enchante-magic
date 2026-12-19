@@ -89,7 +89,7 @@ const FISTS_S = 0.8;
 const GARDEN_PHOTOS = ['garden-lantana.webp', 'garden-poppies.webp', 'garden-pink-wildflowers.webp'];
 
 /** render 3D butterflies and stamp the region they cover into g; false: not drawn */
-function stamp(link: ButterflyLink, g: CanvasRenderingContext2D, poses: ButterflyPose[], w: number, h: number, blur = 0) {
+function stamp(link: ButterflyLink, g: CanvasRenderingContext2D, poses: ButterflyPose[], w: number, h: number) {
   let x0 = Infinity;
   let y0 = Infinity;
   let x1 = -Infinity;
@@ -107,11 +107,9 @@ function stamp(link: ButterflyLink, g: CanvasRenderingContext2D, poses: Butterfl
   y1 = Math.min(h, Math.ceil(y1));
   if (x1 <= x0 || y1 <= y0) return true; // all off screen
   link.set(poses);
-  // far ones slightly out of focus, like the photo behind them
-  if (blur > 0) g.filter = `blur(${blur.toFixed(2)}px)`;
-  const ok = link.drawInto(g, x0, y0, x1 - x0, y1 - y0);
-  if (blur > 0) g.filter = 'none';
-  return ok;
+  // (no canvas blur filter on the far flock any more: a blur over a stage-sized
+  // region every frame was one of the costliest passes on integrated graphics)
+  return link.drawInto(g, x0, y0, x1 - x0, y1 - y0);
 }
 
 function wrap(a: number) {
@@ -711,6 +709,11 @@ export class ButterflyTrick implements Trick {
   }
 
   // ───────────────────────── render ─────────────────────────
+  coversStage(): boolean {
+    // the photo circle (or, while loading, the meadow wash) has opened past the corners
+    return this.gardenK >= 0.999;
+  }
+
   renderBehind(g: CanvasRenderingContext2D, ctx: FrameContext): boolean {
     if (this.gardenK <= 0.001) return false;
     const v = ctx.view;
@@ -766,7 +769,7 @@ export class ButterflyTrick implements Trick {
     this.glFar ??= new ButterflyLink(240, true);
     let farGL = false;
     const farPoses = far.map((f) => this.flockPose(f, v.w, v.h, 0.85, s));
-    if (this.glFar.ready && far.length) farGL = stamp(this.glFar, g, farPoses, v.w, v.h, Math.max(0.6, v.unit / 900));
+    if (this.glFar.ready && far.length) farGL = stamp(this.glFar, g, farPoses, v.w, v.h);
     if (!farGL) for (const p of farPoses) this.drawSprite(g, p);
     g.restore();
     // the edge of the reveal glows

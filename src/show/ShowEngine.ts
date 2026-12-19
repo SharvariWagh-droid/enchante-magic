@@ -29,7 +29,6 @@ import { VanishTrick } from './tricks/VanishTrick';
 import { ButterflyTrick } from './tricks/ButterflyTrick';
 import { SnowGlobeTrick } from './tricks/SnowGlobeTrick';
 import { ShadowTrick } from './tricks/ShadowTrick';
-import { PaintTrick } from './tricks/PaintTrick';
 import { FireflyTrick } from './tricks/FireflyTrick';
 import { HeartTrick } from './tricks/HeartTrick';
 import { ElementsTrick, type Element } from './tricks/ElementsTrick';
@@ -205,7 +204,6 @@ export class ShowEngine {
     butterflies: ButterflyTrick;
     snowglobe: SnowGlobeTrick;
     shadows: ShadowTrick;
-    paint: PaintTrick;
     fireflies: FireflyTrick;
     heart: HeartTrick;
     elements: ElementsTrick;
@@ -234,7 +232,6 @@ export class ShowEngine {
       butterflies,
       snowglobe: new SnowGlobeTrick(),
       shadows: new ShadowTrick(),
-      paint: new PaintTrick(),
       fireflies: new FireflyTrick(),
       heart: new HeartTrick(),
       elements: new ElementsTrick(),
@@ -328,8 +325,11 @@ export class ShowEngine {
     this.video = video;
     this.canvas = canvas;
     attachGLStage(canvas);
-    // desynchronized: lower-latency presentation where supported (Chrome/Edge)
-    this.g = canvas.getContext('2d', { alpha: false, desynchronized: true });
+    // NOT desynchronized: a low-latency (front-buffer) canvas shows half-drawn frames
+    // under load: the raw camera picture flashed through in bands before the scene
+    // covered it (seen on a Windows laptop). Normal double-buffering never shows a
+    // frame until it is complete.
+    this.g = canvas.getContext('2d', { alpha: false });
     if (!this.g) {
       this.store.set({ phase: 'error', error: 'Your browser could not create a drawing surface (Canvas 2D).' });
       return;
@@ -538,13 +538,19 @@ export class ShowEngine {
     this.particles.max = INTENSITY[q].maxParticles;
     this.needsResize = true;
     this.autoQ = { since: performance.now(), sum: 0, n: 0, goodFor: 0 };
+    this.renderScale = 1;
+    this.scaleQ = { since: 0, sum: 0, n: 0, goodFor: 0 };
     this.store.set({ quality: q });
   }
 
   /** Auto quality: step down when frames get slow, step back up after a long smooth stretch. */
   private autoQ = { since: 0, sum: 0, n: 0, goodFor: 0 };
   private adaptQuality(now: number, frameMs: number) {
-    if (this.store.get().intensity !== 'auto') return;
+    if (this.store.get().intensity !== 'auto') {
+      this.adaptScale(now, frameMs);
+      return;
+    }
+    if (this.quality === 'low') this.adaptScale(now, frameMs);
     const a = this.autoQ;
     a.sum += frameMs;
     a.n++;
@@ -563,6 +569,39 @@ export class ShowEngine {
     } else {
       a.goodFor = 0;
     }
+  }
+
+  /**
+   * The safety net for a chosen quality (and for Auto once it is at Low): when
+   * frames stay slow, the stage is drawn with fewer pixels (85 %, then 70 % of
+   * the quality's resolution) instead of stuttering; it climbs back after a
+   * long smooth stretch. The quality you picked (effects, particles) is kept.
+   */
+  private renderScale = 1;
+  private scaleQ = { since: 0, sum: 0, n: 0, goodFor: 0 };
+  private adaptScale(now: number, frameMs: number) {
+    const a = this.scaleQ;
+    if (!a.since) a.since = now;
+    a.sum += frameMs;
+    a.n++;
+    if (now - a.since < 2000) return;
+    const avg = a.sum / a.n;
+    a.since = now;
+    a.sum = 0;
+    a.n = 0;
+    if (document.hidden) return;
+    if (avg > 26 && this.renderScale > 0.71) {
+      this.renderScale = this.renderScale > 0.9 ? 0.85 : 0.7; // under ~38 fps
+      a.goodFor = 0;
+      this.needsResize = true;
+    } else if (avg < 18) {
+      a.goodFor += 2000;
+      if (a.goodFor >= 14000 && this.renderScale < 1) {
+        this.renderScale = this.renderScale < 0.8 ? 0.85 : 1;
+        a.goodFor = 0;
+        this.needsResize = true;
+      }
+    } else a.goodFor = 0;
   }
 
   setPerfHud(on: boolean) {
@@ -604,6 +643,7 @@ export class ShowEngine {
       quality: this.quality,
       canvas: this.canvas ? `${this.canvas.width}×${this.canvas.height}` : '-',
       dpr: r1(this.view.dpr),
+      renderScale: this.renderScale,
       particles: this.particles.count,
       heapMB: mem ? Math.round(mem.usedJSHeapSize / 1048576) : null,
     };
@@ -949,7 +989,7 @@ export class ShowEngine {
     const rect = c.getBoundingClientRect();
     const budget = INTENSITY[this.quality];
     const area = Math.max(1, rect.width * rect.height);
-    const dpr = Math.max(0.5, Math.min(window.devicePixelRatio || 1, budget.dpr, Math.sqrt(budget.maxPixels / area)));
+    const dpr = Math.max(0.5, Math.min(window.devicePixelRatio || 1, budget.dpr, Math.sqrt(budget.maxPixels / area)) * this.renderScale);
     const w = Math.max(1, Math.round(rect.width * dpr));
     const h = Math.max(1, Math.round(rect.height * dpr));
     if (c.width !== w || c.height !== h) {
@@ -974,6 +1014,7 @@ export class ShowEngine {
     }
   };
   private lastErrorT = 0;
+  private segTick = 0;
 
   private setSegSource(src: ImageBitmap | HTMLVideoElement | null) {
     if (this.segSource instanceof ImageBitmap && this.segSource !== src) this.segSource.close();
@@ -1017,7 +1058,12 @@ export class ShowEngine {
         // with a face in view the face landmarks place the tiara, so the pose model only runs now and then
         const faceGood = wantFace && this.face.present;
         const wantPose = !!caps?.pose && ((needHead && !faceGood) || this.poseTick++ % 4 === 0);
-        if (this.vision.submit(video, now, { pose: wantPose, seg: wantSeg, face: wantFace, keepFrame: wantSeg })) this.lastVideoTime = video.currentTime;
+        // while you are shown small in the corner (a world fills the stage), the
+        // person mask is only needed on every other frame: half the segmentation
+        // work and half the full-size frame copies. The vanish needs every one.
+        const segForVanish = trick === 'vanish' && this.tricks.vanish.needsSegmentation(true);
+        const segNow = wantSeg && (segForVanish || this.smallMe < 0.9 || !this.seg || this.segTick++ % 2 === 0);
+        if (this.vision.submit(video, now, { pose: wantPose, seg: segNow, face: wantFace, keepFrame: segNow })) this.lastVideoTime = video.currentTime;
       }
       const res = this.vision.take();
       if (res) {
@@ -1210,21 +1256,31 @@ export class ShowEngine {
     g.fillStyle = '#0b0618';
     g.fillRect(0, 0, v.w, v.h);
 
-    if (cameraLive) {
-      const layer = this.tricks.vanish.videoLayer(ctx) ?? this.video!;
-      if (v.letterboxed) this.drawBackdrop(g, layer);
+    // a full-stage scene behind you paints over the camera picture: skip it
+    const covered = this.trickList.some((tr) => tr.coversStage?.(ctx, tr.id === trick));
+    if (cameraLive && !covered) {
+      const vanishLayer = this.tricks.vanish.videoLayer(ctx);
+      const region = vanishLayer ? this.tricks.vanish.comp.region : null;
+      // the room stays live: the vanish composite (paced by the mask model) is
+      // only needed around you
+      const base = vanishLayer && !region ? vanishLayer : this.video!;
+      if (v.letterboxed) this.drawBackdrop(g, base);
       g.save();
       // mirror: like looking into a magic mirror
       g.translate(v.ox + v.videoW * v.scale, v.oy);
       g.scale(-v.scale, v.scale);
-      g.drawImage(layer, 0, 0, v.videoW, v.videoH);
+      g.drawImage(base, 0, 0, v.videoW, v.videoH);
+      if (vanishLayer && region) {
+        // same raw-video coordinates in both pictures
+        g.drawImage(vanishLayer, region.x, region.y, region.w, region.h, region.x, region.y, region.w, region.h);
+      }
       g.restore();
       if (v.letterboxed) this.featherEdges(g);
     }
     // fantasy colour grade + vignette: ONE pre-rendered layer, plain alpha
     // blending (a soft-light pass needs a destination read on the GPU, which
     // is costly over the whole stage on integrated graphics)
-    g.drawImage(this.overlay(), 0, 0, v.w, v.h);
+    if (!covered) g.drawImage(this.overlay(), 0, 0, v.w, v.h);
 
     // scenes behind the performer, then the performer back on top
     let behind = false;

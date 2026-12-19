@@ -11,10 +11,26 @@ _Last updated: 2026-12-19 · branch `phase7-cinematic` (from `phase3-awakening` 
 
 ## 12. EXACT NEXT STEP
 
-**P7-6 Elemental Magic in 3D (Dec 19): each element's heart, held in the casting
-palm, is real WebGL: a volumetric fire, faceted ice crystals, a rippling water orb with
-3D streams, a whirl of 3D leaves and petals, a plasma orb. Tested headless and pushed.
-Waiting for the user's verdict.**
+**P8 Performance + Paint the Air removed + Vanish (Dec 19): done, tested headless and
+pushed. Waiting for the user's real-laptop check with the P meter.**
+- Paint the Air removed completely (trick, command, illustration, icon, Pip lines and
+  their 61 voice clips; key B is free).
+- Tearing fix: the stage 2D context is no longer `desynchronized` (the raw camera
+  flashed through in bands on the user's Windows laptop).
+- WebGL layer: no MSAA (each inline stamp resolved the whole multisampled buffer);
+  High draws the GL layer at 1.25× (was 1.5×).
+- `Trick.coversStage()`: under an opaque full-stage world (Rose castle, butterfly
+  garden) the camera picture and colour grade are not drawn at all.
+- Butterflies: the per-frame canvas blur filter on the far flock is gone.
+- Resolution safety net (`ShowEngine.adaptScale`): with a manual quality (and Auto at
+  Low), slow frames (>26 ms avg over 2 s) drop the stage to 85 %, then 70 % of the
+  quality's resolution; it climbs back after 14 s under 18 ms. Shown in the P meter.
+- Segmentation: while you are shown small in the corner (a world fills the stage), the
+  mask model and the full-size frame copy run on every other vision frame.
+- Vanish: the room outside your (padded) box is drawn from the LIVE camera at full
+  frame rate; only the region around you uses the mask-synced composite (it was the whole
+  picture at the vision rate, ~10 fps on the user's laptop). The person layer is half
+  resolution. No ghost: fully vanished, the padded region is still all plate.
 Next (if approved): the user's choice. Open ideas: the Elements "worlds" (D2: Air
 and Light), Pip in WebGL, the 3D small flowers (tiara, Finale).
 
@@ -30,7 +46,7 @@ and Light), Pip in WebGL, the 3D small flowers (tiara, Finale).
 | 4 | Existing spell upgrades (flowers, dragons, phoenix, elements, rose, …) | 🔶 Phoenix v2 done (hat, Fire Awakening, Thunderbird); 3D flowers in Flower Ritual, Living Flower and Enchanted Rose; 3D butterflies; 3D dragons (hat, Frost Dragon, baby dragons); Elemental Magic 3D hearts |
 | 5 | New spells: Chronos, Aquaria, Wings of Transformation, Miniatura, Alchemia | ☐ |
 | 6 | UI transformation | ☐ |
-| 7 | Performance optimisation + quality scaling | ☐ |
+| 7 | Performance optimisation + quality scaling | 🔶 P8 done (GL stamps, covered stage, resolution safety net, segmentation cadence, vanish); real-GPU check pending |
 | 8 | Full regression testing | ☐ |
 
 ---
@@ -254,6 +270,11 @@ golden filigree phoenix image as style reference, not copied):
 
 ## 9. Tests performed
 
+P8 (Dec 19): tsc, eslint clean; vitest 101/101; pipVoice 2/2; build OK; full headless
+pass 0 page errors, all 4 layouts fit; per-spell render sweep before/after; Rose and
+butterfly garden screenshots identical with and without the covered-stage skip; vanish
+on the swaying-person feed: dissolve, fully gone (no ghost, no seam), reappear.
+
 Butterfly realism + new garden photos (Dec 19): tsc, eslint clean; vitest 101/101 (5 new
 wingbeat tests); build OK (ButterflyGL 4.1 KB gz). All new photos decode in the browser.
 Species sheet at spread / raised + banking / downstroke / perched in profile reviewed (fixed:
@@ -306,6 +327,7 @@ Baseline at f3a4b91, before any change:
 - 3D butterflies: real-GPU fps unverified (P meter); butterflies landing on you can only be seen with a real camera (open both palms, stay still); the glow while flying and the shadow when landed are still 2D; seen far off-centre, perspective makes one wing look broader than the other (real 3D, not a bug); Shadow Puppets' butterfly stays 2D.
 - 3D dragons: real-GPU fps unverified (P meter). The flight paths and timing are the same as the 2D dragons. While the Frost Dragon bursts out of the crystal, its tail trails straight down (as in 2D). Baby dragon: its scales are fine at this size and read as texture rather than individual scales. The boop, gaze-follow and two-fist goodbye need a real camera to try. The 3D overlay draws above Pip's bubble while a dragon passes it (same as the phoenix).
 - Elements 3D: real-GPU fps unverified (P meter). The volumetric fire is the heaviest shader (10 ray steps) and is slow under software rendering. Casting needs the real camera (open right palm, left-hand finger count to choose).
+- P8 performance: measured headless only (software GL, same 802×720 stage): render ms Rose 24→18, butterflies 56→36, hat dragon / baby dragon 40→27, Elements 43→40 (the fire shader dominates under software GL). Real-laptop fps unverified: needs the P meter. A fast sideways move (over ~8 % of the frame width within one vision frame) while invisible could briefly show an edge of you outside the vanish region; slow moves are covered.
 - 3D flowers: lavender stays 2D; tiara, Elements and Finale small flowers are still 2D. Rose: landed petals are 2D sprites.
 
 ## 11. Remaining tasks (plan)

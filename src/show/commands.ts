@@ -87,7 +87,7 @@ export interface CommandResult {
 
 /** a machine-readable description of the vocabulary (for an assistant's tool definition) */
 export const COMMAND_SCHEMA = {
-  'select-spell': { spell: ['ritual', 'vanish', 'butterflies', 'snowglobe', 'heart', 'elements', 'finale', 'living', 'hat', 'ghost', 'universe', 'dragon', 'rose', 'mirror', 'shadows', 'paint', 'fireflies'] },
+  'select-spell': { spell: ['ritual', 'vanish', 'butterflies', 'snowglobe', 'heart', 'elements', 'finale', 'living', 'hat', 'ghost', 'universe', 'dragon', 'rose', 'mirror', 'shadows', 'fireflies'] },
   'summon-wand': {},
   'dismiss-wand': {},
   'summon-flower': {},

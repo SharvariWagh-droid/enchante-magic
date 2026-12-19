@@ -42,13 +42,6 @@ export function TrickIcon({ id, size = 22 }: { id: TrickId; size?: number }) {
           <path {...P} d="M4 14c3-1 5-4 7-4l3-3 1 3 4 1-3 2c0 3-3 5-7 5-2 0-4-1-5-4Z" />
         </svg>
       );
-    case 'paint':
-      return (
-        <svg {...s}>
-          <path {...P} d="M3 18c3-6 6 2 9-4s5 1 9-5" />
-          <path {...P} d="M18 3l.8 1.8L21 5.5l-1.8.8L18 8l-.8-1.7L15 5.5l2.2-.7L18 3Z" />
-        </svg>
-      );
     case 'fireflies':
       return (
         <svg {...s}>

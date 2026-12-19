@@ -39,7 +39,10 @@ export class GLLayer {
     c.style.display = 'none';
     stage.parentElement?.insertBefore(c, stage.nextSibling);
     this.canvas = c;
-    this.renderer = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance', stencil: false });
+    // no MSAA: every inline stamp (renderRegion + drawImage) had to resolve the
+    // whole multisampled stage-sized buffer; the layer is drawn at up to 1.25×
+    // instead, which smooths edges well enough at a fraction of the cost
+    this.renderer = new THREE.WebGLRenderer({ canvas: c, antialias: false, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance', stencil: false });
     this.renderer.setClearColor(0x000000, 0);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 0.95;
@@ -111,7 +114,7 @@ export class GLLayer {
   }
 
   private resize(info: GLFrameInfo) {
-    const pr = Math.min(info.dpr, info.tier >= 2 ? 1.5 : info.tier === 1 ? 1 : 0.75);
+    const pr = Math.min(info.dpr, info.tier >= 2 ? 1.25 : info.tier === 1 ? 1 : 0.75);
     const key = `${info.w}x${info.h}@${pr}/${info.tier}`;
     if (key === this.sizeKey) return;
     this.sizeKey = key;

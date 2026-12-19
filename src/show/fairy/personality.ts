@@ -136,7 +136,7 @@ export interface FairyPersonality {
 
 type Pool = (cue: FairyCue) => FairyLine[];
 
-/** lines for the newer spells (Snow Globe, Shadow Puppets, Paint the Air, Firefly Bubbles, Time Freeze) */
+/** lines for the newer spells (Snow Globe, Shadow Puppets, Firefly Bubbles, Time Freeze) */
 export const MAGIC_LINES = {
   'snowglobe:hint': [
     { text: 'Bring your palms close together, like you’re holding a tiny ball… then slowly open them.', mood: 'helpful', action: 'point', hold: 4.6 },
@@ -178,22 +178,6 @@ export const MAGIC_LINES = {
     { text: 'A wolf! Listen to it howl at the moon! I am a little scared. Just a little.', mood: 'worried', action: 'surprise', hold: 3.8 },
   ],
   'shadows:butterfly': [{ text: 'Two hands, one butterfly! Look at it flutter across the wall!', mood: 'excited', action: 'celebrate', hold: 3.4 }],
-  'paint:hint': [
-    { text: 'Pinch your thumb and finger, and paint in the air! Open your hand to finish.', mood: 'helpful', action: 'point', hold: 4.4 },
-    { text: 'Pinch and draw! Make a star, a heart, or a circle. Let’s see what comes alive!', mood: 'excited', action: 'point', hold: 4.4 },
-  ],
-  'paint:painting': [
-    { text: 'Ooh, glowing ink! Keep going, artist!', mood: 'happy', hold: 2.8 },
-    { text: 'Look at that sparkly line! Very artistic. Very fairy.', mood: 'sly', hold: 2.8 },
-  ],
-  'paint:star': [{ text: 'A star! And now it’s a REAL star! Look how it shines!', mood: 'excited', action: 'celebrate', hold: 3.4 }],
-  'paint:heart': [{ text: 'A heart! It turned into a fluffy pink cloud! Aww!', mood: 'excited', action: 'celebrate', hold: 3.4 }],
-  'paint:circle': [{ text: 'A circle! It became a little moon! Goodnight, moon!', mood: 'excited', action: 'celebrate', hold: 3.4 }],
-  'paint:scribble': [
-    { text: 'Hmm… is it a dragon? A potato? Hehehe! I love it anyway!', mood: 'laughing', action: 'laugh', hold: 3.6 },
-    { text: 'A wiggly masterpiece! I’ll hang it in my fairy house.', mood: 'laughing', action: 'laugh', hold: 3.4 },
-  ],
-  'paint:clear': [{ text: 'Swish! Clean sky again. Paint something new!', mood: 'happy', hold: 2.8 }],
   'fireflies:hint': [
     { text: 'Cup your hands together, like you’re catching water. The fireflies will come to you!', mood: 'helpful', action: 'point', hold: 4.4 },
     { text: 'Psst… make a little cup with both hands. Fireflies love cosy places.', mood: 'sly', action: 'point', hold: 4.2 },
@@ -392,7 +376,6 @@ export const POOLS: Record<FairyCueKind, Pool> = {
     { text: "Me? Bored? Never. Okay, a little. Do some magic!", mood: 'sly' },
     { text: "Do you hear that? That’s the sound of magic waiting for you.", mood: 'sly' },
     { text: "I once raced a butterfly. It won. I let it win. Mostly.", mood: 'laughing', action: 'laugh' },
-    { text: "Try painting in the air with a pinch. Your drawings come alive!", mood: 'helpful' },
     { text: "Hum hum hum. A fairy song. It goes: hum hum hum.", mood: 'happy' },
   ],
   poke: () => [
@@ -845,7 +828,7 @@ export class ScriptedPersonality implements FairyPersonality {
       cue.kind === 'prank' ||
       (cue.kind === 'cloud' && cue.beat !== 'dizzy' && cue.beat !== 'sleepy') ||
       (cue.kind === 'vanish' && cue.beat !== 'still-gone' && cue.beat !== 'ready') ||
-      (cue.kind === 'magic' && !cue.key.endsWith(':hint') && cue.key !== 'paint:painting' && cue.key !== 'fireflies:pop');
+      (cue.kind === 'magic' && !cue.key.endsWith(':hint') && cue.key !== 'fireflies:pop');
     if (ctx.mode === 'guide' && !GUIDE_ALLOWED.has(cue.kind) && !story) return null;
     const cd = COOLDOWN[cue.kind] ?? 0;
     const last = this.lastAt.get(cue.kind);

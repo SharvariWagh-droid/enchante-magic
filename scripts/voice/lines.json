@@ -49,13 +49,6 @@
   "from": "src/show/tricks.ts"
  },
  {
-  "key": "00bawwp",
-  "text": "Aww!",
-  "tts": "Aww!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "00dngce",
   "text": "What prank?",
   "tts": "What prank?",
@@ -483,13 +476,6 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "02flbdd",
-  "text": "Ready for Paint the Air? Deep breath... and go!",
-  "tts": "Ready for Paint the Air? Deep breath... and go!",
-  "style": "happy",
-  "from": "pool"
- },
- {
   "key": "02hmiue",
   "text": "Pip is up to something...",
   "tts": "Pip is up to something...",
@@ -530,13 +516,6 @@
   "tts": "Waking up the face magic... loading the face tracker",
   "style": "guide",
   "from": "src/show/tricks/GhostTrick.ts"
- },
- {
-  "key": "02rhvyv",
-  "text": "Two fists wipe the sky",
-  "tts": "Two fists wipe the sky",
-  "style": "guide",
-  "from": "src/show/tricks/PaintTrick.ts"
  },
  {
   "key": "02u6yks",
@@ -654,13 +633,6 @@
   "key": "03mbket",
   "text": "Two hands, one butterfly!",
   "tts": "Two hands, one butterfly!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "03nydgy",
-  "text": "Pinch your thumb and finger, and paint in the air!",
-  "tts": "Pinch your thumb and finger, and paint in the air!",
   "style": "encourage",
   "from": "src/show/fairy/personality.ts"
  },
@@ -805,13 +777,6 @@
   "from": "src/show/ShowEngine.ts"
  },
  {
-  "key": "04ain2d",
-  "text": "Try painting in the air with a pinch.",
-  "tts": "Try painting in the air with a pinch.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "04b5sez",
   "text": "There is no cloud.",
   "tts": "There is no cloud.",
@@ -838,13 +803,6 @@
   "tts": "Back from the land of invisible things.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "04dqmg9",
-  "text": "Draw slowly for smooth lines.",
-  "tts": "Draw slowly for smooth lines.",
-  "style": "guide",
-  "from": "src/show/tricks.ts"
  },
  {
   "key": "04eowqj",
@@ -1166,20 +1124,6 @@
   "text": "A panda cub! Quick, nobody tell the hat how big it is.",
   "tts": "A panda cub! Quick, nobody tell the hat how big it is.",
   "style": "mischief",
-  "from": "pool"
- },
- {
-  "key": "0673ka0",
-  "text": "Pinch your thumb and index finger together.",
-  "tts": "Pinch your thumb and index finger together.",
-  "style": "guide",
-  "from": "src/show/tricks.ts"
- },
- {
-  "key": "0684z98",
-  "text": "Ooh, glowing ink! Keep going, artist!",
-  "tts": "ooooh, glowing ink! Keep going, artist!",
-  "style": "happy",
   "from": "pool"
  },
  {
@@ -1561,13 +1505,6 @@
   "from": "pool"
  },
  {
-  "key": "07qf1q1",
-  "text": "I love it anyway!",
-  "tts": "I love it anyway!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "07qiha1",
   "text": "AURELION! She hasn't flown in a thousand years... Again? Hehe.",
   "tts": "aurelion! She hasn't flown in a thousand years... Again? Hehe.",
@@ -1799,13 +1736,6 @@
   "from": "src/show/tricks.ts"
  },
  {
-  "key": "08t9kuk",
-  "text": "Pinch your thumb and finger, and paint in the air! Open your hand to finish.",
-  "tts": "Pinch your thumb and finger, and paint in the air! Open your hand to finish.",
-  "style": "guide",
-  "from": "pool"
- },
- {
   "key": "08wq1sy",
   "text": "It's off to find its friends.",
   "tts": "It's off to find its friends.",
@@ -1902,13 +1832,6 @@
   "tts": "ooooh, a snow globe! Is that you in there? You look so cosy!",
   "style": "surprised",
   "from": "pool"
- },
- {
-  "key": "09iyvd4",
-  "text": "Keep going, artist!",
-  "tts": "Keep going, artist!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "09jtbns",
@@ -2247,13 +2170,6 @@
   "from": "pool"
  },
  {
-  "key": "0b8ydgy",
-  "text": "Pinch and draw! Make a star, a heart, or a circle. Let's see what comes alive!",
-  "tts": "Pinch and draw! Make a star, a heart, or a circle. Let's see what comes alive!",
-  "style": "excited",
-  "from": "pool"
- },
- {
   "key": "0b9dvgj",
   "text": "The hat is rumbling...",
   "tts": "The hat is rumbling...",
@@ -2534,13 +2450,6 @@
   "from": "pool"
  },
  {
-  "key": "0cqivaa",
-  "text": "Ooh, Paint the Air! My favourite. They're all my favourite.",
-  "tts": "ooooh, Paint the Air! My favourite. They're all my favourite.",
-  "style": "excited",
-  "from": "pool"
- },
- {
   "key": "0cqyuk6",
   "text": "A command must be an object with a \"type\".",
   "tts": "A command must be an object with a \"type\".",
@@ -2695,13 +2604,6 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "0db7g0k",
-  "text": "A star! And now it's a REAL star! Look how it shines!",
-  "tts": "A star! And now it's a real star! Look how it shines!",
-  "style": "excited",
-  "from": "pool"
- },
- {
   "key": "0dd6ssd",
   "text": "Secret level: lift your casting palm from low to high, like a growing tree!",
   "tts": "Secret level: lift your casting palm from low to high, like a growing tree!",
@@ -2756,13 +2658,6 @@
   "tts": "It's coming out of the mirror!",
   "style": "encourage",
   "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "0dn5lgj",
-  "text": "Swish! Clean sky again. Paint something new!",
-  "tts": "Swish! Clean sky again. Paint something new!",
-  "style": "happy",
-  "from": "pool"
  },
  {
   "key": "0doqfjm",
@@ -3052,13 +2947,6 @@
   "from": "src/show/tricks.ts"
  },
  {
-  "key": "0eqe1a7",
-  "text": "Paint the Air. Good choice, magician.",
-  "tts": "Paint the Air. Good choice, magician.",
-  "style": "mischief",
-  "from": "pool"
- },
- {
   "key": "0era4ia",
   "text": "Ooh, Vanishing Spell! My favourite. They're all my favourite.",
   "tts": "ooooh, Vanishing Spell! My favourite. They're all my favourite.",
@@ -3083,13 +2971,6 @@
   "key": "0evh72b",
   "text": "Ta-daaa!",
   "tts": "Ta-daaa!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "0evy93v",
-  "text": "A circle!",
-  "tts": "A circle!",
   "style": "encourage",
   "from": "src/show/fairy/personality.ts"
  },
@@ -3304,13 +3185,6 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "0giq1wy",
-  "text": "Paint a star, a heart or a circle! Two fists wipe the sky",
-  "tts": "Paint a star, a heart or a circle! Two fists wipe the sky",
-  "style": "guide",
-  "from": "src/show/tricks/PaintTrick.ts"
- },
- {
   "key": "0gnggt4",
   "text": "I LOVE it!",
   "tts": "I love it!",
@@ -3395,13 +3269,6 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "0h5oxix",
-  "text": "Painting...",
-  "tts": "Painting...",
-  "style": "guide",
-  "from": "src/show/tricks/PaintTrick.ts"
- },
- {
   "key": "0h6l6lr",
   "text": "Hatch the dragon first.",
   "tts": "Hatch the dragon first.",
@@ -3449,13 +3316,6 @@
   "tts": "The stage is reset.",
   "style": "guide",
   "from": "src/show/ShowEngine.ts"
- },
- {
-  "key": "0heq6qm",
-  "text": "Very artistic.",
-  "tts": "Very artistic.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0hfelmb",
@@ -3603,13 +3463,6 @@
   "tts": "Vanishing Spell! hehehe, this one is so much fun.",
   "style": "mischief",
   "from": "pool"
- },
- {
-  "key": "0hxtzs0",
-  "text": "Painting... open your hand to bring it to life",
-  "tts": "Painting... open your hand to bring it to life",
-  "style": "guide",
-  "from": "src/show/tricks/PaintTrick.ts"
  },
  {
   "key": "0hxwum4",
@@ -4053,13 +3906,6 @@
   "from": "pool"
  },
  {
-  "key": "0k3jpgf",
-  "text": "Look at that sparkly line! Very artistic. Very fairy.",
-  "tts": "Look at that sparkly line! Very artistic. Very fairy.",
-  "style": "mischief",
-  "from": "pool"
- },
- {
   "key": "0k483b0",
   "text": "Another wish?",
   "tts": "Another wish?",
@@ -4396,13 +4242,6 @@
   "from": "pool"
  },
  {
-  "key": "0lt7b7v",
-  "text": "Make a star, a heart, or a circle.",
-  "tts": "Make a star, a heart, or a circle.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "0lxpvnv",
   "text": "Sunflower... smells like magic!",
   "tts": "Sunflower... smells like magic!",
@@ -4464,20 +4303,6 @@
   "tts": "ooooh, is it going to rain? Twist your wrist to open it, quick!",
   "style": "mischief",
   "from": "pool"
- },
- {
-  "key": "0mbdie5",
-  "text": "Hmm...",
-  "tts": "Hmm...",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "0mc6908",
-  "text": "I'll hang it in my fairy house.",
-  "tts": "I'll hang it in my fairy house.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0mctzr9",
@@ -4555,13 +4380,6 @@
   "tts": "This browser does not support WebAssembly, which the hand-tracking models need.",
   "style": "guide",
   "from": "src/show/ShowEngine.ts"
- },
- {
-  "key": "0mrbt1r",
-  "text": "Paint with light, and your drawing comes alive",
-  "tts": "Paint with light, and your drawing comes alive",
-  "style": "guide",
-  "from": "src/show/tricks.ts"
  },
  {
   "key": "0mswd6v",
@@ -4718,13 +4536,6 @@
   "from": "pool"
  },
  {
-  "key": "0ncwjgk",
-  "text": "Ooh, Paint the Air. Let me just fluff my wings first.",
-  "tts": "ooooh, Paint the Air. Let me just fluff my wings first.",
-  "style": "warm",
-  "from": "pool"
- },
- {
   "key": "0ncwzb4",
   "text": "The release needs both hands to move toward the camera quickly, together.",
   "tts": "The release needs both hands to move toward the camera quickly, together.",
@@ -4856,13 +4667,6 @@
   "tts": "The water is swirling all by itself...",
   "style": "guide",
   "from": "src/show/awakening/Awakening.ts"
- },
- {
-  "key": "0nvfeo9",
-  "text": "And now it's a REAL star!",
-  "tts": "And now it's a real star!",
-  "style": "surprised",
-  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0nxjask",
@@ -5502,13 +5306,6 @@
   "from": "pool"
  },
  {
-  "key": "0rmeesz",
-  "text": "A heart! It turned into a fluffy pink cloud! Aww!",
-  "tts": "A heart! It turned into a fluffy pink cloud! Aww!",
-  "style": "excited",
-  "from": "pool"
- },
- {
   "key": "0rndiw4",
   "text": "That tickled the magic just right.",
   "tts": "That tickled the magic just right.",
@@ -5695,13 +5492,6 @@
   "text": "I am NOT calm!",
   "tts": "I am not calm!",
   "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "0stby8l",
-  "text": "is it a dragon?",
-  "tts": "is it a dragon?",
-  "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
  {
@@ -6174,13 +5964,6 @@
   "from": "src/show/tricks.ts"
  },
  {
-  "key": "0vahp2t",
-  "text": "Pinch your thumb and index finger, then move to paint",
-  "tts": "Pinch your thumb and index finger, then move to paint",
-  "style": "guide",
-  "from": "src/show/tricks/PaintTrick.ts"
- },
- {
   "key": "0vfqbrg",
   "text": "Hehehe...",
   "tts": "hehehe...",
@@ -6550,13 +6333,6 @@
   "tts": "just a fairy, fluttering...",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "0x3lae8",
-  "text": "Hmm... is it a dragon? A potato? Hehehe! I love it anyway!",
-  "tts": "Hmm... is it a dragon? A potato? hehehe! I love it anyway!",
-  "style": "mischief",
-  "from": "pool"
  },
  {
   "key": "0x4a8u8",
@@ -7357,13 +7133,6 @@
   "from": "src/show/tricks/DragonEggTrick.ts"
  },
  {
-  "key": "112x5q8",
-  "text": "Paint something new!",
-  "tts": "Paint something new!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "114jss6",
   "text": "The enchanted rose!",
   "tts": "The enchanted rose!",
@@ -7693,20 +7462,6 @@
   "from": "pool"
  },
  {
-  "key": "12vce80",
-  "text": "It became a little moon!",
-  "tts": "It became a little moon!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "12w6rh5",
-  "text": "It turned into a fluffy pink cloud!",
-  "tts": "It turned into a fluffy pink cloud!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "12xddk9",
   "text": "Did anyone notice?",
   "tts": "Did anyone notice?",
@@ -7966,13 +7721,6 @@
   "from": "src/show/ShowEngine.ts"
  },
  {
-  "key": "14999j8",
-  "text": "Move your hand to paint glowing ink in the air.",
-  "tts": "Move your hand to paint glowing ink in the air.",
-  "style": "guide",
-  "from": "src/show/tricks.ts"
- },
- {
   "key": "149vw9j",
   "text": "It won't open by staring at it!",
   "tts": "It won't open by staring at it!",
@@ -8041,13 +7789,6 @@
   "tts": "Keep it cosy in your hands.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "14q7lci",
-  "text": "Paint the Air! Hehehe, this one is SO much fun.",
-  "tts": "Paint the Air! hehehe, this one is so much fun.",
-  "style": "mischief",
-  "from": "pool"
  },
  {
   "key": "14qvfho",
@@ -8337,13 +8078,6 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "1620p1z",
-  "text": "A star!",
-  "tts": "A star!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "1635dtw",
   "text": "Hello, little snowy owl! Welcome to the show!",
   "tts": "Hello, little snowy owl! Welcome to the show!",
@@ -8575,13 +8309,6 @@
   "from": "pool"
  },
  {
-  "key": "17cr7l8",
-  "text": "Paint the Air",
-  "tts": "Paint the Air",
-  "style": "guide",
-  "from": "src/show/tricks.ts"
- },
- {
   "key": "17d8997",
   "text": "It's snowing.",
   "tts": "It's snowing.",
@@ -8645,13 +8372,6 @@
   "from": "src/show/tricks/LivingFlowerTrick.ts"
  },
  {
-  "key": "17kf0n0",
-  "text": "Paint a star, a heart or a circle!",
-  "tts": "Paint a star, a heart or a circle!",
-  "style": "encourage",
-  "from": "src/show/tricks/PaintTrick.ts"
- },
- {
   "key": "17lktce",
   "text": "Hehe, wrong one! Your left hand, please.",
   "tts": "Hehe, wrong one! Your left hand, please.",
@@ -8699,13 +8419,6 @@
   "tts": "Very fashionable.",
   "style": "guide",
   "from": "src/show/universe/photos.ts"
- },
- {
-  "key": "17tanqj",
-  "text": "A heart!",
-  "tts": "A heart!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "17tnzns",
@@ -8873,13 +8586,6 @@
   "text": "Mars?! It's very red and very dusty and very NOT home. Fixing it, fixing it!",
   "tts": "Mars?! It's very red and very dusty and very not home. Fixing it, fixing it!",
   "style": "surprised",
-  "from": "pool"
- },
- {
-  "key": "18ie2nz",
-  "text": "A circle! It became a little moon! Goodnight, moon!",
-  "tts": "A circle! It became a little moon! Goodnight, moon!",
-  "style": "excited",
   "from": "pool"
  },
  {
@@ -9056,13 +8762,6 @@
   "tts": "Never.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "18xcvah",
-  "text": "Two fists to wipe the sky clean.",
-  "tts": "Two fists to wipe the sky clean.",
-  "style": "guide",
-  "from": "src/show/tricks.ts"
  },
  {
   "key": "18y2r9y",
@@ -9464,13 +9163,6 @@
   "from": "pool"
  },
  {
-  "key": "1b0n1r8",
-  "text": "A star becomes a star, a heart a pink cloud, a circle a moon!",
-  "tts": "A star becomes a star, a heart a pink cloud, a circle a moon!",
-  "style": "encourage",
-  "from": "src/show/tricks.ts"
- },
- {
   "key": "1b1rnxz",
   "text": "Bye-bye, little cloud! It's off to find its friends.",
   "tts": "Bye-bye, little cloud! It's off to find its friends.",
@@ -9546,13 +9238,6 @@
   "tts": "You know what this room needs?",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "1bhoomc",
-  "text": "Paint the Air? Fancy! Let's do it.",
-  "tts": "Paint the Air? Fancy! Let's do it.",
-  "style": "warm",
-  "from": "pool"
  },
  {
   "key": "1bi9z5p",
@@ -9833,13 +9518,6 @@
   "tts": "Tulip! It's even prettier than me. Almost.",
   "style": "mischief",
   "from": "pool"
- },
- {
-  "key": "1d12hft",
-  "text": "Open your hand to finish.",
-  "tts": "Open your hand to finish.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1d18ddz",
@@ -10416,13 +10094,6 @@
   "from": "pool"
  },
  {
-  "key": "1fqkw8j",
-  "text": "Ooh, glowing ink!",
-  "tts": "ooooh, glowing ink!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "1fsufco",
   "text": "It's like holding a tiny winter.",
   "tts": "It's like holding a tiny winter.",
@@ -10547,13 +10218,6 @@
   "tts": "A horse made of space dust!",
   "style": "encourage",
   "from": "src/show/universe/photos.ts"
- },
- {
-  "key": "1gex4u2",
-  "text": "open your hand to bring it to life",
-  "tts": "open your hand to bring it to life",
-  "style": "guide",
-  "from": "src/show/tricks/PaintTrick.ts"
  },
  {
   "key": "1ggy498",
@@ -10850,13 +10514,6 @@
   "from": "src/show/tricks/RoseTrick.ts"
  },
  {
-  "key": "1hp4qf2",
-  "text": "Let's see what comes alive!",
-  "tts": "Let's see what comes alive!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "1hqcyt4",
   "text": "Whoa...",
   "tts": "Whoa...",
@@ -11144,13 +10801,6 @@
   "from": "pool"
  },
  {
-  "key": "1itcosg",
-  "text": "Paint the Air! Ooh, I've been waiting for this one.",
-  "tts": "Paint the Air! ooooh, I've been waiting for this one.",
-  "style": "excited",
-  "from": "pool"
- },
- {
   "key": "1iupxw1",
   "text": "excited.",
   "tts": "excited.",
@@ -11303,13 +10953,6 @@
   "tts": "A dragon egg!",
   "style": "encourage",
   "from": "src/show/tricks/DragonEggTrick.ts"
- },
- {
-  "key": "1jh4z9e",
-  "text": "Very fairy.",
-  "tts": "Very fairy.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1jl8s09",
@@ -11487,13 +11130,6 @@
   "from": "pool"
  },
  {
-  "key": "1kqp0hj",
-  "text": "Look at that sparkly line!",
-  "tts": "Look at that sparkly line!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "1ksgbx0",
   "text": "Secret level: move your casting hand in a big circle!",
   "tts": "Secret level: move your casting hand in a big circle!",
@@ -11541,13 +11177,6 @@
   "tts": "There you are! Welcome back, all in one piece!",
   "style": "excited",
   "from": "pool"
- },
- {
-  "key": "1l6v3nm",
-  "text": "Open your hand to finish the drawing.",
-  "tts": "Open your hand to finish the drawing.",
-  "style": "guide",
-  "from": "src/show/tricks.ts"
  },
  {
   "key": "1l76yps",
@@ -12187,13 +11816,6 @@
   "from": "src/show/tricks/HeartTrick.ts"
  },
  {
-  "key": "1nzrm18",
-  "text": "A wiggly masterpiece!",
-  "tts": "A wiggly masterpiece!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "1nzzpaz",
   "text": "Ooh, a White Rose. So pretty!",
   "tts": "ooooh, a White Rose. So pretty!",
@@ -12220,13 +11842,6 @@
   "tts": "Oh, hello there, beluga!",
   "style": "excited",
   "from": "pool"
- },
- {
-  "key": "1o69j85",
-  "text": "Your drawings come alive!",
-  "tts": "Your drawings come alive!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1o6tq8n",
@@ -12642,13 +12257,6 @@
   "from": "pool"
  },
  {
-  "key": "1qf915v",
-  "text": "Try painting in the air with a pinch. Your drawings come alive!",
-  "tts": "Try painting in the air with a pinch. Your drawings come alive!",
-  "style": "encourage",
-  "from": "pool"
- },
- {
   "key": "1qfxv4w",
   "text": "Is it...",
   "tts": "Is it...",
@@ -12836,13 +12444,6 @@
   "tts": "ooooh! Look at those sparkles! Did you see them?!",
   "style": "surprised",
   "from": "pool"
- },
- {
-  "key": "1r4vdt6",
-  "text": "Goodnight, moon!",
-  "tts": "Goodnight, moon!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1r5gyjv",
@@ -13510,13 +13111,6 @@
   "from": "src/show/tricks/UniverseTrick.ts"
  },
  {
-  "key": "1u24hh3",
-  "text": "Clean sky again.",
-  "tts": "Clean sky again.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "1u4t31r",
   "text": "That's a galaxy.",
   "tts": "That's a galaxy.",
@@ -13564,13 +13158,6 @@
   "tts": "Flowers belong to the Enchanted Flower Ritual.",
   "style": "guide",
   "from": "src/show/ShowEngine.ts"
- },
- {
-  "key": "1uifr6v",
-  "text": "Pinch and draw!",
-  "tts": "Pinch and draw!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1ujlpaq",
@@ -13676,13 +13263,6 @@
   "tts": "Hey, that one's home!",
   "style": "encourage",
   "from": "src/show/universe/photos.ts"
- },
- {
-  "key": "1v0qi2w",
-  "text": "A potato?",
-  "tts": "A potato?",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1v1k9b9",
@@ -14376,13 +13956,6 @@
   "tts": "The rain turned into butterflies!",
   "style": "surprised",
   "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "1ye1sjn",
-  "text": "A wiggly masterpiece! I'll hang it in my fairy house.",
-  "tts": "A wiggly masterpiece! I'll hang it in my fairy house.",
-  "style": "mischief",
-  "from": "pool"
  },
  {
   "key": "1yfdz99",

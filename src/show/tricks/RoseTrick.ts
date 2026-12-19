@@ -340,6 +340,10 @@ export class RoseTrick implements Trick {
     return true;
   }
 
+  coversStage(ctx: FrameContext, active: boolean): boolean {
+    return active && this.castleK >= 0.999 && !!ctx.segmentation;
+  }
+
   render(g: CanvasRenderingContext2D, ctx: FrameContext, active: boolean) {
     if (!active || this.phase === 'idle' || !this.species) return;
     const stageT = g.getTransform();

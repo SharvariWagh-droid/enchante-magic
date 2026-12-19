@@ -243,12 +243,6 @@ export function GestureIllustration({ kind }: { kind: IllustrationKind }) {
           <path d="M150 60c6-4 10-14 14-12 2 6-2 14-8 18" className="gi-ring" />
         </>
       )}
-      {kind === 'paint' && (
-        <>
-          <Hand x={92} y={92} fingers={[false, false, false, true, true]} rotate={-15} scale={0.9} />
-          <path d="M60 50c20-20 40 10 60-6s30 8 40-4" className="gi-ring anim-grow" />
-        </>
-      )}
       {kind === 'cup' && (
         <>
           <Hand x={82} y={88} fingers={OPEN} left rotate={60} scale={0.85} />

@@ -89,13 +89,13 @@ export class VanishCompositor {
     if (vw === this.vw && vh === this.vh) return;
     this.vw = vw;
     this.vh = vh;
-    for (const c of [this.out, this.person]) {
-      c.width = vw;
-      c.height = vh;
-    }
+    this.out.width = vw;
+    this.out.height = vh;
     const pw = Math.round(vw / 2);
     const ph = Math.round(vh / 2);
-    for (const c of [this.plate, this.hole, this.filled]) {
+    // the person layer only ever holds the (half-resolution) plate: keep it at
+    // half resolution too, a quarter of the pixels to clear, fill and mask
+    for (const c of [this.plate, this.hole, this.filled, this.person]) {
       c.width = pw;
       c.height = ph;
     }
@@ -330,6 +330,7 @@ export class VanishCompositor {
     this.hidden = progress >= 0.999;
     this.dirty = true;
     this.personBox = personPixels > 50 ? { u0, v0, u1, v1 } : null;
+    this.updateRegion(now);
     this.maskC!.getContext('2d')!.putImageData(this.maskData!, 0, 0);
     this.visC!.getContext('2d')!.putImageData(this.visData!, 0, 0);
     this.edgeC!.getContext('2d')!.putImageData(this.edgeData!, 0, 0);
@@ -351,6 +352,35 @@ export class VanishCompositor {
     this.plateG.drawImage(this.hole, 0, 0);
     this.plateG.globalAlpha = 1;
     this.plateCoverage = seenCells / (mw * mh);
+  }
+
+  /**
+   * The part of the frame (raw video px) where the composite differs from the
+   * live camera: the person's box, joined with the previous one (so a moving
+   * person stays inside it) plus a wide margin for the dilation, the rim and
+   * the flames. Outside it the room is shown LIVE, at the full frame rate,
+   * instead of at the (slower) rate of the mask model. null = use the whole
+   * composite (no person found for a while: the safe, old behaviour).
+   */
+  region: { x: number; y: number; w: number; h: number } | null = null;
+  private prevBox: { u0: number; v0: number; u1: number; v1: number } | null = null;
+  private boxAt = -1e9;
+  private updateRegion(now: number) {
+    const b = this.personBox;
+    if (!b) {
+      // a missed mask keeps the last region briefly; then fall back to all of it
+      if (now - this.boxAt > 1200) this.region = null;
+      return;
+    }
+    const p = this.prevBox && now - this.boxAt < 400 ? this.prevBox : b;
+    this.prevBox = b;
+    this.boxAt = now;
+    const m = 0.08;
+    const u0 = Math.max(0, Math.min(b.u0, p.u0) - m);
+    const v0 = Math.max(0, Math.min(b.v0, p.v0) - m * 1.4);
+    const u1 = Math.min(1, Math.max(b.u1, p.u1) + m);
+    const v1 = Math.min(1, Math.max(b.v1, p.v1) + m);
+    this.region = { x: u0 * this.vw, y: v0 * this.vh, w: (u1 - u0) * this.vw, h: (v1 - v0) * this.vh };
   }
 
   private scan: HTMLCanvasElement | null = null;
@@ -498,14 +528,16 @@ export class VanishCompositor {
     if (!this.visC) return this.out;
     this.fillPlate();
     const pg = this.personG;
-    pg.globalCompositeOperation = 'source-over';
-    pg.clearRect(0, 0, vw, vh);
-    pg.drawImage(this.filled, 0, 0, vw, vh);
+    const pw = this.person.width;
+    const ph = this.person.height;
+    pg.globalCompositeOperation = 'copy';
+    pg.drawImage(this.filled, 0, 0);
     pg.globalCompositeOperation = 'destination-in';
     pg.imageSmoothingEnabled = true;
-    pg.drawImage(this.visC, 0, 0, vw, vh);
+    pg.drawImage(this.visC, 0, 0, pw, ph);
     pg.globalCompositeOperation = 'source-over';
-    g.drawImage(this.person, 0, 0);
+    g.imageSmoothingEnabled = true;
+    g.drawImage(this.person, 0, 0, vw, vh);
     if (glow && this.edgeC && !this.hidden) {
       g.drawImage(this.edgeC, 0, 0, vw, vh);
       // bloom: a slightly larger additive copy reads as heat without ctx.filter
@@ -519,6 +551,8 @@ export class VanishCompositor {
   }
 
   reset() {
+    this.region = null;
+    this.prevBox = null;
     this.plateCoverage = 0;
     this.seen?.fill(0);
     this.plateG.clearRect(0, 0, this.plate.width, this.plate.height);
