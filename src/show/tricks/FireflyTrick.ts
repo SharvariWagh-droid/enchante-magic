@@ -62,6 +62,15 @@ function bubbleSprite() {
   });
 }
 
+/** distance from point p to the segment a–b */
+function segDist(a: Vec2, b: Vec2, p: Vec2) {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const L = dx * dx + dy * dy;
+  const k = L ? clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / L) : 0;
+  return Math.hypot(a.x + dx * k - p.x, a.y + dy * k - p.y);
+}
+
 const SURPRISES = ['butterflies', 'stars', 'hearts', 'petals'] as const;
 
 /**
@@ -85,6 +94,9 @@ export class FireflyTrick implements Trick {
   private lastBlow = 0;
   private sizeHist = new Map<string, { t: number; s: number }[]>();
   private blowSaid = false;
+  /** seconds the cup has been open/lost (the cup survives short tracking drop-outs) */
+  private cupLost = 0;
+  private prevTip = new Map<string, Vec2>();
 
   enter() {
     this.reset();
@@ -102,12 +114,17 @@ export class FireflyTrick implements Trick {
     this.hinted = false;
     this.blowSaid = false;
     this.sizeHist.clear();
+    this.prevTip.clear();
+    this.cupLost = 0;
   }
 
   private spawnFly(ctx: FrameContext) {
     const v = ctx.view;
-    const side = Math.random() < 0.5;
-    this.flies.push({ x: side ? rand(-20, v.w * 0.2) : rand(v.w * 0.8, v.w + 20), y: rand(v.h * 0.2, v.h * 0.9), vx: 0, vy: 0, phase: rand(0, 10), bubble: null, free: true });
+    // from the dark edges of the room, or out of nowhere among the others
+    const edge = Math.random();
+    const x = edge < 0.35 ? rand(-20, v.w * 0.15) : edge < 0.7 ? rand(v.w * 0.85, v.w + 20) : rand(0, v.w);
+    const y = edge < 0.7 ? rand(v.h * 0.1, v.h * 0.95) : rand(v.h * 0.05, v.h * 0.35);
+    this.flies.push({ x, y, vx: 0, vy: 0, phase: rand(0, 10), bubble: null, free: true });
   }
 
   update(ctx: FrameContext, active: boolean) {
@@ -121,13 +138,23 @@ export class FireflyTrick implements Trick {
         this.hinted = true;
         ctx.fairy({ kind: 'magic', key: 'fireflies:hint' });
       }
-      // a few fireflies always wander about the room
-      while (this.flies.filter((f) => f.bubble === null).length < 8 + Math.round(10 * ctx.intensity)) this.spawnFly(ctx);
+      // a whole swarm of fireflies wanders about the room (more stream in while you cup your hands)
+      const want = Math.round((this.cupped ? 45 : 28) + 30 * ctx.intensity);
+      let free = this.flies.filter((f) => f.bubble === null).length;
+      for (let k = 0; free < want && k < 3; k++, free++) this.spawnFly(ctx);
       const size = l && r ? (l.size + r.size) / 2 : 0;
       const d = l && r ? Math.hypot(l.palm.x - r.palm.x, l.palm.y - r.palm.y) / size : 99;
-      const cup = !!(l && r && d < 2.1 && l.features.shape !== 'fist' && r.features.shape !== 'fist');
+      // hysteresis: close to cup, clearly apart to open
+      const near = l && r && l.features.shape !== 'fist' && r.features.shape !== 'fist' && d < (this.cupped ? 2.9 : 2.3);
+      if (near) this.cupLost = 0;
+      else this.cupLost += dt;
+      // the cup stays through a short tracking drop-out; it opens once both hands are seen apart,
+      // and is quietly forgotten if the hands are gone for a while
+      const opened = !!(l && r) && this.cupLost > 0.2;
+      const gone = this.cupLost > 1.2;
+      const cup = this.cupped ? !(opened || gone) : !!near;
+      if (cup && l && r) this.cupAt = ctx.map({ x: (l.palm.x + r.palm.x) / 2, y: (l.palm.y + r.palm.y) / 2 - size * 0.2 });
       if (cup) {
-        this.cupAt = ctx.map({ x: (l!.palm.x + r!.palm.x) / 2, y: (l!.palm.y + r!.palm.y) / 2 - size * 0.2 });
         if (!this.cupped) {
           this.cupped = true;
           this.cupSince = t;
@@ -140,10 +167,10 @@ export class FireflyTrick implements Trick {
       } else if (this.cupped) {
         this.cupped = false;
         // opened: the gathered fireflies float off, each in a bubble
-        const caught = this.flies.filter((f) => f.bubble === null && Math.hypot(f.x - this.cupAt.x, f.y - this.cupAt.y) < v.unit * 0.2);
-        if (this.gathered && caught.length >= 3 && l && r) {
-          for (const f of caught.slice(0, 18)) {
-            const b = this.addBubble(t, f.x, f.y, rand(-60, 60), rand(-130, -60), v.unit * rand(0.04, 0.07), true);
+        const caught = this.flies.filter((f) => f.bubble === null && Math.hypot(f.x - this.cupAt.x, f.y - this.cupAt.y) < v.unit * 0.3);
+        if (this.gathered && caught.length >= 3 && opened) {
+          for (const f of caught.slice(0, 30)) {
+            const b = this.addBubble(t, f.x, f.y, rand(-150, 150), rand(-170, -50), v.unit * rand(0.04, 0.07), true);
             f.bubble = b.id;
             f.free = false;
           }
@@ -166,13 +193,18 @@ export class FireflyTrick implements Trick {
           this.blow(ctx, h);
         }
       }
-      // pop: a fingertip touches a bubble
+      // pop: a fingertip (or the palm) touches a bubble; the finger's path since the last frame
+      // counts too, so a quick jab does not pass through a bubble between two frames
       for (const h of [l, r]) {
         if (!h) continue;
         const tip = ctx.map(h.lm[8]);
+        const prev = this.prevTip.get(h.side) ?? tip;
+        this.prevTip.set(h.side, tip);
+        const palm = ctx.map(h.palm);
         for (const b of this.bubbles) {
-          if (t - b.born < 900) continue;
-          if (Math.hypot(tip.x - b.x, tip.y - b.y) < b.r * 1.05) {
+          if (t - b.born < 700) continue;
+          const reach = b.r * 1.25;
+          if (segDist(prev, tip, b) < reach || (!this.cupped && Math.hypot(palm.x - b.x, palm.y - b.y) < b.r * 1.1)) {
             this.pop(ctx, b);
             break;
           }
@@ -221,7 +253,7 @@ export class FireflyTrick implements Trick {
   private addBubble(t: number, x: number, y: number, vx: number, vy: number, r: number, hasFly: boolean) {
     const b: Bubble = { id: this.nextId++, x, y, vx, vy, r, born: t, spin: rand(0, 6), hasFly };
     this.bubbles.push(b);
-    if (this.bubbles.length > 40) this.bubbles.shift();
+    if (this.bubbles.length > 50) this.bubbles.shift();
     return b;
   }
 

@@ -7,6 +7,8 @@ describe('rose thorn trap', () => {
     expect(pushingOut(0.62, 0)).toBe(true);
     // far from the camera: hands close in the frame, but wide for the size of the person
     expect(pushingOut(0.4, 0.08)).toBe(true);
+    // a tiny (misdetected) head does not make a small spread count
+    expect(pushingOut(0.28, 0.017)).toBe(false);
   });
   it('vines grow from the floor up and stay round the body', () => {
     const v = new ThornVines();

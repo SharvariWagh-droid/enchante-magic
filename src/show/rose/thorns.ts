@@ -237,5 +237,7 @@ export class ThornVines {
  * push is far apart for the frame, or for the size of the person.
  */
 export function pushingOut(spread: number, headW: number) {
-  return spread > 0.5 || (headW > 0 && spread > headW * 4.2);
+  if (spread > 0.5) return true;
+  // only a believable head counts (a tiny one is a misdetection), and never closer than 0.32
+  return headW > 0.05 && spread > Math.max(0.32, headW * 4.2);
 }
