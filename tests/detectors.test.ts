@@ -32,6 +32,21 @@ describe('CircleDetector (movement trajectory)', () => {
     expect(Math.abs(hit!.center.x - 500)).toBeLessThan(25);
   });
 
+  it('accepts a wobbly hand-drawn circle that does not quite close (~310°)', () => {
+    const hit = run((k) => {
+      if (k > 36) return null;
+      const a = (k / 36) * (310 / 360) * Math.PI * 2;
+      const r = 110 * (1 + 0.12 * Math.sin(a * 3));
+      return { x: 500 + Math.cos(a) * r, y: 300 + Math.sin(a) * r };
+    }, 40);
+    expect(hit).not.toBeNull();
+  });
+
+  it('does not take a back-and-forth wave for a circle', () => {
+    const hit = run((k) => ({ x: 500 + Math.sin(k / 5) * 150, y: 300 + Math.sin(k / 2.5) * 6 }), 120);
+    expect(hit).toBeNull();
+  });
+
   it('detects counter-clockwise circles too', () => {
     const hit = run((k) => {
       const a = -(k / 35) * Math.PI * 2;

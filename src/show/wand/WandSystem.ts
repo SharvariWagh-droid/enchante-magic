@@ -78,7 +78,7 @@ export class WandSystem {
   /** extra brightness while a spell is drawing on the wand (0..1) */
   power = 0;
 
-  private gripF = new VecFilter(1.6, 0.01);
+  private gripF = new VecFilter(1.8, 0.02);
   private angleF = new AngleFilter(1.4, 0.4);
   private lastAngle: number | null = null;
   private lastTip: Vec2 | null = null;
@@ -149,7 +149,8 @@ export class WandSystem {
       if (this.circle.progress) this.circle.reset();
       return false;
     }
-    const pointing = h && !h.stale && h.features.extended[1] && (h.features.shape === 'point' || h.features.shape === 'peace' || h.features.shape === 'other');
+    // any hand with the index finger out draws (a relaxed hand often reads as 'other' or 'open')
+    const pointing = h && !h.stale && h.features.extended[1] && h.features.shape !== 'fist';
     const tip = pointing ? { x: h!.lm[LM.INDEX_TIP].x, y: h!.lm[LM.INDEX_TIP].y } : null;
     this.pointer = tip;
     const c = this.circle.update(tip, h?.size ?? 80, frameH, t);
@@ -208,7 +209,14 @@ export class WandSystem {
     const h = ctx.hands[this.side];
     if (h) {
       const p = wandPoseFromHand(h);
-      const grip = this.gripF.filter(ctx.map(p.grip), t);
+      // the hand is only measured 18-30 times a second: between two measurements,
+      // carry the grip on along the hand's own motion (at most 60 ms ahead), so the
+      // wand glides with the hand instead of stepping and trailing behind it
+      const ahead = h.stale ? 0 : clamp((t - h.lastSeen) / 1000, 0, 0.06);
+      const sp = Math.hypot(h.vel.x, h.vel.y);
+      const vk = sp > 4000 ? 4000 / sp : 1; // ignore a tracking glitch's huge "velocity"
+      const gripV = { x: p.grip.x + h.vel.x * vk * ahead, y: p.grip.y + h.vel.y * vk * ahead };
+      const grip = this.gripF.filter(ctx.map(gripV), t);
       const angle = this.angleF.filter(p.angle, t);
       const len = ctx.view.len(p.len);
       const vis = this.pose ? Math.min(this.pose.visible + ctx.dt * 4, 1) : 0;

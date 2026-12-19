@@ -54,11 +54,11 @@ export const DEFAULT_GESTURE_SETTINGS: GestureSettings = {
 export const THRESHOLDS = {
   occlusionGraceMs: 260,
   circle: {
-    /** required sweep (radians) — 330° */
-    minSweep: (330 / 180) * Math.PI,
+    /** required sweep (radians) — 300°: a hand-drawn circle rarely closes exactly */
+    minSweep: (300 / 180) * Math.PI,
     maxDurationMs: 3200,
     /** radius std-dev / mean radius */
-    maxRadiusVariation: 0.38,
+    maxRadiusVariation: 0.45,
     minRadiusPalms: 0.45,
     /** fraction of frame height */
     minRadiusFrame: 0.035,
