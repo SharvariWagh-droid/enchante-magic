@@ -11,6 +11,39 @@ _Last updated: 2026-12-19 · branch `phase7-cinematic` (from `phase3-awakening` 
 
 ## 12. EXACT NEXT STEP
 
+**P13 (Dec 19): the creature round, from 7 user reference images (style refs only,
+nothing copied). Tested headless with the recorded hand feed (frame captures, no page
+errors); real-camera play on the user's laptop is NOT verified.**
+- Fire legend: VORKHAL, an obsidian lava dragon (`DragonLink('obsidian')`) replaces
+  the phoenix: volcano backdrop, swoop dive at the camera, figure-eight hover, fire
+  breath aimed at the user's head (`DragonPose.aim`). `aurelion.ts` is kept (hat).
+- Water: the casting orb and streams refract the real camera image (VideoTexture in
+  ElementGL); legend NERATHYS, a translucent storm-tide dragon (`'tide'` palette,
+  LIQUID skin) rising from a storm sea and blasting the user.
+- New `src/gl/beast/BeastGL.ts` (procedural quadrupeds: wolf, fox, unicorn) +
+  `beastLink.ts`:
+  - Lightning: VOLTHARN, a crystal storm wolf (Voronoi crystal facets, blue veins,
+    crystal spikes) that howls, then breathes lightning bolts from its jaws.
+  - Ice: YUKIHIME, a nine-tailed ice fox (fur shells, nine fanned tails with ice
+    flames), standing facing the camera and throwing ice-shard volleys from her
+    tails; impacts crack like ice.
+  - Nature: ELARIEL, a winged unicorn (feathered wings, spiral gold horn, pastel
+    mane) that lands, rears and fires a horn beam that blooms flowers.
+  - The 2D creatures stay as fallbacks while WebGL loads or without it.
+- Dragon Egg: the 5 old kinds are replaced by **Shadow, Solar, Crystal, Venom**
+  (`dragon/variants.ts`, magic void/sun/shards/acid in `dragon/magic.ts`). Booping
+  the hatchling's nose (or the `dragon-boop` command) starts phase `ascend`: it flares
+  up, bursts out of the shell as the full-sized 3D dragon of its DragonGL palette,
+  rises, circles, breathes its tinted jet at the user's head with matching 2D
+  particles (void darkens the picture, the others light it), then dives back in
+  (~9.2 s, `ASCEND` timings).
+- Pip: new mature, elegant voice mix (Kokoro bf_emma + af_heart + bf_isabella,
+  en-gb, no pitch lift) in `scripts/voice/generate.py`, all clips re-recorded;
+  dramatic lines for every creature (`awaken:*-breath`, `egg:*`), Dragon Egg lines
+  rewritten, baby-talk ("Hehehe", "Yay", "!!!") removed from her other lines.
+- Known weak spots (honest): the fox's and unicorn's faces are the least convincing
+  parts (procedural tubes, not sculpted); the unicorn's legs read as tubes.
+
 **P12 (Dec 19): the user's feedback round (graphics fading, flowers, elements,
 tiara, rose, cloud/rain, fireflies, hat, wand, performance). Tested headless with
 the recorded feeds and simulated hands; real-camera play and the user's laptop fps

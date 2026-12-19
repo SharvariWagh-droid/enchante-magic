@@ -19,8 +19,9 @@ is re-recorded). --force re-records everything, for example after tuning the
 voice below. Writes public/voice/<key>.mp3 and public/voice/manifest.json
 ({key: milliseconds}); recordings no longer in lines.json are deleted.
 
-Pip's voice: soft and angelic. A warm, natural voice blended with a breathy one
-(Kokoro af_heart + af_nicole), spoken gently, lifted only slightly (formants kept,
+Pip's voice: mature, elegant and a little dramatic. A British voice blended with
+a warm one (Kokoro bf_emma + af_heart + bf_isabella, en-gb), unhurried, with no
+pitch lift (formants kept,
 so it stays human, not a cartoon), with a soft top end and a faint shimmering halo
 (short early reflections). Each emotion only nudges the blend, speed and lift
 (STYLES), so she always sounds like the same gentle person.
@@ -35,15 +36,15 @@ OUT = os.path.join(ROOT, 'public', 'voice')
 
 # voice blend (Kokoro voice: weight), speaking speed, pitch lift, gain in dB
 STYLES = {
-    'warm':      dict(blend={'af_heart': 0.6, 'af_nicole': 0.4}, speed=0.88, pitch=1.04, gain=0),
-    'happy':     dict(blend={'af_heart': 0.65, 'af_nicole': 0.3, 'af_bella': 0.05}, speed=0.9, pitch=1.05, gain=0),
-    'excited':   dict(blend={'af_heart': 0.65, 'af_nicole': 0.2, 'af_bella': 0.15}, speed=0.94, pitch=1.06, gain=0.5),
-    'surprised': dict(blend={'af_heart': 0.65, 'af_nicole': 0.2, 'af_bella': 0.15}, speed=0.94, pitch=1.06, gain=0.5),
-    'mischief':  dict(blend={'af_heart': 0.6, 'af_nicole': 0.35, 'af_sky': 0.05}, speed=0.9, pitch=1.05, gain=0),
-    'whisper':   dict(blend={'af_nicole': 0.65, 'af_heart': 0.35}, speed=0.86, pitch=1.03, gain=-2),
-    'encourage': dict(blend={'af_heart': 0.65, 'af_nicole': 0.35}, speed=0.87, pitch=1.04, gain=0),
-    'guide':     dict(blend={'af_heart': 0.6, 'af_nicole': 0.4}, speed=0.86, pitch=1.03, gain=0),
-    'fail':      dict(blend={'af_heart': 0.6, 'af_nicole': 0.4}, speed=0.9, pitch=1.04, gain=0),
+    'warm':      dict(blend={'bf_emma': 0.5, 'af_heart': 0.3, 'bf_isabella': 0.2}, speed=0.88, pitch=1.0, gain=0),
+    'happy':     dict(blend={'bf_emma': 0.5, 'af_heart': 0.35, 'bf_isabella': 0.15}, speed=0.9, pitch=1.01, gain=0),
+    'excited':   dict(blend={'bf_emma': 0.45, 'af_heart': 0.35, 'bf_isabella': 0.2}, speed=0.93, pitch=1.02, gain=0.5),
+    'surprised': dict(blend={'bf_emma': 0.45, 'bf_isabella': 0.35, 'af_heart': 0.2}, speed=0.92, pitch=1.01, gain=0.5),
+    'mischief':  dict(blend={'bf_emma': 0.5, 'bf_isabella': 0.3, 'af_heart': 0.2}, speed=0.88, pitch=1.0, gain=0),
+    'whisper':   dict(blend={'bf_emma': 0.55, 'af_nicole': 0.45}, speed=0.85, pitch=1.0, gain=-2),
+    'encourage': dict(blend={'bf_emma': 0.5, 'af_heart': 0.3, 'bf_isabella': 0.2}, speed=0.87, pitch=1.0, gain=0),
+    'guide':     dict(blend={'bf_emma': 0.55, 'af_heart': 0.3, 'bf_isabella': 0.15}, speed=0.87, pitch=1.0, gain=0),
+    'fail':      dict(blend={'bf_emma': 0.5, 'af_heart': 0.3, 'bf_isabella': 0.2}, speed=0.9, pitch=1.0, gain=0),
 }
 
 
@@ -86,7 +87,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         for i, l in enumerate(todo):
             st = STYLES[l['style']]
-            samples, sr = k.create(l['tts'], voice=voice(l['style']), speed=st['speed'], lang='en-us')
+            samples, sr = k.create(l['tts'], voice=voice(l['style']), speed=st['speed'], lang='en-gb')
             samples = trim(np.asarray(samples, dtype=np.float32), sr)
             wav = os.path.join(tmp, 'a.wav')
             sf.write(wav, samples, sr)
