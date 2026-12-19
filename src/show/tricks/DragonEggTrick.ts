@@ -18,8 +18,9 @@ import { css, mix } from '../../effects/color';
 import { cachedSprite, flameSprite, glowSprite, starSprite } from '../../effects/sprites';
 import { handsCupped } from '../../gestures/palmOrientation';
 import { LM } from '../../vision/types';
-import { CX, CY, EGG_H, drawCracks, eggArt, type EggArt } from '../dragon/eggArt';
-import { dragonArt, drawDragonBack, drawDragonFront, drawShellInside, headFrame, type DragonArt, type DragonPose } from '../dragon/babyDragon';
+import { CUT_Y, CX, CY, EGG_H, drawCracks, eggArt, type EggArt } from '../dragon/eggArt';
+import { dragonArt, drawDragonBack, drawDragonFront, drawShellInside, headFrame, rimY, type DragonArt, type DragonPose } from '../dragon/babyDragon';
+import { BabyDragonLink, preloadBabyDragonGL } from '../../gl/dragon/babyDragonLink';
 import { aoSprite } from '../dragon/texture';
 import { ambient, burst, drawHalo } from '../dragon/magic';
 import { VARIANTS, type DragonVariant } from '../dragon/variants';
@@ -71,6 +72,8 @@ export class DragonEggTrick implements Trick {
   private popped = false;
   private egg: EggArt | null = null;
   private art: DragonArt | null = null;
+  /** the hatchling in real 3D (WebGL); the painted one stays as the fallback */
+  private gl: BabyDragonLink | null = null;
   private pose: DragonPose = freshPose();
   private fly = 0;
   // behaviour clocks (ms)
@@ -105,11 +108,14 @@ export class DragonEggTrick implements Trick {
   enter() {
     // paint the first egg ahead of time, so it appears without a hitch
     eggArt(this.variant);
+    preloadBabyDragonGL();
   }
   exit() {
     this.reset();
   }
   reset() {
+    this.gl?.dispose();
+    this.gl = null;
     this.phase = 'idle';
     this.warmth = 0;
     this.stage = 0;
@@ -194,9 +200,15 @@ export class DragonEggTrick implements Trick {
     }
   }
 
+  private newGL() {
+    const v = this.variant;
+    return new BabyDragonLink({ dark: v.dark, mid: v.mid, light: v.light, accent: v.accent, belly: v.belly, horn: v.horn, iris: v.iris, glow: v.glow });
+  }
+
   private hatch(ctx: FrameContext) {
     this.go('hatching', ctx.t);
     this.art = dragonArt(this.variant);
+    this.gl ??= this.newGL();
     this.shake = 1;
     this.pose = freshPose();
     this.pose.rise = 0;
@@ -251,6 +263,7 @@ export class DragonEggTrick implements Trick {
         if (this.held) this.warmth = Math.min(1, this.warmth + dt / WARM_S);
         // paint the dragon while the egg warms, so hatching never stutters
         if (this.warmth > 0.15 && !this.art) this.art = dragonArt(this.variant);
+        if (this.warmth > 0.15) this.gl ??= this.newGL();
         for (let i = 0; i < 3; i++) {
           if (this.stage <= i && this.warmth >= CRACK_AT[i]) {
             this.stage = i + 1;
@@ -588,9 +601,83 @@ export class DragonEggTrick implements Trick {
     return { x: this.pos.x, y: this.pos.y + bob };
   }
 
+  // ------------------------------------------------------------ 3D hatchling
+  /** egg space → stage px, as the 2D drawing places it (with the flight offset while it leaves) */
+  private eggToStage(q: Vec2, angle: number, sc: number, leaving: number): Vec2 {
+    let { x, y } = q;
+    if (leaving > 0) {
+      const r = leaving * 0.3;
+      const c = Math.cos(r);
+      const s = Math.sin(r);
+      [x, y] = [leaving * 260 + x * c - y * s, -easeOutCubic(leaving) * 1400 * leaving + x * s + y * c];
+    }
+    const E = this.eggH;
+    const o = this.origin();
+    x *= sc;
+    y = y * sc - E / 2;
+    return { x: o.x + x * Math.cos(angle) - y * Math.sin(angle), y: o.y + E / 2 + x * Math.sin(angle) + y * Math.cos(angle) };
+  }
+
+  private glBox = { x: 0, y: 0, w: 0, h: 0 };
+
+  private poseGL(gl: BabyDragonLink, ctx: FrameContext, egg: EggArt, angle: number, sc: number, leaving: number) {
+    const p = this.pose;
+    const c = this.eggToStage({ x: 0, y: 0 }, angle, sc, leaving);
+    gl.update({
+      ...p,
+      x: c.x,
+      y: c.y,
+      angle: angle + leaving * 0.3,
+      scale: sc,
+      rimL: rimY(egg, -50),
+      rimR: rimY(egg, 50),
+      front: this.phase === 'leaving' ? 0 : clamp((p.rise - 0.8) / 0.2),
+      glowK: 0.35 + 0.5 * this.flare + (this.phase === 'hatching' ? 0.4 * this.flash : 0),
+      alpha: 1,
+    });
+    // the region it can cover on stage
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -Infinity;
+    let y1 = -Infinity;
+    for (const q of [
+      { x: -300, y: -520 },
+      { x: 300, y: -520 },
+      { x: -300, y: 240 },
+      { x: 300, y: 240 },
+    ]) {
+      const s = this.eggToStage(q, angle, sc, leaving);
+      x0 = Math.min(x0, s.x);
+      y0 = Math.min(y0, s.y);
+      x1 = Math.max(x1, s.x);
+      y1 = Math.max(y1, s.y);
+    }
+    const v = ctx.view;
+    x0 = Math.max(0, x0);
+    y0 = Math.max(0, y0);
+    this.glBox = { x: x0, y: y0, w: Math.min(v.w, x1) - x0, h: Math.min(v.h, y1) - y0 };
+  }
+
+  /** stamp a 3D render in, at stage coordinates; `clip`: never below the shell (while it climbs out) */
+  private stampGL(g: CanvasRenderingContext2D, stageT: DOMMatrix, draw: (x: number, y: number, w: number, h: number) => boolean, clip: boolean) {
+    const b = this.glBox;
+    if (b.w <= 1 || b.h <= 1) return;
+    g.save();
+    if (clip) {
+      g.beginPath();
+      g.rect(-400, -700, 800, 700 + CUT_Y - CY + 60);
+      g.clip();
+    }
+    g.setTransform(stageT);
+    draw(b.x, b.y, b.w, b.h);
+    g.restore();
+  }
+
   // ------------------------------------------------------------ render
   render(g: CanvasRenderingContext2D, ctx: FrameContext, active: boolean) {
     if (!active || this.phase === 'idle' || !this.egg) return;
+    // the stage transform, for stamping the 3D dragon in at its place in this drawing
+    const stageT = g.getTransform();
     const v = this.variant;
     const E = this.eggH;
     const k = E / EGG_H;
@@ -656,15 +743,24 @@ export class DragonEggTrick implements Trick {
       g.globalAlpha = fadeShell;
       drawShellInside(g, egg);
       g.globalAlpha = 1;
+      const gl = this.gl?.ready ? this.gl : null;
+      if (gl) this.poseGL(gl, ctx, egg, angle, sc, leaving);
       if (this.phase === 'leaving') {
         g.globalAlpha = fadeShell;
         g.drawImage(egg.cup, -CX, -CY);
         g.globalAlpha = 1;
-        g.save();
-        g.translate(leaving * 260, -easeOutCubic(leaving) * 1400 * leaving);
-        g.rotate(leaving * 0.3);
-        drawDragonBack(g, this.art, this.pose);
-        g.restore();
+        if (gl) this.stampGL(g, stageT, (x, y, w, h) => gl.drawBack(g, x, y, w, h), false);
+        else {
+          g.save();
+          g.translate(leaving * 260, -easeOutCubic(leaving) * 1400 * leaving);
+          g.rotate(leaving * 0.3);
+          drawDragonBack(g, this.art, this.pose);
+          g.restore();
+        }
+      } else if (gl) {
+        this.stampGL(g, stageT, (x, y, w, h) => gl.drawBack(g, x, y, w, h), true);
+        g.drawImage(egg.cup, -CX, -CY);
+        this.stampGL(g, stageT, (x, y, w, h) => gl.drawFront(g, x, y, w, h), false);
       } else {
         drawDragonBack(g, this.art, this.pose);
         g.drawImage(egg.cup, -CX, -CY);

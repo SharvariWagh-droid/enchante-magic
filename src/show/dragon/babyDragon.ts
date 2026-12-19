@@ -545,7 +545,7 @@ function paintBall(v: DragonVariant, skin: Skin, rnd: () => number) {
 }
 
 // ------------------------------------------------------------------ drawing (every frame)
-function rimY(egg: EggArt, x: number) {
+export function rimY(egg: EggArt, x: number) {
   const cut = egg.cut;
   const px = x + 160;
   for (let i = 1; i < cut.length; i++) {

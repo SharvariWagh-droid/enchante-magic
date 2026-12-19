@@ -11,12 +11,10 @@ _Last updated: 2026-12-19 · branch `phase7-cinematic` (from `phase3-awakening` 
 
 ## 12. EXACT NEXT STEP
 
-**P7-5 dragons, part 1 done: the Never-Ending Hat dragon and Glaciarch (the Frost
-Awakening dragon) fly in real 3D (Dec 19). Tested headless and pushed. Waiting for
-the user's verdict.**
-Next: the baby dragon of the Dragon Egg spell. It is still the painted 2.5D hatchling.
-It looks good and is cute already, and it has many interactions (boop, eye-tracking, goodbye).
-A 3D version is a separate, larger job: ask the user before rebuilding it.
+**P7-5 dragons done (Dec 19): the Never-Ending Hat dragon, Glaciarch (the Frost
+Awakening dragon) and the Dragon Egg's baby dragon (all five kinds) are real 3D.
+Tested headless and pushed. Waiting for the user's verdict.**
+Next (if approved): the plan's next phase-4 item (Elements' five worlds), or whatever the user asks.
 
 ---
 
@@ -27,7 +25,7 @@ A 3D version is a separate, larger job: ask the user before rebuilding it.
 | 1 | Project audit + this document | ✅ done (audit only, no code changes) |
 | 2 | Visual architecture: WebGL layer, shaders, asset pipeline, per-spell isolation | ✅ core done (GL layer, bloom, fire shaders, lazy loading, isolation); more shader libs come with each spell |
 | 3 | Pip upgrade (animation, expressions, reactions) | ☐ |
-| 4 | Existing spell upgrades (flowers, dragons, phoenix, elements, rose, …) | 🔶 Phoenix v2 done (hat, Fire Awakening, Thunderbird); 3D flowers in Flower Ritual, Living Flower and Enchanted Rose; 3D butterflies; 3D hat dragon + Frost Dragon; next: baby dragon (ask) |
+| 4 | Existing spell upgrades (flowers, dragons, phoenix, elements, rose, …) | 🔶 Phoenix v2 done (hat, Fire Awakening, Thunderbird); 3D flowers in Flower Ritual, Living Flower and Enchanted Rose; 3D butterflies; 3D dragons (hat, Frost Dragon, baby dragons) |
 | 5 | New spells: Chronos, Aquaria, Wings of Transformation, Miniatura, Alchemia | ☐ |
 | 6 | UI transformation | ☐ |
 | 7 | Performance optimisation + quality scaling | ☐ |
@@ -171,6 +169,16 @@ different technique is needed, not more tuning.**
   - A fire jet (fbm shader), or a frost mist for the frost palette.
   - Two palettes: `fire` (black-red with ember glow) and `frost` (ice blue and white).
 - `src/gl/dragon/dragonLink.ts`: a lazy handle, with the 2D dragon as the fallback
+- `src/gl/dragon/BabyDragonGL.ts`: the Dragon Egg's hatchling in 3D. It is stamped into the spell's drawing in two layers: the body, head and wings between the inside of the shell and its front; then the arms gripping the rim and the tail curling over the shell.
+  - It has a chubby pear-shaped body and soft belly plates.
+  - Its big round head has chubby cheeks, a short muzzle, nostrils, and a hinged jaw with a tongue and two little fangs.
+  - Its large glossy reptile eyes have slit pupils that widen, a fibrous iris, wet highlights, a real upper lid that blinks and a lower lid. The eyes follow the gaze.
+  - It has brow ridges, curved horns, little head spikes and ear frills.
+  - Its small bat wings have bones, a veined membrane that the light shines through, and a thumb claw.
+  - It has hind legs with claws and a hanging tail, both seen when it flies away.
+  - The skin has domed cellular scales (3D), a pearly sheen and the colour of its magic glowing up from the shell.
+  - It takes the 2D hatchling's exact pose and the colours of each of the five kinds.
+- `src/gl/dragon/babyDragonLink.ts`: a lazy handle, with the painted hatchling as the fallback
 - `public/garden/garden-lantana.webp`, `garden-poppies.webp`, `garden-pink-wildflowers.webp`: the new garden photos (NASA, credits in `docs/GARDEN_CREDITS.md`)
 
 ## 6. Files modified
@@ -197,6 +205,8 @@ different technique is needed, not more tuning.**
   - `src/show/hat/creatures.ts`: the hat dragon is 3D (drawn at 0.8× the 2D size), the room dims, its fire lights the air, fewer 2D flame particles. The 2D dragon is the fallback.
   - `HatTrick.ts`: preloads the 3D dragon and disposes it on exit and reset.
   - `src/show/awakening/iceScene.ts`: Glaciarch is 3D (frost palette, 0.72× the 2D size). It breathes frost mist about 1.6 s into its flight. It is preloaded while the crystal grows and disposed after the flight and on reset. The 2D dragon is the fallback.
+  - `src/show/tricks/DragonEggTrick.ts`: the hatchling is 3D. It is loaded while the egg warms and disposed on reset or the next egg. It is placed with the egg's own transform, including the fly-away, and clipped so it never shows below the shell while it climbs out. The painted 2D hatchling is the fallback.
+  - `src/show/dragon/babyDragon.ts`: `rimY` exported (the 3D hands grip the real rim).
 - `src/styles/global.css`: `.stage-gl`
 - `package.json`: `three` 0.181 (+ `@types/three`)
 
@@ -284,7 +294,7 @@ Baseline at f3a4b91, before any change:
 - In the upright display pose the body reads slim and long; acceptable, may be tuned.
 - Real-GPU fps of the v2 phoenix and the 3D flowers is unverified (needs the user's P meter).
 - 3D butterflies: real-GPU fps unverified (P meter); butterflies landing on you can only be seen with a real camera (open both palms, stay still); the glow while flying and the shadow when landed are still 2D; seen far off-centre, perspective makes one wing look broader than the other (real 3D, not a bug); Shadow Puppets' butterfly stays 2D.
-- 3D dragons: real-GPU fps unverified (P meter). The flight paths and timing are the same as the 2D dragons. While the Frost Dragon bursts out of the crystal, its tail trails straight down (as in 2D). The baby dragon (Dragon Egg) is still painted 2.5D. The 3D overlay draws above Pip's bubble while a dragon passes it (same as the phoenix).
+- 3D dragons: real-GPU fps unverified (P meter). The flight paths and timing are the same as the 2D dragons. While the Frost Dragon bursts out of the crystal, its tail trails straight down (as in 2D). Baby dragon: its scales are fine at this size and read as texture rather than individual scales. The boop, gaze-follow and two-fist goodbye need a real camera to try. The 3D overlay draws above Pip's bubble while a dragon passes it (same as the phoenix).
 - 3D flowers: lavender stays 2D; tiara, Elements and Finale small flowers are still 2D. Rose: landed petals are 2D sprites.
 
 ## 11. Remaining tasks (plan)
