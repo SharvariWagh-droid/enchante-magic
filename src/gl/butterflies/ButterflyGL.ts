@@ -27,10 +27,14 @@ export interface ButterflyPose {
   species: SpeciesId;
   /** in-picture rotation (radians, as the 2D canvas rotate) */
   rot: number;
-  /** how open the wings are: 1 flat open … 0 closed together (as the 2D flap scale) */
-  open: number;
+  /** wing hinge angle (rad): 0 spread flat, + raised over the back (≈1.5 closed), − below the body (see show/butterfly/flight.ts) */
+  angle: number;
+  /** wing twist this instant (rad, + on the downstroke) */
+  twist: number;
   /** tilt of the body away from the viewer (radians): 0 seen from straight above */
   pitch: number;
+  /** roll about the body's long axis (banking into a turn), radians */
+  roll: number;
   alpha: number;
 }
 
@@ -55,6 +59,7 @@ vec3 toSRGB(vec3 c) { return pow(max(c, 0.0), vec3(1.0 / 2.2)); }
 const WING_VS = /* glsl */ `
 attribute float aSide;
 attribute float aFlap;
+attribute float aTwist;
 attribute float aSpecies;
 attribute float aAlpha;
 varying vec2 vUv;
@@ -62,11 +67,14 @@ varying vec3 vN;
 varying vec3 vV;
 varying float vSpecies;
 varying float vAlpha;
+varying float vX;
 void main() {
   float x = position.x;              // 0 at the body … 1 at the wing tip
   float y = position.y;              // -1 tail … 1 head (sprite half-sizes)
-  // the hinge angle, a little more toward the tip (the wing is not rigid)
-  float th = min(aFlap * (1.0 + 0.18 * x), 1.56);
+  // the hinge angle, a little more toward the tip (the wing is not rigid); the
+  // wing twists through the stroke: the front edge leads, the hindwing trails
+  float th = clamp(aFlap * (1.0 + 0.12 * x) - aTwist * x * y * 0.6, -0.75, 1.56);
+  vX = x;
   float c = cos(th);
   float s = sin(th);
   vec3 p = vec3(aSide * x * c, y, x * s);
@@ -88,6 +96,7 @@ varying vec3 vN;
 varying vec3 vV;
 varying float vSpecies;
 varying float vAlpha;
+varying float vX;
 ${COMMON_GLSL}
 void main() {
   vec4 tex = texture2D(uMap, vUv);
@@ -99,11 +108,16 @@ void main() {
   bool top = dot(N, V) > 0.0;
   vec3 Nf = top ? N : -N;
   // the underside of a wing is duller and paler
-  if (!top) col = mix(col, vec3(dot(col, vec3(0.3, 0.59, 0.11))), 0.45) * 0.62;
+  if (!top) col = mix(col, vec3(dot(col, vec3(0.3, 0.59, 0.11))), 0.35) * 0.78;
   vec3 L = keyLight();
   float diff = max(0.0, dot(Nf, L));
   float graze = 1.0 - abs(dot(Nf, V));
+  vec3 base = col;
   col *= 0.55 + 0.65 * diff;
+  // sunlight through the thin wing when it is lit from the other side
+  col += base * 0.5 * max(0.0, -dot(Nf, L)) * (1.0 - 0.6 * tex.a);
+  // the furry wing roots are darker
+  col *= 0.68 + 0.32 * smoothstep(0.0, 0.22, vX);
   // Blue Morpho: structural blue that slides toward violet as the wing tilts
   if (abs(vSpecies - 1.0) < 0.5 && top) col = mix(col, col * vec3(0.75, 0.6, 1.5) + vec3(0.04, 0.0, 0.12), graze);
   // scales: a soft sheen toward the light
@@ -194,12 +208,17 @@ export class ButterflyGL {
   private scene: THREE.Scene | null = null;
   private group = new THREE.Group();
   private aFlap: Float32Array;
+  private aTwist: Float32Array;
+  private aSide: Float32Array;
+  private w = new THREE.Vector3();
   private aSpecies: Float32Array;
   private aAlpha: Float32Array;
   private aBodyAlpha: Float32Array;
   private m = new THREE.Matrix4();
   private q = new THREE.Quaternion();
   private qx = new THREE.Quaternion();
+  private qy = new THREE.Quaternion();
+  private ay = new THREE.Vector3(0, 1, 0);
   private v = new THREE.Vector3();
   private s = new THREE.Vector3();
   private ax = new THREE.Vector3(1, 0, 0);
@@ -216,9 +235,11 @@ export class ButterflyGL {
     this.aFlap = new Float32Array(n);
     this.aSpecies = new Float32Array(n);
     this.aAlpha = new Float32Array(n);
-    const side = new Float32Array(n);
-    for (let i = 0; i < n; i++) side[i] = i % 2 ? 1 : -1;
-    plane.setAttribute('aSide', new THREE.InstancedBufferAttribute(side, 1));
+    this.aSide = new Float32Array(n);
+    for (let i = 0; i < n; i++) this.aSide[i] = i % 2 ? 1 : -1;
+    plane.setAttribute('aSide', new THREE.InstancedBufferAttribute(this.aSide, 1).setUsage(THREE.DynamicDrawUsage));
+    this.aTwist = new Float32Array(n);
+    plane.setAttribute('aTwist', new THREE.InstancedBufferAttribute(this.aTwist, 1).setUsage(THREE.DynamicDrawUsage));
     plane.setAttribute('aFlap', new THREE.InstancedBufferAttribute(this.aFlap, 1).setUsage(THREE.DynamicDrawUsage));
     plane.setAttribute('aSpecies', new THREE.InstancedBufferAttribute(this.aSpecies, 1).setUsage(THREE.DynamicDrawUsage));
     plane.setAttribute('aAlpha', new THREE.InstancedBufferAttribute(this.aAlpha, 1).setUsage(THREE.DynamicDrawUsage));
@@ -262,16 +283,26 @@ export class ButterflyGL {
       this.q.setFromAxisAngle(this.az, -b.rot);
       this.qx.setFromAxisAngle(this.ax, -b.pitch);
       this.q.multiply(this.qx);
+      this.qy.setFromAxisAngle(this.ay, b.roll);
+      this.q.multiply(this.qy);
       const sc = b.size / 2;
       this.s.set(sc, sc, sc);
       this.m.compose(this.v, this.q, this.s);
       this.body.setMatrixAt(i, this.m);
       this.wings.setMatrixAt(i * 2, this.m);
       this.wings.setMatrixAt(i * 2 + 1, this.m);
-      const th = Math.acos(Math.min(1, Math.max(0.04, b.open)));
+      const th = b.angle;
       const sp = Math.max(0, SPECIES_IDS.indexOf(b.species));
+      // the wing farther from the viewer is drawn first (the wings are blended, not depth-sorted)
+      const c = Math.cos(th) * 0.5;
+      const sn = Math.sin(th) * 0.5;
+      const zr = this.w.set(c, 0, sn).applyQuaternion(this.q).z;
+      const zl = this.w.set(-c, 0, sn).applyQuaternion(this.q).z;
+      this.aSide[i * 2] = zr < zl ? 1 : -1;
+      this.aSide[i * 2 + 1] = -this.aSide[i * 2];
       for (const k of [i * 2, i * 2 + 1]) {
         this.aFlap[k] = th;
+        this.aTwist[k] = b.twist;
         this.aSpecies[k] = sp;
         this.aAlpha[k] = b.alpha;
       }
@@ -281,7 +312,7 @@ export class ButterflyGL {
     this.body.count = n;
     this.wings.instanceMatrix.needsUpdate = true;
     this.body.instanceMatrix.needsUpdate = true;
-    for (const name of ['aFlap', 'aSpecies', 'aAlpha']) (this.wings.geometry.getAttribute(name) as THREE.InstancedBufferAttribute).needsUpdate = true;
+    for (const name of ['aSide', 'aFlap', 'aTwist', 'aSpecies', 'aAlpha']) (this.wings.geometry.getAttribute(name) as THREE.InstancedBufferAttribute).needsUpdate = true;
     (this.body.geometry.getAttribute('aAlpha') as THREE.InstancedBufferAttribute).needsUpdate = true;
     this.group.visible = n > 0;
   }

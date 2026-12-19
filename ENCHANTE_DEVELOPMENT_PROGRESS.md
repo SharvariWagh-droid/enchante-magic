@@ -12,7 +12,9 @@ _Last updated: 2026-12-19 · branch `phase7-cinematic` (from `phase3-awakening` 
 ## 12. EXACT NEXT STEP
 
 **The butterflies are now 3D (P7-4: hinged wings, 3D body, in the Umbrella &
-Butterflies spell), tested headless and pushed. Waiting for the user's verdict.**
+Butterflies spell), with real wingbeats, and the garden behind you shows three new
+real flower photos (user feedback, Dec 19). Tested headless and pushed. Waiting for
+the user's verdict.**
 Next if approved: dragons (hat dragon, Awakening dragons, baby dragons).
 
 ---
@@ -159,6 +161,8 @@ different technique is needed, not more tuning.**
 - `src/gl/flowers/flowerLink.ts`: lazy handle; `canDraw(species)` false → the spell keeps the 2D flower
 - `src/gl/butterflies/ButterflyGL.ts`: a swarm of 3D butterflies in two instanced batches: two hinged wings each (the six painted species from one texture atlas), turned about the body axis with a slight bend toward the tips; lit by angle, duller pale undersides, scale sheen, Morpho blue→violet at grazing angles; a 3D body (thorax, ringed abdomen, head, clubbed antennae) with a fur rim light; drawn smallest first; inline mode (`drawInto`)
 - `src/gl/butterflies/butterflyLink.ts`: lazy handle with 2D fallback
+- `src/show/butterfly/flight.ts`: how real butterflies move their wings: quick downstroke, slower upstroke, wings dipping below the body, twist through the stroke, the body pushed up by each beat; short glides in a shallow V; perched with wings closed over the back, now and then basking open (unit-tested in `tests/butterflyFlight.test.ts`)
+- `public/garden/garden-lantana.webp`, `garden-poppies.webp`, `garden-pink-wildflowers.webp`: the new garden photos (NASA, credits in `docs/GARDEN_CREDITS.md`)
 
 ## 6. Files modified
 
@@ -175,6 +179,11 @@ different technique is needed, not more tuning.**
 - `src/show/awakening/lightningScene.ts`: the Thunderbird flies in 3D (storm palette); the 2D bird is the fallback; electric arcs and streamers kept
 - `src/show/butterfly/butterflyArt.ts`: `butterflyWings(id)`: the same painted wings without the 2D body (texture for the 3D wings)
 - `src/show/tricks/ButterflyTrick.ts`: the spell's butterflies and the near meadow flock are 3D, stamped in at their place in the 2D picture (Pip and her bubble stay on top); the far flock is 3D, stamped behind you inside the meadow reveal; the 2D sprites remain the fallback (glow and landing shadow stay 2D); disposed on exit
+- Dec 19 (user: "change the background images and make butterflies more real"):
+  - `ButterflyTrick.ts`: the garden shows three real flower photos in turn (lantana with a real butterfly in it, California poppies, a field of pink wildflowers), from when the garden opens; real wingbeats about 5 a second with glides; banking into turns; perched butterflies show their side (the wing undersides) with wings closed; the far butterflies are slightly out of focus like the photo behind them
+  - `ButterflyGL.ts`: wing angle and twist per wing (fore edge leads, hindwing trails), wings may dip below the body, roll about the body, light through the wings when lit from behind, darker furry wing roots, paler undersides, the far wing of each butterfly drawn first
+  - `public/garden/meadow-blanketflowers.webp` removed (replaced); `meadow-pink-wildflowers.webp` kept (the Magical Mirror's Fae Meadow uses it)
+  - `docs/GARDEN_CREDITS.md`: new credits
 - `src/styles/global.css`: `.stage-gl`
 - `package.json`: `three` 0.181 (+ `@types/three`)
 
@@ -211,6 +220,14 @@ golden filigree phoenix image as style reference, not copied):
 - The room dims more while the hat phoenix flies (0.46).
 
 ## 9. Tests performed
+
+Butterfly realism + new garden photos (Dec 19): tsc, eslint clean; vitest 101/101 (5 new
+wingbeat tests); build OK (ButterflyGL 4.1 KB gz). All new photos decode in the browser.
+Species sheet at spread / raised + banking / downstroke / perched in profile reviewed (fixed:
+the far wing's top side showed through the near wing's underside). Headless story with each
+of the three gardens in turn reviewed: 0 errors. Two close-up photos (passionflower, morning
+glory) were tried and dropped: a hundred small butterflies over one giant flower looked wrong
+in scale. Full pass: 0 errors, 4 layouts fit.
 
 3D butterflies (Dec 19): tsc, eslint clean; vitest 96/96; build OK (ButterflyGL chunk 3.8 KB
 gz). Species sheet of all six at open / half / nearly closed reviewed (fixed: black margins
