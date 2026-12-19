@@ -769,7 +769,7 @@ export class ElementsTrick implements Trick {
     if (active && this.casting && this.element === 'water' && this.lastPalm && !this.awakening.engaged) {
       const p = this.lastPalm;
       const S = this.palmSize;
-      for (const r of this.ripples) {
+      for (const r of gl3d ? [] : this.ripples) {
         const k = (t - r.born) / 1400;
         g.save();
         g.strokeStyle = `rgba(170,225,255,${(1 - k) * 0.6})`;
@@ -843,6 +843,13 @@ export class ElementsTrick implements Trick {
     if (active) this.awakening.render(g, ctx);
   }
 
+  /** where the camera picture lies on stage, so the water can bend the real room */
+  private videoMap(ctx: FrameContext) {
+    const a = ctx.map({ x: 0, y: 0 });
+    const b = ctx.map({ x: ctx.frame.width, y: ctx.frame.height });
+    return { video: ctx.video, videoMap: [a.x, a.y, b.x - a.x, b.y - a.y] as [number, number, number, number] };
+  }
+
   private drawGL(g: CanvasRenderingContext2D, ctx: FrameContext, gl: ElementLink) {
     const p = this.lastPalm!;
     const S = this.palmSize;
@@ -859,6 +866,7 @@ export class ElementsTrick implements Trick {
       dt: ctx.dt,
       charge: this.charge,
       shards: this.shards.map((s) => ({ ang: s.ang, len: s.len, w: s.w, grow: clamp((t - s.born) / 420), seed: s.seed })),
+      ...(this.element === 'water' ? this.videoMap(ctx) : {}),
     });
     const v = ctx.view;
     const x0 = Math.max(0, p.x - S * 3.2);

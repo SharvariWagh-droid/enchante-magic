@@ -1,14 +1,16 @@
 /**
- * WATER — the Ocean Awakening. Wave your casting hand side to side like the
- * sea: the room sinks under a moonlit ocean, shafts of light sway down from
- * the surface, a whirlpool opens behind you and the water rises in waves…
- * and THALASSA, the celestial sea serpent, spirals up out of the vortex and
- * swims a full circle around you, stars glittering along her back.
+ * WATER — the Storm-Tide Awakening. Wave your casting hand side to side like the
+ * sea: the room sinks under a storm-dark ocean, lightning flickers through the
+ * water, a whirlpool opens behind you and the waves rise… and NERATHYS, a dragon
+ * made of living water, bursts up out of the vortex, swims a full circle around
+ * you and blasts a torrent of sea water straight at you before it leaves.
  */
 import { clamp, easeInOutCubic, easeOutCubic, lerp, rand, type Vec2 } from '../../core/math';
 import { glowSprite, ringSprite, starSprite } from '../../effects/sprites';
 import { waveCount, type PalmTrail } from './motion';
 import { drawSerpentBody, spineFromTrail } from './serpent';
+import { DragonLink, preloadDragonGL } from '../../gl/dragon/dragonLink';
+import { waterBeadSprite } from '../../effects/sprites';
 import type { AwakenFrame, AwakenScene } from './types';
 
 const TAU = Math.PI * 2;
@@ -19,8 +21,8 @@ const hash = (i: number) => {
 
 export class WaterScene implements AwakenScene {
   readonly element = 'water' as const;
-  readonly title = 'THALASSA';
-  readonly subtitle = 'The Celestial Sea Serpent · awakened';
+  readonly title = 'NERATHYS';
+  readonly subtitle = 'The Storm-Tide Dragon · awakened';
   readonly color = '#7fe0ff';
   readonly surgeS = 3.6;
   readonly needsCut = false;
@@ -30,10 +32,24 @@ export class WaterScene implements AwakenScene {
 
   private trail: Vec2[] = [];
   private splashed = false;
+  private blasted = false;
+  private target: Vec2 = { x: 0, y: 0 };
+  private flashAt = -1e9;
+  /** the dragon in real 3D (living water); the 2D serpent is the fallback */
+  private gl: DragonLink | null = null;
 
   reset() {
     this.trail = [];
     this.splashed = false;
+    this.blasted = false;
+    this.gl?.dispose();
+    this.gl = null;
+  }
+
+  /** the water blast, part way round its circle (0..1) */
+  private breath(e: number) {
+    const a = this.emergeS + 2.2;
+    return clamp((e - a) / 0.3) * (1 - clamp((e - a - 2.0) / 0.4));
   }
 
   /** four sweeps (two full waves) wake the sea */
@@ -76,6 +92,16 @@ export class WaterScene implements AwakenScene {
     const { ctx, phase, pt } = f;
     const v = ctx.view;
     const k = ctx.intensity;
+    if (phase === 'surge') preloadDragonGL();
+    if (phase !== 'emerge' && phase !== 'flight' && this.gl) {
+      this.gl.dispose();
+      this.gl = null;
+    }
+    // lightning somewhere up in the storm
+    if (phase !== 'tease' && f.env > 0.3 && !ctx.reducedMotion && ctx.t - this.flashAt > 2200 && Math.random() < 0.02) {
+      this.flashAt = ctx.t;
+      ctx.sfx('thunder', 0.5);
+    }
     // bubbles rise through the whole awakening
     if (phase !== 'tease' && Math.random() < (2 * f.env + 0.2) * k) {
       ctx.particles.spawn({
@@ -115,6 +141,34 @@ export class WaterScene implements AwakenScene {
       const p = this.path(f, e);
       if (!this.trail.length || Math.hypot(p.x - this.trail[0].x, p.y - this.trail[0].y) > 1) this.trail.unshift(p);
       if (this.trail.length > 500) this.trail.pop();
+      this.target = ctx.head ? ctx.map(ctx.head.center) : { x: v.w / 2, y: v.h * 0.5 };
+      const br = this.breath(e);
+      if (br > 0 && !this.blasted) {
+        this.blasted = true;
+        ctx.sfx('dragon', 1);
+        ctx.sfx('serpent', 1);
+        ctx.fairy({ kind: 'magic', key: 'awaken:water-breath' });
+      }
+      // the torrent hits: sea water bursting off you in every direction
+      if (br > 0.2) {
+        const T = this.target;
+        for (let i = 0; i < Math.round((4 + 6 * k) * br); i++) {
+          const a = rand(0, TAU);
+          const sp = rand(200, 620);
+          ctx.particles.spawn({
+            sprite: Math.random() < 0.5 ? waterBeadSprite() : glowSprite('#dff6ff'),
+            additive: false,
+            x: T.x + rand(-1, 1) * v.unit * 0.06,
+            y: T.y + rand(-1, 1) * v.unit * 0.05,
+            vx: Math.cos(a) * sp,
+            vy: Math.sin(a) * sp - 120,
+            size: rand(6, 16),
+            max: rand(0.5, 1),
+            gravity: 900,
+            drag: 0.3,
+          });
+        }
+      }
       // stardust shed from her fins
       if (Math.random() < 1.6 * k && this.trail.length > 8) {
         const q = this.trail[Math.floor(rand(4, Math.min(this.trail.length - 1, 120)))];
@@ -140,11 +194,17 @@ export class WaterScene implements AwakenScene {
     const t = ctx.t / 1000;
     // ---- deep moonlit water
     const sea = g.createLinearGradient(0, 0, 0, v.h);
-    sea.addColorStop(0, `rgba(10,70,110,${0.9 * a})`);
-    sea.addColorStop(0.45, `rgba(6,40,78,${0.93 * a})`);
-    sea.addColorStop(1, `rgba(3,14,38,${0.96 * a})`);
+    sea.addColorStop(0, `rgba(16,40,58,${0.92 * a})`);
+    sea.addColorStop(0.45, `rgba(6,26,46,${0.94 * a})`);
+    sea.addColorStop(1, `rgba(2,10,24,${0.97 * a})`);
     g.fillStyle = sea;
     g.fillRect(0, 0, v.w, v.h);
+    // lightning lights the whole sea for a moment
+    const fl = 1 - (ctx.t - this.flashAt) / 260;
+    if (fl > 0) {
+      g.fillStyle = `rgba(190,225,255,${0.35 * fl * (Math.random() < 0.3 ? 0.4 : 1) * a})`;
+      g.fillRect(0, 0, v.w, v.h);
+    }
     // ---- shafts of light swaying down from the surface
     g.save();
     g.globalCompositeOperation = 'lighter';
@@ -285,6 +345,33 @@ export class WaterScene implements AwakenScene {
     const L = S * 1.25;
     const N = 36;
     const spine = spineFromTrail(this.trail, N, L / N, { x: 0, y: 1 });
+    this.gl ??= new DragonLink('tide');
+    if (this.gl.ready) {
+      const br = this.breath(e);
+      const out = clamp((this.emergeS + this.flightS - e) / 0.6);
+      this.gl.update({
+        spine: spineFromTrail(this.trail, 30, (S * 1.15) / 30, { x: 0, y: 1 }),
+        S: S * 0.75,
+        flap: 0,
+        breath: br,
+        jaw: br > 0.1 ? 0.8 + 0.08 * Math.sin(t * 11) : 0.15 + 0.08 * Math.sin(t * 2.5),
+        t,
+        dt: f.ctx.dt,
+        alpha: clamp(e / 0.3) * out,
+        aim: br > 0 ? this.target : null,
+      });
+      if (br > 0) {
+        // spray hanging in the air where it hits
+        const T = this.target;
+        const r = v.unit * (0.3 + 0.05 * Math.sin(t * 17));
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        g.globalAlpha = 0.45 * br;
+        g.drawImage(glowSprite('#cfefff'), T.x - r, T.y - r, r * 2, r * 2);
+        g.restore();
+      }
+      return;
+    }
     // slim, ribbon-like: widest just behind the head, tapering into a long tail
     const width = (u: number) => S * (u < 0.06 ? 0.028 + u * 0.25 : 0.043 * (1 - Math.pow((u - 0.06) / 0.94, 1.4)) + 0.003);
     // pectoral fins (the far one behind the body)

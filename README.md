@@ -273,7 +273,7 @@ bar shows the movement; the world appears **behind you** (you stay in front):
 |---|---|---|
 | Fire | Draw a big **circle** with your casting palm; when the burning vortex forms, **slash** a hand across it (done for you after 12 s). | A volcano rises behind you; the vortex splits and Vorkhal, an obsidian dragon with lava in its scales, dives at the camera, hangs in the air and breathes a column of fire at you. |
 | Ice | **Push your palm slowly toward the camera.** | Glaciarch, an ice dragon, breaks out of a crystal. |
-| Water | **Wave** your casting hand side to side (2 full waves). | Thalassa, a celestial sea serpent, circles you. |
+| Water | **Wave** your casting hand side to side (2 full waves). | A storm-dark sea and a whirlpool; Nerathys, a dragon made of living water, rises from the waves, circles you and blasts a torrent of sea water at you. |
 | Nature | **Lift** your casting palm from low to high. | Sylvaryn, a glowing stag, walks out of the forest and bows. |
 | Lightning | Raise **both open palms** into the top half of the picture and hold. | The Storm Wolf leaps out of a storm portal, runs across the stage and howls down the thunder. |
 

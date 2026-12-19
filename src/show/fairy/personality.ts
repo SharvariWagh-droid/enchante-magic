@@ -89,9 +89,9 @@ const AWAKEN_LINES: Record<AwakenElement, Partial<Record<AwakenBeat, string>>> =
     after: 'That was the Frost Dragon. I’m keeping my wings warm in your pocket now.',
   },
   water: {
-    surge: 'Whoa… the water is swirling all by itself!',
-    emerge: 'OH! THE OCEAN SPIRIT! I thought it was sleeping!',
-    after: 'Splashy AND majestic. I’m soaked, but worth it!',
+    surge: 'Listen… that is a storm, and it is coming from inside the sea.',
+    emerge: 'Nerathys. The storm-tide dragon. Sailors used to pray they never met it.',
+    after: 'It circled you like you were its own. That is how dragons say: I see you.',
   },
   nature: {
     surge: 'Ooh, flowers everywhere! See?! I told you plants were interesting!',
@@ -200,6 +200,10 @@ export const MAGIC_LINES = {
   'awaken:fire-breath': [
     { text: 'Down! Get down! It is breathing fire at YOU!', mood: 'surprised', action: 'surprise', hold: 2.8 },
     { text: 'Do not run. Dragons chase whatever runs. Just… stand very, very still.', mood: 'worried', action: 'surprise', hold: 3.4 },
+  ],
+  'awaken:water-breath': [
+    { text: 'Hold your breath! Here comes the whole ocean!', mood: 'surprised', action: 'surprise', hold: 2.8 },
+    { text: 'It is testing you. Stand your ground… and maybe close your mouth.', mood: 'worried', action: 'surprise', hold: 3.2 },
   ],
   'fireflies:hint': [
     { text: 'Cup your hands together, like you’re catching water. The fireflies will come to you!', mood: 'helpful', action: 'point', hold: 4.4 },

@@ -325,6 +325,12 @@ void main() {
   base = mix(base, uBack, smoothstep(0.1, 0.5, vObj.y));
   crev = smoothstep(0.55, 0.3, n) * 0.5;
   gloss = 30.0;
+#ifdef LIQUID
+  float hf = fbm(vObj.xy * 3.0 + vec2(0.0, -uTime * 1.5));
+  base = mix(uSide, uBelly, smoothstep(0.55, 0.85, hf) * 0.7);
+  crev = 0.0;
+  gloss = 90.0;
+#endif
 #endif
   vec3 col = lightUp(base, N, V, vW, uSpec * (1.0 - crev * 0.7), gloss);
   // the glow between the scales: embers that breathe, or frost light
@@ -845,7 +851,7 @@ export class DragonGL {
         new THREE.ShaderMaterial({
           vertexShader: HIDE_VS,
           fragmentShader: HIDE_FS,
-          defines: body ? (pal.liquid ? { BODY: '1', LIQUID: '1' } : { BODY: '1' }) : {},
+          defines: { ...(body ? { BODY: '1' } : {}), ...(pal.liquid ? { LIQUID: '1' } : {}) },
           uniforms: { ...common(), uBack: { value: back }, uSide: { value: side }, uBelly: { value: pal.belly }, uCrev: { value: pal.crev }, uSpec: { value: pal.spec }, uHeat: { value: pal.heat ?? (palette === 'fire' ? 0.5 : 0.35) } },
           side: THREE.DoubleSide,
         }),

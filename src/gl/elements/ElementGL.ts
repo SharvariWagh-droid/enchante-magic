@@ -48,6 +48,10 @@ export interface ElementGLState {
   /** lightning charge 0..1 */
   charge: number;
   shards: ElementShard[];
+  /** the camera picture, seen (bent) through the water: the video and where its
+   *  corners land on stage — [x of video x=0, y of video y=0, Δx, Δy] for the whole frame */
+  video?: HTMLVideoElement | null;
+  videoMap?: [number, number, number, number];
 }
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -179,6 +183,7 @@ uniform float uWave;
 varying vec3 vN;
 varying vec3 vV;
 varying vec3 vObj;
+varying vec3 vW;
 vec3 disp(vec3 p) {
   float w = sin(p.x * 5.0 + uTime * 3.1) * 0.5 + sin(p.y * 6.0 - uTime * 2.6) * 0.3 + sin(p.z * 7.0 + uTime * 3.7) * 0.25;
   return p * (1.0 + w * 0.045 * uWave);
@@ -195,6 +200,7 @@ void main() {
   if (dot(n, normal) < 0.0) n = -n;
   if (uWave < 0.001) n = normal;
   vec4 w = modelMatrix * vec4(p, 1.0);
+  vW = w.xyz;
   vN = normalize(normalMatrix * n);
   vec4 mv = viewMatrix * w;
   vV = -mv.xyz;
@@ -204,32 +210,54 @@ void main() {
 const WATER_FS = /* glsl */ `
 uniform float uTime;
 uniform float uAmt;
+uniform vec3 uC;
+uniform float uR;
 varying vec3 vN;
 varying vec3 vV;
 varying vec3 vObj;
+varying vec3 vW;
 ${NOISE_GLSL}
 ${SRGB}
+uniform sampler2D uVid;
+uniform float uHasVid;
+uniform vec4 uVMap;
+uniform vec2 uHalf;
+/** the camera picture at a world point (stage centre origin, y up) */
+vec3 camAt(vec2 wp) {
+  vec2 st = vec2(wp.x + uHalf.x, uHalf.y - wp.y);
+  vec2 uv = (st - uVMap.xy) / uVMap.zw;
+  uv = clamp(uv, 0.001, 0.999);
+  return texture2D(uVid, vec2(uv.x, 1.0 - uv.y)).rgb;
+}
+
 void main() {
   vec3 N = normalize(vN);
-  if (!gl_FrontFacing) N = -N;
+  bool back = !gl_FrontFacing;
+  if (back) N = -N;
   vec3 Vd = normalize(vV);
   float ndv = max(0.0, dot(N, Vd));
-  float fres = 0.04 + 0.96 * pow(1.0 - ndv, 4.0);
-  // reflection of a soft room: bright above, dim below
+  float fres = 0.02 + 0.98 * pow(1.0 - ndv, 5.0);
+  // a ball of water is a lens: the room behind it is seen shrunk and upside down,
+  // bent further by the ripples on its skin
+  vec2 local = (vW.xy - uC.xy) / uR;
+  vec2 lens = uC.xy - local * uR * 1.15 + N.xy * uR * 0.35;
+  vec3 seen = uHasVid > 0.5 ? camAt(lens) : vec3(0.35, 0.5, 0.6);
+  // light is lost toward the rim (it bounces inside instead of coming out)
+  float r2 = dot(local, local);
+  float tir = smoothstep(0.55, 1.0, r2);
+  vec3 body = seen * vec3(0.76, 0.9, 1.0) * (1.0 - 0.7 * tir) + vec3(0.0, 0.05, 0.1) * tir;
+  // reflections: a soft room above, a bright window, a little sky colour
   vec3 R = reflect(-Vd, N);
-  vec3 env = mix(vec3(0.05, 0.12, 0.2), vec3(0.75, 0.88, 1.0), smoothstep(-0.3, 0.8, R.y));
-  env += vec3(1.0) * smoothstep(0.9, 0.98, dot(R, normalize(vec3(-0.4, 0.7, 0.5)))) * 1.5;
-  // the body: clear blue-green, light caught inside in moving caustic lines
-  // light caught inside: soft moving caustic cells
-  vec3 d = normalize(vObj);
-  float c1 = vnoise(d.xy * 3.5 + vec2(uTime * 0.5, -uTime * 0.3) + d.z * 2.0);
-  float c2 = vnoise(d.yz * 4.0 - vec2(uTime * 0.4, uTime * 0.6) + d.x * 2.0);
-  float caustic = pow(1.0 - abs(c1 - c2), 8.0);
-  vec3 body = mix(vec3(0.02, 0.2, 0.42), vec3(0.1, 0.45, 0.7), 0.5 + 0.5 * d.y) + vec3(0.55, 0.85, 1.0) * caustic * 0.6;
-  vec3 col = mix(body, env, fres);
+  vec3 env = mix(vec3(0.03, 0.07, 0.1), vec3(0.6, 0.75, 0.85), smoothstep(-0.2, 0.9, R.y));
+  env += vec3(1.6) * smoothstep(0.93, 0.985, dot(R, normalize(vec3(-0.4, 0.7, 0.5))));
+  vec3 col = mix(body, env, fres * 0.75);
+  // focused light: a bright caustic spot on the far side, opposite the key light
+  vec2 cs = local - vec2(0.32, -0.38);
+  col += vec3(0.9, 1.0, 1.0) * exp(-dot(cs, cs) * 18.0) * 0.5 * (0.8 + 0.2 * sin(uTime * 3.0));
   vec3 H = normalize(normalize(KEY) + Vd);
-  col += vec3(1.0) * pow(max(0.0, dot(N, H)), 140.0) * 2.0;
-  float a = (0.42 + 0.5 * fres + caustic * 0.1) * uAmt;
+  col += vec3(1.0) * pow(max(0.0, dot(N, H)), 220.0) * 3.0;
+  col += vec3(1.0) * pow(max(0.0, dot(N, normalize(vec3(0.5, -0.2, 0.8) + Vd))), 120.0) * 0.6;
+  float a = (back ? 0.0 : 0.97) * uAmt;
   gl_FragColor = vec4(toSRGB(col) * a, a);
 }
 `;
@@ -238,10 +266,12 @@ varying vec3 vN;
 varying vec3 vV;
 varying vec3 vObj;
 varying vec2 vUv;
+varying vec3 vW;
 void main() {
   vObj = position;
   vUv = uv;
   vec4 w = modelMatrix * vec4(position, 1.0);
+  vW = w.xyz;
   vN = normalize(normalMatrix * normal);
   vec4 mv = viewMatrix * w;
   vV = -mv.xyz;
@@ -251,22 +281,45 @@ void main() {
 const STREAM_FS = /* glsl */ `
 uniform float uTime;
 uniform float uAmt;
+uniform float uBend;
 varying vec3 vN;
 varying vec3 vV;
 varying vec3 vObj;
 varying vec2 vUv;
+varying vec3 vW;
 ${NOISE_GLSL}
 ${SRGB}
+uniform sampler2D uVid;
+uniform float uHasVid;
+uniform vec4 uVMap;
+uniform vec2 uHalf;
+/** the camera picture at a world point (stage centre origin, y up) */
+vec3 camAt(vec2 wp) {
+  vec2 st = vec2(wp.x + uHalf.x, uHalf.y - wp.y);
+  vec2 uv = (st - uVMap.xy) / uVMap.zw;
+  uv = clamp(uv, 0.001, 0.999);
+  return texture2D(uVid, vec2(uv.x, 1.0 - uv.y)).rgb;
+}
+
 void main() {
   vec3 N = normalize(vN);
   vec3 Vd = normalize(vV);
-  float fres = 0.05 + 0.95 * pow(1.0 - max(0.0, dot(N, Vd)), 3.0);
-  float flow = vnoise(vec2(vUv.x * 18.0 - uTime * 6.0, vUv.y * 4.0));
-  vec3 col = mix(vec3(0.05, 0.36, 0.62), vec3(0.8, 0.94, 1.0), fres + flow * 0.25);
+  float ndv = max(0.0, dot(N, Vd));
+  float fres = 0.02 + 0.98 * pow(1.0 - ndv, 5.0);
+  // a rope of clear running water: the room seen through it, bent sideways
+  float flow = vnoise(vec2(vUv.x * 22.0 - uTime * 9.0, vUv.y * 5.0));
+  vec2 off = N.xy * uBend * (1.0 + 0.6 * flow);
+  vec3 seen = uHasVid > 0.5 ? camAt(vW.xy - off) : vec3(0.35, 0.5, 0.6);
+  vec3 body = seen * vec3(0.74, 0.9, 1.0) * (1.0 - 0.3 * smoothstep(0.3, 0.0, ndv));
+  vec3 R = reflect(-Vd, N);
+  vec3 env = mix(vec3(0.05, 0.1, 0.14), vec3(0.6, 0.75, 0.85), smoothstep(-0.2, 0.9, R.y));
+  vec3 col = mix(body, env, fres * 0.6);
   vec3 H = normalize(normalize(KEY) + Vd);
-  col += vec3(1.0) * pow(max(0.0, dot(N, H)), 90.0) * 1.6;
+  col += vec3(1.0) * pow(max(0.0, dot(N, H)), 160.0) * 2.4 * (0.6 + 0.8 * flow);
+  // white water where it churns
+  col += vec3(0.85, 0.95, 1.0) * smoothstep(0.78, 0.95, flow) * 0.35;
   float ends = smoothstep(0.0, 0.08, vUv.x) * smoothstep(1.0, 0.8, vUv.x);
-  float a = (0.4 + 0.5 * fres) * uAmt * ends;
+  float a = 0.95 * uAmt * ends;
   gl_FragColor = vec4(toSRGB(col) * a, a);
 }
 `;
@@ -503,6 +556,12 @@ export class ElementGL {
   private any = false;
   private dummy = new THREE.Object3D();
   private lastPalm = V();
+  /** the camera picture for the water to bend (shared uniforms) */
+  private vidTex: THREE.VideoTexture | null = null;
+  private vidU: THREE.IUniform<THREE.Texture | null> = { value: null };
+  private hasVidU = { value: 0 };
+  private vmapU = { value: new THREE.Vector4(0, 0, 1, 1) };
+  private halfU = { value: new THREE.Vector2(1, 1) };
 
   constructor(private layer: GLLayer) {
     const mat = (vs: string, fs: string, uniforms: Record<string, THREE.IUniform>, side: THREE.Side = THREE.FrontSide) => {
@@ -529,9 +588,10 @@ export class ElementGL {
     // water
     const sg = new THREE.SphereGeometry(1, 56, 40);
     this.geometries.push(sg);
-    this.waterMat = mat(WATER_VS, WATER_FS, { uTime: { value: 0 }, uAmt: { value: 1 }, uWave: { value: 1 } }, THREE.DoubleSide);
+    const vid = () => ({ uVid: this.vidU, uHasVid: this.hasVidU, uVMap: this.vmapU, uHalf: this.halfU });
+    this.waterMat = mat(WATER_VS, WATER_FS, { uTime: { value: 0 }, uAmt: { value: 1 }, uWave: { value: 1 }, uC: { value: V() }, uR: { value: 1 }, ...vid() }, THREE.DoubleSide);
     this.orb = new THREE.Mesh(sg, this.waterMat);
-    this.streamMat = mat(STREAM_VS, STREAM_FS, { uTime: { value: 0 }, uAmt: { value: 1 } });
+    this.streamMat = mat(STREAM_VS, STREAM_FS, { uTime: { value: 0 }, uAmt: { value: 1 }, uBend: { value: 10 }, ...vid() });
     for (let i = 0; i < 3; i++) {
       const r = new Rope(40, 10);
       this.streams.push(r);
@@ -633,6 +693,10 @@ export class ElementGL {
       const wu = this.waterMat.uniforms;
       wu.uTime.value = s.t;
       wu.uAmt.value = amt;
+      (wu.uC.value as THREE.Vector3).copy(this.orb.position);
+      wu.uR.value = R;
+      this.streamMat.uniforms.uBend.value = S * 0.1;
+      this.useVideo(s);
       this.streamMat.uniforms.uTime.value = s.t;
       this.streamMat.uniforms.uAmt.value = amt;
       this.streams.forEach((rope, r) => {
@@ -715,6 +779,26 @@ export class ElementGL {
     }
   }
 
+  /** hand the camera picture to the water shaders (a texture made once, refreshed each video frame) */
+  private useVideo(s: ElementGLState) {
+    const v = s.video;
+    if (!v || !s.videoMap || v.readyState < 2) {
+      this.hasVidU.value = 0;
+      return;
+    }
+    if (!this.vidTex || this.vidTex.image !== v) {
+      this.vidTex?.dispose();
+      this.vidTex = new THREE.VideoTexture(v);
+      this.vidTex.colorSpace = THREE.SRGBColorSpace;
+      this.vidTex.minFilter = THREE.LinearFilter;
+      this.vidTex.generateMipmaps = false;
+      this.vidU.value = this.vidTex;
+    }
+    this.hasVidU.value = 1;
+    this.vmapU.value.set(...s.videoMap);
+    this.halfU.value.set(this.layer.w / 2, this.layer.h / 2);
+  }
+
   /** stamp the current effect into g, around the palm */
   drawInto(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
     if (!this.any) return true;
@@ -725,6 +809,7 @@ export class ElementGL {
   }
 
   dispose() {
+    this.vidTex?.dispose();
     for (const g of this.geometries) g.dispose();
     for (const m of this.materials) m.dispose();
     this.scene.clear();
