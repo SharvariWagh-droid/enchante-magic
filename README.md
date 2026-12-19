@@ -271,7 +271,7 @@ bar shows the movement; the world appears **behind you** (you stay in front):
 
 | Element | Movement | Legend |
 |---|---|---|
-| Fire | Draw a big **circle** with your casting palm; when the burning vortex forms, **slash** a hand across it (done for you after 12 s). | The vortex splits on a blade of light and Aurelion, the ancient phoenix, flies across the stage. |
+| Fire | Draw a big **circle** with your casting palm; when the burning vortex forms, **slash** a hand across it (done for you after 12 s). | A volcano rises behind you; the vortex splits and Vorkhal, an obsidian dragon with lava in its scales, dives at the camera, hangs in the air and breathes a column of fire at you. |
 | Ice | **Push your palm slowly toward the camera.** | Glaciarch, an ice dragon, breaks out of a crystal. |
 | Water | **Wave** your casting hand side to side (2 full waves). | Thalassa, a celestial sea serpent, circles you. |
 | Nature | **Lift** your casting palm from low to high. | Sylvaryn, a glowing stag, walks out of the forest and bows. |

@@ -1,16 +1,17 @@
 /**
- * FIRE — the Phoenix Awakening. Circle the casting hand: the flames spread
- * into a burning sky and a giant vortex behind you. Cut through it: it splits
- * open on a blade of light and AURELION, the ancient phoenix, unfolds her
- * wings and flies across the stage.
+ * FIRE — the Dragon Awakening. Circle the casting hand: the room becomes a
+ * volcano at night, lava running down its flanks and a vortex of fire behind
+ * you. Cut through it: it splits open and VORKHAL, an obsidian dragon with lava
+ * in every crack of its scales, tears its way out, comes for the camera, hangs
+ * in the air and breathes a column of fire straight at you, then leaves.
  */
 import { realFlame } from '../../effects/fireTex';
 import { clamp, easeInOutCubic, easeOutCubic, lerp, rand, type Vec2 } from '../../core/math';
 import { emberSprite, flameTongue } from '../../effects/elementFx';
-import { glowSprite, starSprite } from '../../effects/sprites';
-import { drawAurelion, drawFlameTail } from './aurelion';
+import { glowSprite } from '../../effects/sprites';
 import { circleTurns, type PalmTrail } from './motion';
-import { PhoenixLink, preloadPhoenixGL } from '../../gl/phoenix/phoenixLink';
+import { DragonLink, preloadDragonGL } from '../../gl/dragon/dragonLink';
+import { drawSerpentBody, spineFromTrail } from './serpent';
 import type { AwakenFrame, AwakenScene } from './types';
 
 const TAU = Math.PI * 2;
@@ -28,29 +29,38 @@ function bezier(p0: Vec2, p1: Vec2, p2: Vec2, p3: Vec2, t: number): Vec2 {
   };
 }
 
+/** flight timeline (seconds after the dragon is out) */
+const SWOOP_S = 2.6;
+const HOVER_S = 3.8;
+const BREATH_AT = 0.5; // into the hover
+const BREATH_S = 2.6;
+
 export class FireScene implements AwakenScene {
   readonly element = 'fire' as const;
-  readonly title = 'AURELION';
-  readonly subtitle = 'The Ancient Phoenix · awakened';
-  readonly color = '#ffb347';
+  readonly title = 'VORKHAL';
+  readonly subtitle = 'The Obsidian Dragon · awakened';
+  readonly color = '#ff7a2a';
   readonly surgeS = 2.8;
   readonly needsCut = true;
   readonly emergeS = 2.4;
-  readonly flightS = 7.5;
+  readonly flightS = 9.6;
   readonly hint = 'Secret level: move your casting hand in a big circle!';
 
   private trail: Vec2[] = [];
-  private pos: Vec2 = { x: 0, y: 0 };
-  private heading = 0;
-  private facing = 1;
   private flap = 0;
   private split = 0;
-  /** Aurelion in real 3D (WebGL), while she is on stage */
-  private gl: PhoenixLink | null = null;
+  private roared = false;
+  private breathed = false;
+  /** where the fire lands (the user's head, or the middle of the room) */
+  private target: Vec2 = { x: 0, y: 0 };
+  /** VORKHAL in real 3D (WebGL), while it is on stage; a 2D body is the fallback */
+  private gl: DragonLink | null = null;
 
   reset() {
     this.trail = [];
     this.split = 0;
+    this.roared = false;
+    this.breathed = false;
     this.gl?.dispose();
     this.gl = null;
   }
@@ -67,14 +77,63 @@ export class FireScene implements AwakenScene {
     return f.ctx.view.unit * 0.36;
   }
 
+  /** fire breath strength at flight time e (0..1) */
+  private breath(e: number) {
+    const a = this.emergeS + SWOOP_S + BREATH_AT;
+    return clamp((e - a) / 0.3) * (1 - clamp((e - a - BREATH_S + 0.4) / 0.4));
+  }
+
+  private hoverPt(f: AwakenFrame): Vec2 {
+    const v = f.ctx.view;
+    return { x: v.w * 0.5, y: v.h * 0.2 };
+  }
+
+  /** where the head is at time e (emerge + flight) */
+  private path(f: AwakenFrame, e: number): Vec2 {
+    const v = f.ctx.view;
+    const c = this.centre(f);
+    const out = { x: c.x + Math.sin(1.5 * Math.PI) * v.unit * 0.14, y: v.h * 0.16 };
+    if (e < this.emergeS) {
+      // tears up out of the split, curling once
+      const q = easeOutCubic(e / this.emergeS);
+      return { x: c.x + Math.sin(q * 1.5 * Math.PI) * v.unit * 0.14, y: lerp(c.y + v.unit * 0.1, out.y, q) };
+    }
+    const s = e - this.emergeS;
+    const h = this.hoverPt(f);
+    if (s < SWOOP_S) {
+      // a dive at the camera: down across the room and back up to hang over you
+      const q = easeInOutCubic(s / SWOOP_S);
+      return bezier(out, { x: v.w * 0.02, y: v.h * 0.15 }, { x: v.w * 0.1, y: v.h * 0.8 }, h, q);
+    }
+    if (s < SWOOP_S + HOVER_S) {
+      // hanging in the air: a slow figure of eight, so the body keeps moving behind the head
+      const a = ((s - SWOOP_S) / HOVER_S) * TAU;
+      const A = v.unit * 0.22;
+      return { x: h.x + Math.sin(a) * A, y: h.y + Math.sin(2 * a) * A * 0.35 };
+    }
+    const q = easeInOutCubic(clamp((s - SWOOP_S - HOVER_S) / (this.flightS - SWOOP_S - HOVER_S)));
+    // and away: over the volcano and out of the sky
+    return bezier(h, { x: v.w * 0.95, y: v.h * 0.35 }, { x: v.w * 1.2, y: v.h * 0.05 }, { x: v.w * 1.6, y: -v.h * 0.25 }, q);
+  }
+
+  /** body size: it grows out of the light and is biggest when it comes at the camera */
+  private size(f: AwakenFrame, e: number) {
+    const u = f.ctx.view.unit;
+    if (e < this.emergeS) return u * lerp(0.4, 1, easeOutCubic(e / this.emergeS));
+    const s = e - this.emergeS;
+    const near = Math.sin(clamp(s / SWOOP_S) * Math.PI) * 0.45;
+    const hang = clamp((s - SWOOP_S * 0.7) / 0.8) * (1 - clamp((s - SWOOP_S - HOVER_S) / 2));
+    return u * (1 + near + 0.25 * hang);
+  }
+
   update(f: AwakenFrame) {
     const { ctx, phase, pt } = f;
     const k = ctx.intensity;
     const c = this.centre(f);
     const R = this.ringR(f);
     const v = ctx.view;
-    // load the 3D phoenix while the vortex burns, so she is ready to fly out of it
-    if (phase === 'surge' || phase === 'cut' || phase === 'split') preloadPhoenixGL();
+    // load the 3D dragon while the vortex burns, so it is ready to tear out of it
+    if (phase === 'surge' || phase === 'cut' || phase === 'split') preloadDragonGL();
     if (phase !== 'emerge' && phase !== 'flight' && this.gl) {
       this.gl.dispose();
       this.gl = null;
@@ -83,6 +142,20 @@ export class FireScene implements AwakenScene {
     else if (phase === 'emerge' || phase === 'flight') this.split = 1;
     else if (phase === 'after' || phase === 'idle' || phase === 'tease') this.split = Math.max(0, this.split - ctx.dt);
 
+    // ash and embers rise from the lava the whole time
+    if (phase !== 'tease' && Math.random() < (1.4 * f.env + 0.1) * k) {
+      ctx.particles.spawn({
+        sprite: emberSprite(),
+        x: rand(0, v.w),
+        y: v.h + 6,
+        vx: rand(-20, 20),
+        vy: rand(-160, -60),
+        size: rand(3, 8),
+        max: rand(2, 4),
+        turb: 40,
+        twinkle: 6,
+      });
+    }
     // embers spiral into the vortex while it burns
     if ((phase === 'surge' || phase === 'cut') && Math.random() < 0.9 * k) {
       const a = rand(0, TAU);
@@ -99,72 +172,72 @@ export class FireScene implements AwakenScene {
       });
     }
 
-    if (phase === 'emerge' || phase === 'flight') {
-      // she comes out of the light, then sweeps across the stage and away
-      const e = phase === 'emerge' ? pt : this.emergeS + pt;
-      let p: Vec2;
-      if (e < this.emergeS) {
-        const q = easeOutCubic(e / this.emergeS);
-        p = { x: c.x, y: c.y - q * v.unit * 0.05 };
-      } else {
-        const q = clamp((e - this.emergeS) / this.flightS);
-        const p0 = { x: c.x, y: c.y - v.unit * 0.05 };
-        p = bezier(p0, { x: v.w * 1.05, y: v.h * 0.85 }, { x: -v.w * 0.05, y: v.h * 0.75 }, { x: -v.w * 0.35, y: v.h * 0.05 }, easeInOutCubic(q));
-      }
-      const dx = p.x - this.pos.x;
-      const dy = p.y - this.pos.y;
-      if (Math.hypot(dx, dy) > 0.5) {
-        this.heading = Math.atan2(dy, dx);
-        if (Math.abs(dx) > 0.5) this.facing = Math.sign(dx);
-      }
-      this.pos = p;
-      this.trail.unshift({ ...p });
-      if (this.trail.length > 46) this.trail.pop();
-      this.flap += ctx.dt * (e < this.emergeS ? 3 : 6.5);
-      this.gl ??= new PhoenixLink();
-      if (this.gl.ready) {
-        const fade = phase === 'flight' ? 1 - clamp((pt - (this.flightS - 1.2)) / 1.2) : 1;
-        this.gl.update({ x: p.x, y: p.y, heading: this.heading, size: this.size(f, e) * 0.52, e, t: ctx.t / 1000, dt: ctx.dt, alpha: fade });
-      }
-      // a fiery wake and golden sparkles (the 3D phoenix sheds its own embers)
-      const S = this.size(f, e);
-      const bx = -Math.cos(this.heading);
-      const by = -Math.sin(this.heading);
-      for (let i = 0; i < (this.gl.ready ? 0 : Math.round(2 * k + 1)); i++) {
+    if (phase !== 'emerge' && phase !== 'flight') return;
+    const e = phase === 'emerge' ? pt : this.emergeS + pt;
+    const p = this.path(f, e);
+    if (!this.trail.length || Math.hypot(p.x - this.trail[0].x, p.y - this.trail[0].y) > 1) this.trail.unshift(p);
+    if (this.trail.length > 500) this.trail.pop();
+    const br = this.breath(e);
+    this.flap += ctx.dt * (br > 0 ? 3.2 : e < this.emergeS ? 3.6 : 5);
+    this.target = ctx.head ? ctx.map(ctx.head.center) : { x: v.w / 2, y: v.h * 0.55 };
+    if (!this.roared && e > this.emergeS + 0.3) {
+      this.roared = true;
+      ctx.sfx('dragon', 1.1);
+    }
+    if (!this.breathed && br > 0) {
+      this.breathed = true;
+      ctx.sfx('dragon', 1.2);
+      ctx.sfx('whoosh', 1);
+      ctx.fairy({ kind: 'magic', key: 'awaken:fire-breath' });
+    }
+    // the breath lands: the floor and the air around you catch fire
+    if (br > 0.2) {
+      const T = this.target;
+      for (let i = 0; i < Math.round((2 + 3 * k) * br); i++) {
+        const a = rand(0, TAU);
+        const r = v.unit * rand(0.02, 0.3);
         ctx.particles.spawn({
-          sprite: flameTongue(Math.random() < 0.2 ? 2 : Math.random() < 0.6 ? 1 : 0),
-          x: p.x + bx * S * 0.22 + rand(-S, S) * 0.06,
-          y: p.y + by * S * 0.22 + rand(-S, S) * 0.05,
-          vx: -dx * 2 + rand(-30, 30),
-          vy: -dy * 2 + rand(-60, 0),
-          size: S * rand(0.05, 0.09),
-          grow: 0.5,
-          max: rand(0.4, 0.8),
-          drag: 1.5,
+          sprite: flameTongue(Math.random() < 0.35 ? 2 : 1),
+          x: T.x + Math.cos(a) * r,
+          y: T.y + Math.sin(a) * r * 0.6,
+          vx: Math.cos(a) * 160 + rand(-40, 40),
+          vy: rand(-220, -60),
+          size: v.unit * rand(0.12, 0.24),
+          grow: 1.2,
+          max: rand(0.35, 0.7),
+          drag: 1.4,
           rot: 0,
           vrot: 0,
         });
       }
-      if (Math.random() < 0.8 * k)
+      if (Math.random() < 1.5 * br * k)
         ctx.particles.spawn({
-          sprite: starSprite('#ffe9a8'),
-          x: p.x + rand(-S, S) * 0.3,
-          y: p.y + rand(-S, S) * 0.2,
-          vx: rand(-40, 40),
-          vy: rand(-20, 60),
-          size: rand(5, 12),
-          max: rand(1, 2),
-          gravity: 40,
-          twinkle: 10,
-          vrot: rand(-4, 4),
+          sprite: flameTongue(Math.random() < 0.5 ? 1 : 0),
+          x: rand(0, v.w),
+          y: v.h + 10,
+          vx: rand(-20, 20),
+          vy: rand(-260, -140),
+          size: v.unit * rand(0.08, 0.16),
+          grow: 0.6,
+          max: rand(0.5, 0.9),
+          drag: 0.8,
+          rot: 0,
+          vrot: 0,
         });
     }
-  }
-
-  private size(f: AwakenFrame, e: number) {
-    const u = f.ctx.view.unit;
-    if (e < this.emergeS) return u * lerp(0.2, 0.95, easeOutCubic(e / this.emergeS));
-    return u * 1.05;
+    // heat sheds off its body as embers
+    if (Math.random() < 1.2 * k)
+      ctx.particles.spawn({
+        sprite: emberSprite(),
+        x: p.x + rand(-1, 1) * v.unit * 0.25,
+        y: p.y + rand(-0.4, 0.6) * v.unit * 0.2,
+        vx: rand(-50, 50),
+        vy: rand(-90, -20),
+        size: rand(3, 7),
+        max: rand(0.8, 1.6),
+        turb: 30,
+        twinkle: 8,
+      });
   }
 
   renderBehind(g: CanvasRenderingContext2D, f: AwakenFrame) {
@@ -173,28 +246,26 @@ export class FireScene implements AwakenScene {
     const v = ctx.view;
     const t = ctx.t / 1000;
     const a = env * f.behind;
-    // ---- a burning sky
+    // ---- a night sky choked with ash, lit red from below
     const sky = g.createLinearGradient(0, 0, 0, v.h);
-    sky.addColorStop(0, `rgba(14,2,6,${0.92 * a})`);
-    sky.addColorStop(0.5, `rgba(58,6,10,${0.85 * a})`);
-    sky.addColorStop(0.85, `rgba(130,28,8,${0.75 * a})`);
-    sky.addColorStop(1, `rgba(200,70,14,${0.7 * a})`);
+    sky.addColorStop(0, `rgba(8,4,6,${0.94 * a})`);
+    sky.addColorStop(0.45, `rgba(34,10,10,${0.9 * a})`);
+    sky.addColorStop(0.8, `rgba(96,22,8,${0.82 * a})`);
+    sky.addColorStop(1, `rgba(150,40,8,${0.78 * a})`);
     g.fillStyle = sky;
     g.fillRect(0, 0, v.w, v.h);
-    // ---- a wall of flame along the ground
+    this.drawVolcano(g, f, t, a);
+    // ---- fire along the ground (low: it is the edge of the lava field)
     g.save();
     g.globalCompositeOperation = 'lighter';
-    const n = Math.round(14 + 14 * ctx.intensity);
-    for (let row = 0; row < 2; row++) {
-      for (let i = 0; i < n; i++) {
-        const x = ((i + 0.5 + row * 0.5) / n) * v.w;
-        const flick = 0.65 + 0.35 * Math.sin(t * (5 + hash(i) * 4) + i * 1.7);
-        const h = v.h * (0.22 + 0.2 * hash(i + row * 50)) * flick * env * (row ? 0.75 : 1);
-        const w = (v.w / n) * 2.2;
-        g.globalAlpha = (row ? 0.55 : 0.75) * f.behind;
-        // a steady flame shape per slot that changes ~10×/s (real flicker, not strobing)
-        g.drawImage(realFlame(row ? 2 : (i % 3 === 0 ? 0 : 1) as 0 | 1, i * 3 + row + Math.floor(t * 10)), x - w / 2, v.h - h * 1.15, w, h * 1.3);
-      }
+    const n = Math.round(12 + 12 * ctx.intensity);
+    for (let i = 0; i < n; i++) {
+      const x = ((i + 0.5) / n) * v.w;
+      const flick = 0.65 + 0.35 * Math.sin(t * (5 + hash(i) * 4) + i * 1.7);
+      const h = v.h * (0.1 + 0.12 * hash(i + 50)) * flick * env;
+      const w = (v.w / n) * 2.2;
+      g.globalAlpha = 0.7 * f.behind;
+      g.drawImage(realFlame(i % 3 === 0 ? 0 : 1, i * 3 + Math.floor(t * 10)), x - w / 2, v.h - h * 1.15, w, h * 1.3);
     }
     g.restore();
     // ---- the vortex
@@ -203,6 +274,102 @@ export class FireScene implements AwakenScene {
       const fade = phase === 'emerge' ? 1 - pt / 1.2 : 1;
       this.drawVortex(g, f, grow * fade, t);
     }
+  }
+
+  /** a volcano on the horizon: black rock, a burning crater and lava running down it */
+  private drawVolcano(g: CanvasRenderingContext2D, f: AwakenFrame, t: number, a: number) {
+    const v = f.ctx.view;
+    const base = v.h * 0.88;
+    const cx = v.w * 0.74;
+    const top = v.h * 0.34;
+    const halfTop = v.w * 0.05;
+    const halfBase = v.w * 0.42;
+    // the far ridge
+    g.save();
+    g.globalAlpha = a;
+    g.fillStyle = '#120807';
+    g.beginPath();
+    g.moveTo(0, base);
+    for (let i = 0; i <= 12; i++) {
+      const x = (i / 12) * v.w;
+      g.lineTo(x, v.h * (0.66 + 0.06 * hash(i + 70)));
+    }
+    g.lineTo(v.w, v.h);
+    g.lineTo(0, v.h);
+    g.closePath();
+    g.fill();
+    // the cone, with a ragged outline
+    const cone = new Path2D();
+    cone.moveTo(cx - halfBase, base);
+    const steps = 9;
+    for (let i = 1; i <= steps; i++) {
+      const q = i / steps;
+      cone.lineTo(lerp(cx - halfBase, cx - halfTop, q) + (hash(i) - 0.5) * v.w * 0.02, lerp(base, top, Math.pow(q, 0.8)) + (hash(i + 9) - 0.5) * v.h * 0.02);
+    }
+    cone.lineTo(cx - halfTop * 0.4, top + v.h * 0.015);
+    cone.lineTo(cx + halfTop * 0.3, top + v.h * 0.01);
+    for (let i = steps; i >= 1; i--) {
+      const q = i / steps;
+      cone.lineTo(lerp(cx + halfBase, cx + halfTop, q) + (hash(i + 20) - 0.5) * v.w * 0.02, lerp(base, top, Math.pow(q, 0.8)) + (hash(i + 29) - 0.5) * v.h * 0.02);
+    }
+    cone.lineTo(cx + halfBase, base);
+    cone.closePath();
+    const rock = g.createLinearGradient(0, top, 0, base);
+    rock.addColorStop(0, '#1c0d0a');
+    rock.addColorStop(1, '#090404');
+    g.fillStyle = rock;
+    g.fill(cone);
+    g.restore();
+    // crater glow, lava rivers and a column of smoke-lit fire
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    const pulse = 0.8 + 0.2 * Math.sin(t * 2.3);
+    const gr = v.unit * 0.42;
+    g.globalAlpha = 0.65 * a * pulse;
+    g.drawImage(glowSprite('#ff5a14'), cx - gr, top - gr * 0.8, gr * 2, gr * 2);
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    for (let r = 0; r < 5; r++) {
+      const side = r % 2 ? 1 : -1;
+      const path = new Path2D();
+      const x0 = cx + side * halfTop * (0.2 + 0.25 * hash(r + 40));
+      path.moveTo(x0, top + v.h * 0.02);
+      const len = 0.45 + 0.5 * hash(r + 44);
+      const spread = halfBase * (0.25 + 0.55 * hash(r + 48));
+      // a lava flow: one smooth meander down the slope, not a zig-zag
+      let px = x0;
+      let py = top + v.h * 0.02;
+      for (let j = 1; j <= 6; j++) {
+        const q = (j / 6) * len;
+        const y = lerp(top, base, q);
+        const x = cx + side * lerp(halfTop * 0.4, spread, q) + Math.sin(j * 1.3 + r * 2) * v.w * 0.006;
+        path.quadraticCurveTo(px, (py + y) / 2, (px + x) / 2, (py + y) / 2);
+        px = x;
+        py = y;
+      }
+      path.lineTo(px, py);
+      const flow = 0.8 + 0.2 * Math.sin(t * 2 + r * 2);
+      g.globalAlpha = 0.22 * a * flow;
+      g.strokeStyle = '#c42a04';
+      g.lineWidth = v.unit * 0.03;
+      g.stroke(path);
+      g.globalAlpha = 0.45 * a * flow;
+      g.strokeStyle = '#ff6a14';
+      g.lineWidth = v.unit * 0.008;
+      g.stroke(path);
+      g.globalAlpha = 0.35 * a * flow;
+      g.strokeStyle = '#ffc070';
+      g.lineWidth = v.unit * 0.0025;
+      g.stroke(path);
+    }
+    // a fountain of fire and glowing smoke out of the crater
+    for (let i = 0; i < 3; i++) {
+      const h = v.h * (0.07 + 0.05 * hash(i + 90)) * (0.75 + 0.25 * Math.sin(t * 5 + i * 2));
+      const w = halfTop * 1.3;
+      g.globalAlpha = 0.6 * a;
+      g.drawImage(realFlame(i === 1 ? 2 : 1, i * 7 + Math.floor(t * 10)), cx - w / 2 + (i - 1) * halfTop * 0.5, top - h * 0.95, w, h * 1.1);
+    }
+    g.restore();
   }
 
   private drawVortex(g: CanvasRenderingContext2D, f: AwakenFrame, strength: number, t: number) {
@@ -220,9 +387,9 @@ export class FireScene implements AwakenScene {
     if (this.split > 0) {
       const lw = R * (0.08 + 0.5 * this.split);
       const lg = g.createLinearGradient(c.x - lw, 0, c.x + lw, 0);
-      lg.addColorStop(0, 'rgba(255,200,120,0)');
-      lg.addColorStop(0.5, `rgba(255,250,225,${0.95 * f.behind})`);
-      lg.addColorStop(1, 'rgba(255,200,120,0)');
+      lg.addColorStop(0, 'rgba(255,160,80,0)');
+      lg.addColorStop(0.5, `rgba(255,230,190,${0.95 * f.behind})`);
+      lg.addColorStop(1, 'rgba(255,160,80,0)');
       g.globalAlpha = 1;
       g.fillStyle = lg;
       g.fillRect(c.x - lw, c.y - R * 1.7, lw * 2, R * 3.4);
@@ -238,7 +405,6 @@ export class FireScene implements AwakenScene {
         const side = Math.cos(ang) < 0 ? -1 : 1;
         const x = c.x + Math.cos(ang) * r + side * gap;
         const y = c.y + Math.sin(ang) * r * 0.9;
-        // tangent of the spiral (direction of the swirl)
         const tang = ang - Math.PI / 2 + 0.35;
         const len = R * (0.22 + 0.28 * u) * (0.8 + 0.4 * hash(arm * 31 + i));
         const wid = len * 0.7;
@@ -251,43 +417,79 @@ export class FireScene implements AwakenScene {
         g.restore();
       }
     }
-    // thin bright swirl lines for motion (not once it splits: they would smear across the gap)
-    g.lineCap = 'round';
-    for (let arm = 0; arm < (this.split > 0 ? 0 : arms); arm++) {
-      g.beginPath();
-      for (let i = 0; i <= 24; i++) {
-        const u = i / 24;
-        const ang = (arm / arms) * TAU + 0.4 + u * 2.6 - t * 2.1;
-        const r = R * (0.25 + 1.0 * u);
-        const side = Math.cos(ang) < 0 ? -1 : 1;
-        const x = c.x + Math.cos(ang) * r + side * gap;
-        const y = c.y + Math.sin(ang) * r * 0.9;
-        if (i) g.lineTo(x, y);
-        else g.moveTo(x, y);
-      }
-      g.strokeStyle = 'rgba(255,210,120,0.5)';
-      g.globalAlpha = 0.22 * strength * f.behind;
-      g.lineWidth = Math.max(1, R * 0.012);
-      g.stroke();
-    }
     g.restore();
   }
 
   renderFront(g: CanvasRenderingContext2D, f: AwakenFrame) {
     const { ctx, phase, pt } = f;
     if (phase !== 'emerge' && phase !== 'flight') return;
+    const v = ctx.view;
     const e = phase === 'emerge' ? pt : this.emergeS + pt;
+    const t = ctx.t / 1000;
     const S = this.size(f, e);
-    const spread = clamp(e / (this.emergeS * 0.85));
-    if (this.gl?.ready) return; // she is drawn in 3D on the WebGL layer
-    drawFlameTail(g, this.trail, S, ctx.t / 1000);
+    const br = this.breath(e);
+    if (this.trail.length > 1) {
+      const L = v.unit * 1.05 * (S / v.unit);
+      const N = 30;
+      const spine = spineFromTrail(this.trail, N, L / N, { x: 0, y: 1 });
+      this.gl ??= new DragonLink('obsidian');
+      const out = clamp((this.emergeS + this.flightS - e) / 0.8);
+      if (this.gl.ready) {
+        this.gl.update({
+          spine,
+          S: S * 0.72,
+          flap: this.flap * 1.25,
+          breath: br,
+          jaw: br > 0.1 ? 0.8 + 0.1 * Math.sin(t * 13) : 0.12 + 0.08 * Math.sin(t * 3),
+          t,
+          dt: ctx.dt,
+          alpha: clamp(e / 0.3) * out,
+          aim: br > 0 ? this.target : null,
+        });
+      } else if (e > 0.6) {
+        // without WebGL (or while it is still loading): a 2D obsidian body and a flame jet
+        drawSerpentBody(g, spine, {
+          width: (u) => S * (u < 0.08 ? 0.035 + u * 0.3 : 0.06 * (1 - u) + 0.005),
+          back: '#1a1110',
+          backDark: '#060303',
+          belly: '#4a2416',
+          scale: 'rgba(255,90,20,0.45)',
+          highlight: 'rgba(255,170,90,0.35)',
+          alpha: out,
+        });
+        if (br > 0.05) this.flatJet(g, spine[0], this.target, S, br, t);
+      }
+    }
+    // the heat of the breath washes over the whole picture
+    if (br > 0) {
+      g.save();
+      g.globalCompositeOperation = 'lighter';
+      const T = this.target;
+      const r = v.unit * (0.45 + 0.15 * Math.sin(t * 20));
+      g.globalAlpha = 0.55 * br;
+      g.drawImage(glowSprite('#ff7a1a'), T.x - r, T.y - r, r * 2, r * 2);
+      g.globalAlpha = 0.16 * br;
+      g.fillStyle = '#ff5a10';
+      g.fillRect(0, 0, v.w, v.h);
+      g.restore();
+    }
+  }
+
+  /** a 2D fire jet from the jaws to the target (no-WebGL fallback) */
+  private flatJet(g: CanvasRenderingContext2D, from: Vec2, to: Vec2, S: number, br: number, t: number) {
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const len = Math.hypot(dx, dy) || 1;
     g.save();
-    g.translate(this.pos.x, this.pos.y);
-    g.scale(this.facing, 1);
-    // nose follows the climb or dive (the x-flip already handles left/right)
-    const tilt = clamp(Math.sin(this.heading), -0.5, 0.5);
-    g.rotate(tilt);
-    drawAurelion(g, S, { t: ctx.t / 1000, flap: this.flap, spread, glow: phase === 'emerge' ? 1 - pt / this.emergeS : 0.3 });
+    g.globalCompositeOperation = 'lighter';
+    g.translate(from.x, from.y);
+    g.rotate(Math.atan2(dy, dx) - Math.PI / 2);
+    for (let i = 0; i < 6; i++) {
+      const q = i / 5;
+      const w = S * (0.08 + 0.25 * q);
+      g.globalAlpha = 0.7 * br;
+      g.drawImage(realFlame(q < 0.3 ? 2 : 1, i * 3 + Math.floor(t * 12)), -w / 2, len * q * 0.85, w, len * 0.3);
+    }
     g.restore();
   }
 }

@@ -22,7 +22,7 @@ import * as THREE from 'three';
 import type { GLLayer } from '../GLLayer';
 import { FIRE_GLSL, NOISE_GLSL } from '../shaders/fireGlsl';
 
-export type DragonPalette = 'fire' | 'frost';
+export type DragonPalette = 'fire' | 'frost' | 'obsidian' | 'tide' | 'shadow' | 'solar' | 'crystal' | 'venom';
 
 export interface DragonPose {
   /** body spine, head first, in stage px */
@@ -39,6 +39,8 @@ export interface DragonPose {
   t: number;
   dt: number;
   alpha: number;
+  /** aim the breath at this stage point (it still leaves the jaws) */
+  aim?: { x: number; y: number } | null;
 }
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -67,6 +69,16 @@ interface Pal {
   eye: THREE.Color;
   mouth: THREE.Color;
   spec: number;
+  /** glow between the scales at rest */
+  heat?: number;
+  /** breath colours (cool edge, hot core) for a tinted breath; none = fire */
+  jet?: [THREE.Color, THREE.Color];
+  frostJet?: boolean;
+  /** a body of living water instead of scales */
+  liquid?: boolean;
+  wings?: boolean;
+  /** head size relative to the default */
+  head?: number;
 }
 const lin = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
 const PALETTES: Record<DragonPalette, Pal> = {
@@ -95,6 +107,106 @@ const PALETTES: Record<DragonPalette, Pal> = {
     eye: lin(0.9, 2.2, 3.0),
     mouth: lin(0.6, 1.4, 2.2),
     spec: 0.9,
+    frostJet: true,
+  },
+  // black volcanic glass with lava burning in every crack, bone-white horns
+  obsidian: {
+    back: lin(0.012, 0.01, 0.012),
+    side: lin(0.05, 0.042, 0.042),
+    belly: lin(0.11, 0.05, 0.03),
+    crev: lin(2.6, 0.62, 0.06),
+    horn0: lin(0.16, 0.13, 0.1),
+    horn1: lin(0.86, 0.8, 0.68),
+    memTop: lin(0.03, 0.02, 0.02),
+    memLit: lin(1.2, 0.25, 0.02),
+    eye: lin(3.2, 1.3, 0.08),
+    mouth: lin(2.8, 0.8, 0.06),
+    spec: 0.55,
+    heat: 0.95,
+    head: 1.35,
+  },
+  // a sea dragon made of water
+  tide: {
+    back: lin(0.02, 0.12, 0.2),
+    side: lin(0.08, 0.32, 0.46),
+    belly: lin(0.55, 0.82, 0.92),
+    crev: lin(0.5, 1.2, 1.6),
+    horn0: lin(0.3, 0.6, 0.75),
+    horn1: lin(0.85, 0.97, 1.0),
+    memTop: lin(0.1, 0.3, 0.45),
+    memLit: lin(0.4, 0.9, 1.2),
+    eye: lin(1.2, 2.6, 3.4),
+    mouth: lin(0.5, 1.3, 2.0),
+    spec: 1.2,
+    heat: 0.3,
+    jet: [lin(0.2, 0.55, 0.85), lin(0.85, 0.98, 1.0)],
+    liquid: true,
+    wings: false,
+    head: 1.2,
+  },
+  shadow: {
+    back: lin(0.01, 0.005, 0.02),
+    side: lin(0.045, 0.02, 0.075),
+    belly: lin(0.09, 0.05, 0.13),
+    crev: lin(0.8, 0.15, 2.0),
+    horn0: lin(0.04, 0.02, 0.06),
+    horn1: lin(0.35, 0.25, 0.45),
+    memTop: lin(0.02, 0.01, 0.04),
+    memLit: lin(0.6, 0.15, 1.3),
+    eye: lin(2.2, 0.6, 3.4),
+    mouth: lin(1.4, 0.3, 2.6),
+    spec: 0.5,
+    heat: 0.7,
+    jet: [lin(0.05, 0.0, 0.12), lin(0.9, 0.35, 2.2)],
+    head: 1.2,
+  },
+  solar: {
+    back: lin(0.42, 0.24, 0.03),
+    side: lin(0.85, 0.56, 0.12),
+    belly: lin(1.0, 0.85, 0.5),
+    crev: lin(3.0, 2.0, 0.6),
+    horn0: lin(0.5, 0.32, 0.08),
+    horn1: lin(1.0, 0.95, 0.8),
+    memTop: lin(0.5, 0.3, 0.05),
+    memLit: lin(2.0, 1.4, 0.4),
+    eye: lin(3.4, 2.8, 1.4),
+    mouth: lin(3.0, 2.2, 0.8),
+    spec: 1.4,
+    heat: 0.8,
+    jet: [lin(1.4, 0.7, 0.1), lin(3.0, 2.9, 2.4)],
+    head: 1.15,
+  },
+  crystal: {
+    back: lin(0.12, 0.03, 0.24),
+    side: lin(0.36, 0.14, 0.6),
+    belly: lin(0.7, 0.55, 0.9),
+    crev: lin(1.6, 0.7, 2.4),
+    horn0: lin(0.5, 0.3, 0.8),
+    horn1: lin(0.95, 0.9, 1.0),
+    memTop: lin(0.2, 0.06, 0.34),
+    memLit: lin(1.2, 0.6, 1.9),
+    eye: lin(2.6, 1.6, 3.4),
+    mouth: lin(1.8, 0.9, 2.6),
+    spec: 1.6,
+    heat: 0.55,
+    jet: [lin(0.5, 0.2, 0.9), lin(1.6, 1.3, 2.4)],
+    head: 1.15,
+  },
+  venom: {
+    back: lin(0.005, 0.03, 0.015),
+    side: lin(0.03, 0.13, 0.05),
+    belly: lin(0.2, 0.3, 0.08),
+    crev: lin(0.6, 2.2, 0.2),
+    horn0: lin(0.04, 0.06, 0.03),
+    horn1: lin(0.55, 0.62, 0.3),
+    memTop: lin(0.02, 0.06, 0.02),
+    memLit: lin(0.4, 1.3, 0.15),
+    eye: lin(1.6, 3.2, 0.3),
+    mouth: lin(0.9, 2.6, 0.2),
+    spec: 0.8,
+    heat: 0.6,
+    jet: [lin(0.15, 0.6, 0.05), lin(0.8, 2.2, 0.3)],
+    head: 1.2,
   },
 };
 
@@ -196,6 +308,16 @@ void main() {
   base = mix(base, uBelly * (0.55 + 0.45 * plate), belly);
   crev = (1.0 - scale) * (1.0 - belly) + (1.0 - plate) * belly * 0.5;
   gloss = mix(40.0, 18.0, belly);
+#ifdef LIQUID
+  // living water: currents racing along the body, foam on the crests, glassy and see-through
+  float fl = fbm(vec2(vUv.x * 0.35 - uTime * 2.2, ar * 5.0 + uTime * 0.4));
+  float fl2 = vnoise(vec2(vUv.x * 1.3 - uTime * 3.5, ar * 12.0));
+  float foam = smoothstep(0.62, 0.8, fl + 0.25 * fl2) + dors * smoothstep(0.4, 0.7, fl2) * 0.8;
+  base = mix(uBack, uSide, 0.4 + 0.6 * fl);
+  base = mix(base, uBelly, foam * 0.85);
+  crev = 0.15 * fl2;
+  gloss = 90.0;
+#endif
 #else
   float n = vnoise(vObj.xy * 9.0 + vObj.z * 5.0);
   float n2 = vnoise(vObj.zy * 14.0 + 3.1);
@@ -208,7 +330,15 @@ void main() {
   // the glow between the scales: embers that breathe, or frost light
   float pulse = 0.55 + 0.45 * vnoise(vec2(vUv.x * 0.7 - uTime * 0.9, vUv.y * 6.0));
   col += uCrev * pow(crev, 3.0) * uHeat * pulse * 0.6;
+#ifdef LIQUID
+  // a glassy fresnel sheen; the middle of the body lets the room show through
+  float fr = pow(1.0 - max(0.0, dot(N, V)), 2.0);
+  col += vec3(0.55, 0.85, 1.0) * fr * 0.7;
+  float a = uAlpha * (0.62 + 0.38 * fr);
+  gl_FragColor = vec4(toSRGB(col) * a, a);
+#else
   gl_FragColor = vec4(toSRGB(col) * uAlpha, uAlpha);
+#endif
 }
 `;
 
@@ -328,6 +458,8 @@ const JET_FS = /* glsl */ `
 uniform float uTime;
 uniform float uAlpha;
 uniform float uLen;
+uniform vec3 uJetA;
+uniform vec3 uJetB;
 varying vec2 vUv;
 ${NOISE_GLSL}
 ${FIRE_GLSL}
@@ -346,6 +478,11 @@ void main() {
   vec3 col = mix(vec3(0.25, 0.55, 0.9), vec3(0.85, 0.97, 1.0), clamp(heat, 0.0, 1.0)) * (0.5 + 0.8 * n);
   float a = dens * 0.55 * uAlpha;
   gl_FragColor = vec4(toSRGB(col) * dens * uAlpha * 0.9, a);
+#elif defined(TINT)
+  float heat = (1.2 - x) * (0.55 + 0.7 * n) * (1.0 - 0.35 * min(1.0, abs(y) / w));
+  vec3 col = mix(uJetA, uJetB, clamp(heat, 0.0, 1.0)) * (0.6 + 0.9 * n2);
+  float a = dens * 0.5 * uAlpha;
+  gl_FragColor = vec4(toSRGB(col) * dens * uAlpha, a);
 #else
   float heat = (1.25 - x * 1.05) * (0.55 + 0.7 * n) * (1.0 - 0.35 * min(1.0, abs(y) / w));
   vec3 col = fireColor(heat) * 2.2;
@@ -693,20 +830,23 @@ export class DragonGL {
   private B: THREE.Vector3[] = [];
   private m4 = new THREE.Matrix4();
   private mouth = V();
+  private pal: Pal;
 
   constructor(
     private layer: GLLayer,
     readonly palette: DragonPalette = 'fire',
   ) {
     const pal = PALETTES[palette];
-    const common = () => ({ uAlpha: { value: 1 }, uTime: { value: 0 }, uBreath: { value: 0 }, uMouth: { value: V() }, uMouthCol: { value: palette === 'fire' ? lin(1.0, 0.45, 0.1) : lin(0.4, 0.7, 1.0) } });
+    this.pal = pal;
+    const mouthCol = pal.jet ? pal.jet[1].clone().multiplyScalar(0.5) : pal.frostJet ? lin(0.4, 0.7, 1.0) : lin(1.0, 0.45, 0.1);
+    const common = () => ({ uAlpha: { value: 1 }, uTime: { value: 0 }, uBreath: { value: 0 }, uMouth: { value: V() }, uMouthCol: { value: mouthCol } });
     const hide = (body: boolean, back = pal.back, side = pal.side) => {
       const m = premulBlend(
         new THREE.ShaderMaterial({
           vertexShader: HIDE_VS,
           fragmentShader: HIDE_FS,
-          defines: body ? { BODY: '1' } : {},
-          uniforms: { ...common(), uBack: { value: back }, uSide: { value: side }, uBelly: { value: pal.belly }, uCrev: { value: pal.crev }, uSpec: { value: pal.spec }, uHeat: { value: palette === 'fire' ? 0.5 : 0.35 } },
+          defines: body ? (pal.liquid ? { BODY: '1', LIQUID: '1' } : { BODY: '1' }) : {},
+          uniforms: { ...common(), uBack: { value: back }, uSide: { value: side }, uBelly: { value: pal.belly }, uCrev: { value: pal.crev }, uSpec: { value: pal.spec }, uHeat: { value: pal.heat ?? (palette === 'fire' ? 0.5 : 0.35) } },
           side: THREE.DoubleSide,
         }),
       );
@@ -740,7 +880,7 @@ export class DragonGL {
     this.spikes.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.spikes.frustumCulled = false;
     this.group.add(this.spikes);
-    const clawMat = horn(pal.horn0, palette === 'fire' ? lin(0.85, 0.8, 0.7) : pal.horn1);
+    const clawMat = horn(pal.horn0, palette === 'fire' || palette === 'obsidian' ? lin(0.85, 0.8, 0.7) : pal.horn1);
     this.claws = new THREE.InstancedMesh(spikeGeometry(), clawMat, CLAWS);
     this.claws.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.claws.frustumCulled = false;
@@ -757,7 +897,7 @@ export class DragonGL {
     );
     this.mats.push(memMat);
     const boneMat = horn(pal.side, pal.horn0);
-    this.wings = [-1, 1].map((sd) => new Wing(sd, memMat, boneMat));
+    this.wings = pal.wings === false ? [] : [-1, 1].map((sd) => new Wing(sd, memMat, boneMat));
     for (const w of this.wings) {
       this.group.add(w.mesh);
       for (const b of w.boneMeshes) this.group.add(b);
@@ -841,8 +981,8 @@ export class DragonGL {
       new THREE.ShaderMaterial({
         vertexShader: JET_VS,
         fragmentShader: JET_FS,
-        defines: palette === 'frost' ? { FROST: '1' } : {},
-        uniforms: { uTime: { value: 0 }, uAlpha: { value: 0 }, uLen: { value: 1 } },
+        defines: pal.frostJet ? { FROST: '1' } : pal.jet ? { TINT: '1' } : {},
+        uniforms: { uTime: { value: 0 }, uAlpha: { value: 0 }, uLen: { value: 1 }, uJetA: { value: pal.jet?.[0] ?? V() }, uJetB: { value: pal.jet?.[1] ?? V() } },
         depthWrite: false,
         depthTest: false,
         side: THREE.DoubleSide,
@@ -944,7 +1084,7 @@ export class DragonGL {
 
     // ---- head
     const H = this.C[0];
-    const hs = S * 0.115;
+    const hs = S * 0.115 * (this.pal.head ?? 1);
     const Fh = this.T[0].clone().lerp(this.T[2], 0.5).normalize();
     const Uh = this.D[0].clone().addScaledVector(Fh, -this.D[0].dot(Fh)).normalize();
     const Bh = V().crossVectors(Fh, Uh);
@@ -1004,6 +1144,11 @@ export class DragonGL {
     this.jet.visible = br > 0.01;
     if (this.jet.visible) {
       const axis = Fh.clone().addScaledVector(Uh, -0.25).normalize();
+      if (p.aim) {
+        // turn the breath on its target (mostly: it still leaves along the jaws)
+        const to = L.toWorld(p.aim.x, p.aim.y).sub(this.mouth).normalize();
+        axis.lerp(to, 0.8).normalize();
+      }
       const jl = S * (0.25 + 0.95 * Math.min(1, br * 1.4));
       const across = V().crossVectors(axis, V(0, 0, 1));
       if (across.lengthSq() < 1e-4) across.set(0, 1, 0);
@@ -1023,7 +1168,7 @@ export class DragonGL {
       m.uniforms.uTime.value = p.t;
       m.uniforms.uBreath.value = br;
       (m.uniforms.uMouth.value as THREE.Vector3).copy(this.mouth);
-      if (m.uniforms.uHeat) m.uniforms.uHeat.value = (this.palette === 'fire' ? 0.45 : 0.3) + br * 0.9;
+      if (m.uniforms.uHeat) m.uniforms.uHeat.value = (this.pal.heat ?? (this.palette === 'fire' ? 0.45 : 0.3)) + br * 0.9;
     }
     this.eyeMat.uniforms.uPower.value = glowK;
     this.mouthMat.uniforms.uPower.value = 0.15 + 1.4 * Math.max(br, p.jaw * 0.3);

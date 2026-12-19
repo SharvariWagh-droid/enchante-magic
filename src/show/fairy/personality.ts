@@ -76,11 +76,11 @@ const AWAKEN_HINT: Record<AwakenElement, string> = {
 
 const AWAKEN_LINES: Record<AwakenElement, Partial<Record<AwakenBeat, string>>> = {
   fire: {
-    surge: 'Oh no…',
-    cut: 'Now CUT through the flames! Swipe your hand across, fast!',
-    split: 'WAIT. WAIT. WHAT DID YOU DO?!',
-    emerge: 'YOU WOKE UP THE ANCIENT PHOENIX!',
-    after: 'AURELION! She hasn’t flown in a thousand years… Again? Hehe.',
+    surge: 'The ground is shaking… that is not a good sign.',
+    cut: 'Now cut through the flames! One fast swipe, straight across!',
+    split: 'Wait. Something is moving in there. Something big.',
+    emerge: 'Vorkhal. The obsidian dragon. You woke it up.',
+    after: 'It let you live. Dragons almost never do that. I think it respects you.',
     auto: 'Fine, fine, I’ll cut it myself! Swish!',
   },
   ice: {
@@ -196,6 +196,10 @@ export const MAGIC_LINES = {
   'hat:phoenix-dive': [
     { text: 'IT’S COMING STRAIGHT AT US! GET DOWN!', mood: 'surprised', action: 'surprise', hold: 2.8 },
     { text: 'AAAH! Hot hot hot! Is my hair on fire? Tell me honestly!', mood: 'surprised', action: 'surprise', hold: 3.2 },
+  ],
+  'awaken:fire-breath': [
+    { text: 'Down! Get down! It is breathing fire at YOU!', mood: 'surprised', action: 'surprise', hold: 2.8 },
+    { text: 'Do not run. Dragons chase whatever runs. Just… stand very, very still.', mood: 'worried', action: 'surprise', hold: 3.4 },
   ],
   'fireflies:hint': [
     { text: 'Cup your hands together, like you’re catching water. The fireflies will come to you!', mood: 'helpful', action: 'point', hold: 4.4 },

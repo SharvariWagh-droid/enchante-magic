@@ -226,7 +226,7 @@ export class Awakening {
     this.go('emerge', ctx.t);
     this.titleAt = ctx.t;
     ctx.sfx('awaken', 1);
-    if (sc.element === 'fire') ctx.sfx('phoenix', 1.1);
+    if (sc.element === 'fire') ctx.sfx('dragon', 1.1);
     if (sc.element === 'water') ctx.sfx('serpent', 1);
     if (sc.element === 'nature') ctx.sfx('guardian', 1);
     ctx.fairy({ kind: 'awaken', element: sc.element, beat: 'emerge' });
