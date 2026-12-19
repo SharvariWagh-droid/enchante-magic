@@ -272,10 +272,10 @@ bar shows the movement; the world appears **behind you** (you stay in front):
 | Element | Movement | Legend |
 |---|---|---|
 | Fire | Draw a big **circle** with your casting palm; when the burning vortex forms, **slash** a hand across it (done for you after 12 s). | A volcano rises behind you; the vortex splits and Vorkhal, an obsidian dragon with lava in its scales, dives at the camera, hangs in the air and breathes a column of fire at you. |
-| Ice | **Push your palm slowly toward the camera.** | Glaciarch, an ice dragon, breaks out of a crystal. |
+| Ice | **Push your palm slowly toward the camera.** | A frozen night and a great crystal that cracks open; Yukihime, a white nine-tailed fox (3D fur, tails tipped with ice flames), lands facing you and throws three volleys of ice shards that crack against the glass. |
 | Water | **Wave** your casting hand side to side (2 full waves). | A storm-dark sea and a whirlpool; Nerathys, a dragon made of living water, rises from the waves, circles you and blasts a torrent of sea water at you. |
 | Nature | **Lift** your casting palm from low to high. | Sylvaryn, a glowing stag, walks out of the forest and bows. |
-| Lightning | Raise **both open palms** into the top half of the picture and hold. | The Storm Wolf leaps out of a storm portal, runs across the stage and howls down the thunder. |
+| Lightning | Raise **both open palms** into the top half of the picture and hold. | A storm and an electric portal; Voltharn, a 3D wolf of black crystal with lightning in its seams, gallops across the sky, howls, then turns on you and breathes lightning at you. |
 
 What each element looks like (both hands glow with an **aura** in the element's colours):
 - **Fire:** tall layered flame tongues (white-hot core, orange body, red tips), rising embers, smoke and heat shimmer.

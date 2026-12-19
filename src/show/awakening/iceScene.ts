@@ -1,14 +1,18 @@
 /**
  * ICE — the Frost Awakening. Push your palm toward the camera: frost creeps
  * over the picture, the room becomes a frozen night, ice spires rise behind
- * you around a great crystal formation that glows and cracks… and the ancient
- * Frost Dragon bursts out of it, shedding snow from its ice wings.
+ * you around a great crystal formation that glows and cracks… and YUKIHIME,
+ * a white nine-tailed fox (3D, real fur, tails tipped with glowing ice), leaps
+ * out of it, bounds across the snow, turns, fans her nine tails and breathes a
+ * storm of frost at you, then vanishes into the night.
+ * (Without WebGL the 2D frost dragon flies instead.)
  */
 import { clamp, easeInOutCubic, easeOutCubic, lerp, rand, type Vec2 } from '../../core/math';
 import { drawIceShard, frostFlake } from '../../effects/elementFx';
-import { glowSprite, starSprite } from '../../effects/sprites';
+import { crystalSprite, glowSprite, starSprite } from '../../effects/sprites';
 import { pushRatio, type PalmTrail } from './motion';
-import { DragonLink, preloadDragonGL } from '../../gl/dragon/dragonLink';
+import { DragonLink } from '../../gl/dragon/dragonLink';
+import { BeastLink, preloadBeastGL } from '../../gl/beast/beastLink';
 import { drawSerpentBody, spineFromTrail } from './serpent';
 import type { AwakenFrame, AwakenScene } from './types';
 
@@ -89,14 +93,24 @@ function frostFrameCanvas(W: number, H: number) {
 
 export class IceScene implements AwakenScene {
   readonly element = 'ice' as const;
-  readonly title = 'GLACIARCH';
-  readonly subtitle = 'The Ancient Frost Dragon · awakened';
+  readonly title = 'YUKIHIME';
+  readonly subtitle = 'The Nine-Tailed Ice Fox · awakened';
   readonly color = '#9fe6ff';
   readonly surgeS = 3.4;
   readonly needsCut = false;
   readonly emergeS = 2.2;
-  readonly flightS = 7.5;
+  readonly flightS = 8.6;
   readonly hint = 'Secret level: push your casting palm slowly toward the camera!';
+  /** the fox, in real 3D */
+  private fox: BeastLink | null = null;
+  private foxPos: Vec2 = { x: 0, y: 0 };
+  private volleys = -1;
+  private impacts: { x: number; y: number; at: number }[] = [];
+  private cracks: { x: number; y: number; born: number; seed: number }[] = [];
+  private hitFlash = 0;
+  private frost = 0;
+  private frosted = false;
+  private target: Vec2 = { x: 0, y: 0 };
 
   private trail: Vec2[] = [];
   private flap = 0;
@@ -108,6 +122,13 @@ export class IceScene implements AwakenScene {
   reset() {
     this.trail = [];
     this.shattered = false;
+    this.fox?.dispose();
+    this.fox = null;
+    this.frosted = false;
+    this.frost = 0;
+    this.volleys = -1;
+    this.impacts = [];
+    this.cracks = [];
     this.gl?.dispose();
     this.gl = null;
   }
@@ -150,11 +171,16 @@ export class IceScene implements AwakenScene {
     const k = ctx.intensity;
     this.formation = this.home(f);
     // load the 3D dragon while the crystal grows, so it is ready to burst out of it
-    if (phase === 'surge') preloadDragonGL();
+    if (phase === 'surge') preloadBeastGL();
     if (phase !== 'emerge' && phase !== 'flight' && this.gl) {
       this.gl.dispose();
       this.gl = null;
     }
+    if (phase !== 'emerge' && phase !== 'flight' && this.fox) {
+      this.fox.dispose();
+      this.fox = null;
+    }
+    if (phase === 'emerge' || phase === 'flight') this.foxStep(f, phase === 'emerge' ? pt : this.emergeS + pt);
     // snow falls through the whole awakening
     if (phase !== 'tease' && Math.random() < (2.5 * f.env + 0.2) * k) {
       ctx.particles.spawn({
@@ -228,6 +254,119 @@ export class IceScene implements AwakenScene {
           vrot: rand(-2, 2),
         });
     }
+  }
+
+  /**
+   * The fox's show, by seconds since it appeared: she leaps out of the crystal and
+   * lands facing you, fans her nine tails, then throws three volleys of ice shards
+   * at you, and leaps away into the night.
+   */
+  private foxPose(f: AwakenFrame, e: number) {
+    const v = f.ctx.view;
+    const c = this.home(f);
+    const stand = { x: v.w * 0.5, y: v.h * 0.56 };
+    if (e < this.emergeS) {
+      const q = easeOutCubic(e / this.emergeS);
+      return { p: { x: lerp(c.x, stand.x, q), y: lerp(c.y, stand.y, q) - Math.sin(q * Math.PI) * v.h * 0.2 }, leap: 1 - q, throwK: 0, alpha: clamp(e / 0.3) };
+    }
+    const s = e - this.emergeS;
+    if (s < 6.4) {
+      // a volley every 1.6 s: she dips her head and opens her jaws to throw
+      const k = s < 1.4 ? 0 : Math.max(0, Math.sin(((s - 1.4) / 1.6) * Math.PI * 2 - Math.PI / 2) * 0.5 + 0.5) * (s < 6.2 ? 1 : 0);
+      return { p: { x: stand.x, y: stand.y + Math.sin(s * 1.8) * v.h * 0.004 }, leap: 0, throwK: k, alpha: 1 };
+    }
+    const q = easeInOutCubic(clamp((s - 6.4) / (this.flightS - 6.4)));
+    return { p: { x: lerp(stand.x, v.w * 0.8, q), y: lerp(stand.y, -v.h * 0.15, q) }, leap: clamp(q * 3), throwK: 0, alpha: 1 - clamp((q - 0.6) / 0.4) };
+  }
+
+  private foxStep(f: AwakenFrame, e: number) {
+    const { ctx } = f;
+    const v = ctx.view;
+    const k = ctx.intensity;
+    const w = this.foxPose(f, e);
+    this.foxPos = w.p;
+    this.frost = w.throwK;
+    this.target = ctx.head ? ctx.map(ctx.head.center) : { x: v.w / 2, y: v.h * 0.45 };
+    const s = e - this.emergeS;
+    // each volley: five shards of ice flung from her jaws straight at you
+    const volley = s >= 1.8 && s < 6.4 ? Math.floor((s - 1.8) / 1.6) : -1;
+    if (volley >= 0 && volley > this.volleys) {
+      this.volleys = volley;
+      if (!this.frosted) {
+        this.frosted = true;
+        ctx.fairy({ kind: 'magic', key: 'awaken:ice-breath' });
+      }
+      ctx.sfx('whoosh', 0.9);
+      // the shards break off the frozen tips of her tails
+      const tips = this.fox?.tailTips() ?? [];
+      const FLY = 0.5;
+      for (let i = 0; i < 5; i++) {
+        const m = tips.length ? tips[Math.floor(rand(0, tips.length))] : { x: w.p.x + rand(-1, 1) * v.unit * 0.3, y: w.p.y - v.unit * 0.35 };
+        const T = { x: this.target.x + rand(-1, 1) * v.unit * 0.22, y: this.target.y + rand(-1, 1) * v.unit * 0.16 };
+        ctx.particles.spawn({
+          sprite: crystalSprite('#8fd0ff'),
+          additive: false,
+          x: m.x,
+          y: m.y,
+          vx: (T.x - m.x) / FLY,
+          vy: (T.y - m.y) / FLY,
+          size: v.unit * 0.09,
+          grow: 3.2,
+          max: FLY,
+          rot: Math.atan2(T.y - m.y, T.x - m.x) + Math.PI / 2,
+          vrot: rand(-1, 1),
+        });
+        // a cold glow travelling with each shard
+        ctx.particles.spawn({ sprite: glowSprite('#bfe9ff'), x: m.x, y: m.y, vx: (T.x - m.x) / FLY, vy: (T.y - m.y) / FLY, size: v.unit * 0.12, grow: 3, max: FLY, alpha: 0.7 });
+        this.impacts.push({ x: T.x, y: T.y, at: ctx.t + FLY * 1000 });
+      }
+    }
+    // the shards shatter against the glass, right in front of you
+    for (const hit of this.impacts) {
+      if (hit.at > ctx.t) continue;
+      ctx.sfx('crack', 0.5);
+      this.hitFlash = 1;
+      for (let i = 0; i < 10 * k + 4; i++) {
+        const a = rand(0, Math.PI * 2);
+        const sp = rand(120, 520);
+        ctx.particles.spawn({ sprite: Math.random() < 0.5 ? crystalSprite('#ffffff') : starSprite('#dff6ff'), additive: false, x: hit.x, y: hit.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, size: rand(8, 20), max: rand(0.5, 1), gravity: 600, drag: 0.5, vrot: rand(-8, 8) });
+      }
+      this.cracks.push({ x: hit.x, y: hit.y, born: ctx.t, seed: Math.random() * 1000 });
+    }
+    this.impacts = this.impacts.filter((h) => h.at > ctx.t);
+    this.hitFlash = Math.max(0, this.hitFlash - ctx.dt * 4);
+    this.cracks = this.cracks.filter((c) => ctx.t - c.born < 2600);
+  }
+
+  /** frost cracks where the shards hit, spreading and fading */
+  private drawCracks(g: CanvasRenderingContext2D, f: AwakenFrame) {
+    const v = f.ctx.view;
+    g.save();
+    g.lineCap = 'round';
+    for (const c of this.cracks) {
+      const age = (f.ctx.t - c.born) / 2600;
+      const a = 1 - age;
+      const R = v.unit * 0.09 * Math.min(1, age * 6 + 0.3);
+      g.strokeStyle = `rgba(235,250,255,${0.6 * a})`;
+      g.lineWidth = Math.max(1, v.unit * 0.003);
+      g.shadowColor = '#9fe6ff';
+      g.shadowBlur = 8;
+      for (let i = 0; i < 6; i++) {
+        let ang = (i / 6) * Math.PI * 2 + hash(c.seed + i);
+        let x = c.x;
+        let y = c.y;
+        g.beginPath();
+        g.moveTo(x, y);
+        for (let j = 0; j < 4; j++) {
+          ang += (hash(c.seed + i * 7 + j) - 0.5) * 0.8;
+          x += Math.cos(ang) * R * 0.28;
+          y += Math.sin(ang) * R * 0.28;
+          g.lineTo(x, y);
+        }
+        g.stroke();
+      }
+    }
+    g.restore();
   }
 
   renderBehind(g: CanvasRenderingContext2D, f: AwakenFrame) {
@@ -310,7 +449,40 @@ export class IceScene implements AwakenScene {
   renderFront(g: CanvasRenderingContext2D, f: AwakenFrame) {
     const { ctx, phase, pt, env } = f;
     const v = ctx.view;
-    if ((phase === 'emerge' || phase === 'flight') && this.trail.length > 1) this.drawDragon(g, f, phase === 'emerge' ? pt : this.emergeS + pt);
+    if (phase === 'emerge' || phase === 'flight') {
+      const e = phase === 'emerge' ? pt : this.emergeS + pt;
+      this.fox ??= new BeastLink('fox');
+      if (this.fox.ready) {
+        if (this.gl) {
+          this.gl.dispose();
+          this.gl = null;
+        }
+        const w = this.foxPose(f, e);
+        this.fox.update({
+          x: this.foxPos.x,
+          y: this.foxPos.y,
+          S: v.unit * 0.55,
+          // facing you, turned a little to her right, so the nine tails fan out behind her
+          yaw: -Math.PI / 2 + 0.42,
+          gait: 0,
+          run: 0,
+          leap: w.leap,
+          head: 0.2 - this.frost * 0.15,
+          jaw: 0.05,
+          glow: Math.max(this.frost, phase === 'emerge' ? 1 - pt / this.emergeS : 0.35),
+          t: ctx.t / 1000,
+          dt: ctx.dt,
+          alpha: w.alpha,
+        });
+      } else if (this.trail.length > 1 && e > 0.6) this.drawDragon(g, f, e);
+    }
+    this.drawCracks(g, f);
+    if (this.hitFlash > 0) {
+      g.save();
+      g.fillStyle = `rgba(225,245,255,${0.18 * this.hitFlash * (ctx.reducedMotion ? 0.3 : 1)})`;
+      g.fillRect(0, 0, v.w, v.h);
+      g.restore();
+    }
     // frost over the "glass" edges
     if (env > 0.01) {
       g.save();

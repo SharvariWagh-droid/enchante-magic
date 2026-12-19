@@ -2,14 +2,17 @@
  * LIGHTNING — the Storm Awakening. Raise BOTH open palms and hold them up:
  * storm clouds roll in over the room, rain slants down, lightning forks
  * across the sky, and an electric portal tears open above you… out of it
- * leaps the STORM WOLF, a giant wolf of thundercloud outlined in living
- * lightning. It gallops across the sky, stops, throws back its head and
- * HOWLS (lightning strikes all around), then leaps away into the storm.
+ * leaps VOLTHARN, a giant wolf of black crystal with lightning running in the
+ * seams of its hide (3D). It gallops across the sky, stops, throws back its
+ * head and HOWLS (lightning strikes all around), turns on you and breathes
+ * lightning straight at you, then leaps away into the storm.
+ * (Without WebGL the 2D storm-cloud wolf plays the same part.)
  */
 import { clamp, easeInOutCubic, easeOutCubic, lerp, rand, type Vec2 } from '../../core/math';
 import { lightningTree, strokeArc } from '../../effects/elementFx';
 import { cachedSprite, glowSprite, starSprite } from '../../effects/sprites';
 import { drawStormWolf, wolfMouth } from './stormWolf';
+import { BeastLink, preloadBeastGL } from '../../gl/beast/beastLink';
 import type { PalmTrail } from './motion';
 import type { AwakenFrame, AwakenScene } from './types';
 
@@ -44,17 +47,19 @@ interface Bolt {
   born: number;
   life: number;
   width: number;
+  /** drawn over the picture (the breath), not behind the clouds */
+  front?: boolean;
 }
 
 export class LightningScene implements AwakenScene {
   readonly element = 'lightning' as const;
-  readonly title = 'THE STORM WOLF';
-  readonly subtitle = 'Howler of the Thunderclouds · awakened';
+  readonly title = 'VOLTHARN';
+  readonly subtitle = 'The Crystal Storm Wolf · awakened';
   readonly color = '#9fd0ff';
   readonly surgeS = 3.6;
   readonly needsCut = false;
   readonly emergeS = 1.8;
-  readonly flightS = 6.5;
+  readonly flightS = 8.6;
   readonly hint = 'Secret level: raise BOTH open palms above your shoulders and hold them up!';
 
   private hold = 0;
@@ -72,8 +77,18 @@ export class LightningScene implements AwakenScene {
   private leap = 1;
   private howl = 0;
   private wolfAlpha = 0;
+  private breath = 0;
+  private breathed = false;
+  private nextArc = 0;
+  private target: Vec2 = { x: 0, y: 0 };
+  private yaw = -0.35;
+  private gl: BeastLink | null = null;
 
   reset() {
+    this.gl?.dispose();
+    this.gl = null;
+    this.breath = 0;
+    this.breathed = false;
     this.hold = 0;
     this.bolts = [];
     this.flash = 0;
@@ -112,13 +127,13 @@ export class LightningScene implements AwakenScene {
    */
   private static readonly RUN_L = 1.1;
   private static readonly RUN_R = 3.0;
-  private static readonly HOWL = 5.0;
-  private path(f: AwakenFrame, e: number): { p: Vec2; run: number; leap: number; howl: number; alpha: number } {
+  private static readonly HOWL = 7.0;
+  private path(f: AwakenFrame, e: number): { p: Vec2; run: number; leap: number; howl: number; alpha: number; breath?: number } {
     const v = f.ctx.view;
     const c = this.portal(f);
     const start = { x: c.x, y: c.y + v.h * 0.14 };
     const left = { x: v.w * 0.2, y: v.h * 0.36 };
-    const stand = { x: v.w * 0.74, y: v.h * 0.3 };
+    const stand = { x: v.w * 0.64, y: v.h * 0.32 };
     if (e < this.emergeS) {
       const q = easeOutCubic(e / this.emergeS);
       // an arc out of the portal and down onto the clouds
@@ -137,8 +152,10 @@ export class LightningScene implements AwakenScene {
     }
     if (s < L.HOWL) {
       const q = (s - L.RUN_R) / (L.HOWL - L.RUN_R);
-      const howl = clamp(q / 0.15) * (1 - clamp((q - 0.85) / 0.15));
-      return { p: stand, run: 0, leap: 0, howl, alpha: 1 };
+      // first the howl, then it turns on you and breathes lightning
+      const howl = clamp(q / 0.08) * (1 - clamp((q - 0.4) / 0.08));
+      const breath = clamp((q - 0.52) / 0.06) * (1 - clamp((q - 0.92) / 0.06));
+      return { p: stand, run: 0, leap: 0, howl, alpha: 1, breath };
     }
     const q = easeInOutCubic(clamp((s - L.HOWL) / (this.flightS - L.HOWL)));
     return { p: { x: lerp(stand.x, v.w * 1.15, q), y: lerp(stand.y, -v.h * 0.3, q) }, run: 0.3, leap: clamp(q * 3), howl: 0, alpha: 1 - clamp((q - 0.6) / 0.4) };
@@ -191,6 +208,8 @@ export class LightningScene implements AwakenScene {
       const p = w.p;
       const dx = p.x - this.pos.x;
       if (Math.abs(dx) > 0.8 && this.trail.length) this.facing = Math.sign(dx);
+      // it turns on you before it breathes
+      else if ((w.breath ?? 0) > 0) this.facing = this.target.x >= p.x ? 1 : -1;
       this.pos = p;
       this.trail.unshift({ ...p });
       if (this.trail.length > 30) this.trail.pop();
@@ -198,6 +217,29 @@ export class LightningScene implements AwakenScene {
       this.leap = w.leap;
       this.howl = w.howl;
       this.wolfAlpha = w.alpha;
+      this.breath = w.breath ?? 0;
+      this.target = ctx.head ? ctx.map(ctx.head.center) : { x: v.w / 2, y: v.h * 0.55 };
+      if (this.breath > 0 && !this.breathed) {
+        this.breathed = true;
+        this.flash = 1;
+        ctx.sfx('zap', 1);
+        ctx.sfx('thunder', 1);
+        ctx.fairy({ kind: 'magic', key: 'awaken:lightning-breath' });
+      }
+      // the lightning breath: fresh forks every few frames, from its jaws to you
+      if (this.breath > 0.2 && t > this.nextArc) {
+        this.nextArc = t + 70;
+        const m = this.gl?.mouth() ?? { x: this.pos.x + this.facing * this.size(f, e) * 0.3, y: this.pos.y - this.size(f, e) * 0.1 };
+        const T = { x: this.target.x + rand(-1, 1) * v.unit * 0.06, y: this.target.y + rand(-1, 1) * v.unit * 0.06 };
+        this.bolts.push({ paths: lightningTree(m, T, v.unit * 0.08, 3, Math.random, 6), born: t, life: 150, width: v.unit * 0.01, front: true });
+        this.flash = Math.max(this.flash, 0.35);
+        if (Math.random() < 0.5) ctx.sfx('zap', 0.4);
+        for (let i = 0; i < 4 * k; i++) {
+          const a = rand(0, TAU);
+          const sp = rand(150, 500);
+          ctx.particles.spawn({ sprite: starSprite('#dff0ff'), x: T.x, y: T.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, size: rand(5, 11), max: rand(0.2, 0.5), drag: 1.5, vrot: rand(-6, 6) });
+        }
+      }
       // a gallop of about two and a half strides a second
       this.gait += ctx.dt * TAU * 2.4 * Math.max(0.2, w.run);
       // THE HOWL: thunder, a flash, and lightning striking all around
@@ -245,6 +287,7 @@ export class LightningScene implements AwakenScene {
     g.fillRect(0, 0, v.w, v.h);
     // ---- lightning behind the clouds
     for (const b of this.bolts) {
+      if (b.front) continue;
       const k = 1 - (ctx.t - b.born) / b.life;
       for (const [i, p] of b.paths.entries()) strokeArc(g, p, b.width * (i ? 0.5 : 1), '#cfe6ff', k * a);
     }
@@ -326,7 +369,56 @@ export class LightningScene implements AwakenScene {
     const { ctx, env, phase, pt } = f;
     const v = ctx.view;
     const t = ctx.t / 1000;
+    if (phase === 'surge') preloadBeastGL();
+    if (phase !== 'emerge' && phase !== 'flight' && this.gl) {
+      this.gl.dispose();
+      this.gl = null;
+    }
+    // the lightning breath, over everything
+    for (const b of this.bolts) {
+      if (!b.front) continue;
+      const k = 1 - (ctx.t - b.born) / b.life;
+      for (const [i, p] of b.paths.entries()) {
+        strokeArc(g, p, b.width * (i ? 0.45 : 1), '#9fc8ff', k);
+        if (!i) strokeArc(g, p, b.width * 0.35, '#ffffff', k);
+      }
+    }
+    if (this.breath > 0) {
+      g.save();
+      g.globalCompositeOperation = 'lighter';
+      const r = v.unit * (0.3 + 0.08 * Math.random());
+      g.globalAlpha = 0.6 * this.breath;
+      g.drawImage(glowSprite('#9fc8ff'), this.target.x - r, this.target.y - r, r * 2, r * 2);
+      g.restore();
+    }
     if ((phase === 'emerge' || phase === 'flight') && this.wolfAlpha > 0.01) {
+      const e = phase === 'emerge' ? pt : this.emergeS + pt;
+      this.gl ??= new BeastLink('wolf');
+      if (this.gl.ready) {
+        // side-on, a little toward you; it turns to face you to breathe
+        const side = this.facing > 0 ? -0.35 : Math.PI + 0.35;
+        const at = this.facing > 0 ? -1.0 : Math.PI + 1.0;
+        const want = side + (at - side) * clamp(this.breath * 1.5);
+        this.yaw += (want - this.yaw) * Math.min(1, ctx.dt * 6);
+        if (Math.abs(want - this.yaw) > 2.5) this.yaw = want;
+        this.gl.update({
+          x: this.pos.x,
+          y: this.pos.y,
+          S: this.size(f, e) * 0.62,
+          yaw: this.yaw,
+          gait: this.gait,
+          run: this.run,
+          leap: this.leap,
+          head: this.howl > 0 ? this.howl : -0.25 * this.breath,
+          jaw: Math.max(this.howl * 0.9, this.breath * 0.85),
+          glow: Math.max(phase === 'emerge' ? 1 - pt / this.emergeS : 0, this.howl, this.breath),
+          t,
+          dt: ctx.dt,
+          alpha: this.wolfAlpha,
+        });
+      }
+    }
+    if ((phase === 'emerge' || phase === 'flight') && this.wolfAlpha > 0.01 && !this.gl?.ready) {
       const e = phase === 'emerge' ? pt : this.emergeS + pt;
       const S = this.size(f, e) * 0.42;
       g.save();

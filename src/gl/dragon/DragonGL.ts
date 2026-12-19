@@ -45,7 +45,7 @@ export interface DragonPose {
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
-function premulBlend<M extends THREE.Material>(m: M): M {
+export function premulBlend<M extends THREE.Material>(m: M): M {
   m.blending = THREE.CustomBlending;
   m.blendSrc = THREE.OneFactor;
   m.blendDst = THREE.OneMinusSrcAlphaFactor;
@@ -500,7 +500,7 @@ void main() {
 
 // ------------------------------------------------------------------ geometry helpers
 /** a tube whose rings are placed every frame (body, bones, legs) */
-class Tube {
+export class Tube {
   readonly geo = new THREE.BufferGeometry();
   private pos: Float32Array;
   private nor: Float32Array;
@@ -597,7 +597,7 @@ class Tube {
 }
 
 /** a static tapered horn along a curve, uv.x = 0 root … 1 tip */
-function hornGeometry(points: THREE.Vector3[], r0: number, r1: number, seg = 10, radial = 8) {
+export function hornGeometry(points: THREE.Vector3[], r0: number, r1: number, seg = 10, radial = 8) {
   const curve = new THREE.CatmullRomCurve3(points);
   const geo = new THREE.TubeGeometry(curve, seg, 1, radial, false);
   const pos = geo.attributes.position as THREE.BufferAttribute;
@@ -618,7 +618,7 @@ function hornGeometry(points: THREE.Vector3[], r0: number, r1: number, seg = 10,
 }
 
 /** a cone with its base at the origin pointing along +y, uv.x 0 base … 1 tip */
-function spikeGeometry() {
+export function spikeGeometry() {
   const g = new THREE.ConeGeometry(0.5, 1, 7, 2, false);
   g.translate(0, 0.5, 0);
   const pos = g.attributes.position as THREE.BufferAttribute;

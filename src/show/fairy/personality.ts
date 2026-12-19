@@ -84,9 +84,9 @@ const AWAKEN_LINES: Record<AwakenElement, Partial<Record<AwakenBeat, string>>> =
     auto: 'Fine, fine, I’ll cut it myself! Swish!',
   },
   ice: {
-    surge: 'Brrr… is it just me, or is it getting COLD in here?',
-    emerge: 'Umm… I said a little magic, not an entire ice age!',
-    after: 'That was the Frost Dragon. I’m keeping my wings warm in your pocket now.',
+    surge: 'The air is freezing… every breath you take is turning to ice.',
+    emerge: 'Yukihime. The nine-tailed fox of the frozen north. She has not been seen in centuries.',
+    after: 'She chose to spare you. Foxes remember faces. I think she will remember yours.',
   },
   water: {
     surge: 'Listen… that is a storm, and it is coming from inside the sea.',
@@ -99,9 +99,9 @@ const AWAKEN_LINES: Record<AwakenElement, Partial<Record<AwakenBeat, string>>> =
     after: 'The Forest Guardian bowed to you! Plants: 1, boring people: 0.',
   },
   lightning: {
-    surge: 'Uh-oh. Those clouds look… excited.',
-    emerge: 'Okay. I may have encouraged you a LITTLE too much!',
-    after: 'A STORM WOLF! Did you hear that howl? My hair is standing up. Like, MORE than usual.',
+    surge: 'Feel that? The air is humming. Something is coming through the storm.',
+    emerge: 'Voltharn. The crystal storm wolf. Whatever you do, do not look away first.',
+    after: 'It tested you and you are still standing. My wings are still buzzing.',
   },
 };
 
@@ -204,6 +204,14 @@ export const MAGIC_LINES = {
   'awaken:water-breath': [
     { text: 'Hold your breath! Here comes the whole ocean!', mood: 'surprised', action: 'surprise', hold: 2.8 },
     { text: 'It is testing you. Stand your ground… and maybe close your mouth.', mood: 'worried', action: 'surprise', hold: 3.2 },
+  ],
+  'awaken:lightning-breath': [
+    { text: 'It is looking at you. Oh no. Oh no no no — DUCK!', mood: 'surprised', action: 'surprise', hold: 2.8 },
+    { text: 'A wolf that breathes lightning. Of course it does. Why would anything be simple tonight?', mood: 'worried', action: 'surprise', hold: 3.6 },
+  ],
+  'awaken:ice-breath': [
+    { text: 'Her breath freezes everything it touches. Everything. Including you!', mood: 'surprised', action: 'surprise', hold: 3 },
+    { text: 'Nine tails means nine hundred years old. Be very polite. Bow, maybe?', mood: 'worried', action: 'surprise', hold: 3.4 },
   ],
   'fireflies:hint': [
     { text: 'Cup your hands together, like you’re catching water. The fireflies will come to you!', mood: 'helpful', action: 'point', hold: 4.4 },
