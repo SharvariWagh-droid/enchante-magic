@@ -2,11 +2,13 @@
  * THE ENCHANTED ROSE. Raise an open palm: a glass dome on a gilded plinth
  * appears above it, a glowing red rose suspended inside, slowly turning,
  * golden motes drifting round it. Reach out and touch the glass: the bud
- * blooms. Then, one by one, its petals fall (a gem on the plinth goes dark
- * for each: the countdown), and with every petal the room behind you turns
- * further into an enchanted castle: stone, moonlit gothic windows, velvet,
- * candlelight. When the last petal falls… the spell breaks: the petals rise
- * back to the rose, every candle blazes gold. Two fists: it all fades away.
+ * blooms… and it was a trap. The rose's curse falls on you: the room goes
+ * dark, black thorn vines grow up out of the floor and wind around your
+ * body, and the rose starts to shed its petals one by one (a gem on the
+ * plinth goes dark for each: the countdown, with a heartbeat that speeds up).
+ * Push both arms out hard to break free: the thorns burst into rose petals,
+ * the petals rise back to the rose and the room becomes an enchanted castle:
+ * stone, moonlit gothic windows, velvet, candlelight. Two fists: it all fades.
  *
  * The rose is the realistic 3D flower of the ritual (cupped, lit, depth-
  * sorted petals), seen from the side; the dome, plinth and castle are
@@ -22,18 +24,27 @@ import { palmFacing, palmNormal } from '../../gestures/palmOrientation';
 import { LM, type TrackedHand } from '../../vision/types';
 import { DOME_H, domeArt, drawPetalGems } from '../rose/dome';
 import { drawCastle } from '../rose/castle';
+import { pushingOut, ThornVines, type ThornBody } from '../rose/thorns';
+import { petalSprite } from '../../effects/sprites';
 import type { FrameContext, Trick, TrickStatus } from '../types';
 
 const TAU = Math.PI * 2;
 
-export type RosePhase = 'idle' | 'appear' | 'waiting' | 'blooming' | 'falling' | 'breaking' | 'restored' | 'fading';
+export type RosePhase = 'idle' | 'appear' | 'waiting' | 'blooming' | 'cursed' | 'bursting' | 'breaking' | 'restored' | 'fading';
 
 const APPEAR_S = 1.4;
 /** seconds of touching the glass for a full bloom */
 const BLOOM_S = 3.5;
 export const PETALS = 12;
-const PETAL_GAP_S = 1.7;
-const BREAK_S = 2.6;
+const PETAL_GAP_S = 1.6;
+const BREAK_S = 3;
+/** the thorns take this long to wind all the way up */
+const GROW_S = 3.2;
+/** hold the push this long to break the thorns */
+const PUSH_S = 0.6;
+const BURST_S = 1.1;
+/** after the last petal, Pip breaks the curse herself if you have not */
+const RESCUE_S = 9;
 const FADE_S = 1.3;
 /** the rose's centre, and its size, in dome radii */
 const ROSE_Y = -1.5;
@@ -76,6 +87,16 @@ export class RoseTrick implements Trick {
   private flash = 0;
   private species: FlowerSpecies | null = null;
   private cues = new Set<string>();
+  private vines = new ThornVines();
+  private body: ThornBody | null = null;
+  /** 0..1 the room goes dark while you are cursed */
+  dark = 0;
+  /** seconds of pushing out */
+  push = 0;
+  private nextBeat = 0;
+  /** which side the rose drifts to while you are trapped */
+  private aside: -1 | 1 | null = null;
+  private edge: { x: number; t: number }[] = [];
   /** the rose and its falling petals in real 3D, stamped in under the glass (2D is the fallback) */
   private gl: FlowerLink | null = null;
 
@@ -105,10 +126,19 @@ export class RoseTrick implements Trick {
     this.ripples = [];
     this.flash = 0;
     this.cues.clear();
+    this.vines.grow = 0;
+    this.vines.strain = 0;
+    this.dark = 0;
+    this.push = 0;
+    this.body = null;
   }
 
   wantsSegmentation(active: boolean) {
-    return active && this.castleK > 0.01;
+    return active && (this.castleK > 0.01 || this.dark > 0.01 || this.vines.grow > 0);
+  }
+
+  get trapped() {
+    return this.phase === 'cursed';
   }
 
   // ------------------------------------------------------------ commands
@@ -121,13 +151,20 @@ export class RoseTrick implements Trick {
     if (this.phase === 'idle') this.commandShow(ctx);
     if (this.phase !== 'appear' && this.phase !== 'waiting' && this.phase !== 'blooming') return 'It has already bloomed.';
     this.progress = 1;
-    this.startFalling(ctx);
+    this.startCurse(ctx);
     return null;
   }
   /** let the remaining petals fall quickly (tests / demos) */
   commandFall(ctx: FrameContext): string | null {
-    if (this.phase !== 'falling') return 'The rose has to bloom first.';
+    if (this.phase !== 'cursed') return 'The rose has to bloom first.';
     this.nextPetal = ctx.t;
+    return null;
+  }
+  /** break free of the thorns (tests / demos; the gesture is both arms pushed out) */
+  commandBreak(ctx: FrameContext): string | null {
+    if (this.phase !== 'cursed') return 'You are not trapped in the thorns.';
+    this.vines.grow = Math.max(this.vines.grow, 1);
+    this.burst(ctx);
     return null;
   }
   commandFade(ctx: FrameContext): string | null {
@@ -173,24 +210,114 @@ export class RoseTrick implements Trick {
     }
   }
 
-  private startFalling(ctx: FrameContext) {
-    this.go('falling', ctx.t);
-    this.nextPetal = ctx.t + 2200;
-    ctx.sfx('flutter', 0.6);
-    ctx.fairy({ kind: 'rose', beat: 'bloom' });
+  /** the rose has bloomed… and it was a trap */
+  private startCurse(ctx: FrameContext) {
+    this.go('cursed', ctx.t);
+    this.nextPetal = ctx.t + 2400;
+    this.nextBeat = ctx.t + 900;
+    this.vines.reseed();
+    this.vines.grow = 0;
+    this.aside = null;
+    this.push = 0;
+    this.flash = 0.6;
+    ctx.sfx('thorns', 0.9);
+    ctx.fairy({ kind: 'rose', beat: 'curse' });
+  }
+
+  /** you broke free: every thorn bursts into rose petals */
+  private burst(ctx: FrameContext) {
+    this.go('bursting', ctx.t);
+    this.flash = 1;
+    ctx.sfx('thornburst', 1);
+    ctx.fairy({ kind: 'rose', beat: 'free' });
+    const body = this.body;
+    if (!body) return;
+    const vines = this.vines.points(body, ctx.t / 1000);
+    const budget = Math.round(260 * ctx.intensity);
+    const total = vines.reduce((n, v) => n + v.length, 0) || 1;
+    const every = Math.max(1, Math.floor(total / budget));
+    let k = 0;
+    for (const v of vines) {
+      for (const p of v) {
+        if (k++ % every) continue;
+        const dx = p.x - body.cx;
+        const out = (dx >= 0 ? 1 : -1) * (180 + Math.random() * 380);
+        const red = Math.random();
+        ctx.particles.spawn({
+          sprite: red < 0.75 ? petalSprite('#a3122a', '#ff4d62') : petalSprite('#d63a5c', '#ffb3c1'),
+          additive: false,
+          x: p.x,
+          y: p.y,
+          vx: out,
+          vy: rand(-260, 40),
+          gravity: 160,
+          drag: 1.1,
+          turb: 70,
+          flutter: 0.9,
+          size: body.hw * rand(0.12, 0.2),
+          vrot: rand(-5, 5),
+          max: rand(2.2, 3.4),
+        });
+        if (k % 4 === 0) ctx.particles.spawn({ sprite: starSprite('#ffd98a'), x: p.x, y: p.y, vx: out * 0.5, vy: rand(-150, 0), size: rand(5, 11), max: rand(0.6, 1.2), drag: 1.4, additive: true });
+      }
+    }
+  }
+
+  /** the body the thorns wind around (stage px), smoothed; a guess in the middle without a body pose */
+  private trackBody(ctx: FrameContext, dt: number) {
+    const v = ctx.view;
+    const h = ctx.head;
+    let want: ThornBody;
+    if (h && ctx.t - h.lastSeen < 1500) {
+      const c = ctx.map(h.center);
+      const hw = v.len(h.width) * 1.45;
+      const neck = h.shoulderY !== null ? ctx.map({ x: h.center.x, y: h.shoulderY }).y - hw * 0.15 : c.y + hw * 0.9;
+      want = { cx: c.x, top: neck, bottom: v.h + hw * 0.2, hw };
+    } else {
+      want = { cx: v.w * 0.5, top: v.h * 0.42, bottom: v.h * 1.02, hw: v.unit * 0.17 };
+    }
+    if (!this.body) this.body = want;
+    else {
+      const k = clamp(dt * 6);
+      const b = this.body;
+      b.cx = lerp(b.cx, want.cx, k);
+      b.top = lerp(b.top, want.top, k);
+      b.bottom = lerp(b.bottom, want.bottom, k);
+      b.hw = lerp(b.hw, want.hw, k);
+    }
+  }
+
+  /** both arms pushed out to the sides? (a hand that just left the frame at its edge still counts) */
+  private armsOut(ctx: FrameContext, hands: TrackedHand[]) {
+    const W = ctx.frame.width;
+    const xs = hands.map((h) => h.palm.x);
+    for (const h of hands) {
+      const f = h.palm.x / W;
+      if (f < 0.14 || f > 0.86) this.edge.push({ x: h.palm.x, t: ctx.t });
+    }
+    this.edge = this.edge.filter((e) => ctx.t - e.t < 500);
+    if (xs.length < 2) {
+      // the arm stretched right out of the picture
+      const lost = this.edge.filter((e) => !xs.some((x) => Math.abs(x - e.x) < W * 0.2));
+      if (lost.length) xs.push(lost[lost.length - 1].x);
+    }
+    if (xs.length < 2) {
+      const w = ctx.head?.wrists;
+      for (const p of [w?.left, w?.right]) if (p && xs.length < 2 && !xs.some((x) => Math.abs(x - p.x) < W * 0.2)) xs.push(p.x);
+    }
+    if (xs.length < 2) return false;
+    const spread = (Math.max(...xs) - Math.min(...xs)) / W;
+    return pushingOut(spread, ctx.head ? ctx.head.width / W : 0);
   }
 
   private dropPetal(ctx: FrameContext) {
     this.fallen++;
+    ctx.sfx('petal', 0.5);
     const x = rand(-0.45, 0.45);
     const y = ROSE_Y + rand(-0.05, 0.2);
     this.petals.push({ x, y, vx: rand(-0.05, 0.05), rot: rand(0, TAU), vr: rand(-1.2, 1.2), ph: rand(0, TAU), landed: false, s: rand(0.26, 0.34), from: { x, y } });
-    ctx.sfx('petal', 0.7);
-    if (this.fallen === 1) {
-      ctx.sfx('castle', 0.7);
-      ctx.fairy({ kind: 'rose', beat: 'petal' });
-    } else if (this.fallen === 4) ctx.fairy({ kind: 'rose', beat: 'castle' });
-    else if (this.fallen === 8) ctx.fairy({ kind: 'rose', beat: 'half' });
+    if (this.fallen === 2) ctx.fairy({ kind: 'rose', beat: 'push' });
+    else if (this.fallen === 7) ctx.fairy({ kind: 'rose', beat: 'half' });
     else if (this.fallen === PETALS) ctx.fairy({ kind: 'rose', beat: 'last' });
   }
 
@@ -264,17 +391,36 @@ export class RoseTrick implements Trick {
         break;
       case 'blooming':
         if (this.touching) this.progress = Math.min(1, this.progress + dt / BLOOM_S);
-        if (this.progress >= 1) this.startFalling(ctx);
+        if (this.progress >= 1) this.startCurse(ctx);
         break;
-      case 'falling':
+      case 'cursed': {
+        this.vines.grow = Math.min(1, this.vines.grow + dt / GROW_S);
         if (this.fallen < PETALS && t >= this.nextPetal) {
           this.dropPetal(ctx);
           this.nextPetal = t + PETAL_GAP_S * 1000 * rand(0.85, 1.15);
         }
-        if (this.fallen >= PETALS && t - this.nextPetal > 600) {
+        // a heartbeat that quickens as the petals run out
+        if (t >= this.nextBeat) {
+          ctx.sfx('heartbeat', 0.5 + 0.5 * (this.fallen / PETALS));
+          this.nextBeat = t + lerp(1100, 520, this.fallen / PETALS);
+        }
+        const out = this.vines.grow > 0.55 && this.armsOut(ctx, hands);
+        this.push = out ? this.push + dt : Math.max(0, this.push - dt * 1.5);
+        this.vines.strain = clamp(this.push / PUSH_S);
+        if (this.push >= PUSH_S) this.burst(ctx);
+        else if (this.fallen >= PETALS && t - this.nextPetal > RESCUE_S * 1000) {
+          ctx.fairy({ kind: 'rose', beat: 'rescue' });
+          this.burst(ctx);
+        }
+        break;
+      }
+      case 'bursting':
+        this.vines.grow = 0;
+        if (t - this.phaseAt > BURST_S * 1000) {
           this.go('breaking', t);
-          this.flash = 1;
           ctx.sfx('awaken', 0.9);
+          ctx.sfx('castle', 0.7);
+          ctx.fairy({ kind: 'rose', beat: 'castle' });
           for (const p of this.petals) p.from = { x: p.x, y: p.y };
         }
         break;
@@ -299,10 +445,21 @@ export class RoseTrick implements Trick {
 
     // the bloom: a closed bud until touched, then opening, full while it sheds
     const target =
-      this.phase === 'blooming' ? 0.18 + 0.82 * easeInOutCubic(this.progress) : this.phase === 'falling' || this.phase === 'breaking' || this.phase === 'restored' || this.phase === 'fading' ? 1 : 0.18 + 0.02 * Math.sin(t / 900);
+      this.phase === 'blooming' ? 0.18 + 0.82 * easeInOutCubic(this.progress) : this.phase === 'cursed' || this.phase === 'bursting' || this.phase === 'breaking' || this.phase === 'restored' || this.phase === 'fading' ? 1 : 0.18 + 0.02 * Math.sin(t / 900);
     this.bloom = lerp(this.bloom, target, clamp(dt * 3));
-    // the castle builds up with the falling petals and stays once the spell breaks
-    const ck = this.phase === 'falling' ? clamp(this.fallen / 4) : this.phase === 'breaking' || this.phase === 'restored' ? 1 : 0;
+    // the thorns hold you in the dark; once you break free the castle builds up and stays
+    if (this.phase === 'cursed' || this.phase === 'bursting') {
+      this.trackBody(ctx, dt);
+      // the rose drifts away from you, out of the thorns' way, and watches
+      const bd = this.body!;
+      const v = ctx.view;
+      // pick a side once (the one with more room), then stay there
+      this.aside ??= bd.cx > v.w / 2 ? -1 : 1;
+      const tx = clamp(bd.cx + this.aside * (bd.hw * 1.6 + R * 1.4), R * 1.5, v.w - R * 1.5);
+      this.anchor.fx = lerp(this.anchor.fx, tx / v.w, clamp(dt * 1.5));
+    }
+    this.dark = lerp(this.dark, this.phase === 'cursed' ? 1 : 0, clamp(dt * (this.phase === 'cursed' ? 1.2 : 2.5)));
+    const ck = this.phase === 'breaking' || this.phase === 'restored' ? 1 : 0;
     this.castleK = lerp(this.castleK, ck, clamp(dt * (ck > this.castleK ? 0.8 : 1.6)));
     this.lit = lerp(this.lit, this.phase === 'restored' || this.phase === 'breaking' ? 1 : 0, clamp(dt * 0.8));
 
@@ -334,10 +491,37 @@ export class RoseTrick implements Trick {
 
   // ------------------------------------------------------------ render
   renderBehind(g: CanvasRenderingContext2D, ctx: FrameContext, active: boolean): boolean {
-    if (!active || this.castleK <= 0.01) return false;
-    const k = this.castleK * (ctx.segmentation ? 1 : 0.62);
-    drawCastle(g, ctx.view.w, ctx.view.h, ctx.t / 1000, k, this.lit);
-    return true;
+    if (!active) return false;
+    let drew = false;
+    if (this.castleK > 0.01) {
+      const k = this.castleK * (ctx.segmentation ? 1 : 0.62);
+      drawCastle(g, ctx.view.w, ctx.view.h, ctx.t / 1000, k, this.lit);
+      drew = true;
+    }
+    // the curse: the room goes dark around you (you stay lit, cut out in front of it)
+    if (this.dark > 0.01) {
+      const w = ctx.view.w;
+      const h = ctx.view.h;
+      g.save();
+      g.globalAlpha = this.dark * (ctx.segmentation ? 0.72 : 0.4);
+      g.fillStyle = '#07020a';
+      g.fillRect(0, 0, w, h);
+      // a faint blood-red light from below
+      g.globalAlpha = this.dark * 0.35 * (0.8 + 0.2 * Math.sin(ctx.t / 400));
+      const rg = g.createRadialGradient(w / 2, h * 1.1, 0, w / 2, h * 1.1, h * 0.9);
+      rg.addColorStop(0, '#7a0618');
+      rg.addColorStop(1, 'rgba(60,0,10,0)');
+      g.fillStyle = rg;
+      g.fillRect(0, 0, w, h);
+      g.restore();
+      drew = true;
+    }
+    // the thorns that pass behind you
+    if (this.body && this.vines.grow > 0 && ctx.segmentation) {
+      this.vines.draw(g, this.body, ctx.t / 1000, -1, 1, 0);
+      drew = true;
+    }
+    return drew;
   }
 
   coversStage(ctx: FrameContext, active: boolean): boolean {
@@ -369,6 +553,23 @@ export class RoseTrick implements Trick {
       g.restore();
     }
 
+    if (this.dark > 0.01) {
+      g.save();
+      const w = ctx.view.w;
+      const h = ctx.view.h;
+      const vg = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.25, w / 2, h / 2, Math.hypot(w, h) * 0.6);
+      vg.addColorStop(0, 'rgba(0,0,0,0)');
+      vg.addColorStop(1, `rgba(10,0,6,${0.75 * this.dark})`);
+      g.fillStyle = vg;
+      g.fillRect(0, 0, w, h);
+      g.restore();
+    }
+    // the thorns in front of you (without a person mask the back ones are drawn here too, faint)
+    if (this.body && this.vines.grow > 0) {
+      if (!ctx.segmentation) this.vines.draw(g, this.body, s, -1, 0.5, 0);
+      this.vines.draw(g, this.body, s, 1, 1, this.phase === 'cursed' ? 0.6 + 0.4 * this.vines.strain : 0);
+    }
+
     g.save();
     g.globalAlpha = a;
     g.translate(b.x, b.y);
@@ -398,7 +599,7 @@ export class RoseTrick implements Trick {
     if (!this.drawRoseGL(g, ctx, stageT, b, sc, s)) {
       g.save();
       g.translate(0, roseY);
-      drawFlowerAt(g, this.species, R * ROSE_R, { bloom: this.bloom, spin: s * 0.35, roll: Math.sin(s * 0.7) * 0.04, time: s, stem: false, seed: 7, fallen: this.phase === 'falling' ? this.fallen : 0, detail: true });
+      drawFlowerAt(g, this.species, R * ROSE_R, { bloom: this.bloom, spin: s * 0.35, roll: Math.sin(s * 0.7) * 0.04, time: s, stem: false, seed: 7, fallen: this.phase === 'cursed' || this.phase === 'bursting' ? this.fallen : 0, detail: true });
       g.restore();
       for (const p of this.petals) if (!p.landed || this.phase === 'breaking') this.drawPetal(g, p, R, false);
     }
@@ -435,7 +636,7 @@ export class RoseTrick implements Trick {
       g.globalCompositeOperation = 'lighter';
       g.globalAlpha = this.flash * (ctx.reducedMotion ? 0.3 : 0.85);
       const fr = R * 4;
-      g.drawImage(glowSprite('#ffd98a'), b.x - fr, b.y + roseY - fr, fr * 2, fr * 2);
+      g.drawImage(glowSprite(this.phase === 'cursed' ? '#ff2340' : '#ffd98a'), b.x - fr, b.y + roseY - fr, fr * 2, fr * 2);
       g.restore();
     }
 
@@ -471,7 +672,7 @@ export class RoseTrick implements Trick {
       time: s,
       stem: false,
       seed: 7,
-      fallen: this.phase === 'falling' ? this.fallen : 0,
+      fallen: this.phase === 'cursed' || this.phase === 'bursting' ? this.fallen : 0,
       alpha: 1, // the picture's own alpha fades it
     });
     const loose = this.petals
@@ -509,12 +710,18 @@ export class RoseTrick implements Trick {
         return { text: 'Reach out and touch the glass dome', progress: 0, step: 1, focus };
       case 'blooming':
         return { text: this.touching ? 'It’s blooming… keep your hand on the glass' : 'Touch the glass to help it bloom', progress: this.progress, step: 2, focus };
-      case 'falling':
-        return { text: `🌹 ${this.petalsLeft} petal${this.petalsLeft === 1 ? '' : 's'} left… the castle awakens`, progress: this.fallen / PETALS, step: 3, focus, handsFree: true };
+      case 'cursed': {
+        const left = `${this.petalsLeft} petal${this.petalsLeft === 1 ? '' : 's'} left`;
+        if (this.vines.grow < 0.55) return { text: '🥀 It was a trap! Thorns are winding around you…', progress: null, step: 3, focus };
+        if (this.push > 0) return { text: `PUSH! Keep your arms out… the thorns are cracking! · ${left}`, progress: clamp(this.push / PUSH_S), step: 3 };
+        return { text: `🥀 Push BOTH arms out to the sides, hard, to break the thorns · ${left}`, progress: this.fallen / PETALS, step: 3 };
+      }
+      case 'bursting':
+        return { text: '✦ You broke free! The thorns burst into petals!', progress: null, step: 3, handsFree: true };
       case 'breaking':
-        return { text: 'The spell is breaking!', progress: null, step: 3, focus, handsFree: true };
+        return { text: 'The curse is breaking… the castle awakens', progress: null, step: 3, focus, handsFree: true };
       case 'restored':
-        return { text: '✦ The spell is broken · make two fists to let the rose fade away', progress: null, step: 3, done: true, focus, handsFree: true };
+        return { text: '✦ The curse is broken · make two fists to let the rose fade away', progress: null, step: 3, done: true, focus, handsFree: true };
       case 'fading':
         return { text: 'The rose fades away…', progress: null, step: 3, handsFree: true };
       default: {

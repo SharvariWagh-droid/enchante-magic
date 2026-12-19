@@ -957,11 +957,12 @@ export class ShowEngine {
       case 'rose-show':
       case 'rose-bloom':
       case 'rose-fall':
+      case 'rose-break':
       case 'rose-fade': {
         if (this.store.get().trick !== 'rose') return fail('Select the Enchanted Rose first.');
         const r = this.tricks.rose;
-        const err = cmd.type === 'rose-show' ? r.commandShow(ctx) : cmd.type === 'rose-bloom' ? r.commandBloom(ctx) : cmd.type === 'rose-fall' ? r.commandFall(ctx) : r.commandFade(ctx);
-        return err ? fail(err) : done(cmd.type === 'rose-show' ? 'The enchanted rose appears.' : cmd.type === 'rose-bloom' ? 'The rose blooms.' : cmd.type === 'rose-fall' ? 'A petal falls.' : 'The rose fades away.');
+        const err = cmd.type === 'rose-show' ? r.commandShow(ctx) : cmd.type === 'rose-bloom' ? r.commandBloom(ctx) : cmd.type === 'rose-fall' ? r.commandFall(ctx) : cmd.type === 'rose-break' ? r.commandBreak(ctx) : r.commandFade(ctx);
+        return err ? fail(err) : done(cmd.type === 'rose-show' ? 'The enchanted rose appears.' : cmd.type === 'rose-bloom' ? 'The rose blooms… and curses you.' : cmd.type === 'rose-fall' ? 'A petal falls.' : cmd.type === 'rose-break' ? 'You break free of the thorns.' : 'The rose fades away.');
       }
       case 'dragon-egg':
       case 'dragon-hatch':
@@ -1635,7 +1636,7 @@ export class ShowEngine {
       butterflies: { stage: this.tricks.butterflies.stage, count: this.tricks.butterflies.butterflies.length, landed: this.tricks.butterflies.landed, garden: Math.round(this.tricks.butterflies.gardenK * 100) / 100 },
       prank: { active: this.prank.active, step: this.prank.step, played: this.prank.played },
       mirror: { phase: this.tricks.mirror.phase, world: this.tricks.mirror.worldInfo.id, visited: this.tricks.mirror.visited.size, wiped: Math.round(this.tricks.mirror.wiped * 100) / 100, secret: Math.round(this.tricks.mirror.secretK * 100) / 100, hold: Math.round(this.tricks.mirror.secretHold * 100) / 100 },
-      rose: { phase: this.tricks.rose.phase, fallen: this.tricks.rose.fallen, bloom: Math.round(this.tricks.rose.bloom * 100) / 100, castle: Math.round(this.tricks.rose.castleK * 100) / 100 },
+      rose: { phase: this.tricks.rose.phase, fallen: this.tricks.rose.fallen, bloom: Math.round(this.tricks.rose.bloom * 100) / 100, castle: Math.round(this.tricks.rose.castleK * 100) / 100, dark: Math.round(this.tricks.rose.dark * 100) / 100, push: Math.round(this.tricks.rose.push * 100) / 100 },
       dragon: { phase: this.tricks.dragon.phase, warmth: Math.round(this.tricks.dragon.warmth * 100) / 100, stage: this.tricks.dragon.stage, variant: this.tricks.dragon.variant.name, action: this.tricks.dragon.action },
       awaken: { phase: this.tricks.elements.awakening.phase, progress: Math.round(this.tricks.elements.awakening.progress * 100) / 100 },
       voice: { mode: this.voice.lastMode, speaking: this.voice.speaking, recordings: this.voice.recordings, misses: this.voice.misses.slice(-10) },

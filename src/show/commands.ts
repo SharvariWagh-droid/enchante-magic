@@ -52,6 +52,7 @@ export type ShowCommand =
   | { type: 'rose-show' }
   | { type: 'rose-bloom' }
   | { type: 'rose-fall' }
+  | { type: 'rose-break' }
   | { type: 'rose-fade' }
   /** The Magical Mirror (the spell must be selected) */
   | { type: 'mirror-show' }
@@ -118,6 +119,7 @@ export const COMMAND_SCHEMA = {
   'rose-show': {},
   'rose-bloom': {},
   'rose-fall': {},
+  'rose-break': {},
   'rose-fade': {},
   'pip-prank': { prank: ['teleport', 'raincloud', 'fizzle'] },
   'show-start': {},

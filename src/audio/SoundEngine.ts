@@ -51,6 +51,9 @@ export type Sfx =
   | 'sneeze'
   | 'petal'
   | 'castle'
+  | 'thorns'
+  | 'heartbeat'
+  | 'thornburst'
   | 'rain'
   | 'lantern'
   | 'festival'
@@ -727,6 +730,26 @@ export class SoundEngine {
         this.onPercussive?.(3500);
         [65.4, 98, 130.8, 155.6, 196].forEach((f, i) => this.tone(f, t + i * 0.08, 3.4, 0.05 * v, i % 2 ? 'triangle' : 'sawtooth', f));
         this.noiseSweep(t, 2.5, 200, 900, 0.04 * v, 0.6);
+        break;
+      case 'thorns':
+        // the curse: a low, dissonant drone and the creak and rustle of vines growing
+        this.tone(55, t, 3.2, 0.12 * v, 'sawtooth', 49);
+        this.tone(58.3, t, 3.2, 0.08 * v, 'sawtooth', 52);
+        this.noiseSweep(t, 2.8, 300, 1400, 0.06 * v, 3);
+        for (let i = 0; i < 7; i++) this.tone(140 + Math.random() * 90, t + 0.2 + i * 0.36, 0.22, 0.03 * v, 'square', 90 + Math.random() * 40);
+        break;
+      case 'heartbeat':
+        // lub-dub
+        this.tone(62, t, 0.16, 0.3 * v, 'sine', 40);
+        this.tone(58, t + 0.24, 0.2, 0.24 * v, 'sine', 38);
+        break;
+      case 'thornburst':
+        // the thorns shatter into petals: a crack, a rushing whoosh, a bright chime
+        this.onPercussive?.(1500);
+        this.noiseSweep(t, 0.12, 4000, 1200, 0.3 * v, 1.5);
+        this.noiseSweep(t + 0.05, 1.1, 600, 6000, 0.14 * v, 0.8);
+        this.tone(48, t, 1.2, 0.25 * v, 'sine', 32);
+        this.arpeggio(t + 0.2, [784, 1047, 1319, 1568, 2093], 0.07, 0.05 * v, 2);
         break;
       case 'crack':
         // eggshell giving way: two dry clicks and a tiny creak

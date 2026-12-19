@@ -61,7 +61,7 @@ import type { PrankBeat } from './PipPrank';
 export type MirrorBeat = 'appear' | 'hint-wipe' | 'reveal' | 'world' | 'touch' | 'hint-swipe' | 'hint-secret' | 'secret' | 'bye';
 
 /** the moments of the Enchanted Rose */
-export type RoseBeat = 'appear' | 'touch' | 'bloom' | 'petal' | 'castle' | 'half' | 'last' | 'broken' | 'gone';
+export type RoseBeat = 'appear' | 'touch' | 'bloom' | 'petal' | 'castle' | 'half' | 'last' | 'broken' | 'gone' | 'curse' | 'push' | 'free' | 'rescue';
 /** the moments of the Dragon Egg */
 export type DragonBeat = 'appear' | 'crack' | 'hatch' | 'play' | 'poke' | 'dropped' | 'bye';
 
@@ -241,8 +241,8 @@ export const MAGIC_LINES = {
     { text: 'Shh… act three is a secret egg. Cup both hands together, palms up. Gently!', mood: 'sly', action: 'point', hold: 5.4 },
   ],
   'show:rose': [
-    { text: 'Act four: the Enchanted Rose. Hold your open hand on the glass, and wait for it to wake up…', mood: 'happy', action: 'point', hold: 6 },
-    { text: 'Now for my favourite. The Enchanted Rose. Rest your open hand on the glass… softly.', mood: 'happy', action: 'point', hold: 5.6 },
+    { text: 'Act four: the Enchanted Rose. Raise your open hand, then touch the glass… but careful. Roses have thorns.', mood: 'sly', action: 'point', hold: 6 },
+    { text: 'Now for the most beautiful rose in the world. Raise your hand and touch the glass… what could possibly go wrong?', mood: 'sly', action: 'point', hold: 5.6 },
   ],
   'show:finale': [
     { text: 'And now… the Grand Finale! Show me both hands, then raise them high above your head!', mood: 'excited', action: 'celebrate', hold: 5.6 },
@@ -715,6 +715,23 @@ export const POOLS: Record<FairyCueKind, Pool> = {
         return [{ text: 'It feels you! Keep your hand there… it’s waking up!', mood: 'excited', hold: 3.2 }];
       case 'bloom':
         return [{ text: 'It bloomed! Look at those petals… so velvety!', mood: 'excited', action: 'celebrate', hold: 3.4 }];
+      case 'curse':
+        return [
+          { text: 'Wait… why is it getting dark? Oh no. Oh NO. It was a trap! Thorns!', mood: 'worried', action: 'surprise', hold: 4 },
+          { text: 'Uh oh. That rose was cursed! The thorns are coming for you!', mood: 'worried', action: 'surprise', hold: 3.8 },
+        ];
+      case 'push':
+        return [
+          { text: 'Break free! Push both arms out to the sides, HARD!', mood: 'worried', action: 'point', hold: 3.8 },
+          { text: 'Don’t just stand there! Throw your arms out wide and snap those thorns!', mood: 'worried', action: 'point', hold: 3.8 },
+        ];
+      case 'free':
+        return [
+          { text: 'YOU DID IT! Look, the thorns turned into rose petals!', mood: 'excited', action: 'celebrate', hold: 3.6 },
+          { text: 'Ha! Take that, thorns! You’re free!', mood: 'excited', action: 'celebrate', hold: 3.2 },
+        ];
+      case 'rescue':
+        return [{ text: 'Okay, okay, I’ll help! Fairy power… GO!', mood: 'excited', action: 'celebrate', hold: 3.2 }];
       case 'petal':
         return [{ text: 'Oh! A petal fell… and look behind you! Something’s changing!', mood: 'surprised', action: 'surprise', hold: 3.8 }];
       case 'castle':
@@ -723,11 +740,11 @@ export const POOLS: Record<FairyCueKind, Pool> = {
           { text: 'A whole enchanted castle! I call the tallest tower!', mood: 'excited', action: 'celebrate', hold: 3.6 },
         ];
       case 'half':
-        return [{ text: 'Only four petals left… hold your breath!', mood: 'worried', hold: 3.2 }];
+        return [{ text: 'The petals are running out! Arms out, wide and strong. Push!', mood: 'worried', action: 'point', hold: 3.4 }];
       case 'last':
-        return [{ text: 'The last petal… here it goes…', mood: 'worried', hold: 3 }];
+        return [{ text: 'The last petal! It’s now or never. PUSH!', mood: 'worried', action: 'point', hold: 3 }];
       case 'broken':
-        return [{ text: 'The spell is BROKEN! Look how it shines! I’m not crying, it’s pollen!', mood: 'excited', action: 'celebrate', hold: 4 }];
+        return [{ text: 'The curse is BROKEN! Look how it shines! I’m not crying, it’s pollen!', mood: 'excited', action: 'celebrate', hold: 4 }];
       case 'gone':
         return [{ text: 'And the castle is gone. Was it a dream? I can still smell roses.', mood: 'happy', hold: 3.6 }];
     }
@@ -909,8 +926,11 @@ const EXTRA_LINES: Record<string, FairyLine[]> = {
   'rose:bloom': [
     { text: 'Look at it opening, petal by petal. Like a little heartbeat.', mood: 'happy', hold: 4 },
   ],
-  'rose:petal': [
-    { text: 'A petal is falling… make a wish before it lands.', mood: 'happy', hold: 3.8 },
+  'rose:curse': [
+    { text: 'Oh no… the rose was cursed. The thorns are wrapping around you. Push your arms out, you can break them!', mood: 'worried', hold: 5 },
+  ],
+  'rose:free': [
+    { text: 'You broke the thorns! They turned into rose petals. You’re so brave.', mood: 'excited', action: 'celebrate', hold: 4 },
   ],
   'rose:castle': [
     { text: 'Look around you. The castle has woken up for you.', mood: 'excited', action: 'celebrate', hold: 4 },
