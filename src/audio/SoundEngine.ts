@@ -44,6 +44,7 @@ export type Sfx =
   | 'chant'
   | 'cosmos'
   | 'applause'
+  | 'howl'
   | 'crack'
   | 'hatch'
   | 'baby'
@@ -543,6 +544,13 @@ export class SoundEngine {
         this.clapHit(t, 0.55 * v);
         this.clapHit(t + 0.34, 0.6 * v);
         this.arpeggio(t + 0.45, [1174.66, 1479.98, 1760, 2349.3], 0.06, 0.035 * v, 1.6);
+        break;
+      case 'howl':
+        // a wolf's howl: a long rising, then falling "oo-ooo", with a slow waver,
+        // a quieter second voice a fifth up, and a wind gust under it
+        this.call(t, 2.6, [300, 340, 520, 560, 540, 470, 360], [[700, 4], [1100, 6]], 0.22 * v, 'sawtooth', [5.5, 9]);
+        this.call(t + 0.25, 2.3, [450, 510, 780, 830, 790, 690, 540], [[900, 5], [1500, 7]], 0.07 * v, 'triangle', [6, 12]);
+        this.noiseSweep(t, 2.8, 400, 1400, 0.05 * v, 0.8);
         break;
       case 'applause': {
         // a small audience: many claps, swelling in then dying away

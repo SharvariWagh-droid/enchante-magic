@@ -101,7 +101,7 @@ const AWAKEN_LINES: Record<AwakenElement, Partial<Record<AwakenBeat, string>>> =
   lightning: {
     surge: 'Uh-oh. Those clouds look… excited.',
     emerge: 'Okay. I may have encouraged you a LITTLE too much!',
-    after: 'The Thunderbird! My hair is standing up. Like, MORE than usual.',
+    after: 'A STORM WOLF! Did you hear that howl? My hair is standing up. Like, MORE than usual.',
   },
 };
 

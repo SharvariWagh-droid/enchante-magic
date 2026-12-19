@@ -47,7 +47,9 @@ function thumbExtended(lm: Vec3[], size: number) {
   const straight = dot(dir(lm[LM.THUMB_MCP], lm[LM.THUMB_IP]), dir(lm[LM.THUMB_IP], lm[LM.THUMB_TIP])) > 0.6;
   const away = dist3(lm[LM.THUMB_TIP], lm[LM.PINKY_MCP]) > dist3(lm[LM.THUMB_IP], lm[LM.PINKY_MCP]) * 1.05;
   const fromIndex = dist3(lm[LM.THUMB_TIP], lm[LM.INDEX_MCP]) > size * 0.55;
-  return straight && away && fromIndex;
+  // a thumb folded across the palm (counting "four") rests near the middle knuckle
+  const fromMiddle = dist3(lm[LM.THUMB_TIP], lm[LM.MIDDLE_MCP]) > size * 0.6;
+  return straight && away && fromIndex && fromMiddle;
 }
 
 /** Thresholds are ratios of palm size, so they work at any distance from the camera. */

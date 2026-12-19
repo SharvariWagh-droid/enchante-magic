@@ -252,3 +252,26 @@ describe('PalmsTogetherDetector (royal tiara)', () => {
     expect(run([...hold(apart, 3), ...hold({ L: [300, false] }, 10)] as never)).toBeNull();
   });
 });
+
+describe('FingerCountDetector (Elements: choosing an element)', () => {
+  const flicker = (good: number, bad: number, every: number) => (k: number) => (k % every === every - 1 ? bad : good);
+  const run = (count: (k: number) => number, frames: number) => {
+    const f = new FingerCountDetector();
+    const got: number[] = [];
+    for (let k = 0; k < frames; k++) {
+      const h = makeHand('open', 'left', 300, 300);
+      const r = f.update({ ...h, features: { ...h.features, shape: 'open', fingerCount: count(k) } }, k * dt);
+      if (r !== null) got.push(r);
+    }
+    return got;
+  };
+  it('a count that flickers for a frame now and then still gets chosen', () => {
+    expect(run(flicker(3, 2, 4), 45)).toEqual([3]);
+  });
+  it('a passing count on the way from 1 to 3 is not chosen', () => {
+    expect(run((k) => (k < 25 ? 1 : k < 28 ? 2 : 3), 70)).toEqual([1, 3]);
+  });
+  it('a count that never settles chooses nothing', () => {
+    expect(run((k) => 1 + (k % 3), 60)).toEqual([]);
+  });
+});
