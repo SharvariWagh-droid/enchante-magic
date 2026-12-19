@@ -44,7 +44,7 @@ const LAYOUT: TiaraElement[] = (() => {
   return els;
 })();
 
-type RingKind = 'pinkrose' | 'whiterose' | 'peony' | 'whitelily' | 'bud' | 'leaf';
+type RingKind = 'pinkrose' | 'whiterose' | 'peony' | 'whitelily' | 'bud' | 'leaf' | 'redrose' | 'orchid' | 'stargazer' | 'lavender' | 'forget' | 'breath';
 
 /**
  * The tiara as a 3D circlet. `th` is the angle around the head (0 = the
@@ -68,17 +68,26 @@ const RING: RingEl[] = (() => {
     const th = -1.75 + (i / 26) * 3.5;
     els.push({ kind: 'leaf', th, h: i % 2 ? 0.07 : -0.03, size: 0.26, rot: (i % 2 ? -1 : 1) * 0.9 + th * 0.4 });
   }
+  // a mixed, colourful crown: lavender and orchids at the back, lilies and
+  // roses toward the front, forget-me-nots and baby's breath tucked between
   for (const s of [-1, 1]) {
-    els.push({ kind: 'bud', th: s * 1.62, h: 0.04, size: 0.16, rot: s * 1.1 });
-    els.push({ kind: 'whitelily', th: s * 1.38, h: 0.12, size: 0.26, rot: s * 0.9 });
-    els.push({ kind: 'pinkrose', th: s * 1.14, h: 0.05, size: 0.22, rot: s * 0.5 });
-    els.push({ kind: 'peony', th: s * 0.9, h: 0.08, size: 0.26, rot: s * 0.3 });
-    els.push({ kind: 'pinkrose', th: s * 0.64, h: 0.07, size: 0.24, rot: s * 0.25 });
-    els.push({ kind: 'whitelily', th: s * 0.38, h: 0.24, size: 0.34, rot: s * 0.5 });
-    els.push({ kind: 'whiterose', th: s * 0.2, h: 0.04, size: 0.18, rot: s * 0.2 });
+    els.push({ kind: 'lavender', th: s * 1.66, h: 0.2, size: 0.36, rot: s * 1.3 });
+    els.push({ kind: 'bud', th: s * 1.5, h: 0.03, size: 0.15, rot: s * 1.1 });
+    els.push({ kind: 'orchid', th: s * 1.32, h: 0.1, size: 0.26, rot: s * 0.8 });
+    els.push({ kind: 'forget', th: s * 1.18, h: 0.02, size: 0.22, rot: s * 0.4 });
+    els.push({ kind: 'whiterose', th: s * 1.06, h: 0.07, size: 0.22, rot: s * 0.5 });
+    els.push({ kind: 'lavender', th: s * 0.92, h: 0.3, size: 0.34, rot: s * 0.55 });
+    els.push({ kind: 'stargazer', th: s * 0.82, h: 0.08, size: 0.28, rot: s * 0.35 });
+    els.push({ kind: 'breath', th: s * 0.66, h: 0.16, size: 0.16, rot: s * 0.2 });
+    els.push({ kind: 'peony', th: s * 0.56, h: 0.06, size: 0.27, rot: s * 0.3 });
+    els.push({ kind: 'forget', th: s * 0.44, h: 0.13, size: 0.21, rot: s * 0.9 });
+    els.push({ kind: 'orchid', th: s * 0.36, h: 0.22, size: 0.25, rot: s * 0.4 });
+    els.push({ kind: 'pinkrose', th: s * 0.27, h: 0.04, size: 0.21, rot: s * 0.25 });
+    els.push({ kind: 'breath', th: s * 0.15, h: 0.2, size: 0.14, rot: s * 1.2 });
+    els.push({ kind: 'whiterose', th: s * 0.14, h: 0.02, size: 0.15, rot: s * 0.15 });
   }
-  // the centrepiece: a pink peony under the golden peak
-  els.push({ kind: 'peony', th: 0, h: 0.1, size: 0.34, rot: 0 });
+  // the centrepiece: a deep red rose under the golden peak
+  els.push({ kind: 'redrose', th: 0, h: 0.09, size: 0.32, rot: 0 });
   // teardrop gems hanging from the band between the flowers
   const gems = ['#ff5fa2', '#8fe3ff', '#ffffff', '#ff5fa2', '#8fe3ff'];
   [0.46, 0.73, 1.0, 1.26, 1.5].forEach((th, i) => {
@@ -96,19 +105,105 @@ const SPIRES: [number, number, number][] = [
   [0.95, 0.32, 0.12],
 ];
 
-/** a softer, blush-pink peony for the tiara (the spell's own peony is vivid fuchsia) */
-function blushPeony(): FlowerSpecies {
-  const base = speciesById('peony');
-  // pale blush, lighter than the tiara's pink roses so the two read apart
-  const tones: [string, string, string][] = [
-    ['#d77a9a', '#ffd9e6', '#f5c3d4'],
-    ['#de86a4', '#ffe0ea', '#f7cad9'],
-    ['#e592ae', '#ffe6ee', '#f9d1de'],
-    ['#eb9db7', '#ffecf2', '#fad7e3'],
-    ['#f0a9c0', '#fff1f5', '#fcdde8'],
-    ['#f3b3c8', '#fff5f8', '#fde3ec'],
+/** recolour a species layer by layer: [base, tip, back] per layer (the last entry repeats) */
+function tinted(id: string, tones: [string, string, string][]): FlowerSpecies {
+  const base = speciesById(id);
+  return {
+    ...base,
+    layers: base.layers.map((l, i) => {
+      const [b, tip, back] = tones[Math.min(i, tones.length - 1)];
+      return { ...l, base: b, tip, back };
+    }),
+  };
+}
+
+/** a vivid violet orchid (the spell's own is pale) */
+const violetOrchid = () =>
+  tinted('orchid', [
+    ['#9b3fc8', '#e2b5f5', '#b766d8'],
+    ['#8a2fb8', '#f0d2fb', '#a957cf'],
+    ['#f2c94c', '#7a0f6a', '#b33a96'],
+  ]);
+
+/** a warm apricot rose */
+const apricotRose = () =>
+  tinted('pink-rose', [
+    ['#e8834f', '#ffd6a8', '#f0a678'],
+    ['#ec9058', '#ffdcb2', '#f3b086'],
+    ['#f09c62', '#ffe2bc', '#f5b98f'],
+    ['#f3a86d', '#ffe8c6', '#f7c29a'],
+    ['#f5b278', '#ffedd0', '#f9cba5'],
+    ['#f7bb83', '#fff2da', '#fbd3b0'],
+  ]);
+
+/** a cluster of tiny blue forget-me-nots with yellow eyes */
+function forgetMeNots(g: CanvasRenderingContext2D, S: number) {
+  const spots: [number, number, number][] = [
+    [0, 0, 0.17],
+    [-0.2, -0.12, 0.13],
+    [0.21, -0.08, 0.14],
+    [-0.08, 0.2, 0.12],
+    [0.16, 0.18, 0.11],
+    [-0.26, 0.12, 0.1],
   ];
-  return { ...base, layers: base.layers.map((l, i) => ({ ...l, base: tones[i][0], tip: tones[i][1], back: tones[i][2] })) };
+  for (const [x, y, r] of spots) {
+    const cx = x * S;
+    const cy = y * S;
+    const R = r * S;
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2 + x * 7;
+      const px = cx + Math.cos(a) * R * 0.48;
+      const py = cy + Math.sin(a) * R * 0.48;
+      const gr = g.createRadialGradient(px, py, 0, px, py, R * 0.5);
+      gr.addColorStop(0, '#bfe0ff');
+      gr.addColorStop(0.6, '#6aa6f0');
+      gr.addColorStop(1, '#3d6fc4');
+      g.fillStyle = gr;
+      g.beginPath();
+      g.arc(px, py, R * 0.46, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.fillStyle = '#fff6c8';
+    g.beginPath();
+    g.arc(cx, cy, R * 0.26, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#f2b632';
+    g.beginPath();
+    g.arc(cx, cy, R * 0.13, 0, Math.PI * 2);
+    g.fill();
+  }
+}
+
+/** a puff of baby's breath: thin green stems with tiny white blossoms */
+function babysBreath(g: CanvasRenderingContext2D, S: number) {
+  g.strokeStyle = '#5e8f4e';
+  g.lineWidth = S * 0.012;
+  const tips: [number, number][] = [];
+  for (let i = 0; i < 9; i++) {
+    const a = -Math.PI / 2 + (i - 4) * 0.33;
+    const L = S * (0.28 + ((i * 37) % 11) / 60);
+    const x = Math.cos(a) * L;
+    const y = S * 0.3 + Math.sin(a) * L;
+    g.beginPath();
+    g.moveTo(0, S * 0.3);
+    g.quadraticCurveTo(x * 0.3, y * 0.6 + S * 0.1, x, y);
+    g.stroke();
+    tips.push([x, y]);
+  }
+  for (const [x, y] of tips) {
+    for (let k = 0; k < 4; k++) {
+      const bx = x + Math.cos(k * 1.7 + x) * S * 0.035;
+      const by = y + Math.sin(k * 1.7 + y) * S * 0.035;
+      const gr = g.createRadialGradient(bx, by, 0, bx, by, S * 0.03);
+      gr.addColorStop(0, '#ffffff');
+      gr.addColorStop(0.7, '#f4f1ea');
+      gr.addColorStop(1, 'rgba(230,225,215,0)');
+      g.fillStyle = gr;
+      g.beginPath();
+      g.arc(bx, by, S * 0.03, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
 }
 
 /** where the tiara sits, in stage px; smoothed between frames */
@@ -190,7 +285,7 @@ export class TiaraEffect {
         drawFlowerAt(g, speciesById('red-rose'), S * 0.3, pose);
         break;
       case 'pinkrose':
-        drawFlowerAt(g, speciesById('pink-rose'), S * 0.3, pose);
+        drawFlowerAt(g, apricotRose(), S * 0.3, pose);
         break;
       case 'whiterose':
         drawFlowerAt(g, speciesById('white-rose'), S * 0.3, pose);
@@ -202,13 +297,32 @@ export class TiaraEffect {
         drawFlowerAt(g, speciesById('white-lily'), S * 0.34, { ...pose, spin: 0.5 });
         break;
       case 'peony':
-        drawFlowerAt(g, blushPeony(), S * 0.3, { ...pose, spin: 0.15 });
+        drawFlowerAt(g, speciesById('peony'), S * 0.3, { ...pose, spin: 0.15 });
         break;
       case 'bud':
         drawFlowerAt(g, speciesById('pink-rose'), S * 0.34, { ...pose, bloom: 0.15 });
         break;
       case 'leaf':
         g.drawImage(leafSprite('#4f9f5a'), -S / 2, -S / 2, S, S);
+        break;
+      case 'redrose':
+        drawFlowerAt(g, speciesById('red-rose'), S * 0.3, pose);
+        break;
+      case 'orchid':
+        drawFlowerAt(g, violetOrchid(), S * 0.34, { ...pose, spin: 0.1 });
+        break;
+      case 'stargazer':
+        drawFlowerAt(g, speciesById('stargazer'), S * 0.34, { ...pose, spin: 0.3 });
+        break;
+      case 'lavender':
+        g.translate(0, S * 0.32);
+        drawFlowerAt(g, speciesById('lavender'), S * 0.42, pose);
+        break;
+      case 'forget':
+        forgetMeNots(g, S);
+        break;
+      case 'breath':
+        babysBreath(g, S);
         break;
     }
     this.sprites.set(kind, c);
@@ -357,7 +471,19 @@ export class TiaraEffect {
     if (fit && s > T_FORM_END && this.fadeAt === null && Math.random() < 1.6 * ctx.dt * ctx.intensity) {
       const el = pick(RING.filter((e) => e.kind !== 'leaf' && e.kind !== 'gem' && Math.abs(e.th) < 1.2));
       const p = this.project(fit, el.th, el.h);
-      const [b, tip] = el.kind === 'whitelily' || el.kind === 'whiterose' ? ['#f4efe6', '#ffffff'] : ['#ee8fae', '#ffd7e6'];
+      const PETAL: Partial<Record<RingEl['kind'], [string, string]>> = {
+        whitelily: ['#f4efe6', '#ffffff'],
+        whiterose: ['#f4efe6', '#ffffff'],
+        breath: ['#f4efe6', '#ffffff'],
+        redrose: ['#b0182f', '#ff5a6e'],
+        orchid: ['#a24fc4', '#e7b6f7'],
+        lavender: ['#7d5bc4', '#c9b3f2'],
+        stargazer: ['#d93f78', '#ffd2e3'],
+        forget: ['#4f86da', '#c3e0ff'],
+        pinkrose: ['#e8834f', '#ffd6a8'],
+        peony: ['#d23a86', '#ff9cc8'],
+      };
+      const [b, tip] = PETAL[el.kind] ?? ['#ee8fae', '#ffd7e6'];
       ctx.particles.spawn({ sprite: petalSprite(b, tip), additive: false, x: p.x, y: p.y, vx: rand(-20, 20), vy: rand(10, 30), gravity: 40, drag: 1.2, turb: 60, flutter: 0.9, size: fit.R * rand(0.07, 0.11), vrot: rand(-3, 3), max: rand(2.5, 3.5) });
     }
     if (this.fadeAt !== null && t - this.fadeAt > FADE * 1000) this.reset();
