@@ -5,15 +5,15 @@
 > must describe the code as it really is, not as planned.
 > Earlier history (phases 1–6) is in `PROJECT_PROGRESS.md`.
 
-_Last updated: 2026-12-18 · branch `phase7-cinematic` (from `phase3-awakening` @ f3a4b91)_
+_Last updated: 2026-12-19 · branch `phase7-cinematic` (from `phase3-awakening` @ f3a4b91)_
 
 ---
 
 ## 12. EXACT NEXT STEP
 
-**The Enchanted Rose is now 3D (P7-3: rose under the glass, petals falling in 3D),
-tested headless and pushed. Waiting for the user's verdict.** Next if approved:
-butterflies (two hinged wing planes, flocking flight; section 15).
+**The butterflies are now 3D (P7-4: hinged wings, 3D body, in the Umbrella &
+Butterflies spell), tested headless and pushed. Waiting for the user's verdict.**
+Next if approved: dragons (hat dragon, Awakening dragons, baby dragons).
 
 ---
 
@@ -24,7 +24,7 @@ butterflies (two hinged wing planes, flocking flight; section 15).
 | 1 | Project audit + this document | ✅ done (audit only, no code changes) |
 | 2 | Visual architecture: WebGL layer, shaders, asset pipeline, per-spell isolation | ✅ core done (GL layer, bloom, fire shaders, lazy loading, isolation); more shader libs come with each spell |
 | 3 | Pip upgrade (animation, expressions, reactions) | ☐ |
-| 4 | Existing spell upgrades (flowers, dragons, phoenix, elements, rose, …) | 🔶 Phoenix v2 done (hat, Fire Awakening, Thunderbird); 3D flowers in Flower Ritual, Living Flower and Enchanted Rose; next: butterflies |
+| 4 | Existing spell upgrades (flowers, dragons, phoenix, elements, rose, …) | 🔶 Phoenix v2 done (hat, Fire Awakening, Thunderbird); 3D flowers in Flower Ritual, Living Flower and Enchanted Rose; 3D butterflies; next: dragons |
 | 5 | New spells: Chronos, Aquaria, Wings of Transformation, Miniatura, Alchemia | ☐ |
 | 6 | UI transformation | ☐ |
 | 7 | Performance optimisation + quality scaling | ☐ |
@@ -157,6 +157,8 @@ different technique is needed, not more tuning.**
 - `src/gl/phoenix/phoenixLink.ts`: a spell's lazy handle on the 3D phoenix, with 2D fallback (palette argument)
 - `src/gl/flowers/FlowerGL.ts`: real 3D flowers built from `effects/flowers/species.ts` (all species but lavender): per-petal curved, cupped meshes rebuilt per frame from the bloom; exact petal outlines in the shader (alpha-to-coverage edges); inner/outer colours, veins, midrib, light through the petal, velvet sheen, rolled lit rims, depth occlusion, stripes, spots, coloured edges; 3D centres (lily stamens, sunflower spiral disk, lotus pod, peony, orchid, tulip); stem and leaf
 - `src/gl/flowers/flowerLink.ts`: lazy handle; `canDraw(species)` false → the spell keeps the 2D flower
+- `src/gl/butterflies/ButterflyGL.ts`: a swarm of 3D butterflies in two instanced batches: two hinged wings each (the six painted species from one texture atlas), turned about the body axis with a slight bend toward the tips; lit by angle, duller pale undersides, scale sheen, Morpho blue→violet at grazing angles; a 3D body (thorax, ringed abdomen, head, clubbed antennae) with a fur rim light; drawn smallest first; inline mode (`drawInto`)
+- `src/gl/butterflies/butterflyLink.ts`: lazy handle with 2D fallback
 
 ## 6. Files modified
 
@@ -171,6 +173,8 @@ different technique is needed, not more tuning.**
 - `src/gl/flowers/FlowerGL.ts` (P7-3): inline mode (own scene + `drawInto`), `fallen` petals removed in the drop order, loose tumbling 3D petals (`setLoose`), petal-layout seed
 - `src/show/tricks/RoseTrick.ts`: the rose and the petals in the air are 3D, stamped between the dome's back and its glass front; landed petals stay 2D sprites behind the stem
 - `src/show/awakening/lightningScene.ts`: the Thunderbird flies in 3D (storm palette); the 2D bird is the fallback; electric arcs and streamers kept
+- `src/show/butterfly/butterflyArt.ts`: `butterflyWings(id)`: the same painted wings without the 2D body (texture for the 3D wings)
+- `src/show/tricks/ButterflyTrick.ts`: the spell's butterflies and the near meadow flock are 3D, stamped in at their place in the 2D picture (Pip and her bubble stay on top); the far flock is 3D, stamped behind you inside the meadow reveal; the 2D sprites remain the fallback (glow and landing shadow stay 2D); disposed on exit
 - `src/styles/global.css`: `.stage-gl`
 - `package.json`: `three` 0.181 (+ `@types/three`)
 
@@ -208,6 +212,13 @@ golden filigree phoenix image as style reference, not copied):
 
 ## 9. Tests performed
 
+3D butterflies (Dec 19): tsc, eslint clean; vitest 96/96; build OK (ButterflyGL chunk 3.8 KB
+gz). Species sheet of all six at open / half / nearly closed reviewed (fixed: black margins
+looked grey from a too-strong sheen). Headless story (umbrella → rain → burst into
+butterflies → garden → goodbye → switch spell) reviewed: 0 errors, nothing left after the
+switch. Landing on a person checked privately with the person feed. Full pass: 0 errors,
+4 layouts fit.
+
 Enchanted Rose 3D (Dec 18): tsc, eslint clean; vitest 96/96; build OK. Headless run of the
 whole story (appear → bloom → 12 petals fall → spell breaks → restored) reviewed: glass in
 front of the rose, petals removed one by one, 3D petals tumbling, 0 errors. Full pass: 0
@@ -242,6 +253,7 @@ Baseline at f3a4b91, before any change:
 - Performance under software GL (headless): about 58 fps without the phoenix, about 20 fps while it flies. Here the CPU rasterises the GPU work, so this is not representative. **Needs the user's real-device check (P meter).** Auto quality drops the tier (no bloom, 0.75× resolution) if frames get slow.
 - In the upright display pose the body reads slim and long; acceptable, may be tuned.
 - Real-GPU fps of the v2 phoenix and the 3D flowers is unverified (needs the user's P meter).
+- 3D butterflies: real-GPU fps unverified (P meter); butterflies landing on you can only be seen with a real camera (open both palms, stay still); the glow while flying and the shadow when landed are still 2D; seen far off-centre, perspective makes one wing look broader than the other (real 3D, not a bug); Shadow Puppets' butterfly stays 2D.
 - 3D flowers: lavender stays 2D; tiara, Elements and Finale small flowers are still 2D. Rose: landed petals are 2D sprites.
 
 ## 11. Remaining tasks (plan)
