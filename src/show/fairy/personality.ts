@@ -94,9 +94,9 @@ const AWAKEN_LINES: Record<AwakenElement, Partial<Record<AwakenBeat, string>>> =
     after: 'It circled you like you were its own. That is how dragons say: I see you.',
   },
   nature: {
-    surge: 'Ooh, flowers everywhere! See?! I told you plants were interesting!',
-    emerge: 'Wait… THAT’S THE FOREST GUARDIAN!',
-    after: 'The Forest Guardian bowed to you! Plants: 1, boring people: 0.',
+    surge: 'Listen. The whole forest is waking up at once.',
+    emerge: 'Elariel. A winged unicorn. I have waited my whole life to see one.',
+    after: 'She blessed you. That light will stay with you a little while. Wear it well.',
   },
   lightning: {
     surge: 'Feel that? The air is humming. Something is coming through the storm.',
@@ -212,6 +212,10 @@ export const MAGIC_LINES = {
   'awaken:ice-breath': [
     { text: 'Her breath freezes everything it touches. Everything. Including you!', mood: 'surprised', action: 'surprise', hold: 3 },
     { text: 'Nine tails means nine hundred years old. Be very polite. Bow, maybe?', mood: 'worried', action: 'surprise', hold: 3.4 },
+  ],
+  'awaken:nature-horn': [
+    { text: 'Stay still… a unicorn’s light only touches those it trusts. It is choosing you.', mood: 'excited', action: 'celebrate', hold: 3.6 },
+    { text: 'Look at the flowers! Everything her light touches comes back to life.', mood: 'excited', action: 'celebrate', hold: 3.2 },
   ],
   'fireflies:hint': [
     { text: 'Cup your hands together, like you’re catching water. The fireflies will come to you!', mood: 'helpful', action: 'point', hold: 4.4 },

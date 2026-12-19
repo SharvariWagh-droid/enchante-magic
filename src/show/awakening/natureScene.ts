@@ -2,15 +2,18 @@
  * NATURE — the Forest Awakening. Lift your casting palm from low to high,
  * like a growing tree: the room turns into a twilight forest, trunks rise
  * behind you, fireflies drift, vines climb the edges of the picture and
- * flowers bloom along the ground… then a light opens between the trees and
- * SYLVARYN, the Forest Guardian, a great stag with glowing antlers, walks
- * out, stops before you, bows (its antlers bursting into blossom) and
- * wanders back into the woods.
+ * flowers bloom along the ground… then ELARIEL, a white winged unicorn (3D:
+ * satin coat, flowing pastel mane, feathered wings, a horn of pearl and gold),
+ * swoops down out of the sky, lands facing you, rears up with her wings
+ * spread and pours a beam of light from her horn over you: flowers burst
+ * into bloom all around you. Then she takes off and flies away.
+ * (Without WebGL the 2D forest stag plays the part.)
  */
 import { clamp, easeInOutCubic, easeOutCubic, lerp, rand, type Vec2 } from '../../core/math';
 import { glowSprite, leafSprite, petalSprite } from '../../effects/sprites';
 import { riseAmount, type PalmTrail } from './motion';
 import type { AwakenFrame, AwakenScene } from './types';
+import { BeastLink, preloadBeastGL } from '../../gl/beast/beastLink';
 
 const TAU = Math.PI * 2;
 const hash = (i: number) => {
@@ -25,8 +28,8 @@ const BOW_S = 2.4;
 
 export class NatureScene implements AwakenScene {
   readonly element = 'nature' as const;
-  readonly title = 'SYLVARYN';
-  readonly subtitle = 'The Forest Guardian · awakened';
+  readonly title = 'ELARIEL';
+  readonly subtitle = 'The Winged Unicorn · awakened';
   readonly color = '#b8f5a0';
   readonly surgeS = 3.6;
   readonly needsCut = false;
@@ -37,10 +40,51 @@ export class NatureScene implements AwakenScene {
   private bloomed = false;
   private stride = 0;
   private lastX = 0;
+  /** the unicorn in 3D */
+  private uni: BeastLink | null = null;
+  private uniPos: Vec2 = { x: 0, y: 0 };
+  private uniFacing = 1;
+  private uniYaw = -0.3;
+  private flap = 0;
+  private gait = 0;
+  private beam = 0;
+  private blessed = false;
+  private target: Vec2 = { x: 0, y: 0 };
 
   reset() {
     this.bloomed = false;
     this.stride = 0;
+    this.uni?.dispose();
+    this.uni = null;
+    this.blessed = false;
+    this.beam = 0;
+  }
+
+  /**
+   * The unicorn's show, by seconds since she appeared: she swoops down out of the
+   * sky, lands facing you, rears up with her wings spread, pours light from her
+   * horn over you, then takes off and flies away.
+   */
+  private uniPose(f: AwakenFrame, e: number) {
+    const v = f.ctx.view;
+    const from = { x: -v.w * 0.15, y: v.h * 0.05 };
+    const land = { x: v.w * 0.34, y: v.h * 0.62 };
+    const T1 = this.emergeS + 2.2; // landed
+    const T2 = T1 + 1.2; // reared
+    const T3 = T2 + 2.8; // the horn's light
+    if (e < T1) {
+      const q = easeInOutCubic(e / T1);
+      const x = lerp(from.x, land.x, q);
+      const y = lerp(from.y, land.y, q) - Math.sin(q * Math.PI) * v.h * 0.12;
+      return { p: { x, y }, fly: 1 - clamp((q - 0.85) / 0.15), rear: 0, beam: 0, front: clamp((q - 0.8) / 0.2), alpha: clamp(e / 0.4) };
+    }
+    if (e < T3) {
+      const rear = clamp((e - T1) / 0.6) * (1 - clamp((e - T3 + 0.6) / 0.6));
+      const beam = clamp((e - T2) / 0.3) * (1 - clamp((e - T3 + 0.3) / 0.3));
+      return { p: land, fly: 0, rear: rear * 0.8, beam, front: 1, alpha: 1 };
+    }
+    const q = easeInOutCubic(clamp((e - T3) / (this.emergeS + this.flightS - T3)));
+    return { p: { x: lerp(land.x, v.w * 1.3, q), y: lerp(land.y, -v.h * 0.2, q) - Math.sin(q * Math.PI) * v.h * 0.05 }, fly: 1, rear: 0, beam: 0, front: 1 - clamp(q * 4), alpha: 1 - clamp((q - 0.75) / 0.25) };
   }
 
   /** a climb of about a third of the picture */
@@ -102,7 +146,56 @@ export class NatureScene implements AwakenScene {
         vrot: rand(-2, 2),
       });
     }
-    if (phase === 'emerge' || phase === 'flight') {
+    if (phase === 'surge') preloadBeastGL();
+    if (phase !== 'emerge' && phase !== 'flight' && this.uni) {
+      this.uni.dispose();
+      this.uni = null;
+    }
+    if ((phase === 'emerge' || phase === 'flight') && this.uni?.ready) {
+      const e = phase === 'emerge' ? pt : this.emergeS + pt;
+      const w = this.uniPose(f, e);
+      const dx = w.p.x - this.uniPos.x;
+      if (Math.abs(dx) > 0.8) this.uniFacing = Math.sign(dx);
+      this.uniPos = w.p;
+      this.flap += ctx.dt * (w.fly > 0.3 ? 7 : 2);
+      this.gait += ctx.dt * Math.PI * 2 * 1.6;
+      this.beam = w.beam;
+      this.target = ctx.head ? ctx.map(ctx.head.center) : { x: v.w / 2, y: v.h * 0.45 };
+      if (w.beam > 0 && !this.blessed) {
+        this.blessed = true;
+        ctx.sfx('bloom', 1);
+        ctx.sfx('chime', 1);
+        ctx.fairy({ kind: 'magic', key: 'awaken:nature-horn' });
+      }
+      // the horn's light: flowers and petals bursting into bloom all around you
+      if (w.beam > 0.3) {
+        const T = this.target;
+        for (let i = 0; i < Math.round(3 * k * w.beam + 1); i++) {
+          const a = rand(0, TAU);
+          const r = v.unit * rand(0.1, 0.5);
+          const flower = Math.random() < 0.6;
+          ctx.particles.spawn({
+            sprite: flower ? petalSprite(['#ffd1e6', '#fff2f8', '#e6d1ff', '#fff3c2'][Math.floor(rand(0, 4))], '#ff9cc8') : leafSprite(Math.random() < 0.5 ? '#7fd35a' : '#a8e07a'),
+            additive: false,
+            x: T.x + Math.cos(a) * r,
+            y: T.y + Math.sin(a) * r * 0.8,
+            vx: Math.cos(a) * rand(30, 120),
+            vy: Math.sin(a) * rand(30, 120) - 30,
+            size: rand(10, 22),
+            max: rand(1.5, 3),
+            gravity: 40,
+            drag: 0.8,
+            turb: 30,
+            vrot: rand(-3, 3),
+          });
+        }
+        if (Math.random() < 0.8 * k)
+          ctx.particles.spawn({ sprite: glowSprite('#fff4c8'), x: T.x + rand(-1, 1) * v.unit * 0.3, y: T.y + rand(-1, 1) * v.unit * 0.3, vx: rand(-20, 20), vy: rand(-60, -20), size: rand(8, 16), max: rand(1, 2), alpha: 0.9 });
+      }
+      // stardust shed from her wings in flight
+      if (w.fly > 0.3 && Math.random() < 1.2 * k)
+        ctx.particles.spawn({ sprite: glowSprite('#fff8e0'), x: w.p.x + rand(-1, 1) * v.unit * 0.3, y: w.p.y + rand(-0.6, 0.4) * v.unit * 0.3, vx: rand(-30, 30), vy: rand(10, 60), size: rand(5, 10), max: rand(0.8, 1.6), alpha: 0.8 });
+    } else if (phase === 'emerge' || phase === 'flight') {
       const e = phase === 'emerge' ? pt : this.emergeS + pt;
       const p = this.pose(f, e);
       this.stride += Math.abs(p.x - this.lastX) / (this.size(f) * 0.55);
@@ -229,6 +322,37 @@ export class NatureScene implements AwakenScene {
     if (phase === 'emerge' || phase === 'flight') {
       const e = phase === 'emerge' ? pt : this.emergeS + pt;
       const p = this.pose(f, e);
+      this.uni ??= new BeastLink('unicorn');
+      if (this.uni.ready) {
+        const w = this.uniPose(f, e);
+        // side-on while flying, turning to face you (three-quarter) once she lands
+        const side = this.uniFacing > 0 ? -0.3 : Math.PI + 0.3;
+        const want = side + (-Math.PI / 2 + 0.5 - side) * w.front;
+        this.uniYaw += (want - this.uniYaw) * Math.min(1, ctx.dt * 5);
+        if (Math.abs(want - this.uniYaw) > 2.5) this.uniYaw = want;
+        this.uni.update({
+          x: this.uniPos.x,
+          y: this.uniPos.y,
+          S: v.unit * 0.58,
+          yaw: this.uniYaw,
+          gait: this.gait,
+          run: w.fly * 0.35,
+          leap: w.fly * 0.7,
+          head: w.rear * 0.4,
+          jaw: 0,
+          rear: w.rear,
+          flap: this.flap,
+          wings: Math.max(w.fly, w.rear, 0.25),
+          glow: Math.max(this.beam, 0.3),
+          t,
+          dt: ctx.dt,
+          alpha: w.alpha,
+        });
+        if (this.beam > 0) this.hornBeam(g, f, t);
+        if (env > 0.01) this.edgeGrowth(g, f, 1, env, t);
+        return;
+      }
+      if (e < 0.6) return;
       const appear = clamp(e / this.emergeS);
       const leave = clamp((p.x - v.w * 0.95) / (v.w * 0.3));
       g.save();
@@ -247,6 +371,45 @@ export class NatureScene implements AwakenScene {
       const grow = phase === 'surge' ? easeOutCubic(clamp(pt / this.surgeS)) : 1;
       this.edgeGrowth(g, f, grow, env, t);
     }
+  }
+
+  /** a beam of soft golden light from the horn's tip down over you */
+  private hornBeam(g: CanvasRenderingContext2D, f: AwakenFrame, t: number) {
+    const v = f.ctx.view;
+    const from = this.uni?.hornTip();
+    if (!from) return;
+    const T = this.target;
+    const b = this.beam;
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    const dx = T.x - from.x;
+    const dy = T.y - from.y;
+    const len = Math.hypot(dx, dy) || 1;
+    g.translate(from.x, from.y);
+    g.rotate(Math.atan2(dy, dx));
+    const wEnd = v.unit * 0.22;
+    const gr = g.createLinearGradient(0, 0, len, 0);
+    gr.addColorStop(0, `rgba(255,250,220,${0.9 * b})`);
+    gr.addColorStop(1, `rgba(255,220,240,${0.35 * b})`);
+    g.fillStyle = gr;
+    g.beginPath();
+    g.moveTo(0, -v.unit * 0.008);
+    g.lineTo(len, -wEnd);
+    g.lineTo(len, wEnd);
+    g.lineTo(0, v.unit * 0.008);
+    g.closePath();
+    g.globalAlpha = 0.45 + 0.1 * Math.sin(t * 9);
+    g.fill();
+    g.restore();
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    const r0 = v.unit * 0.08;
+    g.globalAlpha = b;
+    g.drawImage(glowSprite('#fff4c8'), from.x - r0, from.y - r0, r0 * 2, r0 * 2);
+    const r1 = v.unit * (0.35 + 0.04 * Math.sin(t * 5));
+    g.globalAlpha = 0.55 * b;
+    g.drawImage(glowSprite('#ffe8f4'), T.x - r1, T.y - r1, r1 * 2, r1 * 2);
+    g.restore();
   }
 
   private edgeGrowth(g: CanvasRenderingContext2D, f: AwakenFrame, grow: number, a: number, t: number) {

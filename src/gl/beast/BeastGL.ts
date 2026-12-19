@@ -171,11 +171,12 @@ void main() {
   }
   float diff = max(0.0, dot(N, L));
   float wrap = max(0.0, (dot(N, L) + 0.35) / 1.35);
-  col = base * (0.22 + 0.85 * mix(diff, wrap, 0.5));
+  // shaded like satin: soft shadow side, a broad sheen, cool sky from above
+  col = base * (0.12 + 0.95 * mix(diff, wrap, 0.35)) + base * vec3(0.55, 0.6, 0.75) * (0.5 + 0.5 * N.y) * 0.18;
   vec3 H = normalize(L + Vd);
-  col += vec3(1.0) * pow(max(0.0, dot(N, H)), 40.0) * 0.35;
+  col += vec3(1.0, 0.97, 0.92) * pow(max(0.0, dot(N, H)), 24.0) * 0.22;
   vec3 pearl = 0.5 + 0.5 * cos(6.28 * (fres * 1.2 + vec3(0.0, 0.33, 0.67)));
-  col += pearl * fres * 0.35 + vec3(1.0, 0.95, 0.85) * fres * 0.2;
+  col += pearl * fres * 0.28;
   col += uGlow * 0.12 * uGlowK;
 #endif
 #ifdef SHELL
@@ -358,7 +359,7 @@ export class BeastGL {
     const uni = kind === 'unicorn';
     this.shellCount = fox ? (layer.tier >= 2 ? 5 : layer.tier === 1 ? 3 : 0) : 0;
     const define = wolf ? { WOLF: '1' } : fox ? { FOX: '1' } : { UNI: '1' };
-    const base = wolf ? lin(0.008, 0.01, 0.018) : fox ? lin(0.86, 0.89, 0.93) : lin(0.9, 0.9, 0.93);
+    const base = wolf ? lin(0.008, 0.01, 0.018) : fox ? lin(0.86, 0.89, 0.93) : lin(0.74, 0.74, 0.78);
     const base2 = wolf ? lin(0.03, 0.04, 0.07) : uni ? lin(0.95, 0.72, 0.85) : base;
     const tip = fox ? lin(0.45, 0.75, 1.0) : uni ? lin(0.62, 0.7, 1.0) : base;
     const glow = wolf ? lin(0.35, 0.65, 2.4) : fox ? lin(0.5, 0.9, 1.6) : lin(1.0, 0.85, 0.5);
@@ -497,7 +498,7 @@ export class BeastGL {
       const fg = new THREE.PlaneGeometry(1, 1);
       fg.translate(0.5, 0, 0);
       const fm = premulBlend(
-        new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FEATHER_FS, uniforms: { uAlpha: { value: 1 }, uTime: { value: 0 }, uGlowK: { value: 0 }, uBase: { value: lin(0.92, 0.92, 0.95) }, uShell: { value: 0 }, uFur: { value: 0 } }, side: THREE.DoubleSide }),
+        new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FEATHER_FS, uniforms: { uAlpha: { value: 1 }, uTime: { value: 0 }, uGlowK: { value: 0 }, uBase: { value: lin(0.9, 0.9, 0.94) }, uShell: { value: 0 }, uFur: { value: 0 } }, side: THREE.DoubleSide }),
       );
       this.mats.push(fm);
       this.feathers = new THREE.InstancedMesh(fg, fm, 2 * FEATHERS);
@@ -552,7 +553,7 @@ export class BeastGL {
     const tor = (fox ? [V(-0.32, 0.03, 0), V(-0.15, 0.035, 0), V(0.03, 0.01, 0), V(0.17, 0.0, 0), V(0.25, 0.03, 0)] : [V(-0.38, 0.03, 0), V(-0.18, 0.035, 0), V(0.04, 0.0, 0), V(0.2, -0.015, 0), V(0.3, 0.02, 0)]).map(pitch);
     const deep = uni ? [0.13, 0.16] : fox ? [0.095, 0.125] : [0.11, 0.2];
     const wide = uni ? [0.11, 0.125] : fox ? [0.08, 0.09] : [0.085, 0.105];
-    const ends = (u: number) => Math.pow(Math.sin(Math.PI * (0.03 + 0.94 * u)), 0.32);
+    const ends = (u: number) => Math.pow(Math.sin(Math.PI * (0.004 + 0.992 * u)), 0.42);
     sweep(
       this.torso,
       curve(tor, 12),
@@ -588,7 +589,7 @@ export class BeastGL {
     const skull = uni ? 0.3 : 0.38;
     const prof = (a: number, b: number) => (u: number) => {
       const r = u < skull ? a * (0.75 + 0.25 * Math.sin((u / skull) * Math.PI * 0.5)) : a + (b - a) * smooth(skull, 1, u);
-      return r * Math.pow(Math.sin(Math.PI * (0.03 + 0.95 * u)), 0.22);
+      return r * Math.pow(Math.sin(Math.PI * (0.004 + 0.992 * u)), 0.3);
     };
     sweep(this.head, [H0, H0.clone().lerp(H1, 0.5).addScaledVector(hup, uni ? -0.01 : 0.005), H1], prof(hy[0], hy[1]), prof(hx[0], hx[1]), hup);
     // the lower jaw hinges open
@@ -651,7 +652,7 @@ export class BeastGL {
       const segs: number[] = [];
       let angs: number[];
       if (leg.front) {
-        J = tor[3].clone().add(V(0.02, -0.02, z));
+        J = tor[3].clone().add(V(0.02, 0.02, z * 0.85));
         segs.push(legLen * 0.46, legLen * 0.44, legLen * 0.13);
         const reach = p.leap * 0.95;
         const tuck = rear * 1.4;
@@ -660,7 +661,7 @@ export class BeastGL {
         angs = [a1, a2, a2 + 0.6 + lift * 0.4];
         if (rear > 0) angs[0] = a1 + rock;
       } else {
-        J = tor[0].clone().add(V(0.08, -0.01, z));
+        J = tor[0].clone().add(V(0.1, 0.03, z * 0.8));
         segs.push(legLen * 0.4, legLen * 0.38, legLen * 0.32, legLen * 0.1);
         const push = -p.leap * 0.9;
         const a1 = -Math.PI / 2 + 0.35 + swing * 0.7 + push - rock + rear * 0.2;
@@ -678,7 +679,8 @@ export class BeastGL {
       const r0 = (uni ? 0.06 : fox ? 0.055 : 0.058) * (leg.front ? 1 : 1.25);
       const r1 = uni ? 0.022 : fox ? 0.024 : 0.025;
       // muscle at the top of the leg (shoulder / thigh), slim below the knee
-      const lr = (u: number) => r1 + (r0 - r1) * Math.pow(1 - u, leg.front ? 2.2 : 2.8) + (leg.front ? 0 : r0 * 0.5 * Math.max(0, 1 - u * 3.2));
+      // (the top is rounded off inside the body, so no cut edge ever shows)
+      const lr = (u: number) => (r1 + (r0 - r1) * Math.pow(1 - u, leg.front ? 2.2 : 2.8) + (leg.front ? 0 : r0 * 0.25 * Math.max(0, 1 - u * 3.2))) * Math.pow(Math.min(1, u * 12 + 0.05), 0.5);
       sweep(leg.tube, curve(pts, 10), lr, (u) => lr(u) * 0.8, V(1, 0, 0));
       const end = pts[pts.length - 1];
       leg.paw.position.copy(end);
@@ -765,10 +767,11 @@ export class BeastGL {
       const elev = (open > 0.05 ? 0.35 + beat * 0.85 : 1.25) * open + (1 - open) * 0.15;
       const spanDir = V(-0.35 + (1 - open) * -0.6, Math.sin(elev), side * Math.cos(elev) * (0.3 + 0.7 * open)).normalize();
       spanDir.applyAxisAngle(V(0, 0, 1), rock * 0.5);
-      const trail = V(-1, -0.15 * open, 0).addScaledVector(spanDir, 0.3).normalize();
+      // feathers trail back and, when spread, hang down: the open wing shows its face
+      const trail = V(-1, -1.1 * open, 0).addScaledVector(spanDir, 0.3).normalize();
       trail.addScaledVector(spanDir, -trail.dot(spanDir)).normalize();
       const root = withers.clone().add(V(-0.04, 0.03, side * 0.07));
-      const reach = 0.35 + 0.35 * open;
+      const reach = 0.45 + 0.55 * open;
       const place = (pos: THREE.Vector3, dir: THREE.Vector3, len: number, wid: number) => {
         if (n >= fm.count) return;
         const x = dir.clone().normalize();
@@ -781,16 +784,16 @@ export class BeastGL {
       // secondaries along the forearm, primaries fanning from the hand, coverts on top
       for (let i = 0; i < 12; i++) {
         const u = i / 11;
-        place(root.clone().addScaledVector(spanDir, reach * 0.55 * u), trail, 0.2 + 0.04 * u, 0.06);
+        place(root.clone().addScaledVector(spanDir, reach * 0.55 * u), trail, 0.3 + 0.08 * u, 0.09);
       }
       for (let i = 0; i < 10; i++) {
         const u = i / 9;
         const dir = trail.clone().lerp(spanDir, 0.25 + 0.7 * u * open);
-        place(root.clone().addScaledVector(spanDir, reach * (0.55 + 0.42 * u)), dir, 0.26 + 0.1 * u * open, 0.065);
+        place(root.clone().addScaledVector(spanDir, reach * (0.55 + 0.42 * u)), dir, 0.4 + 0.18 * u * open, 0.09);
       }
       for (let i = 0; i < 12; i++) {
         const u = i / 11;
-        place(root.clone().addScaledVector(spanDir, reach * 0.95 * u).add(V(0, 0.005, side * 0.004)), trail, 0.1 + 0.03 * Math.sin(u * 3), 0.05);
+        place(root.clone().addScaledVector(spanDir, reach * 0.95 * u).add(V(0, 0.005, side * 0.004)), trail, 0.15 + 0.04 * Math.sin(u * 3), 0.07);
       }
     }
     for (; n < fm.count; n++) {
