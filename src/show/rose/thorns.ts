@@ -146,16 +146,18 @@ export class ThornVines {
     g.globalAlpha = alpha * (back ? 0.85 : 1);
     for (const [col, k] of passes) {
       g.strokeStyle = col;
-      // variable width: draw segment by segment (a few dozen per vine)
-      for (let i = 1; i < run.length; i++) {
-        const a = run[i - 1];
-        const b = run[i];
-        g.lineWidth = Math.max(1, ((a.w + b.w) / 2) * k * (back ? 0.85 : 1));
-        g.beginPath();
+      // the vine tapers: draw it in short chunks, each one path at its own width
+      // (a handful of strokes per vine instead of one per segment)
+      const CH = 6;
+      for (let i0 = 0; i0 < run.length - 1; i0 += CH) {
+        const i1 = Math.min(run.length - 1, i0 + CH);
+        const wm = (run[i0].w + run[i1].w) / 2;
+        g.lineWidth = Math.max(1, wm * k * (back ? 0.85 : 1));
         // the highlight sits on the lit (upper-left) side
-        const off = col === '#57443a' || col === '#33261e' ? -a.w * 0.2 : 0;
-        g.moveTo(a.x + off, a.y + off);
-        g.lineTo(b.x + off, b.y + off);
+        const off = col === '#57443a' || col === '#33261e' ? -wm * 0.2 : 0;
+        g.beginPath();
+        g.moveTo(run[i0].x + off, run[i0].y + off);
+        for (let i = i0 + 1; i <= i1; i++) g.lineTo(run[i].x + off, run[i].y + off);
         g.stroke();
       }
     }
@@ -190,16 +192,15 @@ export class ThornVines {
     // the curse glows inside them: a slow red pulse along the vine
     if (curse > 0.01 && !back) {
       g.globalCompositeOperation = 'lighter';
-      for (let i = 1; i < run.length; i += 2) {
-        const a = run[i - 1];
-        const b = run[i];
-        const pulse = 0.5 + 0.5 * Math.sin(time * 3 - i * 0.35);
+      g.strokeStyle = '#ff1e3c';
+      for (let i0 = 0; i0 < run.length - 1; i0 += 4) {
+        const i1 = Math.min(run.length - 1, i0 + 4);
+        const pulse = 0.5 + 0.5 * Math.sin(time * 3 - i0 * 0.35);
         g.globalAlpha = alpha * curse * 0.5 * pulse * pulse;
-        g.strokeStyle = '#ff1e3c';
-        g.lineWidth = Math.max(1, a.w * 0.22);
+        g.lineWidth = Math.max(1, run[i0].w * 0.22);
         g.beginPath();
-        g.moveTo(a.x, a.y);
-        g.lineTo(b.x, b.y);
+        g.moveTo(run[i0].x, run[i0].y);
+        for (let i = i0 + 1; i <= i1; i++) g.lineTo(run[i].x, run[i].y);
         g.stroke();
       }
       g.globalCompositeOperation = 'source-over';
