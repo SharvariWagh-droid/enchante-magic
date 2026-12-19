@@ -50,7 +50,6 @@ export type Sfx =
   | 'sneeze'
   | 'petal'
   | 'castle'
-  | 'umbrella'
   | 'rain'
   | 'lantern'
   | 'festival'
@@ -709,12 +708,6 @@ export class SoundEngine {
         // a lantern floats away: a slow, warm rising chord
         [261.6, 329.6, 392, 523.3, 659.3].forEach((f, i) => this.bell(f, t + i * 0.22, 0.035 * v, 3.2, this.sfxBus!));
         [130.8, 196].forEach((f) => this.tone(f, t, 3.5, 0.025 * v, 'triangle', f));
-        break;
-      case 'umbrella':
-        // the canopy snaps open: a quick rush of air and a soft fabric thump
-        this.noiseSweep(t, 0.35, 600, 3200, 0.06 * v, 0.9);
-        this.tone(110, t + 0.28, 0.25, 0.08 * v, 'sine', 70);
-        this.bell(1318, t + 0.3, 0.03 * v, 1.4, this.sfxBus!);
         break;
       case 'rain':
         // a soft wash of rain (repeated while it rains) with a few drops pattering

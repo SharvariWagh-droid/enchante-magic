@@ -127,8 +127,12 @@ void main() {
   float prof = max(profileOf(vPetal.w, max(t, 0.02), vPetal.x * 0.1), 0.0);
   float d = prof - abs(vAcross);
   float aa = fwidth(vAcross) * 1.2 + 1e-4;
-  float inside = smoothstep(-aa, aa, d);
-  if (inside < 0.01) discard;
+  // solid petals, cut exactly at the outline (no half-transparent fringe: without
+  // MSAA that fringe blended with the bright room and showed as white seams)
+  if (d < 0.0) discard;
+  // the edge itself is a touch darker and more saturated, as a real petal's is,
+  // which also hides the hard pixel step of the cut
+  float edgeK = smoothstep(0.0, aa * 2.5, d);
   float s = clamp(vAcross / max(prof, 1e-3), -1.0, 1.0); // -1 … 1 across the true petal
   float as = abs(s);
   vec3 V = normalize(vV);
@@ -163,6 +167,7 @@ void main() {
     col = mix(col, mix(vBack, vTip, 0.5), smoothstep(0.6, 1.0, t));
   }
   col *= 1.0 + (vein - 0.5) * 0.08 - rib * 0.08 + (grain - 0.5) * 0.06;
+  col *= mix(0.72, 1.0, edgeK);
 
   // light: wrapped diffuse, light passing through the thin petal, a soft sheen
   vec3 L = keyLight();
@@ -182,7 +187,7 @@ void main() {
   // a faint dewy highlight
   vec3 H = normalize(L + V);
   lit += vec3(1.0) * pow(max(0.0, dot(Nf, H)), 40.0) * 0.08 * (1.0 - vPetal.z);
-  float a = uAlpha * inside;
+  float a = uAlpha;
   gl_FragColor = vec4(toSRGB(lit) * a, a);
 }
 `;
@@ -521,9 +526,6 @@ export class FlowerGL {
     this.petalMat = premulBlend(
       new THREE.ShaderMaterial({ vertexShader: PETAL_VS, fragmentShader: PETAL_FS, uniforms: { uAlpha: { value: 1 }, uTime: { value: 0 } }, side: THREE.DoubleSide, depthWrite: true, depthTest: true }),
     );
-    // soft petal edges through multisample coverage: no dark seams where a petal's
-    // edge was drawn before the petal behind it
-    this.petalMat.alphaToCoverage = true;
     this.root.add(this.stemGroup);
     this.root.add(this.tilt);
     this.tilt.add(this.spin);

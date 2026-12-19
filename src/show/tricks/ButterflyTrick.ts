@@ -1,21 +1,13 @@
 /**
- * THE MAGICAL UMBRELLA + BUTTERFLY TRANSFORMATION (one experience).
+ * THE BUTTERFLIES.
  *
- * Umbrella: raise one open hand → a folded umbrella appears in it. Twist the
- * wrist → it opens and a glowing magical rain begins, drops striking the
- * canopy and bouncing off it in splashes, dripping from the rib tips; the
- * person beneath stays dry. Twist again → a different fabric (5 patterns),
- * the rain changes colour with it. A fist closes it.
- *
- * Butterflies: open both palms → the rain stops, the umbrella folds and
- * bursts into real butterflies (six painted species) that flutter round you
- * and land gently on your hands and shoulders, slowly opening and closing
- * their wings. Lift both hands up high → the world behind you becomes a real
- * flower garden (NASA photos, shown in turn) with a couple of hundred butterflies drifting
- * across it, near and far. Two fists → they all turn to golden sparkles.
- *
- * The original spell still works: spread your fingers to release butterflies
- * from your fingertips (once they are here), a fist turns them to sparkles.
+ * Open both palms toward the camera and hold them: real butterflies (six
+ * painted species, in 3D) burst out of your hands, flutter round you and land
+ * gently on your fingers and shoulders, slowly opening and closing their
+ * wings. Spread your fingers to release more. Lift both hands up high → the
+ * world behind you becomes a real flower garden (NASA photos, shown in turn)
+ * with a couple of hundred butterflies drifting across it, near and far.
+ * Two fists → they all turn to golden sparkles.
  * The finale borrows `spawn()`.
  */
 import { clamp, pick, rand, type Vec2 } from '../../core/math';
@@ -23,7 +15,6 @@ import { glowSprite, starSprite } from '../../effects/sprites';
 import { LM, type HandSide, type TrackedHand } from '../../vision/types';
 import type { FrameContext, Trick, TrickStatus } from '../types';
 import { butterflySprite, SPECIES_GLOW, SPECIES_IDS, type SpeciesId } from '../butterfly/butterflyArt';
-import { drawUmbrella, PATTERNS, type Canopy } from '../umbrella/umbrella';
 import { ButterflyLink, preloadButterflyGL } from '../../gl/butterflies/butterflyLink';
 import { flapWings, glideAmount, restWings, spriteOpen } from '../butterfly/flight';
 import type { ButterflyPose } from '../../gl/butterflies/ButterflyGL';
@@ -55,17 +46,6 @@ interface Butterfly {
   glide?: number;
 }
 
-interface Drop {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  len: number;
-  glow: boolean;
-  /** depth: 0 far … 1 near */
-  z: number;
-}
-
 interface FlockB {
   x: number;
   y: number;
@@ -77,11 +57,9 @@ interface FlockB {
   species: SpeciesId;
 }
 
-export type Stage = 'rain' | 'swarm' | 'garden';
-export type UmbrellaState = 'none' | 'closed' | 'opening' | 'open' | 'closing';
+/** call: waiting for both open palms · swarm: the butterflies are here · garden */
+export type Stage = 'call' | 'swarm' | 'garden';
 
-const SHOW_S = 0.6;
-const TWIST_OPEN = 0.9;
 const BOTH_S = 0.7;
 const RAISE_S = 0.6;
 const FISTS_S = 0.8;
@@ -122,34 +100,15 @@ const openHand = (h: TrackedHand | null | undefined): h is TrackedHand => !!h &&
 export class ButterflyTrick implements Trick {
   readonly id = 'butterflies' as const;
   butterflies: Butterfly[] = [];
-  stage: Stage = 'rain';
-  umbrella: UmbrellaState = 'none';
-  /** 0 folded … 1 open (spring) */
-  open = 0;
-  private openV = 0;
-  pattern = 0;
-  rainK = 0;
+  stage: Stage = 'call';
   gardenK = 0;
-  private uSide: HandSide = 'right';
-  private uPos: Vec2 = { x: 0, y: 0 };
-  private uAlpha = 0;
-  private uRoll = 0;
-  private spin = 0;
-  private twistPrev: number | null = null;
-  private twistAcc = 0;
-  private lastPattern = 0;
-  private hold = 0;
   private bothHold = 0;
   private raiseHold = 0;
   private fistHold = 0;
-  private lostFor = 0;
   private stageAt = 0;
   /** when the garden opened (its photos are shown in turn from then) */
   private gardenAt = 0;
   private teaseAt = 0;
-  private rainSfxAt = 0;
-  private canopy: Canopy | null = null;
-  private drops: Drop[] = [];
   private flock: FlockB[] = [];
   private photos: (HTMLImageElement | null)[] = GARDEN_PHOTOS.map(() => null);
   private ready = GARDEN_PHOTOS.map(() => false);
@@ -173,18 +132,10 @@ export class ButterflyTrick implements Trick {
     this.glNear?.hide();
     this.glFar?.hide();
     this.butterflies = [];
-    this.stage = 'rain';
-    this.umbrella = 'none';
-    this.open = 0;
-    this.openV = 0;
-    this.rainK = 0;
+    this.stage = 'call';
     this.gardenK = 0;
-    this.uAlpha = 0;
-    this.drops = [];
     this.flock = [];
-    this.hold = this.bothHold = this.raiseHold = this.fistHold = 0;
-    this.twistPrev = null;
-    this.twistAcc = 0;
+    this.bothHold = this.raiseHold = this.fistHold = 0;
   }
 
   wantsSegmentation(active: boolean) {
@@ -221,84 +172,23 @@ export class ButterflyTrick implements Trick {
   }
 
   // ───────────────────────── commands ─────────────────────────
-  commandShow(ctx: FrameContext): string | null {
-    if (this.stage !== 'rain') return 'The butterflies are here. Two fists (or reset) to start again.';
-    if (this.umbrella !== 'none') return 'The umbrella is already here.';
-    const h = ctx.hands.right ?? ctx.hands.left;
-    this.summon(ctx, h ? h.side : 'right', h ? ctx.map(h.palm) : { x: ctx.view.w * 0.62, y: ctx.view.h * 0.7 });
-    return null;
-  }
-  commandOpen(ctx: FrameContext): string | null {
-    if (this.umbrella === 'none') this.commandShow(ctx);
-    if (this.umbrella !== 'closed') return 'The umbrella is already open.';
-    this.startOpen(ctx);
-    return null;
-  }
-  commandPattern(ctx: FrameContext): string | null {
-    if (this.umbrella !== 'open') return 'Open the umbrella first.';
-    this.nextPattern(ctx);
-    return null;
-  }
   commandTransform(ctx: FrameContext): string | null {
-    if (this.stage !== 'rain') return 'The butterflies are already here.';
+    if (this.stage !== 'call') return 'The butterflies are already here.';
     this.transform(ctx);
     return null;
   }
   commandGarden(ctx: FrameContext): string | null {
     if (this.stage === 'garden') return 'The garden is already here.';
-    if (this.stage === 'rain') this.transform(ctx);
+    if (this.stage === 'call') this.transform(ctx);
     this.toGarden(ctx);
     return null;
   }
   commandBye(ctx: FrameContext): string | null {
-    if (this.stage === 'rain' && this.umbrella === 'none') return 'Nothing to put away.';
+    if (this.stage === 'call' && !this.butterflies.length) return 'Nothing to put away.';
     this.goodbye(ctx);
     return null;
   }
-  get patternName() {
-    return PATTERNS[this.pattern].name;
-  }
-
   // ───────────────────────── actions ─────────────────────────
-  private summon(ctx: FrameContext, side: HandSide, at: Vec2) {
-    this.umbrella = 'closed';
-    this.uSide = side;
-    this.uPos = { ...at };
-    this.open = 0;
-    this.openV = 0;
-    this.twistAcc = 0;
-    this.twistPrev = null;
-    this.stageAt = ctx.t;
-    ctx.sfx('summon', 0.7);
-    ctx.fairy({ kind: 'umbrella', beat: 'appear' });
-    for (let i = 0; i < 16 * ctx.intensity; i++) {
-      const a = rand(0, TAU);
-      ctx.particles.spawn({ sprite: starSprite('#f3c969'), x: at.x, y: at.y - ctx.view.unit * 0.08, vx: Math.cos(a) * rand(30, 120), vy: Math.sin(a) * rand(30, 120), drag: 2, size: rand(5, 10), max: rand(0.6, 1.2), twinkle: 10 });
-    }
-  }
-  private startOpen(ctx: FrameContext) {
-    this.umbrella = 'opening';
-    this.twistAcc = 0;
-    this.lastPattern = ctx.t;
-    this.stageAt = ctx.t;
-    ctx.sfx('umbrella');
-    ctx.fairy({ kind: 'umbrella', beat: 'open' });
-  }
-  private nextPattern(ctx: FrameContext) {
-    this.pattern = (this.pattern + 1) % PATTERNS.length;
-    this.lastPattern = ctx.t;
-    this.twistAcc = 0;
-    ctx.sfx('chime', 0.6);
-    ctx.fairy({ kind: 'umbrella', beat: 'pattern', line: PATTERNS[this.pattern].name });
-    // a shimmer over the canopy
-    const c = this.canopy;
-    if (c) for (let i = 0; i < 24 * ctx.intensity; i++) ctx.particles.spawn({ sprite: starSprite(PATTERNS[this.pattern].rain), x: rand(c.left, c.right), y: this.uPos.y - ctx.view.unit * rand(0.2, 0.42), vy: rand(-40, 10), size: rand(5, 11), max: rand(0.5, 1), twinkle: 12 });
-  }
-  private close(ctx: FrameContext) {
-    if (this.umbrella === 'none' || this.umbrella === 'closing') return;
-    this.umbrella = 'closing';
-    ctx.sfx('whoosh', 0.5);
-  }
   private transform(ctx: FrameContext) {
     this.stage = 'swarm';
     this.stageAt = ctx.t;
@@ -306,17 +196,15 @@ export class ButterflyTrick implements Trick {
     ctx.sfx('transform');
     ctx.sfx('flutter');
     ctx.fairy({ kind: 'umbrella', beat: 'swarm' });
-    // the umbrella folds and bursts into butterflies; without one they come from the palms
+    // they burst out of your open palms, in a puff of golden light
     const from: Vec2[] = [];
-    if (this.umbrella !== 'none' && this.canopy) {
-      const c = this.canopy;
-      for (let i = 0; i < 14; i++) from.push({ x: rand(c.left, c.right), y: this.uPos.y - ctx.view.unit * rand(0.15, 0.4) });
-      this.umbrella = 'closing';
-    } else {
-      for (const s of ['left', 'right'] as HandSide[]) {
-        const h = ctx.hands[s];
-        const p = h ? ctx.map(h.palm) : { x: ctx.view.w * (s === 'left' ? 0.35 : 0.65), y: ctx.view.h * 0.6 };
-        for (let i = 0; i < 7; i++) from.push({ x: p.x + rand(-30, 30), y: p.y + rand(-30, 30) });
+    for (const s of ['left', 'right'] as HandSide[]) {
+      const h = ctx.hands[s];
+      const p = h ? ctx.map(h.palm) : { x: ctx.view.w * (s === 'left' ? 0.35 : 0.65), y: ctx.view.h * 0.6 };
+      for (let i = 0; i < 8; i++) from.push({ x: p.x + rand(-30, 30), y: p.y + rand(-30, 30) });
+      for (let k = 0; k < 24 * ctx.intensity; k++) {
+        const a = rand(0, TAU);
+        ctx.particles.spawn({ sprite: starSprite('#f3c969'), x: p.x, y: p.y, vx: Math.cos(a) * rand(40, 180), vy: Math.sin(a) * rand(40, 180), drag: 2, size: rand(5, 11), max: rand(0.6, 1.3), twinkle: 10 });
       }
     }
     const spots = this.landSpots(ctx);
@@ -361,10 +249,9 @@ export class ButterflyTrick implements Trick {
     ctx.sfx('stars');
     this.dissolveAll(ctx);
     if (this.stage === 'garden') ctx.fairy({ kind: 'umbrella', beat: 'bye' });
-    this.stage = 'rain';
+    this.stage = 'call';
     this.stageAt = ctx.t;
     this.saidLand = false;
-    this.close(ctx);
   }
   private loadPhotos() {
     GARDEN_PHOTOS.forEach((f, i) => {
@@ -405,9 +292,8 @@ export class ButterflyTrick implements Trick {
     const v = ctx.view;
     if (active) this.gestures(ctx);
     else {
-      if (this.umbrella !== 'none') this.close(ctx);
       if (this.stage === 'garden') this.stage = 'swarm';
-      // the umbrella swarm lives forever only while its spell is on stage:
+      // the swarm lives forever only while its spell is on stage:
       // after a switch the butterflies take off and fade within a few seconds
       for (const b of this.butterflies) {
         if (b.life < 1e8) continue;
@@ -415,33 +301,6 @@ export class ButterflyTrick implements Trick {
         b.land = null;
       }
     }
-
-    // umbrella spring + follow the hand
-    const target = this.umbrella === 'opening' || this.umbrella === 'open' ? 1 : 0;
-    this.openV += ((target - this.open) * 90 - this.openV * 11) * dt;
-    this.open = clamp(this.open + this.openV * dt, 0, 1.06);
-    if (this.umbrella === 'opening' && this.open > 0.97) this.umbrella = 'open';
-    this.uAlpha = clamp(this.uAlpha + dt * (this.umbrella === 'none' || (this.umbrella === 'closing' && this.open < 0.08) ? -3 : 4));
-    if (this.umbrella === 'closing' && this.open < 0.05 && this.uAlpha <= 0) this.umbrella = 'none';
-    const uh = ctx.hands[this.uSide];
-    if (uh && !uh.stale) {
-      const p = ctx.map(uh.palm);
-      this.uPos.x += (p.x - this.uPos.x) * Math.min(1, dt * 18);
-      this.uPos.y += (p.y - this.uPos.y) * Math.min(1, dt * 18);
-      // held fairly upright: only part of the hand's lean
-      const lean = wrap(uh.angle + Math.PI / 2);
-      this.uRoll += (clamp(lean * 0.35, -0.35, 0.35) - this.uRoll) * Math.min(1, dt * 6);
-    }
-    this.spin += dt * (0.15 + 0.3 * this.open);
-
-    // rain
-    const raining = this.umbrella === 'open' && this.stage === 'rain' && active;
-    this.rainK = clamp(this.rainK + dt * (raining ? 0.6 : -0.9));
-    if (raining && t - this.rainSfxAt > 3800) {
-      this.rainSfxAt = t;
-      ctx.sfx('rain', 0.7 + 0.3 * this.rainK);
-    }
-    this.updateRain(ctx);
 
     // garden
     this.gardenK = clamp(this.gardenK + dt * (this.stage === 'garden' && active ? 0.45 : -0.8));
@@ -469,7 +328,7 @@ export class ButterflyTrick implements Trick {
 
     // legacy: spread to release, fist to dissolve (once the butterflies are here)
     for (const e of ctx.events) {
-      if (this.stage === 'rain') continue;
+      if (this.stage === 'call') continue;
       if (e.type === 'spread') {
         this.emitting[e.side] = true;
         this.lastEmit[e.side] = t;
@@ -478,7 +337,7 @@ export class ButterflyTrick implements Trick {
         this.goodbye(ctx);
       }
     }
-    if (this.stage !== 'rain') {
+    if (this.stage !== 'call') {
       const max = Math.round(10 + 30 * ctx.intensity);
       for (const side of ['left', 'right'] as HandSide[]) {
         const h = ctx.hands[side];
@@ -491,69 +350,18 @@ export class ButterflyTrick implements Trick {
       }
     }
 
-    if (this.stage === 'rain') {
-      // both palms open → the transformation
+    if (this.stage === 'call') {
+      // both palms open, held → the butterflies come
       this.bothHold = both ? this.bothHold + dt : 0;
       if (this.bothHold >= BOTH_S && t - this.stageAt > 600) {
         this.transform(ctx);
         return;
       }
-      const hands = [L, R].filter(Boolean) as TrackedHand[];
-      if (this.umbrella === 'none') {
-        const h = hands.length === 1 ? hands[0] : null;
-        const ok = openHand(h) && ctx.map(h.palm).y < v.h * 0.85;
-        this.hold = ok ? this.hold + dt : 0;
-        if (ok && this.hold >= SHOW_S) {
-          this.hold = 0;
-          this.summon(ctx, h.side, ctx.map(h.palm));
-        } else if (h && h.features.shape === 'fist' && t - h.shapeSince > 2000 && t - this.teaseAt > 20000) {
-          this.teaseAt = t;
-          ctx.fairy({ kind: 'umbrella', beat: 'tease-fist' });
-        }
-        return;
-      }
-      const uh = this.uSide === 'left' ? L : R;
-      // the umbrella hand is gone for a while → fold it away
-      this.lostFor = uh ? 0 : this.lostFor + dt;
-      if (this.lostFor > 1.6) {
-        this.close(ctx);
-        return;
-      }
-      if (!uh) return;
-      // the wrist twist: the knuckle line turning in depth + the hand's lean
-      const a = uh.lm[LM.INDEX_MCP];
-      const b = uh.lm[LM.PINKY_MCP];
-      const ang = Math.atan2(b.z - a.z, Math.abs(b.x - a.x) + 1e-3) + uh.angle;
-      if (this.twistPrev !== null) {
-        const d = wrap(ang - this.twistPrev);
-        if (Math.abs(d) > 0.02 && Math.abs(d) < 0.6) {
-          this.twistAcc += Math.abs(d);
-          // the canopy turns with the wrist
-          this.spin += d * 1.2;
-        }
-      }
-      this.twistPrev = ang;
-      this.twistAcc = Math.max(0, this.twistAcc - this.twistAcc * 1.2 * dt);
-      // fist on the umbrella hand → close it
-      this.fistHold = uh.features.shape === 'fist' ? this.fistHold + dt : 0;
-      if (this.fistHold > 0.5 && (this.umbrella === 'open' || this.umbrella === 'closed' || this.umbrella === 'opening')) {
-        this.fistHold = 0;
-        this.close(ctx);
-        ctx.fairy({ kind: 'umbrella', beat: 'close' });
-        return;
-      }
-      if (this.umbrella === 'closed') {
-        if (this.twistAcc >= TWIST_OPEN) this.startOpen(ctx);
-        else if (t - this.stageAt > 5000 && t - this.teaseAt > 12000) {
-          this.teaseAt = t;
-          ctx.fairy({ kind: 'umbrella', beat: 'tease-twist' });
-        }
-      } else if (this.umbrella === 'open') {
-        if (this.twistAcc >= TWIST_OPEN && t - this.lastPattern > 1400) this.nextPattern(ctx);
-        if (t - this.stageAt > 2500 && this.rainK > 0.5 && t - this.teaseAt > 30000) {
-          this.teaseAt = t;
-          ctx.fairy({ kind: 'umbrella', beat: 'rain' });
-        }
+      // only one hand open for a while: Pip reminds you it takes both
+      const one = (openHand(L) ? 1 : 0) + (openHand(R) ? 1 : 0) === 1;
+      if (one && t - this.teaseAt > 15000 && t - this.stageAt > 4000) {
+        this.teaseAt = t;
+        ctx.fairy({ kind: 'umbrella', beat: 'hint-palms' });
       }
       return;
     }
@@ -669,45 +477,6 @@ export class ButterflyTrick implements Trick {
     if (Math.random() < 0.05 * ctx.intensity) ctx.particles.spawn({ sprite: glowSprite(SPECIES_GLOW[b.species]), x: b.x, y: b.y, size: rand(4, 8), max: rand(0.5, 1), vy: 10, alpha: 0.5 });
   }
 
-  private updateRain(ctx: FrameContext) {
-    const { dt, view: v } = ctx;
-    const col = PATTERNS[this.pattern].rain;
-    const want = Math.round(this.rainK * (90 + 160 * ctx.intensity));
-    let spawnN = Math.max(0, Math.min(want - this.drops.length, Math.ceil(want * dt * 2.5)));
-    while (spawnN-- > 0) {
-      const z = Math.pow(Math.random(), 1.4);
-      const sp = v.unit * (1.2 + 1.2 * z) * rand(0.9, 1.1);
-      this.drops.push({ x: rand(-0.05, 1.05) * v.w, y: rand(-0.25, -0.02) * v.h, vx: sp * 0.06, vy: sp, len: (0.015 + 0.05 * z) * v.unit * rand(0.8, 1.2), glow: z > 0.55 && Math.random() < 0.45, z });
-    }
-    const c = this.uAlpha > 0.5 ? this.canopy : null;
-    const out: Drop[] = [];
-    for (const d of this.drops) {
-      const py = d.y;
-      d.x += d.vx * dt;
-      d.y += d.vy * dt;
-      const top = c ? c.topAt(d.x) : null;
-      if (top !== null && py <= top && d.y >= top) {
-        // strikes the canopy: a little crown splash, droplets bounce outward
-        const mid = (c!.left + c!.right) / 2;
-        const side = d.x < mid ? -1 : 1;
-        for (let i = 0; i < 2 + (Math.random() < 0.5 ? 1 : 0); i++)
-          ctx.particles.spawn({ sprite: glowSprite(col), x: d.x, y: top, vx: side * rand(40, 140) + rand(-30, 30), vy: -rand(90, 220), gravity: 900, size: rand(3, 6), max: rand(0.35, 0.6), alpha: 0.9 });
-        continue;
-      }
-      if (d.y > v.h * 0.98) {
-        if (Math.random() < 0.3) ctx.particles.spawn({ sprite: glowSprite(col), x: d.x, y: v.h * 0.98, vx: rand(-60, 60), vy: -rand(60, 140), gravity: 900, size: rand(3, 5), max: 0.4, alpha: 0.7 });
-        continue;
-      }
-      out.push(d);
-    }
-    this.drops = this.rainK > 0 || out.length < 400 ? out : [];
-    // runoff: drips from the rib tips
-    if (c && this.rainK > 0.3)
-      for (const tp of c.tips)
-        if (Math.random() < dt * 1.4 * this.rainK)
-          ctx.particles.spawn({ sprite: glowSprite(col), x: tp.x, y: tp.y + 2, vy: rand(10, 40), gravity: 1100, size: rand(4, 7), max: 0.9, alpha: 0.9 });
-  }
-
   // ───────────────────────── render ─────────────────────────
   coversStage(): boolean {
     // the photo circle (or, while loading, the meadow wash) has opened past the corners
@@ -818,55 +587,6 @@ export class ButterflyTrick implements Trick {
 
   render(g: CanvasRenderingContext2D, ctx: FrameContext) {
     const v = ctx.view;
-    // overcast while it rains
-    if (this.rainK > 0) {
-      g.save();
-      g.fillStyle = `rgba(20,24,48,${0.28 * this.rainK})`;
-      g.fillRect(0, 0, v.w, v.h);
-      g.restore();
-    }
-    // the umbrella
-    this.canopy = null;
-    if (this.uAlpha > 0.01) {
-      const U = this.umbrellaU(ctx);
-      this.canopy = drawUmbrella(g, { x: this.uPos.x, y: this.uPos.y, U, open: clamp(this.open), spin: this.spin, roll: this.uRoll, pattern: PATTERNS[this.pattern], time: ctx.t / 1000, alpha: this.uAlpha });
-    }
-    // the rain: thin bright streaks, some with a glowing head
-    if (this.drops.length) {
-      const col = PATTERNS[this.pattern].rain;
-      g.save();
-      g.globalCompositeOperation = 'lighter';
-      g.lineCap = 'round';
-      g.strokeStyle = col;
-      // three depth layers: far drops thin and faint, near ones long and bright;
-      // each streak fades along its tail (a faint full length, a brighter head)
-      for (const [z0, z1, w, aTail, aHead] of [
-        [0, 0.33, 0.0012, 0.14, 0.3],
-        [0.33, 0.66, 0.0018, 0.2, 0.45],
-        [0.66, 1.01, 0.0026, 0.26, 0.65],
-      ] as const) {
-        g.lineWidth = Math.max(0.6, v.unit * w);
-        for (const [frac, al] of [[1, aTail], [0.4, aHead]] as const) {
-          g.globalAlpha = al;
-          g.beginPath();
-          for (const d of this.drops) {
-            if (d.z < z0 || d.z >= z1) continue;
-            const n = (d.len * frac) / Math.hypot(d.vx, d.vy);
-            g.moveTo(d.x, d.y);
-            g.lineTo(d.x - d.vx * n, d.y - d.vy * n);
-          }
-          g.stroke();
-        }
-      }
-      g.globalAlpha = 0.75;
-      const spr = glowSprite(col);
-      for (const d of this.drops)
-        if (d.glow) {
-          const gs = v.unit * (0.008 + 0.014 * d.z);
-          g.drawImage(spr, d.x - gs / 2, d.y - gs / 2, gs, gs);
-        }
-      g.restore();
-    }
     // the near garden butterflies fly in front of you
     const poses: ButterflyPose[] = [];
     if (this.gardenK > 0) for (const f of this.flock) if (f.z >= 0.55) poses.push(this.flockPose(f, v.w, v.h, 1, ctx.t / 1000));
@@ -917,34 +637,17 @@ export class ButterflyTrick implements Trick {
     if (!poses.length || !this.glNear.ready || !stamp(this.glNear, g, poses, v.w, v.h)) for (const p of poses) this.drawSprite(g, p);
   }
 
-  private umbrellaU(ctx: FrameContext) {
-    const h = ctx.hands[this.uSide];
-    const hand = h ? ctx.view.len(h.size) : ctx.view.unit * 0.1;
-    // a real umbrella is much bigger than a hand; keep it in a pleasing range
-    return clamp(hand * 0.95, ctx.view.unit * 0.075, ctx.view.unit * 0.14);
-  }
-
   status(ctx: FrameContext): TrickStatus {
     const n = this.butterflies.length;
-    const focus = this.uAlpha > 0.3 && this.canopy ? { x: (this.canopy.left + this.canopy.right) / 2, y: this.uPos.y - this.umbrellaU(ctx) * 2.6, r: (this.canopy.right - this.canopy.left) / 2 } : null;
-    if (this.stage === 'garden') return { text: `🦋 A butterfly garden · spread your fingers for more · two fists to say goodbye`, progress: null, step: 3, done: true, handsFree: true };
+    if (this.stage === 'garden') return { text: `🦋 A butterfly garden · spread your fingers for more · two fists to say goodbye`, progress: null, step: 2, done: true, handsFree: true };
     if (this.stage === 'swarm') {
       const landed = this.landed;
-      if (this.raiseHold > 0) return { text: 'Lift both hands up high…', progress: clamp(this.raiseHold / RAISE_S), step: 3 };
-      return { text: `${landed ? `${landed} butterfl${landed === 1 ? 'y has' : 'ies have'} landed on you · ` : ''}Lift both hands up high to open the garden`, progress: null, step: 3, handsFree: true };
+      if (this.raiseHold > 0) return { text: 'Lift both hands up high…', progress: clamp(this.raiseHold / RAISE_S), step: 2 };
+      return { text: `${landed ? `${landed} butterfl${landed === 1 ? 'y has' : 'ies have'} landed on you · ` : ''}Lift both hands up high to open the garden`, progress: null, step: 1, handsFree: true };
     }
-    if (this.bothHold > 0) return { text: 'Both palms open… the butterflies are coming', progress: clamp(this.bothHold / BOTH_S), step: 2 };
-    switch (this.umbrella) {
-      case 'closed':
-        return { text: 'Twist your wrist to open the umbrella', progress: clamp(this.twistAcc / TWIST_OPEN), step: 1, focus };
-      case 'opening':
-      case 'open':
-        return { text: `☂ ${PATTERNS[this.pattern].name} · twist again for a new pattern · open both palms for butterflies`, progress: null, step: 2, focus, handsFree: true };
-      case 'closing':
-        return { text: 'The umbrella folds away…', progress: null, step: 1 };
-    }
-    if (n) return { text: `${n} butterflies flutter around you`, progress: null, step: 3 };
-    if (!ctx.hands.left && !ctx.hands.right) return { text: 'Raise one hand to the camera', progress: null, step: 0 };
-    return { text: 'Raise one open hand and hold it', progress: clamp(this.hold / SHOW_S), step: 0 };
+    if (this.bothHold > 0) return { text: 'Both palms open… the butterflies are coming', progress: clamp(this.bothHold / BOTH_S), step: 0 };
+    if (n) return { text: `${n} butterflies flutter around you`, progress: null, step: 1 };
+    if (!ctx.hands.left && !ctx.hands.right) return { text: 'Show both hands to the camera', progress: null, step: 0 };
+    return { text: 'Open both palms toward the camera and hold them', progress: null, step: 0, expect: { side: 'right', shapes: ['open', 'spread'], label: 'both open palms' } };
   }
 }

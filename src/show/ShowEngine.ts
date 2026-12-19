@@ -47,6 +47,7 @@ import type { FaceFrame } from '../vision/VisionEngine';
 import { FairyCompanion } from './fairy/FairyCompanion';
 import type { FairyCue, FairyMode, MagicKey } from './fairy/personality';
 import { ShowDirector, type DirectorEvent } from './ShowDirector';
+import { judgeFrames, type Verdict } from './framePacing';
 
 export type Quality = 'low' | 'medium' | 'high';
 /** 'auto' adapts between the fixed levels from the measured frame rate */
@@ -587,71 +588,89 @@ export class ShowEngine {
     this.quality = q;
     this.particles.max = INTENSITY[q].maxParticles;
     this.needsResize = true;
-    this.autoQ = { since: performance.now(), sum: 0, n: 0, goodFor: 0 };
+    this.autoQ = { since: 0, iv: [], slow: 0, goodFor: 0 };
     this.renderScale = 1;
-    this.scaleQ = { since: 0, sum: 0, n: 0, goodFor: 0 };
+    this.scaleQ = { since: 0, iv: [], slow: 0, goodFor: 0 };
     this.store.set({ quality: q });
   }
 
-  /** Auto quality: step down when frames get slow, step back up after a long smooth stretch. */
-  private autoQ = { since: 0, sum: 0, n: 0, goodFor: 0 };
+  /**
+   * Auto quality: step down only when frames are really slow for 4 s (median
+   * frame time, see framePacing), step back up after 8 s of smooth frames.
+   * Spell changes (3D scenes and shaders being built) are not counted.
+   */
+  private autoQ = { since: 0, iv: [] as number[], slow: 0, goodFor: 0 };
   private adaptQuality(now: number, frameMs: number) {
-    if (this.store.get().intensity !== 'auto') {
-      this.adaptScale(now, frameMs);
+    if (this.store.get().intensity !== 'auto' || this.quality === 'low') this.adaptScale(now, frameMs);
+    if (this.store.get().intensity !== 'auto') return;
+    const a = this.autoQ;
+    if (!a.since || document.hidden || now - this.trickSwitchAt < 3000) {
+      a.since = now;
+      a.iv.length = 0;
       return;
     }
-    if (this.quality === 'low') this.adaptScale(now, frameMs);
-    const a = this.autoQ;
-    a.sum += frameMs;
-    a.n++;
-    if (now - a.since < 1500) return;
-    const avg = a.sum / a.n;
+    a.iv.push(frameMs);
+    if (now - a.since < 2000) return;
+    const verdict = judgeFrames(a.iv, this.perf.frame);
+    this.perfVerdict = verdict;
+    a.since = now;
+    a.iv.length = 0;
     const levels: Quality[] = ['low', 'medium', 'high'];
     const i = levels.indexOf(this.quality);
-    a.since = now;
-    a.sum = 0;
-    a.n = 0;
-    if (avg > 21 && i > 0) {
-      this.applyQuality(levels[i - 1]); // under ~48 fps
-    } else if (avg < 17.5) {
-      a.goodFor += 1500;
-      if (a.goodFor >= 12000 && i < levels.length - 1) this.applyQuality(levels[i + 1]);
+    if (verdict === 'slow') {
+      a.goodFor = 0;
+      if (++a.slow >= 2 && i > 0) this.applyQuality(levels[i - 1]);
+    } else if (verdict === 'smooth' || verdict === 'capped') {
+      a.slow = 0;
+      a.goodFor += 2000;
+      if (a.goodFor >= 8000 && i < levels.length - 1) this.applyQuality(levels[i + 1]);
     } else {
+      a.slow = 0;
       a.goodFor = 0;
     }
   }
+  /** the last frame-pacing verdict (performance meter) */
+  private perfVerdict: Verdict = 'ok';
 
   /**
    * The safety net for a chosen quality (and for Auto once it is at Low): when
    * frames stay slow, the stage is drawn with fewer pixels (85 %, then 70 % of
    * the quality's resolution) instead of stuttering; it climbs back after a
-   * long smooth stretch. The quality you picked (effects, particles) is kept.
+   * smooth stretch. The quality you picked (effects, particles) is kept.
    */
   private renderScale = 1;
-  private scaleQ = { since: 0, sum: 0, n: 0, goodFor: 0 };
+  private scaleQ = { since: 0, iv: [] as number[], slow: 0, goodFor: 0 };
   private adaptScale(now: number, frameMs: number) {
     const a = this.scaleQ;
-    if (!a.since) a.since = now;
-    a.sum += frameMs;
-    a.n++;
+    if (!a.since || document.hidden || now - this.trickSwitchAt < 3000) {
+      a.since = now;
+      a.iv.length = 0;
+      return;
+    }
+    a.iv.push(frameMs);
     if (now - a.since < 2000) return;
-    const avg = a.sum / a.n;
+    const verdict = judgeFrames(a.iv, this.perf.frame);
     a.since = now;
-    a.sum = 0;
-    a.n = 0;
-    if (document.hidden) return;
-    if (avg > 26 && this.renderScale > 0.71) {
-      this.renderScale = this.renderScale > 0.9 ? 0.85 : 0.7; // under ~38 fps
+    a.iv.length = 0;
+    if (verdict === 'slow') {
       a.goodFor = 0;
-      this.needsResize = true;
-    } else if (avg < 18) {
+      if (++a.slow >= 2 && this.renderScale > 0.71) {
+        a.slow = 0;
+        this.renderScale = this.renderScale > 0.9 ? 0.85 : 0.7;
+        this.needsResize = true;
+      }
+    } else if (verdict === 'smooth' || verdict === 'capped') {
+      a.slow = 0;
       a.goodFor += 2000;
-      if (a.goodFor >= 14000 && this.renderScale < 1) {
+      if (a.goodFor >= 10000 && this.renderScale < 1) {
         this.renderScale = this.renderScale < 0.8 ? 0.85 : 1;
         a.goodFor = 0;
         this.needsResize = true;
       }
-    } else a.goodFor = 0;
+    } else {
+      a.slow = 0;
+      a.goodFor = 0;
+    }
   }
 
   setPerfHud(on: boolean) {
@@ -700,6 +719,7 @@ export class ShowEngine {
       canvas: this.canvas ? `${this.canvas.width}×${this.canvas.height}` : '-',
       dpr: r1(this.view.dpr),
       renderScale: this.renderScale,
+      pacing: this.perfVerdict,
       particles: this.particles.count,
       heapMB: mem ? Math.round(mem.usedJSHeapSize / 1048576) : null,
     };
@@ -887,56 +907,35 @@ export class ShowEngine {
         return this.tricks.elements.awakening.cut(now) ? done('You cut through the flames!') : fail('There is nothing to cut yet: wait for the flame vortex.');
       case 'lantern-show':
       case 'lantern-release':
-      case 'lantern-end':
-      case 'cloud-show':
-      case 'cloud-grow':
-      case 'cloud-hearts':
-      case 'cloud-bye': {
+      case 'lantern-end': {
         if (this.store.get().trick !== 'heart') return fail('Select Heart Magic first.');
         const h = this.tricks.heart;
         const run = {
           'lantern-show': () => h.lanterns.commandShow(ctx),
           'lantern-release': () => h.lanterns.commandRelease(ctx),
           'lantern-end': () => h.lanterns.commandEnd(ctx),
-          'cloud-show': () => h.cloud.commandShow(ctx),
-          'cloud-grow': () => h.cloud.commandGrow(),
-          'cloud-hearts': () => h.cloud.commandHearts(ctx),
-          'cloud-bye': () => h.cloud.commandBye(ctx),
         }[cmd.type];
         const err = run();
         const msg = {
           'lantern-show': 'A paper lantern glows between your hands.',
           'lantern-release': 'The lantern floats up into the night.',
           'lantern-end': 'The lanterns drift away to the stars.',
-          'cloud-show': 'A little cloud appears.',
-          'cloud-grow': 'The cloud grows big and makes a rainbow.',
-          'cloud-hearts': 'The cloud rains little hearts.',
-          'cloud-bye': 'The cloud floats away.',
         }[cmd.type];
         return err ? fail(err) : done(msg);
       }
-      case 'umbrella-show':
-      case 'umbrella-open':
-      case 'umbrella-pattern':
       case 'butterfly-transform':
       case 'butterfly-garden':
       case 'butterfly-bye': {
-        if (this.store.get().trick !== 'butterflies') return fail('Select Umbrella & Butterflies first.');
+        if (this.store.get().trick !== 'butterflies') return fail('Select Butterflies first.');
         const b = this.tricks.butterflies;
         const run = {
-          'umbrella-show': () => b.commandShow(ctx),
-          'umbrella-open': () => b.commandOpen(ctx),
-          'umbrella-pattern': () => b.commandPattern(ctx),
           'butterfly-transform': () => b.commandTransform(ctx),
           'butterfly-garden': () => b.commandGarden(ctx),
           'butterfly-bye': () => b.commandBye(ctx),
         }[cmd.type];
         const err = run();
         const msg = {
-          'umbrella-show': 'An umbrella appears in your hand.',
-          'umbrella-open': 'The umbrella opens and the magic rain begins.',
-          'umbrella-pattern': `The umbrella turns to ${b.patternName}.`,
-          'butterfly-transform': 'The umbrella bursts into butterflies.',
+          'butterfly-transform': 'Butterflies burst out of your hands.',
           'butterfly-garden': 'A butterfly garden blooms all around.',
           'butterfly-bye': 'The butterflies turn into golden sparkles.',
         }[cmd.type];
@@ -1632,8 +1631,8 @@ export class ShowEngine {
       living: { phase: this.tricks.living.phase, grown: this.tricks.living.grown, bloom: this.tricks.living.bloom, species: this.tricks.living.speciesName },
       vanish: this.tricks.vanish.phase,
       universe: { phase: this.tricks.universe.phase, scene: this.tricks.universe.scene, name: this.tricks.universe.place.name, built: this.tricks.universe.builtCount, ready: this.tricks.universe.readyCount },
-      heart: { lantern: this.tricks.heart.lanterns.phase, festival: Math.round(this.tricks.heart.lanterns.festK * 100) / 100, sky: this.tricks.heart.lanterns.skyCount, wishes: this.tricks.heart.lanterns.wishes, cloud: this.tricks.heart.cloud.phase, grow: Math.round(this.tricks.heart.cloud.grow * 100) / 100, face: this.tricks.heart.cloud.face, hearts: this.tricks.heart.cloud.hearts },
-      butterflies: { stage: this.tricks.butterflies.stage, umbrella: this.tricks.butterflies.umbrella, open: Math.round(this.tricks.butterflies.open * 100) / 100, pattern: this.tricks.butterflies.patternName, rain: Math.round(this.tricks.butterflies.rainK * 100) / 100, count: this.tricks.butterflies.butterflies.length, landed: this.tricks.butterflies.landed, garden: Math.round(this.tricks.butterflies.gardenK * 100) / 100 },
+      heart: { lantern: this.tricks.heart.lanterns.phase, festival: Math.round(this.tricks.heart.lanterns.festK * 100) / 100, sky: this.tricks.heart.lanterns.skyCount, wishes: this.tricks.heart.lanterns.wishes },
+      butterflies: { stage: this.tricks.butterflies.stage, count: this.tricks.butterflies.butterflies.length, landed: this.tricks.butterflies.landed, garden: Math.round(this.tricks.butterflies.gardenK * 100) / 100 },
       prank: { active: this.prank.active, step: this.prank.step, played: this.prank.played },
       mirror: { phase: this.tricks.mirror.phase, world: this.tricks.mirror.worldInfo.id, visited: this.tricks.mirror.visited.size, wiped: Math.round(this.tricks.mirror.wiped * 100) / 100, secret: Math.round(this.tricks.mirror.secretK * 100) / 100, hold: Math.round(this.tricks.mirror.secretHold * 100) / 100 },
       rose: { phase: this.tricks.rose.phase, fallen: this.tricks.rose.fallen, bloom: Math.round(this.tricks.rose.bloom * 100) / 100, castle: Math.round(this.tricks.rose.castleK * 100) / 100 },

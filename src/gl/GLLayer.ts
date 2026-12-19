@@ -112,7 +112,7 @@ export class GLLayer {
   }
 
   private resize(info: GLFrameInfo) {
-    const pr = Math.min(info.dpr, info.tier >= 2 ? 1.25 : info.tier === 1 ? 1 : 0.75);
+    const pr = Math.min(info.dpr, info.tier >= 2 ? 1.25 : info.tier === 1 ? 1 : 0.9);
     const key = `${info.w}x${info.h}@${pr}/${info.tier}`;
     if (key === this.sizeKey) return;
     this.sizeKey = key;

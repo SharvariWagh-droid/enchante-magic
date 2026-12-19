@@ -9,7 +9,7 @@ export interface ShowAct {
 
 /** the running order: the strongest spells, building to the finale */
 export const SHOW_ACTS: readonly ShowAct[] = [
-  { trick: 'butterflies', title: 'Act I · The Butterfly Rain' },
+  { trick: 'butterflies', title: 'Act I · The Butterflies' },
   { trick: 'elements', title: 'Act II · The Five Elements' },
   { trick: 'dragon', title: 'Act III · The Dragon Egg' },
   { trick: 'rose', title: 'Act IV · The Enchanted Rose' },

@@ -62,7 +62,6 @@ const BEAT_TYPE: Partial<Record<FairyCueKind, string>> = {
   prank: 'PrankBeat',
   umbrella: 'UmbrellaBeat',
   lantern: 'LanternBeat',
-  cloud: 'CloudBeat',
   vanish: 'VanishBeat',
 };
 const elements = union('AwakenElement');

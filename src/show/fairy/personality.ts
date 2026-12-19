@@ -40,17 +40,15 @@ export type FairyCue =
   | { kind: 'prank'; beat: PrankBeat }
   | { kind: 'umbrella'; beat: UmbrellaBeat; line?: string }
   | { kind: 'lantern'; beat: LanternBeat }
-  | { kind: 'cloud'; beat: CloudBeat }
   | { kind: 'vanish'; beat: VanishBeat }
   /** the newer spells: `key` is 'spell:beat', see MAGIC_LINES */
   | { kind: 'magic'; key: MagicKey };
 
 export type LanternBeat = 'appear' | 'release' | 'wish' | 'hint-lift' | 'bye';
 export type VanishBeat = 'ready' | 'start' | 'gone' | 'still-gone' | 'back';
-export type CloudBeat = 'appear' | 'grow' | 'rainbow' | 'hearts' | 'sleepy' | 'dizzy' | 'bye';
 
-/** the Umbrella + Butterflies experience's beats */
-export type UmbrellaBeat = 'appear' | 'open' | 'pattern' | 'rain' | 'close' | 'swarm' | 'land' | 'garden' | 'bye' | 'tease-fist' | 'tease-twist' | 'hint-garden';
+/** the Butterflies' beats (the cue kind keeps its old name, 'umbrella') */
+export type UmbrellaBeat = 'swarm' | 'land' | 'garden' | 'bye' | 'hint-palms' | 'hint-garden';
 
 /** the Elemental Awakening's beats (a secret second level of each element) */
 export type AwakenBeat = 'tease' | 'hint' | 'surge' | 'cut' | 'split' | 'emerge' | 'after' | 'auto';
@@ -231,8 +229,8 @@ export const MAGIC_LINES = {
   'mirror:fortune8': [{ text: 'The mirror says: you are the best magician it has ever seen. Don’t tell the others.', mood: 'sly', hold: 5 }],
   // ---- the guided show: Pip is the host
   'show:butterflies': [
-    { text: 'Ladies and gentlemen… welcome to ENCHANTÉ! Act one: the Butterfly Rain. Hold up a fist, like you’re holding an umbrella!', mood: 'excited', action: 'celebrate', hold: 6.5 },
-    { text: 'Welcome, welcome, everyone! Tonight, real magic. First, the Butterfly Rain. Make a fist, like you’re holding an umbrella!', mood: 'excited', action: 'celebrate', hold: 6.5 },
+    { text: 'Ladies and gentlemen… welcome to ENCHANTÉ! Act one: the Butterflies. Open both palms toward me, and hold them very still!', mood: 'excited', action: 'celebrate', hold: 6.5 },
+    { text: 'Welcome, welcome, everyone! Tonight, real magic. First, the Butterflies. Open both your palms and hold them still!', mood: 'excited', action: 'celebrate', hold: 6.5 },
   ],
   'show:elements': [
     { text: 'Act two: the Five Elements! Hold up fingers with your left hand to choose one, then open your right palm!', mood: 'excited', action: 'point', hold: 6 },
@@ -578,54 +576,13 @@ export const POOLS: Record<FairyCueKind, Pool> = {
     }
     return [];
   },
-  cloud: (c) => {
-    switch ((c as { beat: CloudBeat }).beat) {
-      case 'appear':
-        return [
-          { text: 'A baby cloud! Hello, little fluff! It likes you!', mood: 'excited', action: 'celebrate', hold: 3.6 },
-          { text: 'Aww, it’s following you! Raise your hand, let it grow!', mood: 'excited', action: 'point', hold: 3.6 },
-        ];
-      case 'grow':
-        return [{ text: 'It’s growing! Higher, higher! Don’t let it eat the moon.', mood: 'excited', hold: 3.4 }];
-      case 'rainbow':
-        return [{ text: 'A RAINBOW! Your cloud made a rainbow! I’m so proud of it.', mood: 'excited', action: 'celebrate', hold: 3.6 }];
-      case 'hearts':
-        return [{ text: 'You squeezed it! It’s raining HEARTS! That tickles, says the cloud.', mood: 'excited', action: 'celebrate', hold: 3.8 }];
-      case 'sleepy':
-        return [{ text: 'Your cloud is getting sleepy… wiggle a little, wake it up!', mood: 'sly', hold: 3.4 }];
-      case 'dizzy':
-        return [{ text: 'Stop shaking it! Look at its eyes, it’s all swirly!', mood: 'sly', action: 'point', hold: 3.2 }];
-      case 'bye':
-        return [{ text: 'Bye-bye, little cloud! It’s off to find its friends.', mood: 'happy', hold: 3.2 }];
-    }
-    return [];
-  },
   umbrella: (c) => {
     const u = c as { beat: UmbrellaBeat; line?: string };
     switch (u.beat) {
-      case 'appear':
-        return [
-          { text: 'An umbrella! Now twist your wrist, like opening a jar!', mood: 'excited', action: 'point', hold: 3.6 },
-          { text: 'Ooh, is it going to rain? Twist your wrist to open it, quick!', mood: 'sly', action: 'point', hold: 3.6 },
-        ];
-      case 'open':
-        return [
-          { text: 'It opened! And here comes the magic rain… don’t worry, you’re dry!', mood: 'excited', action: 'celebrate', hold: 3.8 },
-          { text: 'Pop! Listen to that rain on your umbrella. I’m hiding under it with you.', mood: 'happy', hold: 3.8 },
-        ];
-      case 'pattern':
-        return [{ text: `${u.line ?? 'A new pattern'}! Very fashionable. Twist again, I want to see them all!`, mood: 'excited', hold: 3 }];
-      case 'rain':
-        return [
-          { text: 'Every drop is a tiny star. Open both palms… if you’re ready for a surprise.', mood: 'sly', hold: 4 },
-          { text: 'Pssst. Open BOTH palms. Trust me.', mood: 'sly', action: 'point', hold: 3.4 },
-        ];
-      case 'close':
-        return [{ text: 'Umbrella away! The rain is shy now.', mood: 'happy', hold: 2.8 }];
       case 'swarm':
         return [
-          { text: 'Butterflies! The rain turned into BUTTERFLIES! Hold still… they want to land on you!', mood: 'excited', action: 'celebrate', hold: 4 },
-          { text: 'Whoa! Your umbrella was full of butterflies! Stay still, they like you!', mood: 'surprised', action: 'surprise', hold: 4 },
+          { text: 'Butterflies! Your hands were full of BUTTERFLIES! Hold still… they want to land on you!', mood: 'excited', action: 'celebrate', hold: 4 },
+          { text: 'Whoa! Where did they all come from? Stay still, they like you!', mood: 'surprised', action: 'surprise', hold: 4 },
         ];
       case 'land':
         return [
@@ -639,14 +596,10 @@ export const POOLS: Record<FairyCueKind, Pool> = {
         ];
       case 'bye':
         return [{ text: 'Bye-bye, butterflies! They left you golden sparkles as a thank-you.', mood: 'happy', hold: 3.4 }];
-      case 'tease-fist':
+      case 'hint-palms':
         return [
-          { text: 'A fist? You can’t hold an umbrella like you’re about to punch the rain! Open your hand!', mood: 'sly', action: 'point', hold: 3.8 },
-        ];
-      case 'tease-twist':
-        return [
-          { text: 'It won’t open by staring at it! Twist your wrist, like turning a doorknob.', mood: 'sly', action: 'point', hold: 3.8 },
-          { text: 'Twist, twist! Like you’re opening the world’s stickiest jar!', mood: 'sly', hold: 3.4 },
+          { text: 'It takes BOTH hands! Open both palms toward me and hold them still.', mood: 'helpful', action: 'point', hold: 3.8 },
+          { text: 'One hand is lonely. Open the other one too, palms facing me!', mood: 'sly', action: 'point', hold: 3.6 },
         ];
       case 'hint-garden':
         return [{ text: 'Now lift both hands up high, above your head. Something big is waiting!', mood: 'excited', action: 'point', hold: 3.8 }];
@@ -978,15 +931,6 @@ const EXTRA_LINES: Record<string, FairyLine[]> = {
   'lantern:release': [
     { text: 'There it goes… I hope your wish comes true. I really do.', mood: 'happy', hold: 4 },
   ],
-  'cloud:appear': [
-    { text: 'Hello, little cloud. Aren’t you soft and fluffy?', mood: 'happy', hold: 3.4 },
-  ],
-  'cloud:bye': [
-    { text: 'Goodbye, sweet cloud. Come and visit us again.', mood: 'happy', hold: 3.2 },
-  ],
-  'umbrella:open': [
-    { text: 'Listen to the rain. Pitter, patter, pitter, patter. So peaceful.', mood: 'happy', hold: 3.8 },
-  ],
   'umbrella:garden': [
     { text: 'A whole garden of butterflies, just for you.', mood: 'excited', action: 'celebrate', hold: 3.6 },
   ],
@@ -1115,7 +1059,6 @@ export class ScriptedPersonality implements FairyPersonality {
       (cue.kind === 'umbrella' && !cue.beat.startsWith('tease')) ||
       cue.kind === 'lantern' ||
       cue.kind === 'prank' ||
-      (cue.kind === 'cloud' && cue.beat !== 'dizzy' && cue.beat !== 'sleepy') ||
       (cue.kind === 'vanish' && cue.beat !== 'still-gone' && cue.beat !== 'ready') ||
       (cue.kind === 'magic' && !cue.key.endsWith(':hint') && cue.key !== 'fireflies:pop');
     if (ctx.mode === 'guide' && !GUIDE_ALLOWED.has(cue.kind) && !story) return null;

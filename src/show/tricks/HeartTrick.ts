@@ -3,7 +3,6 @@ import { radialGlow } from '../../effects/draw';
 import type { Anchor, Particle } from '../../effects/ParticleSystem';
 import { petalSprite, starSprite } from '../../effects/sprites';
 import type { FrameContext, Trick, TrickStatus } from '../types';
-import { FriendlyCloud } from '../heart/FriendlyCloud';
 import { LanternFestival } from '../heart/LanternFestival';
 
 const HEART_COLORS: [string, string][] = [
@@ -30,24 +29,21 @@ function insideHeart(x: number, y: number) {
 }
 
 /**
- * HEART MAGIC — three experiences in one view:
+ * HEART MAGIC — two experiences in one view:
  *  - Floral Heart: make a heart with both hands; a giant heart of petals blooms.
  *  - The Floating Lantern Festival (`LanternFestival`): both open palms, then lift.
- *  - The Friendly Cloud (`FriendlyCloud`): one open palm.
  */
 export class HeartTrick implements Trick {
   readonly id = 'heart' as const;
   private hearts: { anchor: Anchor; t0: number; finalScale: number; tag: number; petals: Particle[]; released: boolean }[] = [];
   private count = 0;
   readonly lanterns = new LanternFestival();
-  readonly cloud = new FriendlyCloud();
 
   enter() {}
   exit() {}
   reset() {
     this.hearts = [];
     this.lanterns.reset();
-    this.cloud.reset();
   }
 
   wantsSegmentation(active: boolean) {
@@ -60,10 +56,7 @@ export class HeartTrick implements Trick {
 
   update(ctx: FrameContext, active: boolean) {
     const { t } = ctx;
-    // both palms raised for a lantern: the cloud politely floats away
-    if (this.lanterns.busy && this.cloud.alive) this.cloud.leave(ctx);
     this.lanterns.update(ctx, active, false);
-    this.cloud.update(ctx, active, this.lanterns.busy || this.lanterns.phase === 'held');
     if (active) {
       for (const e of ctx.events) {
         if (e.type !== 'heart') continue;
@@ -157,7 +150,6 @@ export class HeartTrick implements Trick {
 
   render(g: CanvasRenderingContext2D, ctx: FrameContext) {
     this.lanterns.render(g, ctx);
-    this.cloud.render(g, ctx);
     for (const h of this.hearts) {
       const s = (ctx.t - h.t0) / 1000;
       const a = clamp(s / 0.5) * (1 - clamp((s - 3.4) / 1.2));
@@ -183,14 +175,12 @@ export class HeartTrick implements Trick {
     const L = this.lanterns;
     if (L.phase === 'held') return { text: L.lift > 0.05 ? 'Lift… let it go…' : 'Slowly lift both hands to release the lantern', progress: L.liftProgress, step: 2, focus: L.heldPos };
     if (L.busy) return { text: 'Both palms open… a lantern is coming', progress: L.holdProgress, step: 2 };
-    if (this.cloud.alive) return { text: 'Your cloud follows you ☁ raise your hand to make it grow · close it to squeeze out heart raindrops', progress: null, step: 3, focus: this.cloud.focus };
-    if (this.cloud.holdProgress > 0) return { text: 'One open palm… a little cloud is coming', progress: this.cloud.holdProgress, step: 3 };
     if (L.festival) return { text: '🏮 The lantern festival · both palms to send another wish · two fists to end it', progress: null, step: 2, done: true, handsFree: true };
     if (this.hearts.length) return { text: 'A heart of petals blooms for you ♥', progress: null, step: 3, done: true };
     if (!ctx.hands.left && !ctx.hands.right) return { text: 'Show your hands to the camera', progress: null, step: 0 };
-    if (!ctx.hands.left || !ctx.hands.right) return { text: 'Hold one open palm for a cloud · both hands for a heart or a lantern', progress: this.cloud.holdProgress || null, step: 0 };
+    if (!ctx.hands.left || !ctx.hands.right) return { text: 'Show both hands: make a heart, or open both palms for a lantern', progress: null, step: 0 };
     const p = ctx.gestures.holdProgress;
     if (p > 0) return { text: 'Heart detected — hold it…', progress: p, step: 2 };
-    return { text: this.count ? 'Make another heart ♥' : 'Hand-heart for petals · both open palms for a lantern · one open palm for a cloud', progress: null, step: 0 };
+    return { text: this.count ? 'Make another heart ♥' : 'Hand-heart for petals · both open palms for a lantern', progress: null, step: 0 };
   }
 }

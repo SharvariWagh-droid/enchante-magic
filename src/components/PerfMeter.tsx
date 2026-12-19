@@ -43,7 +43,7 @@ export function PerfMeter({ engine }: { engine: ShowEngine }) {
         </dd>
         <dt>canvas</dt>
         <dd>
-          {snap.canvas} @{snap.dpr}x · {snap.quality}{snap.renderScale < 1 ? ` · ${Math.round(snap.renderScale * 100)}%` : ''}
+          {snap.canvas} @{snap.dpr}x · {snap.quality}{snap.renderScale < 1 ? ` · ${Math.round(snap.renderScale * 100)}%` : ''}{snap.pacing === 'capped' ? ' · 30 fps cap (power saving)' : ''}
         </dd>
         <dt>particles</dt>
         <dd>{snap.particles}</dd>
