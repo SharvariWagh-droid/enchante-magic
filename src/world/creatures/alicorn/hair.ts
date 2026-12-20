@@ -128,7 +128,8 @@ export function maneLocks(field: BodyField, density: number): Lock[] {
   return locks;
 }
 
-export function tailLocks(field: BodyField, density: number): Lock[] {
+/** `plume`: AURELIA's tail: shorter, lifted and fanned out in a flowing plume, not a horse's fall */
+export function tailLocks(field: BodyField, density: number, plume = false): Lock[] {
   const r = rng(4321);
   const chain = ['tail0', 'tail1', 'tail2', 'tail3', 'tail4', 'tail5'].map((k) => new THREE.Vector3(...JOINT[k as 'tail0']));
   const bonesOf = ['tail0', 'tail1', 'tail2', 'tail3', 'tail4', 'tail5'].map((k) => B[k as 'tail0']);
@@ -163,13 +164,13 @@ export function tailLocks(field: BodyField, density: number): Lock[] {
     const ang = r() * Math.PI * 2;
     const rad = 0.012 + r() * 0.025;
     const root = a.add(new THREE.Vector3(Math.cos(ang) * rad, Math.sin(ang) * rad * 0.7, 0));
-    const dir = new THREE.Vector3(Math.cos(ang) * 0.12, 0.2 + r() * 0.3, -1);
-    const len = 1.0 + r() * 0.32;
+    const dir = plume ? new THREE.Vector3(Math.cos(ang) * 0.3, 0.75 + r() * 0.5, -1) : new THREE.Vector3(Math.cos(ang) * 0.12, 0.2 + r() * 0.3, -1);
+    const len = plume ? 0.62 + r() * 0.36 : 1.0 + r() * 0.32;
     const pts = grow(field, root, dir, len, 0.012, 0.42, r, 0.1);
     // a gentle spread toward the ends
-    const spread = new THREE.Vector3(Math.cos(ang), 0, Math.sin(ang) * 0.6).multiplyScalar(0.02 + r() * 0.05);
+    const spread = new THREE.Vector3(Math.cos(ang), plume ? 0.4 : 0, Math.sin(ang) * 0.6).multiplyScalar(plume ? 0.08 + r() * 0.14 : 0.02 + r() * 0.05);
     pts.forEach((p, k) => p.addScaledVector(spread, (k / SEG) ** 1.5));
-    locks.push({ pts, width: 0.032 + r() * 0.025, bones: skin, tint: tints(r), seed: r() });
+    locks.push({ pts, width: plume ? 0.022 + r() * 0.02 : 0.032 + r() * 0.025, bones: skin, tint: tints(r), seed: r() });
   }
   return locks;
 }

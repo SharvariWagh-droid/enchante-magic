@@ -301,6 +301,11 @@ export class Alicorn {
       const upv = new THREE.Vector3(0, 1, 0).sub(gaze.clone().multiplyScalar(gaze.y)).normalize();
       g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(upv, gaze), upv, gaze));
       const eye = new THREE.Mesh(eyeGeo, eyeMat);
+      if (this.kind === 'aurelia') {
+        // a doe's eye: almond-shaped and set into the face, not a ball on it
+        eye.scale.set(1.15, 0.78, 0.62);
+        eye.position.z = -er * 0.28;
+      }
       g.add(eye);
       const upper = new THREE.Mesh(lidGeo, lidMat);
       const lower = new THREE.Mesh(lidGeo, lidMat);
@@ -492,7 +497,7 @@ export class Alicorn {
   /** AURELIA: fairy wings, a flowing luminous tail, and jewels on her brow and breast */
   private buildAurelia(field: BodyField, q: KingdomQuality, head: THREE.Bone, headAt: THREE.Vector3) {
     // ---- wings at the withers
-    this.fairy = new FairyWings(this.u, new THREE.Vector3(0.085, 1.56, 0.3), 1.25);
+    this.fairy = new FairyWings(this.u, new THREE.Vector3(0.085, 1.56, 0.3), 1.5);
     this.body.add(this.fairy.group);
     // ---- the flowing tail: long silky locks, glowing softly
     const hairTex = hairTexture();
@@ -508,7 +513,7 @@ export class Alicorn {
     });
     patchCreature(hairMat, this.u, { key: 'aurelia-hair', hair: true, inner: 0.7, rim: 0.4, tint: SPRING });
     const tailAxis = (p: THREE.Vector3) => new THREE.Vector3(p.x, 0, 0).normalize().add(new THREE.Vector3(0, 0.3, -0.6)).normalize();
-    const tail = new THREE.SkinnedMesh(hairGeometry(field, tailLocks(field, q.density), tailAxis), hairMat);
+    const tail = new THREE.SkinnedMesh(hairGeometry(field, tailLocks(field, q.density * 1.3, true), tailAxis), hairMat);
     tail.frustumCulled = false;
     tail.bind(this.skeleton!, new THREE.Matrix4());
     this.body.add(tail);
