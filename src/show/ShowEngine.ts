@@ -1230,7 +1230,7 @@ export class ShowEngine {
     const tr0 = performance.now();
     this.ema('logic', tr0 - tl);
     this.render(ctx, trick, cameraLive);
-    glFrame({ w: this.view.w, h: this.view.h, dpr: this.view.dpr, tier: this.quality === 'high' ? 2 : this.quality === 'medium' ? 1 : 0, cinematic: state.cinematic, time: now / 1000, still: state.reducedMotion });
+    glFrame({ w: this.view.w, h: this.view.h, dpr: this.view.dpr, tier: this.quality === 'high' ? 2 : this.quality === 'medium' ? 1 : 0, cinematic: state.cinematic, time: now / 1000, still: state.reducedMotion, world: this.worldInfo() });
     const tEnd = performance.now();
     this.ema('render', tEnd - tr0);
     this.ema('frame', tEnd - now);
@@ -1390,12 +1390,18 @@ export class ShowEngine {
 
     // scenes behind the performer, then the performer back on top
     let behind = false;
+    let world: string | null = null;
     for (const tr of this.trickList) {
       if (!tr.renderBehind) continue;
       g.save();
-      if (tr.renderBehind(g, ctx, tr.id === trick)) behind = true;
+      if (tr.renderBehind(g, ctx, tr.id === trick)) {
+        behind = true;
+        world ??= this.worldOf(tr.id);
+      }
       g.restore();
     }
+    this.worldNow = world;
+    this.worldRect = null;
     g.save();
     if (this.prank.renderBehind(g, ctx)) behind = true;
     g.restore();
@@ -1424,6 +1430,12 @@ export class ShowEngine {
           g.scale(k, k);
           g.translate(-fx, -v.h);
         }
+        // the magician's corner on screen (the world's atmosphere keeps clear of it)
+        const kk = t > 0.01 ? k : 1;
+        const axx = t > 0.01 ? ax : fx;
+        const px0 = fx - Math.max(v.w * 0.2, 90);
+        const px1 = fx + Math.max(v.w * 0.2, 90);
+        this.worldRect = { x0: axx + (px0 - fx) * kk, y0: v.h + (v.h * 0.04 - v.h) * kk, x1: axx + (px1 - fx) * kk, y1: v.h };
         g.translate(v.ox + v.videoW * v.scale, v.oy);
         g.scale(-v.scale, v.scale);
         g.drawImage(cut, 0, 0, v.videoW, v.videoH);
@@ -1531,6 +1543,40 @@ export class ShowEngine {
     const size = Math.round(v.unit * 0.07);
     const y = v.h * 0.16;
     return [{ x0: v.w * 0.06, y0: y - size * 0.8, x1: v.w * 0.94, y1: y + size * 1.15 }];
+  }
+
+  /** the world a spell draws behind the magician (its atmosphere preset) */
+  private worldOf(id: TrickId): string | null {
+    switch (id) {
+      case 'elements':
+        return this.tricks.elements.awakening.world;
+      case 'butterflies':
+        return 'garden';
+      case 'heart':
+        return 'lanterns';
+      case 'mirror':
+      case 'rose':
+      case 'universe':
+        return id;
+      default:
+        return null;
+    }
+  }
+
+  /** the world's atmosphere: which world, faded in and out with it */
+  private worldNow: string | null = null;
+  private worldRect: { x0: number; y0: number; x1: number; y1: number } | null = null;
+  private worldId: string | null = null;
+  private worldK = 0;
+  private worldT = 0;
+  private worldInfo() {
+    const now = performance.now();
+    const dt = Math.min(0.1, (now - (this.worldT || now)) / 1000);
+    this.worldT = now;
+    if (this.worldNow) this.worldId = this.worldNow;
+    this.worldK += ((this.worldNow ? 1 : 0) - this.worldK) * (1 - Math.exp(-dt * 2.2));
+    if (!this.worldId || this.worldK < 0.004) return null;
+    return { id: this.worldId, k: this.worldK, person: this.worldRect };
   }
 
   private renderSwitchCard(g: CanvasRenderingContext2D, ctx: FrameContext, trick: TrickId) {

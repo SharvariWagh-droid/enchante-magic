@@ -122,8 +122,40 @@ violet (shadows, cool tint, vignette) instead of blue. Gold details stay; still 
 pink. Only true blue tones were converted (script), existing purples untouched.
 Checked: tsc, eslint, vitest 127, build, screenshots desktop + phone.
 
-**Next: R3 environments** (Poly Haven CC0 HDR skies / NASA plates per world, fog,
-god rays, aurora) on the R1 compositor.
+**R3 environments (Dec 20), done:**
+- Every world a spell draws behind the magician now has its own air, rendered on the
+  GPU by the cinematic compositor (`src/gl/atmosphere.ts` presets, `ATMOS_FS` and
+  `RAYS_FS` in `src/gl/Compositor.ts`):
+  - drifting, domain-warped MIST (ground fog, or smoke/storm cloud for fire and
+    lightning), which veils what is behind it;
+  - LIGHT SHAFTS: the world's own bright light smeared toward a source, plus a sky
+    light broken into shafts by a slowly turning pattern of gaps (canopy, waves);
+  - MOTES in three depth layers (embers rising, snow falling, plankton, pollen,
+    blown sparks, star dust);
+  - AURORA curtains (ice world strongly, the lantern festival faintly);
+  - aerial HAZE lifting the far dark tones.
+  Ten presets: fire, ice, water, nature, lightning, garden (butterflies), lanterns
+  (Heart), mirror (secret world), rose, universe.
+- The engine reports which world is shown (`worldOf`, `Awakening.world`) with a
+  ~0.5 s fade, and the magician's corner (you step aside, bottom-left) so the
+  atmosphere keeps clear of you (12 % there).
+- Cost: one pass at the bloom's base resolution (½ high, ¼ medium) and one ray pass
+  a level below, only while a world is shown; nothing otherwise, nothing on Low or
+  with Cinematic lighting off.
+- Fixed while testing: a shader variable named `patch` (reserved in GLSL ES 3) made
+  the aurora silently fail to compile in the first version.
+- Tests: tsc, eslint; vitest 20 files / 129 (new `tests/atmosphere.test.ts`); build
+  OK; headless captures of all ten worlds with the hand feed, no page errors.
+- Known limitations: headless SwiftShader fps with a world shown 11–15 (CPU
+  rendering; ~20 without the atmosphere there) — real laptop GPU cost unmeasured,
+  expected small. HDR environment LIGHTING (Poly Haven, PMREM via AssetManager) is
+  NOT applied yet: today's creatures use custom shaders that do not read an
+  environment map; it becomes useful with glTF PBR creatures in R5. No new image
+  assets were downloaded in R3.
+- ?debug exposes `window.__enchanteAtmos` to tune presets live.
+
+**Next: R4 elements** (fire, ice, water, nature, lightning casting rebuilt on the new
+pipeline), or R5 creatures once the user has models.
 
 
 **P14 (Dec 19): the user found the wolf, fox and unicorn cartoonish ("looks like a

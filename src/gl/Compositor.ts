@@ -24,6 +24,7 @@
  * bloom pyramid at ½ (high) or ¼ (medium) resolution. The low tier does not use it.
  */
 import * as THREE from 'three';
+import { atmosphereFor, type Atmosphere } from './atmosphere';
 
 const VERT = /* glsl */ `
 varying vec2 vUv;
@@ -98,6 +99,161 @@ void main() {
   gl_FragColor = vec4(texture2D(tFine, vUv).rgb + c / 16.0 * uScatter, 1.0);
 }`;
 
+/**
+ * The air of the world behind the magician (½ or ¼ resolution):
+ * rgb = light added (motes, aurora), a = mist coverage.
+ */
+const ATMOS_FS = /* glsl */ `
+uniform float uTime;
+uniform float uAspect;
+uniform float uFullH;
+uniform float uMistAmt;
+uniform float uMistH;
+uniform float uMistSpd;
+uniform vec3 uMoteCol;
+uniform float uMoteAmt;
+uniform float uMoteSize;
+uniform float uMoteRise;
+uniform float uMoteSway;
+uniform float uAurora;
+uniform vec3 uAurA;
+uniform vec3 uAurB;
+varying vec2 vUv;
+
+float hash12(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+float vnoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash12(i), hash12(i + vec2(1.0, 0.0)), f.x), mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float fbm(vec2 p) {
+  float s = 0.0;
+  float a = 0.5;
+  for (int i = 0; i < 5; i++) {
+    s += a * vnoise(p);
+    p = p * 2.03 + vec2(17.1, 9.2);
+    a *= 0.5;
+  }
+  return s;
+}
+
+void main() {
+  vec2 p = vec2(vUv.x * uAspect, vUv.y);
+
+  // ---- mist: two slow, domain-warped layers, densest near the ground
+  float mist = 0.0;
+  if (uMistAmt > 0.0) {
+    vec2 q = p * vec2(1.4, 2.6) + vec2(uTime * uMistSpd, 0.0);
+    float w = fbm(q * 0.7 - vec2(uTime * uMistSpd * 0.5, 0.0));
+    float n = fbm(q + vec2(w * 1.2, w * 0.4));
+    float n2 = fbm(q * 1.9 + vec2(-uTime * uMistSpd * 1.3, 3.7));
+    float h = 1.0 - smoothstep(0.0, max(uMistH, 0.05), vUv.y);
+    h = max(h, smoothstep(0.75, 1.0, uMistH) * 0.75);
+    mist = uMistAmt * h * smoothstep(0.38, 0.85, n * 0.65 + n2 * 0.45);
+  }
+
+  // ---- motes: three depth layers of drifting points (embers, snow, pollen, plankton)
+  float motes = 0.0;
+  if (uMoteAmt > 0.0) {
+    for (int L = 0; L < 3; L++) {
+      float fl = float(L);
+      float cells = 7.0 + fl * 6.0;
+      vec2 gq = p * cells;
+      gq.y -= uTime * uMoteRise * (0.55 + fl * 0.4) * cells;
+      vec2 id = floor(gq);
+      vec2 f = fract(gq);
+      float h = hash12(id + fl * 13.7);
+      if (h > uMoteAmt * 0.8) continue;
+      float sway = min(0.2, uMoteSway * 4.0);
+      vec2 c = vec2(0.2 + 0.6 * hash12(id + 3.1) + sin(uTime * (0.6 + h * 1.4) + h * 31.0) * sway, 0.2 + 0.6 * hash12(id + 7.7));
+      float r = uMoteSize / uFullH * cells * (0.55 + fl * 0.45) * (0.6 + h);
+      float d = length(f - c);
+      float tw = 0.55 + 0.45 * sin(uTime * (1.3 + h * 3.0) + h * 40.0);
+      motes += (smoothstep(r, 0.0, d) + 0.25 * smoothstep(r * 3.0, 0.0, d)) * tw * (0.45 + fl * 0.3);
+    }
+  }
+
+  // ---- aurora: curtains rising from a bright, wavering lower edge
+  vec3 aur = vec3(0.0);
+  if (uAurora > 0.0) {
+    for (int i = 0; i < 3; i++) {
+      float fi = float(i);
+      float t = uTime;
+      // a curving lower edge high in the sky
+      float wave = (fbm(vec2(p.x * 0.8 + fi * 3.1, t * 0.03 + fi * 1.7)) - 0.5) * 0.3 + sin(p.x * 2.2 + t * 0.12 + fi * 2.0) * 0.04;
+      float edge = 0.7 + fi * 0.06 + wave;
+      float d = vUv.y - edge;
+      float body = smoothstep(-0.008, 0.002, d) * exp(-max(d, 0.0) * (11.0 + fi * 3.0));
+      // fine vertical rays that drift, and whole sections that brighten and fade
+      float fold = fbm(vec2(p.x * 3.0 + fi * 5.0, t * 0.05));
+      float rays = pow(vnoise(vec2(p.x * 26.0 + fold * 6.0 + fi * 11.0, t * 0.15)), 1.6);
+      float section = smoothstep(0.35, 0.75, vnoise(vec2(p.x * 1.4 + fi * 4.0, t * 0.04 + fi)));
+      vec3 col = mix(uAurA, uAurB, smoothstep(0.0, 0.1, d));
+      aur += col * body * (0.25 + 0.75 * rays) * section * (0.8 - fi * 0.2);
+    }
+    aur *= uAurora * 1.4 * smoothstep(0.45, 0.7, vUv.y);
+  }
+
+  gl_FragColor = vec4(uMoteCol * motes + aur, clamp(mist, 0.0, 1.0));
+}`;
+
+/** light shafts: the picture's own bright light (and a sky light) smeared toward its source */
+const RAYS_FS = /* glsl */ `
+uniform sampler2D tBright;
+uniform vec2 uSource;
+uniform float uSun;
+uniform float uAspect;
+uniform float uTime;
+varying vec2 vUv;
+
+float hash12(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+float vnoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash12(i), hash12(i + vec2(1.0, 0.0)), f.x), mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float fbm(vec2 p) {
+  float s = 0.0;
+  float a = 0.5;
+  for (int i = 0; i < 5; i++) {
+    s += a * vnoise(p);
+    p = p * 2.03 + vec2(17.1, 9.2);
+    a *= 0.5;
+  }
+  return s;
+}
+
+void main() {
+  const int N = 28;
+  vec2 delta = (vUv - uSource) * (0.92 / float(N));
+  vec2 c = vUv;
+  float decay = 1.0;
+  vec3 acc = vec3(0.0);
+  for (int i = 0; i < N; i++) {
+    c -= delta;
+    vec3 s = texture2D(tBright, clamp(c, 0.0, 1.0)).rgb;
+    // the sky light: a soft disc at the source, broken into shafts by a slowly
+    // turning pattern of gaps (leaves, clouds, waves)
+    vec2 to = (c - uSource) * vec2(uAspect, 1.0);
+    float ang = atan(to.x, to.y);
+    float gaps = smoothstep(0.35, 0.85, vnoise(vec2(ang * 9.0, uTime * 0.07)) * 0.7 + vnoise(vec2(ang * 23.0, uTime * 0.11 + 4.0)) * 0.5);
+    float sun = uSun * smoothstep(0.55, 0.0, length(to)) * gaps;
+    acc += (s + vec3(sun)) * decay;
+    decay *= 0.94;
+  }
+  gl_FragColor = vec4(acc / float(N), 1.0);
+}`;
+
 const FINAL_FS = /* glsl */ `
 uniform sampler2D tScene;
 uniform sampler2D tBloom;
@@ -110,6 +266,16 @@ uniform float uVignette;
 uniform float uGrain;
 uniform float uTime;
 uniform vec2 uRes;
+// the world's atmosphere (uAtmosK = 0: none)
+uniform sampler2D tAtmos;
+uniform sampler2D tRays;
+uniform float uAtmosK;
+uniform vec3 uMistCol;
+uniform vec3 uRayCol;
+uniform float uRays;
+uniform vec3 uHaze;
+uniform float uHazeAmt;
+uniform vec4 uPerson;   // the magician's corner (uv, y up): x0, y0, x1, y1
 varying vec2 vUv;
 
 float hash(vec2 p) {
@@ -134,6 +300,21 @@ void main() {
   vec3 col = c + c * min(spill * uSpill, vec3(1.6)) * (1.0 - emitter);
   // the glow surrounds bright magic rather than covering it (keeps the licks of a flame)
   col += bloom * uBloom * (1.0 - 0.65 * clamp(lc0, 0.0, 1.0));
+
+  // ---- the world's air, behind the magician (their corner keeps clear)
+  if (uAtmosK > 0.0) {
+    vec2 inP = smoothstep(uPerson.xy - 0.03, uPerson.xy + 0.03, vUv) * (1.0 - smoothstep(uPerson.zw - 0.03, uPerson.zw + 0.03, vUv));
+    float pm = uAtmosK * (1.0 - 0.88 * inP.x * inP.y);
+    float lum = clamp(dot(col, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
+    vec4 at = texture2D(tAtmos, vUv);
+    // far air lifts the dark tones (more toward the sky)
+    col += uHaze * uHazeAmt * pm * (1.0 - smoothstep(0.0, 0.55, lum)) * (0.45 + 0.55 * vUv.y);
+    // mist veils what is behind it
+    col = mix(col, uMistCol, at.a * 0.85 * pm);
+    // light shafts and the sky's own light (motes, aurora) show most against the dark
+    col += texture2D(tRays, vUv).rgb * uRayCol * uRays * pm;
+    col += at.rgb * pm * (1.0 - 0.6 * lum);
+  }
 
   // ---- one grade for the whole world
   // a cool violet night everywhere; warmed back where the magic's light falls,
@@ -178,6 +359,11 @@ export interface CompositorSettings {
   time: number;
   /** reduced motion: the grain stops moving */
   still: boolean;
+  /** the world behind the magician; person = their corner in stage px */
+  world?: { id: string; k: number; person: { x0: number; y0: number; x1: number; y1: number } | null } | null;
+  /** stage size in CSS px (to place the person's corner) */
+  stageW?: number;
+  stageH?: number;
 }
 
 function makeMat(fs: string, uniforms: Record<string, THREE.IUniform>) {
@@ -219,7 +405,43 @@ export class Compositor {
     uGrain: { value: 0 },
     uTime: { value: 0 },
     uRes: { value: new THREE.Vector2(1, 1) },
+    tAtmos: { value: null },
+    tRays: { value: null },
+    uAtmosK: { value: 0 },
+    uMistCol: { value: new THREE.Color() },
+    uRayCol: { value: new THREE.Color() },
+    uRays: { value: 0 },
+    uHaze: { value: new THREE.Color() },
+    uHazeAmt: { value: 0 },
+    uPerson: { value: new THREE.Vector4(0, 0, 0, 0) },
   });
+  private readonly atmosMat = makeMat(ATMOS_FS, {
+    uTime: { value: 0 },
+    uAspect: { value: 1 },
+    uFullH: { value: 720 },
+    uMistAmt: { value: 0 },
+    uMistH: { value: 0.3 },
+    uMistSpd: { value: 0.02 },
+    uMoteCol: { value: new THREE.Color() },
+    uMoteAmt: { value: 0 },
+    uMoteSize: { value: 2 },
+    uMoteRise: { value: 0 },
+    uMoteSway: { value: 0 },
+    uAurora: { value: 0 },
+    uAurA: { value: new THREE.Color() },
+    uAurB: { value: new THREE.Color() },
+  });
+  private readonly raysMat = makeMat(RAYS_FS, {
+    tBright: { value: null },
+    uSource: { value: new THREE.Vector2(0.5, 1) },
+    uSun: { value: 0 },
+    uAspect: { value: 1 },
+    uTime: { value: 0 },
+  });
+  private atmosRT: THREE.WebGLRenderTarget | null = null;
+  private raysRT: THREE.WebGLRenderTarget | null = null;
+  /** the world's atmosphere, faded in and out (kept while it fades) */
+  private atmos: Atmosphere | null = null;
 
   constructor(
     private readonly renderer: THREE.WebGLRenderer,
@@ -264,6 +486,10 @@ export class Compositor {
     this.frameTex.minFilter = THREE.LinearFilter;
     this.frameTex.magFilter = THREE.LinearFilter;
     for (const rt of [...this.down, ...this.up]) rt.dispose();
+    this.atmosRT?.dispose();
+    this.raysRT?.dispose();
+    this.atmosRT = null;
+    this.raysRT = null;
     this.down = [];
     this.up = [];
     // high: ½ res and 6 levels (down to 1/64); medium: ¼ res and 5 levels
@@ -335,8 +561,12 @@ export class Compositor {
       coarse = this.up[i];
     }
 
+    // the world's air
+    const atK = this.renderAtmosphere(opts, d);
+
     // 4. the final picture
     const f = this.final.uniforms;
+    f.uAtmosK.value = atK;
     f.tScene.value = picture;
     f.tBloom.value = this.up[0].texture;
     // the widest light: a level that has gathered the coarse ones (≈ 1/16 of the stage)
@@ -355,11 +585,67 @@ export class Compositor {
     r.toneMapping = prevTone;
   }
 
+  /** mist, motes, aurora and light shafts of the world behind the magician; returns its strength */
+  private renderAtmosphere(opts: CompositorSettings, d: THREE.WebGLRenderTarget[]) {
+    const w = opts.world;
+    const next = w && w.k > 0.004 ? atmosphereFor(w.id) : null;
+    if (next) this.atmos = next;
+    const a = this.atmos;
+    const k = next ? w!.k : 0;
+    if (!a || k <= 0.004) return 0;
+    const opt = { type: this.rtType, depthBuffer: false, stencilBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false };
+    this.atmosRT ??= new THREE.WebGLRenderTarget(d[0].width, d[0].height, opt);
+    this.raysRT ??= new THREE.WebGLRenderTarget(d[1].width, d[1].height, opt);
+    const aspect = this.size.x / this.size.y;
+    const t = opts.still ? 0 : opts.time;
+    const u = this.atmosMat.uniforms;
+    u.uTime.value = t;
+    u.uAspect.value = aspect;
+    u.uFullH.value = 720; // mote sizes are given for a 720-px-high stage, and scale with it
+    u.uMistAmt.value = a.mistAmount;
+    u.uMistH.value = a.mistHeight;
+    u.uMistSpd.value = opts.still ? 0 : a.mistSpeed;
+    (u.uMoteCol.value as THREE.Color).setRGB(...a.motes);
+    u.uMoteAmt.value = a.moteAmount;
+    u.uMoteSize.value = a.moteSize;
+    u.uMoteRise.value = a.moteRise;
+    u.uMoteSway.value = a.moteSway;
+    u.uAurora.value = a.aurora;
+    (u.uAurA.value as THREE.Color).setRGB(...a.auroraA);
+    (u.uAurB.value as THREE.Color).setRGB(...a.auroraB);
+    this.pass(this.atmosMat, this.atmosRT);
+    const r = this.raysMat.uniforms;
+    if (a.rays > 0) {
+      r.tBright.value = d[0].texture;
+      (r.uSource.value as THREE.Vector2).set(a.raySource[0], a.raySource[1]);
+      r.uSun.value = a.raySun;
+      r.uAspect.value = aspect;
+      r.uTime.value = t;
+      this.pass(this.raysMat, this.raysRT);
+    }
+    const f = this.final.uniforms;
+    f.tAtmos.value = this.atmosRT.texture;
+    f.tRays.value = this.raysRT.texture;
+    (f.uMistCol.value as THREE.Color).setRGB(...a.mist);
+    (f.uRayCol.value as THREE.Color).setRGB(...a.rayColor);
+    f.uRays.value = a.rays * 2.2;
+    (f.uHaze.value as THREE.Color).setRGB(...a.haze);
+    f.uHazeAmt.value = a.hazeAmount;
+    const pr = w!.person;
+    const W = opts.stageW ?? 1;
+    const H = opts.stageH ?? 1;
+    if (pr) (f.uPerson.value as THREE.Vector4).set(pr.x0 / W, 1 - pr.y1 / H, pr.x1 / W, 1 - pr.y0 / H);
+    else (f.uPerson.value as THREE.Vector4).set(-1, -1, -1, -1);
+    return k;
+  }
+
   dispose() {
+    this.atmosRT?.dispose();
+    this.raysRT?.dispose();
     for (const rt of [...this.down, ...this.up]) rt.dispose();
     this.frameTex?.dispose();
     this.stageTex.dispose();
     this.quad.geometry.dispose();
-    for (const m of [this.blit, this.prefilter, this.downMat, this.upMat, this.final]) m.dispose();
+    for (const m of [this.blit, this.prefilter, this.downMat, this.upMat, this.final, this.atmosMat, this.raysMat]) m.dispose();
   }
 }

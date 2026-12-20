@@ -53,6 +53,13 @@ export class Awakening {
   private hinted = false;
   private titleAt = -1;
 
+  /** the element whose world is drawn behind the magician, if any (for the atmosphere) */
+  get world(): AwakenElement | null {
+    const sc = this.scene;
+    if (!sc || (this.phase === 'idle' && this.env <= 0.001) || this.phase === 'tease') return null;
+    return sc.element;
+  }
+
   /** an awakening is under way (the normal element effects should step back) */
   get engaged() {
     return this.phase !== 'idle' && this.phase !== 'tease';

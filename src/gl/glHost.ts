@@ -18,6 +18,8 @@ export interface GLFrameInfo {
   time?: number;
   /** reduced motion: still grain */
   still?: boolean;
+  /** the world drawn behind the magician, for its atmosphere (mist, light shafts, motes, aurora) */
+  world?: { id: string; k: number; person: { x0: number; y0: number; x1: number; y1: number } | null } | null;
 }
 
 let stage: HTMLCanvasElement | null = null;

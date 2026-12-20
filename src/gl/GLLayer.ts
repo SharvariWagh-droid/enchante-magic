@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { glStageCanvas, setGLCompositing, setGLFrame, type GLFrameInfo } from './glHost';
 import { Compositor } from './Compositor';
+import { ATMOSPHERES } from './atmosphere';
 
 const FOV = 30;
 
@@ -90,7 +91,7 @@ export class GLLayer {
         try {
           this.compositor = new Compositor(this.renderer, this.stage);
           // ?debug: the look can be tuned live from the console (window.__enchanteLook)
-          if (new URLSearchParams(location.search).has('debug')) Object.assign(window as unknown as object, { __enchanteLook: this.compositor.look, __enchanteComp: this.compositor, __enchanteGL: this });
+          if (new URLSearchParams(location.search).has('debug')) Object.assign(window as unknown as object, { __enchanteLook: this.compositor.look, __enchanteComp: this.compositor, __enchanteGL: this, __enchanteAtmos: ATMOSPHERES });
         } catch (err) {
           console.warn('[enchanté] cinematic compositor unavailable', err);
           this.compositor = null;
@@ -103,7 +104,7 @@ export class GLLayer {
           this.shown = true;
         }
         this.setCompositing(true);
-        this.compositor.render(this.scene, this.camera, { tier: info.tier, time: info.time ?? 0, still: !!info.still });
+        this.compositor.render(this.scene, this.camera, { tier: info.tier, time: info.time ?? 0, still: !!info.still, world: info.world, stageW: info.w, stageH: info.h });
         return;
       }
     }
