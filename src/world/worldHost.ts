@@ -71,13 +71,16 @@ export function resetKingdoms() {
 }
 
 /**
- * The Nature kingdom's guardian: the great forest reindeer, which walks out of
- * the trees and bows to you. The procedural alicorn (not approved) can still be
- * seen by opening the page with ?alicorn.
+ * The Nature kingdom's guardian: AURELIA, a white deer with golden antlers and
+ * fairy wings, who walks out of the trees and bows to you. The forest reindeer
+ * (?reindeer) and the procedural alicorn (?alicorn) can still be seen.
  */
 export function alicornEnabled() {
   return typeof location !== 'undefined' && new URLSearchParams(location.search).has('alicorn');
 }
-export function guardianKind(): 'alicorn' | 'reindeer' {
-  return alicornEnabled() ? 'alicorn' : 'reindeer';
+/** AURELIA by default; ?reindeer shows the forest reindeer and ?alicorn the alicorn */
+export function guardianKind(): 'alicorn' | 'reindeer' | 'aurelia' {
+  if (alicornEnabled()) return 'alicorn';
+  if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('reindeer')) return 'reindeer';
+  return 'aurelia';
 }

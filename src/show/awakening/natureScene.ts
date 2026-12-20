@@ -2,12 +2,14 @@
  * NATURE — the Forest Awakening. Lift your casting palm from low to high,
  * like a growing tree: the room turns into a twilight forest, trunks rise
  * behind you, fireflies drift, vines climb the edges of the picture and
- * flowers bloom along the ground… then ELDERHORN, the great forest reindeer
- * (3D: a warm brown coat, a cream ruff, huge velvet antlers), walks out of
- * the light between the trees, turns to face you and bows deeply: light
- * bursts out of it and a ring of flowers blooms around its hooves. It rises,
- * watches your hand (close it and it bows again, open your palm and it
- * glows), then turns and walks back into the forest.
+ * flowers bloom along the ground… then AURELIA, the guardian of the ancient
+ * forest (3D: a white deer with golden filigree, golden antlers hung with
+ * crystals and blossoms, translucent fairy wings and a flowing tail), walks out
+ * of the light between the trees with flowers springing up in her hoofprints,
+ * turns to face you and bows deeply, wings spread: light bursts out of her and
+ * a ring of flowers blooms around her. She rises, watches your hand (close it
+ * and she bows again, open your palm and she spreads her wings and glows),
+ * then turns and walks back into the forest.
  * The reindeer lives in the 3D Nature kingdom (NatureKingdom); without WebGL
  * a painted forest stag plays the part here.
  */
@@ -29,8 +31,8 @@ const BOW_S = 2.4;
 
 export class NatureScene implements AwakenScene {
   readonly element = 'nature' as const;
-  readonly title = 'ELDERHORN';
-  readonly subtitle = 'The Great Forest Reindeer · awakened';
+  readonly title = 'AURELIA';
+  readonly subtitle = 'Guardian of the Ancient Forest · awakened';
   readonly color = '#b8f5a0';
   readonly surgeS = 3.6;
   readonly needsCut = false;

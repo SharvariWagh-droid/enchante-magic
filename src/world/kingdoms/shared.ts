@@ -51,6 +51,8 @@ export interface GrowUniforms {
   /** how long one instance takes to grow, in uGrow units */
   uGrowSpan: { value: number };
   uWind: { value: number };
+  /** a creature walking among the plants (xyz, w = strength): they lean away from it and perk up */
+  uGuard?: { value: THREE.Vector4 };
 }
 
 export function growUniforms(span = 0.3): GrowUniforms {
@@ -71,6 +73,7 @@ export function patchFoliage(mat: THREE.Material, u: GrowUniforms, sway: number,
         '#include <common>',
         `#include <common>
 uniform float uTime; uniform float uGrow; uniform float uGrowSpan; uniform float uWind;
+${u.uGuard ? 'uniform vec4 uGuard;' : ''}
 attribute float aDelay; attribute float aSeed;`,
       )
       .replace(
@@ -83,10 +86,28 @@ transformed *= max(gk, 1e-4);
 float hh = max(transformed.y, 0.0);
 float sw = sin(uTime * 1.5 + aSeed * 6.283) * 0.7 + sin(uTime * 2.7 + aSeed * 17.0) * 0.3;
 transformed.x += sw * uWind * ${sway.toFixed(4)} * hh * hh;
-transformed.z += cos(uTime * 1.1 + aSeed * 9.0) * uWind * ${(sway * 0.6).toFixed(4)} * hh * hh;`,
+transformed.z += cos(uTime * 1.1 + aSeed * 9.0) * uWind * ${(sway * 0.6).toFixed(4)} * hh * hh;
+${
+  u.uGuard
+    ? `#ifdef USE_INSTANCING
+{
+  // plants near the guardian lean away from her and lift a little, as if greeting her
+  vec3 ip = (instanceMatrix * vec4(0., 0., 0., 1.)).xyz;
+  vec2 away = ip.xz - uGuard.xz;
+  float dd = length(away);
+  float k = uGuard.w * (1. - smoothstep(0.35, 1.7, dd));
+  vec3 dirW = vec3(away / max(dd, 1e-3), 0.);
+  vec3 dirL = transpose(mat3(instanceMatrix)) * vec3(dirW.x, 0., dirW.y);
+  float sc = max(length(instanceMatrix[0].xyz), 1e-3);
+  transformed += dirL / (sc * sc) * k * 0.22 * hh;
+  transformed.y += k * 0.12 * hh;
+}
+#endif`
+    : ''
+}`,
       );
   };
-  m.customProgramCacheKey = () => `foliage-${key}-${sway}`;
+  m.customProgramCacheKey = () => `foliage-${key}-${sway}-${u.uGuard ? 'g' : ''}`;
   m.needsUpdate = true;
 }
 

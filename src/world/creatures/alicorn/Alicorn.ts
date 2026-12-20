@@ -19,16 +19,21 @@
 import * as THREE from 'three';
 import type { KingdomQuality } from '../../Kingdom';
 import { BodyField, meshBody, type V3 } from '../sdfMesh';
-import { alicornPrims, B, BODY_HI, BODY_LO, BONES, EYE, HEAD_DIR, HORN_BASE, HORN_DIR, JOINT, PARENT } from './anatomy';
+import { alicornPrims, B, BODY_HI, BODY_LO, BONES, EYE, HEAD_DIR, HEAD_UP, hp, HORN_BASE, HORN_DIR, JOINT, PARENT } from './anatomy';
 import { hairGeometry, maneLocks, tailLocks } from './hair';
 import { creatureUniforms, patchCreature } from './shaders';
 import { eyeTexture, hairTexture } from './textures';
 import { Wings } from './wings';
-import { ANTLER_BASE, R_COLORS, R_EYE, R_HI, R_LO, reindeerPrims } from '../reindeer/anatomy';
+import { A_COLORS, ANTLER_BASE, R_COLORS, R_EYE, R_HI, R_LO, reindeerPrims } from '../reindeer/anatomy';
+import { FairyWings } from '../aurelia/fairyWings';
 import { antlerGeometry } from '../reindeer/antlers';
 
-/** which creature the rig wears: the winged alicorn, or the great forest reindeer (antlers, no wings) */
-export type CreatureKind = 'alicorn' | 'reindeer';
+/**
+ * which creature the rig wears: the winged alicorn, the great forest reindeer
+ * (antlers, no wings), or AURELIA, the forest guardian (a white deer with golden
+ * antlers hung with crystals, fairy wings, golden filigree and a flowing tail)
+ */
+export type CreatureKind = 'alicorn' | 'reindeer' | 'aurelia';
 /** the reindeer's magic light: warm spring gold */
 const SPRING: [number, number, number] = [1.0, 0.86, 0.45];
 
@@ -91,6 +96,9 @@ export class Alicorn {
   private skin: THREE.SkinnedMesh | null = null;
   private u = creatureUniforms();
   private wings: Wings | null = null;
+  private fairy: FairyWings | null = null;
+  /** AURELIA's crystals hanging from her antlers: they swing, and always hang down */
+  private pendants: { holder: THREE.Object3D; phase: number; len: number }[] = [];
   private lids: THREE.Object3D[] = [];
   private horn: THREE.Mesh | null = null;
   private hornTipLocal = new THREE.Vector3();
@@ -123,10 +131,11 @@ export class Alicorn {
 
   async build(q: KingdomQuality) {
     this.shadows = q.shadows;
-    const deer = this.kind === 'reindeer';
-    const field = new BodyField(deer ? reindeerPrims() : alicornPrims());
+    const deer = this.kind !== 'alicorn';
+    const aur = this.kind === 'aurelia';
+    const field = new BodyField(deer ? reindeerPrims(aur ? 'aurelia' : 'reindeer') : alicornPrims());
     const cell = q.tier >= 2 ? 0.0115 : q.tier === 1 ? 0.014 : 0.019;
-    const m = deer ? await meshBody(field, R_LO, R_HI, cell, R_COLORS) : await meshBody(field, BODY_LO, BODY_HI, cell, [COAT, HOOF, MUZZLE, EAR]);
+    const m = deer ? await meshBody(field, R_LO, R_HI, cell, aur ? A_COLORS : R_COLORS) : await meshBody(field, BODY_LO, BODY_HI, cell, [COAT, HOOF, MUZZLE, EAR]);
     this.restPos = m.position;
     this.restSkin = m.skinIndex;
 
@@ -165,7 +174,17 @@ export class Alicorn {
     geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(m.skinIndex, 4));
     geo.setAttribute('skinWeight', new THREE.BufferAttribute(m.skinWeight, 4));
     geo.setIndex(new THREE.BufferAttribute(m.index, 1));
-    const coat = deer
+    const coat = aur
+      ? new THREE.MeshPhysicalMaterial({
+          // ivory fur with a soft golden sheen where the light grazes it
+          vertexColors: true,
+          roughness: 0.6,
+          envMapIntensity: 0.7,
+          sheen: 0.9,
+          sheenRoughness: 0.45,
+          sheenColor: new THREE.Color(1.0, 0.8, 0.48),
+        })
+      : deer
       ? new THREE.MeshPhysicalMaterial({
           // a dense, soft winter coat: matte, with a warm sheen where the light grazes it
           vertexColors: true,
@@ -188,14 +207,26 @@ export class Alicorn {
           clearcoat: 0.12,
           clearcoatRoughness: 0.5,
         });
-    if (deer)
+    if (aur)
+      patchCreature(coat, this.u, {
+        key: 'aurelia-coat',
+        ao: true,
+        breath: true,
+        inner: 0.2,
+        rim: 0.28,
+        grain: true,
+        filigree: true,
+        tint: SPRING,
+      });
+    else if (deer)
       patchCreature(coat, this.u, {
         key: 'deer-coat',
         ao: true,
         breath: true,
         inner: 0.1,
-        rim: 0.14,
+        rim: 0.2,
         grain: true,
+        markings: true,
         tint: SPRING,
       });
     else
@@ -222,6 +253,7 @@ export class Alicorn {
     const head = this.bones[B.head];
     const headAt = v3(JOINT.head);
     if (deer) this.buildAntlers(head, headAt, q.shadows);
+    if (aur) this.buildAurelia(field, q, head, headAt);
     else this.buildHairAndHorn(field, q, head, headAt);
 
     // ---- eyes and lids
@@ -229,7 +261,10 @@ export class Alicorn {
     // (a deer's eyes: large, dark and gentle)
     const eyeMat = deer
       ? new THREE.MeshPhysicalMaterial({
-          color: new THREE.Color(0.02, 0.014, 0.01),
+          // the forest god's eyes: deep amber with a soft golden light in them
+          color: new THREE.Color(0.16, 0.07, 0.01),
+          emissive: new THREE.Color(0.55, 0.32, 0.05),
+          emissiveIntensity: this.kind === 'aurelia' ? 0.22 : 0.35,
           roughness: 0.05,
           clearcoat: 1,
           clearcoatRoughness: 0.02,
@@ -242,7 +277,7 @@ export class Alicorn {
           clearcoatRoughness: 0.02,
           envMapIntensity: 1.6,
         });
-    const er = deer ? 0.021 : 0.0215;
+    const er = aur ? 0.023 : deer ? 0.021 : 0.0215;
     const eyeGeo = new THREE.SphereGeometry(er, 28, 18);
     const lidGeo = new THREE.SphereGeometry(er * 1.107, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2);
     const lidMat = deer
@@ -269,7 +304,7 @@ export class Alicorn {
       g.add(eye);
       const upper = new THREE.Mesh(lidGeo, lidMat);
       const lower = new THREE.Mesh(lidGeo, lidMat);
-      lower.rotation.x = Math.PI + 0.42;
+      lower.rotation.x = Math.PI + (deer ? 0.85 : 0.42);
       g.add(upper, lower);
       this.lids.push(upper);
       head.add(g);
@@ -285,6 +320,7 @@ export class Alicorn {
     // ---- light and sparkles
     this.light.position.set(0, 1.45, 0.65);
     if (deer) this.light.color.setRGB(1, 0.85, 0.55);
+    if (aur) this.light.color.setRGB(1, 0.9, 0.72);
     this.body.add(this.light);
     this.sparkles = new Sparkles(Math.round(900 * Math.max(0.5, q.density)));
     this.object.add(this.body);
@@ -361,7 +397,19 @@ export class Alicorn {
 
   /** the reindeer's antlers: on the head bone, dissolving in with the body */
   private buildAntlers(head: THREE.Bone, headAt: THREE.Vector3, shadows: boolean) {
-    const mat = new THREE.MeshPhysicalMaterial({
+    const aur = this.kind === 'aurelia';
+    const mat = aur
+      ? new THREE.MeshPhysicalMaterial({
+          // AURELIA's antlers: polished living gold, lit from within
+          color: new THREE.Color(0.95, 0.6, 0.18),
+          metalness: 0.9,
+          roughness: 0.22,
+          emissive: new THREE.Color(1.0, 0.55, 0.12),
+          emissiveIntensity: 0.45,
+          clearcoat: 0.6,
+          clearcoatRoughness: 0.2,
+        })
+      : new THREE.MeshPhysicalMaterial({
       vertexColors: true,
       roughness: 0.5,
       sheen: 0.6,
@@ -372,7 +420,7 @@ export class Alicorn {
     });
     this.disposables.push(mat);
     for (const sx of [1, -1] as const) {
-      const { geo, tips } = antlerGeometry(sx);
+      const { geo, tips, foliage, pendants } = antlerGeometry(sx, aur ? 'aurelia' : 'reindeer');
       const base = v3(ANTLER_BASE);
       base.x *= sx;
       const mk = new THREE.MeshPhysicalMaterial();
@@ -380,16 +428,119 @@ export class Alicorn {
       patchCreature(mk, this.u, {
         key: `antler${sx}`,
         revealOff: base,
-        inner: 0.25,
+        inner: aur ? 0.2 : 0.25,
         tint: SPRING,
+        veins: aur ? undefined : 0.9,
       });
       const mesh = new THREE.Mesh(geo, mk);
       mesh.position.copy(base.clone().sub(headAt));
       mesh.castShadow = shadows;
       head.add(mesh);
+      // leaves and glowing blossoms growing on the antlers
+      const fm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, side: THREE.DoubleSide });
+      patchCreature(fm, this.u, { key: `foliage${sx}`, revealOff: base, inner: 0.15, tint: SPRING, veins: aur ? 0.45 : 1.6 });
+      const leaves = new THREE.Mesh(foliage, fm);
+      leaves.position.copy(mesh.position);
+      head.add(leaves);
+      this.disposables.push(foliage, fm);
       for (const at of tips) this.antlerTips.push({ mesh, at });
+      if (aur) this.hangCrystals(mesh, pendants, sx);
       this.disposables.push(geo, mk);
     }
+  }
+
+  /** crystals on fine golden threads, hanging from AURELIA's antlers */
+  private crystalGeo: THREE.BufferGeometry | null = null;
+  private crystalMat: THREE.Material | null = null;
+  private threadMat: THREE.Material | null = null;
+  private hangCrystals(antler: THREE.Mesh, at: THREE.Vector3[], sx: number) {
+    if (!this.crystalGeo) {
+      const g = new THREE.OctahedronGeometry(0.02, 0);
+      g.scale(1, 1.9, 1);
+      this.crystalGeo = g;
+      this.crystalMat = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(0.8, 0.86, 1.0),
+        emissive: new THREE.Color(0.55, 0.62, 1.0),
+        emissiveIntensity: 0.7,
+        roughness: 0.04,
+        metalness: 0,
+        iridescence: 1,
+        iridescenceIOR: 1.6,
+        clearcoat: 1,
+        transparent: true,
+        opacity: 0.88,
+        flatShading: true,
+      });
+      this.threadMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.8, 0.45) });
+      this.disposables.push(g, this.crystalMat, this.threadMat);
+    }
+    at.forEach((p, i) => {
+      const len = 0.05 + ((i * 37 + (sx > 0 ? 11 : 23)) % 7) * 0.012;
+      const holder = new THREE.Group();
+      holder.position.copy(p);
+      const thread = new THREE.Mesh(new THREE.CylinderGeometry(0.0012, 0.0012, len, 3), this.threadMat!);
+      thread.position.y = -len / 2;
+      this.disposables.push(thread.geometry);
+      const gem = new THREE.Mesh(this.crystalGeo!, this.crystalMat!);
+      gem.position.y = -len - 0.035;
+      holder.add(thread, gem);
+      antler.add(holder);
+      this.pendants.push({ holder, phase: i * 1.7 + (sx > 0 ? 0 : 0.9), len });
+    });
+  }
+
+  /** AURELIA: fairy wings, a flowing luminous tail, and jewels on her brow and breast */
+  private buildAurelia(field: BodyField, q: KingdomQuality, head: THREE.Bone, headAt: THREE.Vector3) {
+    // ---- wings at the withers
+    this.fairy = new FairyWings(this.u, new THREE.Vector3(0.085, 1.56, 0.3), 1.25);
+    this.body.add(this.fairy.group);
+    // ---- the flowing tail: long silky locks, glowing softly
+    const hairTex = hairTexture();
+    const hairMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color(1.0, 0.95, 0.86),
+      map: hairTex,
+      alphaTest: 0.38,
+      side: THREE.DoubleSide,
+      roughness: 0.38,
+      sheen: 1,
+      sheenRoughness: 0.3,
+      sheenColor: new THREE.Color(1.0, 0.84, 0.55),
+    });
+    patchCreature(hairMat, this.u, { key: 'aurelia-hair', hair: true, inner: 0.7, rim: 0.4, tint: SPRING });
+    const tailAxis = (p: THREE.Vector3) => new THREE.Vector3(p.x, 0, 0).normalize().add(new THREE.Vector3(0, 0.3, -0.6)).normalize();
+    const tail = new THREE.SkinnedMesh(hairGeometry(field, tailLocks(field, q.density), tailAxis), hairMat);
+    tail.frustumCulled = false;
+    tail.bind(this.skeleton!, new THREE.Matrix4());
+    this.body.add(tail);
+    this.disposables.push(tail.geometry, hairMat, hairTex);
+    // ---- jewels: a crystal on the brow and a larger one on the breast, set in gold
+    const jewel = (r: number) => {
+      const g = new THREE.OctahedronGeometry(r, 0);
+      g.scale(0.8, 1.15, 0.55);
+      const m = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(0.82, 0.9, 1),
+        emissive: new THREE.Color(0.5, 0.65, 1),
+        emissiveIntensity: 0.9,
+        roughness: 0.03,
+        iridescence: 1,
+        clearcoat: 1,
+        flatShading: true,
+      });
+      const setting = new THREE.Mesh(new THREE.TorusGeometry(r * 1.05, r * 0.16, 6, 20), new THREE.MeshStandardMaterial({ color: new THREE.Color(1, 0.76, 0.36), metalness: 0.9, roughness: 0.3 }));
+      const o = new THREE.Group();
+      o.add(new THREE.Mesh(g, m), setting);
+      this.disposables.push(g, m, setting.geometry, setting.material as THREE.Material);
+      return o;
+    };
+    const brow = jewel(0.016);
+    brow.position.copy(v3(hp(0.1, 0.1)).sub(headAt));
+    brow.lookAt(brow.position.clone().add(v3(HEAD_UP).multiplyScalar(0.4).add(v3(HEAD_DIR))));
+    head.add(brow);
+    const breast = jewel(0.034);
+    const neck = this.bones[B.neck1];
+    breast.position.copy(new THREE.Vector3(0, 1.4, 0.9).sub(v3(JOINT.neck1)));
+    breast.rotation.x = -0.35;
+    neck.add(breast);
   }
 
   /** the sparkles live in the world (their trails stay behind as it moves) */
@@ -481,7 +632,7 @@ export class Alicorn {
     // the bow: the alicorn dips its head; the reindeer makes a deep, slow reverence
     // (left foreleg stretched forward, the right folded under it to kneel, chest
     // lowered, head and antlers swept down toward you)
-    const deer = this.kind === 'reindeer';
+    const deer = this.kind !== 'alicorn';
     const hb = deer ? 0 : c.bow;
     const db = deer ? smooth(c.bow) : 0;
     legs.forEach((L, i) => {
@@ -583,12 +734,32 @@ export class Alicorn {
     const bk = (t - this.blinkStart) / 0.26;
     const blink = bk < 0 || bk > 1 ? 0 : bk < 0.35 ? bk / 0.35 : 1 - (bk - 0.35) / 0.65;
     // (the reindeer's eyes are wide open and bright; the alicorn's softly hooded)
-    const [lidOpen, lidClose] = this.kind === 'reindeer' ? [-1.0, 1.7] : [-0.62, 1.32];
-    for (const lid of this.lids) lid.rotation.x = lidOpen + blink * lidClose;
+    const [lidOpen, lidClose] = deer ? [-0.9, 1.6] : [-0.62, 1.32];
+    for (const lid of this.lids) {
+      lid.rotation.x = lidOpen + blink * lidClose;
+      // (the reindeer's eyes are wide open: its lids only show when it blinks)
+      if (deer) lid.visible = blink > 0.05;
+    }
 
     // ---- wings and hair
     const spread = Math.max(c.wings, c.fly);
     this.wings?.update(dt, { spread, flap: c.flap, rate: 1.15 + 0.4 * c.flap });
+    this.fairy?.update(dt, { spread: c.wings, flap: c.flap, rate: 0.5 + 0.35 * c.flap });
+    // AURELIA's crystals: hang straight down whatever her head does, swinging a little
+    if (this.pendants.length) {
+      const pq = new THREE.Quaternion();
+      const sw = new THREE.Quaternion();
+      const e = new THREE.Euler();
+      for (const p of this.pendants) {
+        const parent = p.holder.parent!;
+        parent.updateWorldMatrix(true, false);
+        parent.getWorldQuaternion(pq).invert();
+        const swing = 0.12 + 0.35 * this.walkK;
+        e.set(Math.sin(t * 2.1 + p.phase) * swing * 0.5, 0, Math.sin(t * 1.7 + p.phase * 1.3) * swing * 0.6);
+        sw.setFromEuler(e);
+        p.holder.quaternion.copy(pq).multiply(this.object.quaternion).multiply(sw);
+      }
+    }
     u.uStream.value.set(0, 0.12 * c.fly + 0.06 * c.rear, -0.42 * c.fly - 0.07 * wk - 0.14 * c.rear);
     if (this.skin === null) this.skin = this.body.children.find((o) => (o as THREE.SkinnedMesh).isSkinnedMesh) as THREE.SkinnedMesh;
     const castShadow = this.shadows && c.reveal > 0.6;
@@ -615,6 +786,9 @@ export class Alicorn {
       if (c.flap > 0.2 && this.wings) {
         for (const tip of this.wings.tips) shed(60 * c.flap, () => this.body.localToWorld(tip.clone()), 0.12, 2.6);
       }
+      if (this.fairy && c.wings > 0.4) {
+        for (const tip of this.fairy.tips) shed(30 * c.wings * (0.4 + c.glow), () => this.body.localToWorld(tip.clone()), 0.1, 2.4);
+      }
       for (const i of steps) {
         const L = legs[i];
         const hoof = bn[B[L.d]];
@@ -637,6 +811,7 @@ export class Alicorn {
 
   dispose() {
     this.wings?.dispose();
+    this.fairy?.dispose();
     this.sparkles?.dispose();
     this.skeleton?.dispose();
     for (const d of this.disposables) d.dispose();

@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const BASE = new THREE.Color(0.075, 0.05, 0.032);
-const TIP = new THREE.Color(0.62, 0.54, 0.42);
+const TIP = new THREE.Color(0.86, 0.74, 0.5);
 
 /** a tube along a Catmull-Rom curve through `pts`, radius r0 → r1, coloured from c0 (u = 0) to the tip colour */
 function branch(pts: [number, number, number][], r0: number, r1: number, colourFrom: number, flat = 1) {
@@ -52,7 +52,8 @@ function branch(pts: [number, number, number][], r0: number, r1: number, colourF
 }
 
 /** one antler; s = +1 right, -1 left. Returns the geometry and its tip points (for sparkles) */
-export function antlerGeometry(s: 1 | -1) {
+export function antlerGeometry(s: 1 | -1, style: 'reindeer' | 'aurelia' = 'reindeer') {
+  const aur = style === 'aurelia';
   const X = (x: number, y: number, z: number): [number, number, number] => [x * s, y, z];
   const beam = [X(0, 0, 0), X(0.07, 0.1, -0.07), X(0.17, 0.28, -0.15), X(0.26, 0.5, -0.12), X(0.3, 0.7, -0.01), X(0.29, 0.86, 0.13), X(0.25, 0.95, 0.24)];
   const parts = [
@@ -68,9 +69,107 @@ export function antlerGeometry(s: 1 | -1) {
     branch([X(0.29, 0.83, 0.1), X(0.36, 0.93, 0.08), X(0.41, 1.02, 0.1)], 0.017, 0.006, 0.5),
     branch([X(0.29, 0.86, 0.13), X(0.3, 0.97, 0.2), X(0.31, 1.05, 0.24)], 0.016, 0.006, 0.5),
   ];
+  // AURELIA's crown is wider and more delicate: extra tines curling up and out
+  const extra: [number, number, number][][] = aur
+    ? [
+        [X(0.22, 0.42, -0.14), X(0.3, 0.5, -0.24), X(0.36, 0.62, -0.3), X(0.38, 0.72, -0.3)],
+        [X(0.3, 0.74, -0.02), X(0.4, 0.78, 0.04), X(0.5, 0.86, 0.06), X(0.56, 0.96, 0.04)],
+        [X(0.27, 0.92, 0.2), X(0.22, 1.02, 0.28), X(0.2, 1.12, 0.3)],
+        [X(0.42, 0.95, 0.09), X(0.48, 1.04, 0.14), X(0.5, 1.12, 0.12)],
+      ]
+    : [];
+  for (const e of extra) parts.push(branch(e, 0.014, 0.005, 0.5));
   const geo = mergeGeometries(parts)!;
+  const foliage = foliageGeometry(
+    [...extra, beam, [X(0.13, 0.22, -0.13), X(0.17, 0.3, -0.02), X(0.2, 0.36, 0.09), X(0.21, 0.39, 0.17)], [X(0.3, 0.7, -0.01), X(0.38, 0.8, -0.04), X(0.45, 0.9, -0.05)], [X(0.29, 0.83, 0.1), X(0.36, 0.93, 0.08), X(0.41, 1.02, 0.1)]],
+    s,
+    aur,
+  );
   for (const p of parts) p.dispose();
   geo.computeVertexNormals();
   const tips = [beam[beam.length - 1], X(0.03, 0.14, 0.25), X(0.21, 0.39, 0.17), X(0.37, 0.7, -0.26), X(0.45, 0.9, -0.05), X(0.41, 1.02, 0.1), X(0.31, 1.05, 0.24)].map((p) => new THREE.Vector3(...p));
-  return { geo, tips };
+  for (const e of extra) tips.push(new THREE.Vector3(...e[e.length - 1]));
+  /** where crystals hang from (AURELIA) */
+  const pendants = aur ? [X(0.17, 0.28, -0.15), X(0.28, 0.6, -0.08), X(0.36, 0.62, -0.3), X(0.4, 0.78, 0.04), X(0.29, 0.86, 0.13), X(0.21, 0.39, 0.17)].map((p) => new THREE.Vector3(...p)) : [];
+  if (aur) {
+    // a little larger, in proportion to her long neck
+    const k = 1.22;
+    geo.scale(k, k, k);
+    foliage.scale(k, k, k);
+    for (const t of [...tips, ...pendants]) t.multiplyScalar(k);
+  }
+  return { geo, tips, foliage, pendants };
+}
+
+/**
+ * The forest god's antlers are alive: small leaves sprout along them, and pale
+ * blossoms (which glow: see `veins` in the shader) open near the tips.
+ */
+function foliageGeometry(branches: [number, number, number][][], s: number, aur = false) {
+  let seed = s > 0 ? 7 : 19;
+  const rnd = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  const parts: THREE.BufferGeometry[] = [];
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const e = new THREE.Euler();
+  const colour = (g: THREE.BufferGeometry, c: THREE.Color) => {
+    const n = g.getAttribute('position').count;
+    const a = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3);
+    g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+    g.deleteAttribute('uv');
+    return g;
+  };
+  const leafCols = [new THREE.Color(0.1, 0.3, 0.05), new THREE.Color(0.2, 0.42, 0.08), new THREE.Color(0.32, 0.5, 0.1)];
+  const bloomCols = aur
+    ? [new THREE.Color(1.0, 0.74, 0.86), new THREE.Color(1.0, 0.86, 0.92), new THREE.Color(0.98, 0.66, 0.8)]
+    : [new THREE.Color(0.98, 0.9, 0.95), new THREE.Color(1.0, 0.82, 0.9), new THREE.Color(1.0, 0.96, 0.78)];
+  branches.forEach((pts, bi) => {
+    const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
+    const main = bi === branches.length - 4; // the beam
+    const n = aur ? (main ? 4 : 1) : bi === 0 ? 9 : 4;
+    for (let i = 0; i < n; i++) {
+      const u = main || !aur ? (bi === 0 || main ? 0.12 + (i / n) * 0.8 : 0.15 + (i / n) * 0.7) : 0.4;
+      const p = curve.getPointAt(u);
+      // a leaf: a pointed oval on a short stalk, tilted out from the antler
+      const leaf = new THREE.SphereGeometry(1, 8, 5);
+      leaf.scale(0.016, 0.0025, 0.04);
+      leaf.translate(0, 0, 0.042);
+      e.set(-0.6 + rnd() * 1.2, rnd() * Math.PI * 2, -0.5 + rnd());
+      q.setFromEuler(e);
+      m.compose(p, q, new THREE.Vector3(1, 1, 1).multiplyScalar(0.8 + rnd() * 0.5));
+      leaf.applyMatrix4(m);
+      parts.push(colour(leaf.toNonIndexed(), leafCols[Math.floor(rnd() * 3)]));
+    }
+    // blossoms: clusters of five petals around a gold heart, near the end of each branch
+    const blooms = aur ? (main ? 6 : 3) : bi === 0 ? 3 : 1;
+    for (let k = 0; k < blooms; k++) {
+      const u = aur ? 0.25 + (k / blooms) * 0.7 + rnd() * 0.05 : bi === 0 ? 0.35 + k * 0.25 : 0.55 + rnd() * 0.2;
+      const p = curve.getPointAt(u);
+      const t = curve.getTangentAt(u);
+      const out = new THREE.Vector3(s * 0.6, 0.3, rnd() - 0.5).normalize().add(t.multiplyScalar(-0.3)).normalize();
+      q.setFromUnitVectors(new THREE.Vector3(0, 1, 0), out);
+      const size = (aur ? 1.25 : 0.9) + rnd() * 0.5;
+      const c = bloomCols[Math.floor(rnd() * 3)];
+      for (let j = 0; j < 5; j++) {
+        const petal = new THREE.SphereGeometry(1, 7, 4);
+        petal.scale(0.011, 0.003, 0.016);
+        petal.translate(0, 0.004, 0.014);
+        petal.rotateX(-0.35);
+        petal.rotateY((j / 5) * Math.PI * 2);
+        petal.applyMatrix4(m.compose(p.clone().addScaledVector(out, 0.012), q, new THREE.Vector3(size, size, size)));
+        parts.push(colour(petal.toNonIndexed(), c));
+      }
+      const heart = new THREE.SphereGeometry(0.006, 6, 4);
+      heart.applyMatrix4(m.compose(p.clone().addScaledVector(out, 0.016), q, new THREE.Vector3(size, size, size)));
+      parts.push(colour(heart.toNonIndexed(), new THREE.Color(1, 0.8, 0.3)));
+    }
+  });
+  const geo = mergeGeometries(parts)!;
+  for (const p of parts) p.dispose();
+  geo.computeVertexNormals();
+  return geo;
 }

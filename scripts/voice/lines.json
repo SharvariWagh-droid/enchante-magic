@@ -623,6 +623,13 @@
   "from": "pool"
  },
  {
+  "key": "03bot5y",
+  "text": "The guardian of the ancient forest.",
+  "tts": "The guardian of the ancient forest.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "03dqa4p",
   "text": "Did you know? Every sparkle you see is a tiny wish that came true.",
   "tts": "Did you know? Every sparkle you see is a tiny wish that came true.",
@@ -1344,13 +1351,6 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "060o519",
-  "text": "It is bowing to you!",
-  "tts": "It is bowing to you!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "061cv6s",
   "text": "Not that one. Your left hand, please.",
   "tts": "Not that one. Your left hand, please.",
@@ -2037,6 +2037,13 @@
   "from": "src/show/universe/photos.ts"
  },
  {
+  "key": "08j8igk",
+  "text": "Look at the flowers! Close your hand and she will bow again. Open it and see her wings.",
+  "tts": "Look at the flowers! Close your hand and she will bow again. Open it and see her wings.",
+  "style": "excited",
+  "from": "pool"
+ },
+ {
   "key": "08jht0h",
   "text": "Quick, say something nice to it!",
   "tts": "Quick, say something nice to it!",
@@ -2133,6 +2140,13 @@
   "tts": "something is waking",
   "style": "guide",
   "from": "src/show/tricks/MirrorTrick.ts"
+ },
+ {
+  "key": "090y5kq",
+  "text": "Close your hand and she will bow again.",
+  "tts": "Close your hand and she will bow again.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "093i3a9",
@@ -4011,11 +4025,11 @@
   "from": "pool"
  },
  {
-  "key": "0gzwy1w",
-  "text": "It is older than every tree in it.",
-  "tts": "It is older than every tree in it.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
+  "key": "0h0b2sk",
+  "text": "Aurelia bowed to you. The forest only bows to friends. Wear it well.",
+  "tts": "Aurelia bowed to you. The forest only bows to friends. Wear it well.",
+  "style": "excited",
+  "from": "pool"
  },
  {
   "key": "0h2uex8",
@@ -4121,13 +4135,6 @@
   "tts": "The stage is reset.",
   "style": "guide",
   "from": "src/show/ShowEngine.ts"
- },
- {
-  "key": "0heessk",
-  "text": "The great reindeer of the forest.",
-  "tts": "The great reindeer of the forest.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0hg6m9a",
@@ -4422,13 +4429,6 @@
   "tts": "ooooh, sparkly! Keep going!",
   "style": "happy",
   "from": "pool"
- },
- {
-  "key": "0in52mg",
-  "text": "Elderhorn.",
-  "tts": "Elderhorn.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0ipg16z",
@@ -5866,13 +5866,6 @@
   "from": "src/show/tricks/GhostTrick.ts"
  },
  {
-  "key": "0ouxlo4",
-  "text": "It bowed to you. The forest only bows to friends. Wear it well.",
-  "tts": "It bowed to you. The forest only bows to friends. Wear it well.",
-  "style": "excited",
-  "from": "pool"
- },
- {
   "key": "0ow9i7k",
   "text": "Your hand is in the right place. Now make two fingers up, like a peace sign.",
   "tts": "Your hand is in the right place. Now make two fingers up, like a peace sign.",
@@ -5912,6 +5905,13 @@
   "text": "an old mirror.",
   "tts": "an old mirror.",
   "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0p0dpjs",
+  "text": "She is bowing to you!",
+  "tts": "She is bowing to you!",
+  "style": "encourage",
   "from": "src/show/fairy/personality.ts"
  },
  {
@@ -6256,6 +6256,13 @@
   "tts": "That red spot is a storm bigger than the whole Earth.",
   "style": "guide",
   "from": "src/show/universe/photos.ts"
+ },
+ {
+  "key": "0qp1yil",
+  "text": "Aurelia bowed to you.",
+  "tts": "Aurelia bowed to you.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0qp3d1y",
@@ -8680,13 +8687,6 @@
   "from": "pool"
  },
  {
-  "key": "1149x65",
-  "text": "It bowed to you.",
-  "tts": "It bowed to you.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "114jss6",
   "text": "The enchanted rose!",
   "tts": "The enchanted rose!",
@@ -8782,13 +8782,6 @@
   "text": "Shadow Puppets. Good choice, magician.",
   "tts": "Shadow Puppets. Good choice, magician.",
   "style": "mischief",
-  "from": "pool"
- },
- {
-  "key": "11lf0bd",
-  "text": "It is bowing to you! Quick, bow back. It is only polite.",
-  "tts": "It is bowing to you! Quick, bow back. It is only polite.",
-  "style": "excited",
   "from": "pool"
  },
  {
@@ -10710,13 +10703,6 @@
   "from": "src/show/dragon/variants.ts"
  },
  {
-  "key": "192dgv4",
-  "text": "Look at the flowers! They bloom wherever it bows. Close your hand and it will bow again.",
-  "tts": "Look at the flowers! They bloom wherever it bows. Close your hand and it will bow again.",
-  "style": "excited",
-  "from": "pool"
- },
- {
   "key": "192i6lr",
   "text": "Oh no. What happened to our magic?",
   "tts": "Oh no. What happened to our magic?",
@@ -11259,13 +11245,6 @@
   "key": "1b7ei2f",
   "text": "The shell is giving way.",
   "tts": "The shell is giving way.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "1b9cggk",
-  "text": "They bloom wherever it bows.",
-  "tts": "They bloom wherever it bows.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
@@ -11940,6 +11919,13 @@
   "tts": "Peony! It's even prettier than me. Almost.",
   "style": "mischief",
   "from": "pool"
+ },
+ {
+  "key": "1ea6eer",
+  "text": "Open it and see her wings.",
+  "tts": "Open it and see her wings.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1ecufeu",
@@ -13636,6 +13622,13 @@
   "from": "src/show/dragon/variants.ts"
  },
  {
+  "key": "1kl4n7z",
+  "text": "Flowers grow wherever she steps.",
+  "tts": "Flowers grow wherever she steps.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "1km23s2",
   "text": "Jupiter's Great Red Spot",
   "tts": "Jupiter's Great Red Spot",
@@ -13872,13 +13865,6 @@
   "tts": "hi!",
   "style": "encourage",
   "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "1lo33d8",
-  "text": "Elderhorn. The great reindeer of the forest. It is older than every tree in it.",
-  "tts": "Elderhorn. The great reindeer of the forest. It is older than every tree in it.",
-  "style": "surprised",
-  "from": "pool"
  },
  {
   "key": "1lrmynj",
@@ -14511,6 +14497,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "1o71843",
+  "text": "Aurelia. The guardian of the ancient forest. Flowers grow wherever she steps.",
+  "tts": "Aurelia. The guardian of the ancient forest. Flowers grow wherever she steps.",
+  "style": "surprised",
+  "from": "pool"
+ },
+ {
   "key": "1o8bq50",
   "text": "Ooh, Tiny Crown! Very you.",
   "tts": "ooooh, Tiny Crown! Very you.",
@@ -14591,13 +14584,6 @@
   "key": "1og118y",
   "text": "The magic likes you, I can tell.",
   "tts": "The magic likes you, I can tell.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "1oh02zt",
-  "text": "Close your hand and it will bow again.",
-  "tts": "Close your hand and it will bow again.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
@@ -16345,6 +16331,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "1w8kuqo",
+  "text": "She is bowing to you! Quick, bow back. It is only polite.",
+  "tts": "She is bowing to you! Quick, bow back. It is only polite.",
+  "style": "excited",
+  "from": "pool"
+ },
+ {
   "key": "1w8s5ii",
   "text": "Your reflection is cut out of the room, so stand where the camera sees your head and shoulders.",
   "tts": "Your reflection is cut out of the room, so stand where the camera sees your head and shoulders.",
@@ -16873,6 +16866,13 @@
   "key": "1yd2gta",
   "text": "Open both palms toward me and hold them still.",
   "tts": "Open both palms toward me and hold them still.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1yf90ne",
+  "text": "Aurelia.",
+  "tts": "Aurelia.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },

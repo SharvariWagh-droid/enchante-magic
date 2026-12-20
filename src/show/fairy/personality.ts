@@ -95,8 +95,8 @@ const AWAKEN_LINES: Record<AwakenElement, Partial<Record<AwakenBeat, string>>> =
   },
   nature: {
     surge: 'Listen. The whole forest is waking up at once.',
-    emerge: 'Elderhorn. The great reindeer of the forest. It is older than every tree in it.',
-    after: 'It bowed to you. The forest only bows to friends. Wear it well.',
+    emerge: 'Aurelia. The guardian of the ancient forest. Flowers grow wherever she steps.',
+    after: 'Aurelia bowed to you. The forest only bows to friends. Wear it well.',
   },
   lightning: {
     surge: 'Feel that? The air is humming. Something is coming through the storm.',
@@ -230,8 +230,8 @@ export const MAGIC_LINES = {
     { text: 'It is a thousand years old and very grumpy. Be very polite. Bow, maybe?', mood: 'worried', action: 'surprise', hold: 3.4 },
   ],
   'awaken:nature-horn': [
-    { text: 'It is bowing to you! Quick, bow back. It is only polite.', mood: 'excited', action: 'celebrate', hold: 3.4 },
-    { text: 'Look at the flowers! They bloom wherever it bows. Close your hand and it will bow again.', mood: 'excited', action: 'celebrate', hold: 3.8 },
+    { text: 'She is bowing to you! Quick, bow back. It is only polite.', mood: 'excited', action: 'celebrate', hold: 3.4 },
+    { text: 'Look at the flowers! Close your hand and she will bow again. Open it and see her wings.', mood: 'excited', action: 'celebrate', hold: 3.8 },
   ],
   'fireflies:hint': [
     { text: 'Cup your hands together, like you’re catching water. The fireflies will come to you!', mood: 'helpful', action: 'point', hold: 4.4 },

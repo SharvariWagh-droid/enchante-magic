@@ -22,6 +22,7 @@ import type { AssetManager } from '../../../gl/assets/AssetManager';
 import { disposeObject3D } from '../../../gl/assets/AssetManager';
 import { rng, type Kingdom, type KingdomQuality } from '../../Kingdom';
 import { guardianKind, type KingdomFrame } from '../../worldHost';
+import { GuardianButterflies } from '../../creatures/aurelia/butterflies';
 import { Alicorn, restControl, type AlicornControl } from '../../creatures/alicorn/Alicorn';
 import { glowTexture, growUniforms, instanced, modelParts, motes, patchFoliage, pbrSet, type ModelPart, type Placement } from '../shared';
 
@@ -59,7 +60,7 @@ export class NatureKingdom implements Kingdom {
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.1, 400);
   private urls: string[] = [];
-  private grow = growUniforms(0.3);
+  private grow = { ...growUniforms(0.3), uGuard: { value: new THREE.Vector4(0, 0, 0, 0) } };
   private bloom = growUniforms(1.3);
   private backdrop: THREE.Mesh | null = null;
   private sun = new THREE.DirectionalLight(0xffe2b8, 3.2);
@@ -86,6 +87,9 @@ export class NatureKingdom implements Kingdom {
   private readonly mtx = new THREE.Matrix4();
   /** the guardian: an alicorn built in code (creatures/alicorn) */
   guardian: Alicorn | null = null;
+  /** glowing butterflies dancing around AURELIA */
+  private butterflies: GuardianButterflies | null = null;
+  private lastHoofBloom = 0;
   private guardianAt = -1;
   private ctl: AlicornControl = restControl();
   private heading = 0;
@@ -355,13 +359,17 @@ diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.92, 0.95, 0.85), mossCol * (0.6
     this.flies = motes(Math.round(90 * d), new THREE.Vector3(0, 1.1, -7), new THREE.Vector3(11, 0.9, 11), new THREE.Color(1.3, 2.2, 0.8), 0.09, 0.0, 29);
     s.add(this.pollen, this.flies);
 
-    // ---- the guardian: the forest reindeer (the alicorn with ?alicorn)
+    // ---- the guardian: AURELIA (the forest reindeer with ?reindeer, the alicorn with ?alicorn)
     const g = new Alicorn(guardianKind());
     await g.build(q);
     g.object.visible = false;
     s.add(g.object);
     if (g.particles) s.add(g.particles);
     this.guardian = g;
+    if (g.kind === 'aurelia') {
+      this.butterflies = new GuardianButterflies(Math.round(10 + 8 * Math.min(1, q.density)));
+      s.add(this.butterflies.mesh);
+    }
   }
 
   update(f: KingdomFrame, dt: number, time: number, aspect: number) {
@@ -461,7 +469,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.92, 0.95, 0.85), mossCol * (0.6
   private guardianStep(f: KingdomFrame, dt: number, time: number, active: boolean) {
     const a = this.guardian;
     if (!a) return;
-    if (a.kind === 'reindeer') {
+    if (a.kind !== 'alicorn') {
       this.reindeerStep(f, dt, time, active, a);
       return;
     }
@@ -561,7 +569,11 @@ diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.92, 0.95, 0.85), mossCol * (0.6
     const dbg = this.debug;
     const e = dbg?.e ?? (this.guardianAt >= 0 ? time - this.guardianAt : -1);
     a.object.visible = e >= 0 && e < 14.5;
-    if (!a.object.visible) return;
+    if (!a.object.visible) {
+      this.grow.uGuard.value.w = 0;
+      this.butterflies?.update(time, this.gPos, 0);
+      return;
+    }
     const sm = (x: number) => {
       const t = THREE.MathUtils.clamp(x, 0, 1);
       return t * t * (3 - 2 * t);
@@ -612,6 +624,24 @@ diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.92, 0.95, 0.85), mossCol * (0.6
     const burst = Math.exp(-(((e - 6.6) / 0.7) ** 2));
     c.glow = Math.max(1 - sm((e - 0.6) / 1.6) * 0.75, 0.25 + 0.9 * burst, 0.25 + 0.6 * open);
     c.reveal = sm(e / 1.4) * (1 - sm((e - 12.4) / 1.8));
+    if (a.kind === 'aurelia') {
+      // her wings: open as she appears, folded over her back while she walks,
+      // spread wide in the light of her bow and when you open your palm to her
+      const appearW = 1 - sm((e - 1.2) / 1.6);
+      const bowW = sm((e - 5.0) / 0.8) * (1 - sm((e - 8.4) / 1.0));
+      const leaveW = sm((e - LEAVE - 1.5) / 1.2);
+      c.wings = Math.max(0.5, appearW, bowW, open, leaveW * 0.8);
+      c.flap = Math.max(0.12, appearW * 0.6, bowW * (0.35 + 0.5 * burst), open * 0.8, leaveW * 0.7);
+      // the forest answers her: plants lean and lift around her, butterflies dance about her
+      this.grow.uGuard.value.set(pos.x, this.gPos.y, pos.y, c.reveal);
+      const bAt = this.tmp.set(pos.x, this.gPos.y + 0.4, pos.y);
+      this.butterflies?.update(time, bAt, c.reveal * Math.min(1, e / 2));
+      // flowers spring up in her hoofprints
+      if (c.speed > 0.25 && time - this.lastHoofBloom > 0.22) {
+        this.lastHoofBloom = time;
+        this.bloomAt(new THREE.Vector3(pos.x, 0, pos.y), time);
+      }
+    }
     c.look = palm && this.handPoint && e > 0.5 && e < LEAVE ? this.tmp.copy(this.handPoint).add(new THREE.Vector3(0, 1.2, 0)) : e < LEAVE ? this.camera.position : null;
     if (dbg?.e !== undefined && !dbg.palm) c.look = this.camera.position;
     a.update(dbg?.e !== undefined ? 1 / 30 : dt, time, c);
@@ -673,6 +703,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.92, 0.95, 0.85), mossCol * (0.6
   dispose(assets: AssetManager) {
     this.guardian?.dispose();
     this.guardian = null;
+    this.butterflies?.dispose();
+    this.butterflies = null;
     // the cached glTF/texture originals are released; our clones are freed here
     const env = this.scene.environment;
     this.scene.environment = null;

@@ -55,6 +55,12 @@ export interface PatchOptions {
   tint?: [number, number, number];
   /** a fine hair-grain and pearl mottling in the coat */
   grain?: boolean;
+  /** the forest god's markings: glowing spots along its back and flanks, breathing with its light */
+  markings?: boolean;
+  /** AURELIA's golden filigree: fine gold vines over chest, shoulders, haunches and legs, and golden hooves */
+  filigree?: boolean;
+  /** pale vertex colours glow (antler tips, blossoms) */
+  veins?: number;
 }
 
 /** the magic light's colour as a GLSL vec3, scaled */
@@ -134,6 +140,27 @@ if (crEdge < 0.) discard;`,
 diffuseColor.rgb *= 0.93 + 0.07 * crN(vRP * 7.) + 0.04 * (crN(vRP * 21.) - 0.5);`,
       );
     }
+    if (o.filigree) {
+      fs = fs.replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+float crFil = 0.;
+{
+  // swirling vines: thin isolines of a slow noise, only where an ornament would be worn
+  float n = crN(vRP * vec3(4.2, 4.2, 4.2)) * 0.8 + crN(vRP * 11.) * 0.2;
+  float iso = abs(fract(n * 4.5) - 0.5);
+  float line = (1. - smoothstep(0.025, 0.05, iso)) * smoothstep(0.35, 0.55, crN(vRP * 7. + 1.7));
+  float chest = smoothstep(0.12, 0.4, vRP.z) * smoothstep(0.95, 1.15, vRP.y) * (1. - smoothstep(1.75, 1.95, vRP.y));
+  float haunch = smoothstep(-0.3, -0.5, vRP.z) * smoothstep(1.05, 1.25, vRP.y) * (1. - smoothstep(1.5, 1.62, vRP.y));
+  float legs = (1. - smoothstep(0.75, 0.9, vRP.y)) * 0.8;
+  float girth = smoothstep(0.2, 0.0, abs(vRP.z - 0.05)) * smoothstep(1.0, 1.2, vRP.y);
+  float mask = max(max(chest, haunch * 0.85), max(legs * 0.9, girth)) * smoothstep(0.35, 0.6, crN(vRP * 2.3 + 3.1) + 0.25);
+  float hoof = 1. - smoothstep(0.03, 0.13, vRP.y);
+  crFil = max(line * mask, hoof);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.95, 0.68, 0.26), crFil);
+}`,
+      );
+    }
     if (o.stockings) {
       fs = fs.replace(
         '#include <color_fragment>',
@@ -146,6 +173,21 @@ diffuseColor.rgb *= mix(vec3(0.79, 0.82, 1.0), vec3(1.), smoothstep(0.1, 0.8, vR
       `#include <emissivemap_fragment>
 totalEmissiveRadiance += ${tint(o, 2.6, 'vec3(0.65, 0.82, 1.7)')} * 7. * (1. - smoothstep(0., 0.07, crEdge)) * (1. - step(0.999, uReveal));
 ${o.inner ? `totalEmissiveRadiance += ${tint(o, 1, 'vec3(0.62, 0.7, 1.0)')} * uGlow * ${o.inner.toFixed(3)};` : ''}
+${
+  o.markings
+    ? `{
+  // spots in two rows along the back, smaller down the flanks, and a line down the spine
+  float back = smoothstep(1.12, 1.4, vRP.y) * (1. - smoothstep(1.62, 1.75, vRP.y)) * step(-0.95, vRP.z) * (1. - step(0.55, vRP.z));
+  float n = crN(vec3(abs(vRP.x) * 9., vRP.y * 9., vRP.z * 11.));
+  float spot = smoothstep(0.76, 0.8, n) * 0.8;
+  float spine = (1. - smoothstep(0.012, 0.03, abs(vRP.x))) * step(1.4, vRP.y) * smoothstep(0.4, 0.8, crN(vec3(0., 0., vRP.z * 14.)));
+  float pulse = 0.75 + 0.25 * sin(uTime * 1.6 - vRP.z * 4.);
+  totalEmissiveRadiance += vec3(0.45, 0.85, 0.3) * back * max(spot, spine) * pulse * (0.16 + 0.9 * uGlow);
+}`
+    : ''
+}
+${o.filigree ? 'totalEmissiveRadiance += vec3(1.0, 0.7, 0.28) * crFil * (0.4 + 1.6 * uGlow) * (0.8 + 0.2 * sin(uTime * 2. - vRP.y * 5.));' : ''}
+${o.veins ? `totalEmissiveRadiance += ${tint(o, 1, 'vec3(1.)')} * pow(max(vColor.r, 0.), 3.) * (0.35 + 1.4 * uGlow) * ${o.veins.toFixed(3)};` : ''}
 ${o.rim ? `{ float fr = pow(1. - abs(dot(normalize(vViewPosition), normal)), 3.); totalEmissiveRadiance += ${tint(o, 0.95, 'vec3(0.5, 0.56, 1.0)')} * fr * (${o.rim.toFixed(3)} + uGlow * 0.35); }` : ''}
 ${
   o.horn
