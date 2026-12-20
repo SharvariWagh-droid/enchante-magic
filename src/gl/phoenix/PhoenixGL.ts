@@ -482,6 +482,8 @@ export interface PhoenixPose {
   dt: number;
   /** overall fade 0..1 (for the exit) */
   alpha: number;
+  /** 0..1: stand up in the air facing the viewer, wings raised (as at its birth), later in its show */
+  display?: number;
 }
 
 export class PhoenixGL {
@@ -664,6 +666,14 @@ export class PhoenixGL {
     return { J, d, f, n };
   }
 
+  /** the tip of the beak on stage (px), for a breath or a strike from it */
+  beakTip() {
+    this.root.updateMatrixWorld(true);
+    const w = V(0.7, 0.13, 0).applyMatrix4(this.root.matrixWorld);
+    w.project(this.layer.camera);
+    return { x: ((w.x + 1) / 2) * this.layer.w, y: ((1 - w.y) / 2) * this.layer.h };
+  }
+
   update(p: PhoenixPose) {
     const L = this.layer;
     const S = p.size;
@@ -680,7 +690,7 @@ export class PhoenixGL {
     // ---- place the bird: position, a real turn (yaw), pitch into the climb, roll toward us
     const facing = Math.cos(p.heading) < -0.05 ? -1 : 1;
     // it is born facing us, wings raised wide, then turns into its flight
-    const display = 1 - smooth(1.35, 1.9, e);
+    const display = Math.max(1 - smooth(1.35, 1.9, e), clamp(p.display ?? 0));
     const yawTo = facing > 0 ? 0 : -Math.PI; // turns always swing through facing us
     this.yaw = e < 0.6 ? yawTo : this.yaw + (yawTo - this.yaw) * clamp(p.dt * 3.5);
     L.toWorld(p.x, p.y, this.root.position);

@@ -32,6 +32,11 @@ export class PhoenixLink {
     this.gl?.update(pose);
   }
 
+  /** the tip of its beak on stage, once the 3D bird is drawn */
+  beakTip() {
+    return this.gl?.beakTip() ?? null;
+  }
+
   dispose() {
     this.disposed = true;
     this.gl?.dispose();

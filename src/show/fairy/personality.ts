@@ -85,8 +85,8 @@ const AWAKEN_LINES: Record<AwakenElement, Partial<Record<AwakenBeat, string>>> =
   },
   ice: {
     surge: 'The air is freezing… every breath you take is turning to ice.',
-    emerge: 'Yukihime. The nine-tailed fox of the frozen north. She has not been seen in centuries.',
-    after: 'She chose to spare you. Foxes remember faces. I think she will remember yours.',
+    emerge: 'Glaciarch. The frost dragon of the frozen north. It has not been seen in centuries.',
+    after: 'It chose to spare you. Ice dragons never forget a face. It will remember yours.',
   },
   water: {
     surge: 'Listen… that is a storm, and it is coming from inside the sea.',
@@ -95,12 +95,12 @@ const AWAKEN_LINES: Record<AwakenElement, Partial<Record<AwakenBeat, string>>> =
   },
   nature: {
     surge: 'Listen. The whole forest is waking up at once.',
-    emerge: 'Elariel. A winged unicorn. I have waited my whole life to see one.',
-    after: 'She blessed you. That light will stay with you a little while. Wear it well.',
+    emerge: 'Elderhorn. The great reindeer of the forest. It is older than every tree in it.',
+    after: 'It bowed to you. The forest only bows to friends. Wear it well.',
   },
   lightning: {
     surge: 'Feel that? The air is humming. Something is coming through the storm.',
-    emerge: 'Voltharn. The crystal storm wolf. Whatever you do, do not look away first.',
+    emerge: 'Kaelum. The Thunderbird. Every storm in the world is born under its wings.',
     after: 'It tested you and you are still standing. My wings are still buzzing.',
   },
 };
@@ -223,15 +223,15 @@ export const MAGIC_LINES = {
   ],
   'awaken:lightning-breath': [
     { text: 'It is looking at you. Oh no. Oh no no no — DUCK!', mood: 'surprised', action: 'surprise', hold: 2.8 },
-    { text: 'A wolf that breathes lightning. Of course it does. Why would anything be simple tonight?', mood: 'worried', action: 'surprise', hold: 3.6 },
+    { text: 'A bird that throws lightning. Of course it does. Why would anything be simple tonight?', mood: 'worried', action: 'surprise', hold: 3.6 },
   ],
   'awaken:ice-breath': [
-    { text: 'Her breath freezes everything it touches. Everything. Including you!', mood: 'surprised', action: 'surprise', hold: 3 },
-    { text: 'Nine tails means nine hundred years old. Be very polite. Bow, maybe?', mood: 'worried', action: 'surprise', hold: 3.4 },
+    { text: 'Its breath freezes everything it touches. Everything. Including you!', mood: 'surprised', action: 'surprise', hold: 3 },
+    { text: 'It is a thousand years old and very grumpy. Be very polite. Bow, maybe?', mood: 'worried', action: 'surprise', hold: 3.4 },
   ],
   'awaken:nature-horn': [
-    { text: 'Stay still… a unicorn’s light only touches those it trusts. It is choosing you.', mood: 'excited', action: 'celebrate', hold: 3.6 },
-    { text: 'Look at the flowers! Everything her light touches comes back to life.', mood: 'excited', action: 'celebrate', hold: 3.2 },
+    { text: 'It is bowing to you! Quick, bow back. It is only polite.', mood: 'excited', action: 'celebrate', hold: 3.4 },
+    { text: 'Look at the flowers! They bloom wherever it bows. Close your hand and it will bow again.', mood: 'excited', action: 'celebrate', hold: 3.8 },
   ],
   'fireflies:hint': [
     { text: 'Cup your hands together, like you’re catching water. The fireflies will come to you!', mood: 'helpful', action: 'point', hold: 4.4 },

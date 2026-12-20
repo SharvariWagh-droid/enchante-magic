@@ -71,10 +71,13 @@ export function resetKingdoms() {
 }
 
 /**
- * The Nature kingdom's procedural alicorn is a work in progress: it is drawn only
- * when the page is opened with ?alicorn (until it is approved, the existing
- * unicorn stays the one everyone sees).
+ * The Nature kingdom's guardian: the great forest reindeer, which walks out of
+ * the trees and bows to you. The procedural alicorn (not approved) can still be
+ * seen by opening the page with ?alicorn.
  */
 export function alicornEnabled() {
   return typeof location !== 'undefined' && new URLSearchParams(location.search).has('alicorn');
+}
+export function guardianKind(): 'alicorn' | 'reindeer' {
+  return alicornEnabled() ? 'alicorn' : 'reindeer';
 }

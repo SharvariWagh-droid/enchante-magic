@@ -21,7 +21,7 @@ import * as THREE from 'three';
 import type { AssetManager } from '../../../gl/assets/AssetManager';
 import { disposeObject3D } from '../../../gl/assets/AssetManager';
 import { rng, type Kingdom, type KingdomQuality } from '../../Kingdom';
-import { alicornEnabled, type KingdomFrame } from '../../worldHost';
+import { guardianKind, type KingdomFrame } from '../../worldHost';
 import { Alicorn, restControl, type AlicornControl } from '../../creatures/alicorn/Alicorn';
 import { glowTexture, growUniforms, instanced, modelParts, motes, patchFoliage, pbrSet, type ModelPart, type Placement } from '../shared';
 
@@ -40,6 +40,11 @@ const EMERGE_S = 1.6;
 /** where the guardian materialises (before the gate) and where it walks to */
 const G_FROM = new THREE.Vector2(-3.7, -7.4);
 const G_TO = new THREE.Vector2(-0.75, -2.1);
+/** the reindeer comes closer than the alicorn did, so you see its bow up close */
+const R_FROM = new THREE.Vector2(-3.4, -5.6);
+const R_TO = new THREE.Vector2(-0.55, 0.7);
+/** where the reindeer walks off to, back into the trees */
+const G_AWAY = new THREE.Vector2(3.6, -9.5);
 
 /** gentle forest floor: a shallow valley along the view, little hills */
 export function groundHeight(x: number, z: number) {
@@ -350,9 +355,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.92, 0.95, 0.85), mossCol * (0.6
     this.flies = motes(Math.round(90 * d), new THREE.Vector3(0, 1.1, -7), new THREE.Vector3(11, 0.9, 11), new THREE.Color(1.3, 2.2, 0.8), 0.09, 0.0, 29);
     s.add(this.pollen, this.flies);
 
-    // ---- the guardian (work in progress: only with ?alicorn)
-    if (!alicornEnabled()) return;
-    const g = new Alicorn();
+    // ---- the guardian: the forest reindeer (the alicorn with ?alicorn)
+    const g = new Alicorn(guardianKind());
     await g.build(q);
     g.object.visible = false;
     s.add(g.object);
@@ -457,6 +461,10 @@ diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.92, 0.95, 0.85), mossCol * (0.6
   private guardianStep(f: KingdomFrame, dt: number, time: number, active: boolean) {
     const a = this.guardian;
     if (!a) return;
+    if (a.kind === 'reindeer') {
+      this.reindeerStep(f, dt, time, active, a);
+      return;
+    }
     if (!active) this.guardianAt = -1;
     if (active && this.guardianAt < 0 && (f.phase === 'emerge' || f.phase === 'flight' || f.phase === 'after')) {
       this.guardianAt = time - (f.phase === 'emerge' ? f.pt : f.phase === 'flight' ? EMERGE_S + f.pt : 99);
@@ -525,6 +533,99 @@ diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.92, 0.95, 0.85), mossCol * (0.6
         cam.position.set(h.x + Math.sin(dbg.orbit) * d, h.y + (dbg.height ?? 0), h.z + Math.cos(dbg.orbit) * d);
         cam.lookAt(h);
       } else cam.lookAt(x, this.gPos.y + (dbg.ty ?? 1.15), z);
+      cam.updateMatrixWorld();
+      if (this.backdrop) this.backdrop.position.copy(cam.position);
+    }
+  }
+
+  /**
+   * The reindeer's appearance, timed from the start of the emerge phase (e, s):
+   *   0–1.4    it materialises in the light between the trees
+   *   0.9–4.3  walks toward you through the ferns, watching you
+   *   4.3–5.2  stops and turns to face you
+   *   5.4–8.2  BOWS: a slow, deep reverence; at the bottom of it light bursts out
+   *            and a ring of flowers blooms around it
+   *   8.2–10   rises and watches you; a closed hand makes it bow again, an open
+   *            palm makes it glow
+   *   10–      turns and walks back into the forest, fading away
+   */
+  private bowed = false;
+  private reindeerStep(f: KingdomFrame, dt: number, time: number, active: boolean, a: Alicorn) {
+    if (!active) {
+      this.guardianAt = -1;
+      this.bowed = false;
+    }
+    if (active && this.guardianAt < 0 && (f.phase === 'emerge' || f.phase === 'flight' || f.phase === 'after')) {
+      this.guardianAt = time - (f.phase === 'emerge' ? f.pt : f.phase === 'flight' ? EMERGE_S + f.pt : 99);
+    }
+    const dbg = this.debug;
+    const e = dbg?.e ?? (this.guardianAt >= 0 ? time - this.guardianAt : -1);
+    a.object.visible = e >= 0 && e < 14.5;
+    if (!a.object.visible) return;
+    const sm = (x: number) => {
+      const t = THREE.MathUtils.clamp(x, 0, 1);
+      return t * t * (3 - 2 * t);
+    };
+    const c = this.ctl;
+    const LEAVE = 10;
+    // walking in, and later away
+    const w = sm((e - 0.9) / 3.4);
+    const w2 = sm((e - LEAVE - 0.6) / 4);
+    const pos = new THREE.Vector2().lerpVectors(R_FROM, R_TO, w).lerp(G_AWAY, w2);
+    const inSpeed = e > 0.9 && e < 4.3 ? (R_TO.distanceTo(R_FROM) / 3.4) * 6 * w * (1 - w) : 0;
+    const outSpeed = e > LEAVE + 0.6 ? (G_AWAY.distanceTo(R_TO) / 4) * 6 * w2 * (1 - w2) : 0;
+    const along = Math.atan2(R_TO.x - R_FROM.x, R_TO.y - R_FROM.y);
+    // facing you, turned a little so the antlers show their full spread
+    const toYou = Math.atan2(this.camera.position.x - pos.x, this.camera.position.z - pos.y) - 0.3;
+    const away = Math.atan2(G_AWAY.x - R_TO.x, G_AWAY.y - R_TO.y);
+    const want = e < 4.3 ? along : e < LEAVE ? toYou : away;
+    let dh = want - this.heading;
+    dh = Math.atan2(Math.sin(dh), Math.cos(dh));
+    this.heading = dbg?.e !== undefined ? want : this.heading + dh * Math.min(1, dt * (e < 1 ? 50 : 2.2));
+    this.gPos.set(pos.x, groundHeight(pos.x, pos.y), pos.y);
+    a.object.position.copy(this.gPos);
+    a.object.rotation.y = this.heading;
+
+    // the bow, and your hand afterwards
+    const palm = dbg ? (dbg.palm ?? null) : f.palm;
+    const near = e > 8.6 && e < LEAVE && palm ? 1 : 0;
+    const open = near && palm?.open ? 1 : 0;
+    const closed = near && !palm?.open ? 1 : 0;
+    const bow = sm((e - 5.4) / 1.1) * (1 - sm((e - 7.4) / 0.9));
+    const k = Math.min(1, dt * 2.5);
+    c.speed = inSpeed + outSpeed;
+    c.rear = 0;
+    c.fly = 0;
+    c.wings = 0;
+    c.flap = 0;
+    const wantBow = Math.max(bow, closed * 0.85);
+    c.bow = dbg?.e !== undefined ? wantBow : c.bow + (wantBow - c.bow) * (bow > 0 ? 1 : k);
+    if (!this.bowed && e > 6.4 && e < 8) {
+      // at the bottom of the bow: light, and a ring of flowers blooming around it
+      this.bowed = true;
+      for (let i = 0; i < 18; i++) {
+        const ang = (i / 18) * Math.PI * 2;
+        const r = 1.1 + Math.random() * 0.5;
+        this.bloomAt(new THREE.Vector3(pos.x + Math.cos(ang) * r, 0, pos.y + Math.sin(ang) * r), time + i * 0.03);
+      }
+    }
+    const burst = Math.exp(-(((e - 6.6) / 0.7) ** 2));
+    c.glow = Math.max(1 - sm((e - 0.6) / 1.6) * 0.75, 0.25 + 0.9 * burst, 0.25 + 0.6 * open);
+    c.reveal = sm(e / 1.4) * (1 - sm((e - 12.4) / 1.8));
+    c.look = palm && this.handPoint && e > 0.5 && e < LEAVE ? this.tmp.copy(this.handPoint).add(new THREE.Vector3(0, 1.2, 0)) : e < LEAVE ? this.camera.position : null;
+    if (dbg?.e !== undefined && !dbg.palm) c.look = this.camera.position;
+    a.update(dbg?.e !== undefined ? 1 / 30 : dt, time, c);
+    if (dbg?.orbit !== undefined) {
+      const d = dbg.dist ?? 5.5;
+      const cam = this.camera;
+      if (dbg.head) {
+        const h = a.headPoint(new THREE.Vector3());
+        cam.position.set(h.x + Math.sin(dbg.orbit) * d, h.y + (dbg.height ?? 0), h.z + Math.cos(dbg.orbit) * d);
+        cam.lookAt(h);
+      } else {
+        cam.position.set(pos.x + Math.sin(dbg.orbit) * d, this.gPos.y + (dbg.height ?? 1.3), pos.y + Math.cos(dbg.orbit) * d);
+        cam.lookAt(pos.x, this.gPos.y + (dbg.ty ?? 1.15), pos.y);
+      }
       cam.updateMatrixWorld();
       if (this.backdrop) this.backdrop.position.copy(cam.position);
     }

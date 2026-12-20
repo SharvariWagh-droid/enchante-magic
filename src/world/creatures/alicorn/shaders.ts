@@ -51,8 +51,17 @@ export interface PatchOptions {
   inner?: number;
   /** a pearly blue-lavender light along the silhouette (strength) */
   rim?: number;
+  /** colour of its magic light (inner glow, rim, the materialising edge); pale blue by default */
+  tint?: [number, number, number];
   /** a fine hair-grain and pearl mottling in the coat */
   grain?: boolean;
+}
+
+/** the magic light's colour as a GLSL vec3, scaled */
+function tint(o: PatchOptions, k: number, fallback: string) {
+  if (!o.tint) return fallback;
+  const [r, g, b] = o.tint;
+  return `vec3(${(r * k).toFixed(3)}, ${(g * k).toFixed(3)}, ${(b * k).toFixed(3)})`;
 }
 
 export function patchCreature(mat: THREE.Material, u: CreatureUniforms, o: PatchOptions) {
@@ -135,9 +144,9 @@ diffuseColor.rgb *= mix(vec3(0.79, 0.82, 1.0), vec3(1.), smoothstep(0.1, 0.8, vR
     fs = fs.replace(
       '#include <emissivemap_fragment>',
       `#include <emissivemap_fragment>
-totalEmissiveRadiance += vec3(0.65, 0.82, 1.7) * 7. * (1. - smoothstep(0., 0.07, crEdge)) * (1. - step(0.999, uReveal));
-${o.inner ? `totalEmissiveRadiance += vec3(0.62, 0.7, 1.0) * uGlow * ${o.inner.toFixed(3)};` : ''}
-${o.rim ? `{ float fr = pow(1. - abs(dot(normalize(vViewPosition), normal)), 3.); totalEmissiveRadiance += vec3(0.5, 0.56, 1.0) * fr * (${o.rim.toFixed(3)} + uGlow * 0.35); }` : ''}
+totalEmissiveRadiance += ${tint(o, 2.6, 'vec3(0.65, 0.82, 1.7)')} * 7. * (1. - smoothstep(0., 0.07, crEdge)) * (1. - step(0.999, uReveal));
+${o.inner ? `totalEmissiveRadiance += ${tint(o, 1, 'vec3(0.62, 0.7, 1.0)')} * uGlow * ${o.inner.toFixed(3)};` : ''}
+${o.rim ? `{ float fr = pow(1. - abs(dot(normalize(vViewPosition), normal)), 3.); totalEmissiveRadiance += ${tint(o, 0.95, 'vec3(0.5, 0.56, 1.0)')} * fr * (${o.rim.toFixed(3)} + uGlow * 0.35); }` : ''}
 ${
   o.horn
     ? `{

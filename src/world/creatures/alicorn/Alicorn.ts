@@ -24,6 +24,13 @@ import { hairGeometry, maneLocks, tailLocks } from './hair';
 import { creatureUniforms, patchCreature } from './shaders';
 import { eyeTexture, hairTexture } from './textures';
 import { Wings } from './wings';
+import { ANTLER_BASE, R_COLORS, R_EYE, R_HI, R_LO, reindeerPrims } from '../reindeer/anatomy';
+import { antlerGeometry } from '../reindeer/antlers';
+
+/** which creature the rig wears: the winged alicorn, or the great forest reindeer (antlers, no wings) */
+export type CreatureKind = 'alicorn' | 'reindeer';
+/** the reindeer's magic light: warm spring gold */
+const SPRING: [number, number, number] = [1.0, 0.86, 0.45];
 
 export interface AlicornControl {
   /** forward speed (m/s) the caller moves it at: drives the walk */
@@ -40,7 +47,17 @@ export interface AlicornControl {
   look: THREE.Vector3 | null;
 }
 
-export const restControl = (): AlicornControl => ({ speed: 0, rear: 0, wings: 0, flap: 0, fly: 0, bow: 0, glow: 0, reveal: 1, look: null });
+export const restControl = (): AlicornControl => ({
+  speed: 0,
+  rear: 0,
+  wings: 0,
+  flap: 0,
+  fly: 0,
+  bow: 0,
+  glow: 0,
+  reveal: 1,
+  look: null,
+});
 
 const COAT: V3 = [0.79, 0.775, 0.86];
 const HOOF: V3 = [0.5, 0.48, 0.56];
@@ -62,7 +79,10 @@ function legCycle(ph: number) {
 }
 
 export class Alicorn {
+  constructor(readonly kind: CreatureKind = 'alicorn') {}
   readonly object = new THREE.Group();
+  /** the reindeer's antler tips (head-bone space) */
+  private antlerTips: { mesh: THREE.Object3D; at: THREE.Vector3 }[] = [];
   /** the body pitches inside the object (rearing) */
   private body = new THREE.Group();
   private bones: THREE.Bone[] = [];
@@ -83,6 +103,11 @@ export class Alicorn {
   private walkPh = 0;
   private walkK = 0;
   private blinkAt = 2;
+  /** the reindeer: when it last came up out of a bow (for a little head toss), and the tail's next flick */
+  private tossAt = -10;
+  private wasBowed = false;
+  private tailFlickAt = 3;
+  private tailFlickStart = -10;
   private blinkStart = -10;
   private cockSide = 0;
   private cockAt = 6;
@@ -98,9 +123,10 @@ export class Alicorn {
 
   async build(q: KingdomQuality) {
     this.shadows = q.shadows;
-    const field = new BodyField(alicornPrims());
+    const deer = this.kind === 'reindeer';
+    const field = new BodyField(deer ? reindeerPrims() : alicornPrims());
     const cell = q.tier >= 2 ? 0.0115 : q.tier === 1 ? 0.014 : 0.019;
-    const m = await meshBody(field, BODY_LO, BODY_HI, cell, [COAT, HOOF, MUZZLE, EAR]);
+    const m = deer ? await meshBody(field, R_LO, R_HI, cell, R_COLORS) : await meshBody(field, BODY_LO, BODY_HI, cell, [COAT, HOOF, MUZZLE, EAR]);
     this.restPos = m.position;
     this.restSkin = m.skinIndex;
 
@@ -139,20 +165,49 @@ export class Alicorn {
     geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(m.skinIndex, 4));
     geo.setAttribute('skinWeight', new THREE.BufferAttribute(m.skinWeight, 4));
     geo.setIndex(new THREE.BufferAttribute(m.index, 1));
-    const coat = new THREE.MeshPhysicalMaterial({
-      vertexColors: true,
-      roughness: 0.52,
-      envMapIntensity: 0.75,
-      sheen: 0.7,
-      sheenRoughness: 0.45,
-      sheenColor: new THREE.Color(0.72, 0.72, 0.98),
-      iridescence: 0.6,
-      iridescenceIOR: 1.32,
-      iridescenceThicknessRange: [240, 540],
-      clearcoat: 0.12,
-      clearcoatRoughness: 0.5,
-    });
-    patchCreature(coat, this.u, { key: 'coat', ao: true, breath: true, stockings: true, inner: 0.18, rim: 0.22, grain: true });
+    const coat = deer
+      ? new THREE.MeshPhysicalMaterial({
+          // a dense, soft winter coat: matte, with a warm sheen where the light grazes it
+          vertexColors: true,
+          roughness: 0.72,
+          envMapIntensity: 0.5,
+          sheen: 0.35,
+          sheenRoughness: 0.5,
+          sheenColor: new THREE.Color(0.55, 0.36, 0.2),
+        })
+      : new THREE.MeshPhysicalMaterial({
+          vertexColors: true,
+          roughness: 0.52,
+          envMapIntensity: 0.75,
+          sheen: 0.7,
+          sheenRoughness: 0.45,
+          sheenColor: new THREE.Color(0.72, 0.72, 0.98),
+          iridescence: 0.6,
+          iridescenceIOR: 1.32,
+          iridescenceThicknessRange: [240, 540],
+          clearcoat: 0.12,
+          clearcoatRoughness: 0.5,
+        });
+    if (deer)
+      patchCreature(coat, this.u, {
+        key: 'deer-coat',
+        ao: true,
+        breath: true,
+        inner: 0.1,
+        rim: 0.14,
+        grain: true,
+        tint: SPRING,
+      });
+    else
+      patchCreature(coat, this.u, {
+        key: 'coat',
+        ao: true,
+        breath: true,
+        stockings: true,
+        inner: 0.18,
+        rim: 0.22,
+        grain: true,
+      });
     const skin = new THREE.SkinnedMesh(geo, coat);
     skin.frustumCulled = false;
     skin.castShadow = q.shadows;
@@ -164,6 +219,80 @@ export class Alicorn {
     this.body.add(skin);
     this.disposables.push(geo, coat);
 
+    const head = this.bones[B.head];
+    const headAt = v3(JOINT.head);
+    if (deer) this.buildAntlers(head, headAt, q.shadows);
+    else this.buildHairAndHorn(field, q, head, headAt);
+
+    // ---- eyes and lids
+    const eyeTex = eyeTexture();
+    // (a deer's eyes: large, dark and gentle)
+    const eyeMat = deer
+      ? new THREE.MeshPhysicalMaterial({
+          color: new THREE.Color(0.02, 0.014, 0.01),
+          roughness: 0.05,
+          clearcoat: 1,
+          clearcoatRoughness: 0.02,
+          envMapIntensity: 2,
+        })
+      : new THREE.MeshPhysicalMaterial({
+          map: eyeTex,
+          roughness: 0.08,
+          clearcoat: 1,
+          clearcoatRoughness: 0.02,
+          envMapIntensity: 1.6,
+        });
+    const er = deer ? 0.021 : 0.0215;
+    const eyeGeo = new THREE.SphereGeometry(er, 28, 18);
+    const lidGeo = new THREE.SphereGeometry(er * 1.107, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2);
+    const lidMat = deer
+      ? new THREE.MeshPhysicalMaterial({
+          color: new THREE.Color(0.11, 0.065, 0.035),
+          roughness: 0.75,
+        })
+      : new THREE.MeshPhysicalMaterial({
+          color: new THREE.Color(0.62, 0.6, 0.68),
+          roughness: 0.55,
+          sheen: 0.6,
+          sheenColor: new THREE.Color(0.7, 0.7, 0.95),
+        });
+    for (const sx of [1, -1]) {
+      const g = new THREE.Group();
+      const at = v3(deer ? R_EYE : EYE);
+      at.x *= sx;
+      g.position.copy(at.sub(headAt));
+      // horse eyes look out to the side and a little forward, along the face
+      const gaze = new THREE.Vector3(0.84 * sx, 0.06, 0.54).normalize();
+      const upv = new THREE.Vector3(0, 1, 0).sub(gaze.clone().multiplyScalar(gaze.y)).normalize();
+      g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(upv, gaze), upv, gaze));
+      const eye = new THREE.Mesh(eyeGeo, eyeMat);
+      g.add(eye);
+      const upper = new THREE.Mesh(lidGeo, lidMat);
+      const lower = new THREE.Mesh(lidGeo, lidMat);
+      lower.rotation.x = Math.PI + 0.42;
+      g.add(upper, lower);
+      this.lids.push(upper);
+      head.add(g);
+    }
+    this.disposables.push(eyeTex, eyeMat, eyeGeo, lidGeo, lidMat);
+
+    // ---- wings: attached at the withers (the alicorn only)
+    if (!deer) {
+      this.wings = new Wings(this.u, coat, q.shadows, field);
+      this.body.add(this.wings.group);
+    }
+
+    // ---- light and sparkles
+    this.light.position.set(0, 1.45, 0.65);
+    if (deer) this.light.color.setRGB(1, 0.85, 0.55);
+    this.body.add(this.light);
+    this.sparkles = new Sparkles(Math.round(900 * Math.max(0.5, q.density)));
+    this.object.add(this.body);
+    void HEAD_DIR;
+  }
+
+  /** the alicorn's mane, forelock, tail and horn */
+  private buildHairAndHorn(field: BodyField, q: KingdomQuality, head: THREE.Bone, headAt: THREE.Vector3) {
     // ---- mane, forelock, tail
     const hairTex = hairTexture();
     const hairMat = new THREE.MeshPhysicalMaterial({
@@ -179,15 +308,24 @@ export class Alicorn {
       iridescenceIOR: 1.3,
       iridescenceThicknessRange: [200, 480],
     });
-    patchCreature(hairMat, this.u, { key: 'hair', hair: true, inner: 0.15, rim: 0.12 });
+    patchCreature(hairMat, this.u, {
+      key: 'hair',
+      hair: true,
+      inner: 0.15,
+      rim: 0.12,
+    });
     const d = q.density;
     const mane = new THREE.SkinnedMesh(hairGeometry(field, maneLocks(field, d)), hairMat);
-    const tailAxis = (p: THREE.Vector3) => new THREE.Vector3(p.x, 0, 0).normalize().add(new THREE.Vector3(0, 0.3, -0.6)).normalize();
+    const tailAxis = (p: THREE.Vector3) =>
+      new THREE.Vector3(p.x, 0, 0)
+        .normalize()
+        .add(new THREE.Vector3(0, 0.3, -0.6))
+        .normalize();
     const tail = new THREE.SkinnedMesh(hairGeometry(field, tailLocks(field, d), tailAxis), hairMat);
     for (const h of [mane, tail]) {
       h.frustumCulled = false;
       h.castShadow = q.shadows;
-      h.bind(this.skeleton, new THREE.Matrix4());
+      h.bind(this.skeleton!, new THREE.Matrix4());
       this.body.add(h);
       this.disposables.push(h.geometry);
     }
@@ -206,9 +344,11 @@ export class Alicorn {
       sheen: 0.4,
       sheenColor: new THREE.Color(0.8, 0.85, 1),
     });
-    const head = this.bones[B.head];
-    const headAt = v3(JOINT.head);
-    patchCreature(hornMat, this.u, { key: 'horn', horn: true, revealOff: v3(HORN_BASE) });
+    patchCreature(hornMat, this.u, {
+      key: 'horn',
+      horn: true,
+      revealOff: v3(HORN_BASE),
+    });
     const horn = new THREE.Mesh(hornGeo, hornMat);
     horn.position.copy(v3(HORN_BASE).sub(headAt));
     horn.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v3(HORN_DIR));
@@ -217,43 +357,39 @@ export class Alicorn {
     this.horn = horn;
     this.hornTipLocal.set(0, 0.42, 0);
     this.disposables.push(hornGeo, hornMat);
+  }
 
-    // ---- eyes and lids
-    const eyeTex = eyeTexture();
-    const eyeMat = new THREE.MeshPhysicalMaterial({ map: eyeTex, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.6 });
-    const eyeGeo = new THREE.SphereGeometry(0.0215, 28, 18);
-    const lidGeo = new THREE.SphereGeometry(0.0238, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2);
-    const lidMat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0.62, 0.6, 0.68), roughness: 0.55, sheen: 0.6, sheenColor: new THREE.Color(0.7, 0.7, 0.95) });
-    for (const sx of [1, -1]) {
-      const g = new THREE.Group();
-      const at = v3(EYE);
-      at.x *= sx;
-      g.position.copy(at.sub(headAt));
-      // horse eyes look out to the side and a little forward, along the face
-      const gaze = new THREE.Vector3(0.84 * sx, 0.06, 0.54).normalize();
-      const upv = new THREE.Vector3(0, 1, 0).sub(gaze.clone().multiplyScalar(gaze.y)).normalize();
-      g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(upv, gaze), upv, gaze));
-      const eye = new THREE.Mesh(eyeGeo, eyeMat);
-      g.add(eye);
-      const upper = new THREE.Mesh(lidGeo, lidMat);
-      const lower = new THREE.Mesh(lidGeo, lidMat);
-      lower.rotation.x = Math.PI + 0.42;
-      g.add(upper, lower);
-      this.lids.push(upper);
-      head.add(g);
+  /** the reindeer's antlers: on the head bone, dissolving in with the body */
+  private buildAntlers(head: THREE.Bone, headAt: THREE.Vector3, shadows: boolean) {
+    const mat = new THREE.MeshPhysicalMaterial({
+      vertexColors: true,
+      roughness: 0.5,
+      sheen: 0.6,
+      sheenRoughness: 0.6,
+      sheenColor: new THREE.Color(0.6, 0.48, 0.32),
+      clearcoat: 0.25,
+      clearcoatRoughness: 0.4,
+    });
+    this.disposables.push(mat);
+    for (const sx of [1, -1] as const) {
+      const { geo, tips } = antlerGeometry(sx);
+      const base = v3(ANTLER_BASE);
+      base.x *= sx;
+      const mk = new THREE.MeshPhysicalMaterial();
+      mk.copy(mat);
+      patchCreature(mk, this.u, {
+        key: `antler${sx}`,
+        revealOff: base,
+        inner: 0.25,
+        tint: SPRING,
+      });
+      const mesh = new THREE.Mesh(geo, mk);
+      mesh.position.copy(base.clone().sub(headAt));
+      mesh.castShadow = shadows;
+      head.add(mesh);
+      for (const at of tips) this.antlerTips.push({ mesh, at });
+      this.disposables.push(geo, mk);
     }
-    this.disposables.push(eyeTex, eyeMat, eyeGeo, lidGeo, lidMat);
-
-    // ---- wings: attached at the withers
-    this.wings = new Wings(this.u, coat, q.shadows, field);
-    this.body.add(this.wings.group);
-
-    // ---- light and sparkles
-    this.light.position.set(0, 1.45, 0.65);
-    this.body.add(this.light);
-    this.sparkles = new Sparkles(Math.round(900 * Math.max(0.5, d)));
-    this.object.add(this.body);
-    void HEAD_DIR;
   }
 
   /** the sparkles live in the world (their trails stay behind as it moves) */
@@ -269,6 +405,10 @@ export class Alicorn {
   }
 
   hornTip(out: THREE.Vector3) {
+    if (this.antlerTips.length) {
+      const t = this.antlerTips[Math.floor(Math.random() * this.antlerTips.length)];
+      return t.mesh.localToWorld(out.copy(t.at));
+    }
     if (!this.horn) return out.set(0, 0, 0);
     return this.horn.localToWorld(out.copy(this.hornTipLocal));
   }
@@ -294,10 +434,42 @@ export class Alicorn {
     const wk = this.walkK;
     if (c.speed > 0.01) this.walkPh = (this.walkPh + dt * (0.55 + c.speed * 0.32)) % 1;
     const legs = [
-      { a: 'shoulderL', b: 'forearmL', c: 'cannonFL', d: 'pasternFL', front: true, off: 0.25, side: -1 },
-      { a: 'shoulderR', b: 'forearmR', c: 'cannonFR', d: 'pasternFR', front: true, off: 0.75, side: 1 },
-      { a: 'thighL', b: 'tibiaL', c: 'cannonHL', d: 'pasternHL', front: false, off: 0, side: -1 },
-      { a: 'thighR', b: 'tibiaR', c: 'cannonHR', d: 'pasternHR', front: false, off: 0.5, side: 1 },
+      {
+        a: 'shoulderL',
+        b: 'forearmL',
+        c: 'cannonFL',
+        d: 'pasternFL',
+        front: true,
+        off: 0.25,
+        side: -1,
+      },
+      {
+        a: 'shoulderR',
+        b: 'forearmR',
+        c: 'cannonFR',
+        d: 'pasternFR',
+        front: true,
+        off: 0.75,
+        side: 1,
+      },
+      {
+        a: 'thighL',
+        b: 'tibiaL',
+        c: 'cannonHL',
+        d: 'pasternHL',
+        front: false,
+        off: 0,
+        side: -1,
+      },
+      {
+        a: 'thighR',
+        b: 'tibiaR',
+        c: 'cannonHR',
+        d: 'pasternHR',
+        front: false,
+        off: 0.5,
+        side: 1,
+      },
     ] as const;
     // the idle: the weight rests on one hind leg while the other is cocked on its toe
     const idle = (1 - wk) * (1 - c.rear) * (1 - c.fly);
@@ -306,19 +478,25 @@ export class Alicorn {
       this.cockAt = t + 5 + Math.random() * 6;
     }
     const steps: number[] = [];
+    // the bow: the alicorn dips its head; the reindeer makes a deep, slow reverence
+    // (left foreleg stretched forward, the right folded under it to kneel, chest
+    // lowered, head and antlers swept down toward you)
+    const deer = this.kind === 'reindeer';
+    const hb = deer ? 0 : c.bow;
+    const db = deer ? smooth(c.bow) : 0;
     legs.forEach((L, i) => {
       const { swing, lift } = legCycle((this.walkPh + L.off) % 1);
       const paw = Math.sin(t * 5.5 + L.side) * 0.5 + 0.5;
       if (L.front) {
-        R(L.a).x = -swing * 0.34 * wk - c.rear * (0.95 + 0.25 * paw) - c.fly * 0.55 - c.bow * (L.side < 0 ? 0.42 : 0);
-        R(L.b).x = -lift * 0.3 * wk - c.rear * 0.2 * paw - c.fly * 0.25;
-        R(L.c).x = lift * 1.25 * wk + c.rear * (1.45 + 0.35 * paw) + c.fly * 1.5 + c.bow * (L.side > 0 ? 0.3 : 0);
-        R(L.d).x = lift * 0.7 * wk + c.rear * 0.6 + c.fly * 0.5;
+        R(L.a).x = -swing * 0.34 * wk - c.rear * (0.95 + 0.25 * paw) - c.fly * 0.55 - hb * (L.side < 0 ? 0.42 : 0) + db * (L.side < 0 ? -0.62 : 0.12);
+        R(L.b).x = -lift * 0.3 * wk - c.rear * 0.2 * paw - c.fly * 0.25 + db * (L.side < 0 ? 0.08 : 0.3);
+        R(L.c).x = lift * 1.25 * wk + c.rear * (1.45 + 0.35 * paw) + c.fly * 1.5 + hb * (L.side > 0 ? 0.3 : 0) + db * (L.side < 0 ? 0.05 : 2.05);
+        R(L.d).x = lift * 0.7 * wk + c.rear * 0.6 + c.fly * 0.5 + db * (L.side < 0 ? -0.15 : 0.55);
       } else {
         const cock = idle * (this.cockSide === (L.side < 0 ? 1 : 2) ? smooth((t - (this.cockAt - 5)) * 1.5) : 0);
-        R(L.a).x = -swing * 0.3 * wk + c.rear * 0.2 + c.fly * 0.55 + cock * 0.05;
+        R(L.a).x = -swing * 0.3 * wk + c.rear * 0.2 + c.fly * 0.55 + cock * 0.05 - db * 0.16;
         R(L.b).x = -lift * 0.55 * wk - c.rear * 0.35 - c.fly * 0.2 - cock * 0.12;
-        R(L.c).x = lift * 0.95 * wk + c.rear * 0.3 + c.fly * 0.75 + cock * 0.32;
+        R(L.c).x = lift * 0.95 * wk + c.rear * 0.3 + c.fly * 0.75 + cock * 0.32 + db * 0.22;
         R(L.d).x = lift * 0.85 * wk + c.fly * 0.6 + cock * 0.55;
       }
       // a hoof touching down
@@ -329,10 +507,10 @@ export class Alicorn {
 
     // ---- body: bob and sway with the walk, weight shifts at rest, rearing
     const root = bn[B.root];
-    root.position.y += -0.022 * wk * (1 - Math.cos(this.walkPh * Math.PI * 4)) * 0.5 - 0.02 * c.bow;
+    root.position.y += -0.022 * wk * (1 - Math.cos(this.walkPh * Math.PI * 4)) * 0.5 - 0.02 * hb - 0.12 * db;
     root.position.x += Math.sin(t * 0.37) * 0.018 * idle + Math.sin(this.walkPh * Math.PI * 2) * 0.012 * wk;
     root.rotation.z = Math.sin(t * 0.37) * 0.012 * idle + Math.sin(this.walkPh * Math.PI * 2) * 0.02 * wk;
-    const pitch = -0.88 * smooth(c.rear) - 0.12 * c.fly + 0.04 * c.bow;
+    const pitch = -0.88 * smooth(c.rear) - 0.12 * c.fly + 0.04 * hb + 0.14 * db;
     const pivot = new THREE.Vector3(0, 0.05, -0.7);
     this.body.rotation.x = pitch;
     this.body.position.copy(pivot).sub(pivot.clone().applyAxisAngle(new THREE.Vector3(1, 0, 0), pitch));
@@ -355,19 +533,42 @@ export class Alicorn {
     R('neck1').y = this.look.x * 0.3;
     R('neck2').y = this.look.x * 0.33;
     R('head').y = this.look.x * 0.37;
-    R('neck1').x = nod + c.bow * 0.42 + c.rear * 0.32 - c.fly * 0.1;
-    R('neck2').x = this.look.y * 0.4 + c.bow * 0.3 + c.rear * 0.12;
-    R('head').x = this.look.y * 0.6 + c.bow * 0.32 + c.rear * 0.22 + nod * 0.5;
+    if (deer) {
+      // a reindeer's liveliness: a curious tilt of the head while it watches you,
+      // and a toss of the antlers as it comes up out of a bow
+      if (db > 0.8) this.wasBowed = true;
+      else if (this.wasBowed && db < 0.15) {
+        this.wasBowed = false;
+        this.tossAt = t;
+      }
+      const ts = t - this.tossAt;
+      const toss = ts > 0 && ts < 1.1 ? Math.sin(ts * Math.PI * 2.6) * Math.exp(-ts * 2.4) : 0;
+      const still = (1 - wk) * (1 - db);
+      R('head').z = (Math.sin(t * 0.47) * 0.1 + Math.sin(t * 1.13 + 2) * 0.035) * still + toss * 0.18;
+      R('neck2').y += toss * 0.22;
+    }
+    R('neck1').x = nod + hb * 0.42 + db * 0.42 + c.rear * 0.32 - c.fly * 0.1;
+    R('neck2').x = this.look.y * 0.4 * (1 - db) + hb * 0.3 + db * 0.22 + c.rear * 0.12;
+    R('head').x = this.look.y * 0.6 * (1 - db) + hb * 0.32 + db * 0.3 + c.rear * 0.22 + nod * 0.5;
     // ears: pricked toward what it watches, flicking now and then
     const flick = (k: number) => Math.max(0, Math.sin(t * 0.9 + k * 2.1)) ** 12 * 0.5;
-    R('earL').y = 0.25 + this.look.x * 0.4 + flick(1);
-    R('earR').y = -0.25 + this.look.x * 0.4 - flick(2);
+    // (a reindeer's ears are busier: they swivel on their own, listening all round)
+    const swivel = (k: number) => (deer ? Math.sin(t * 0.55 + k * 1.7) * 0.22 + flick(k + 3) * 0.6 : 0);
+    R('earL').y = 0.25 + this.look.x * 0.4 + flick(1) + swivel(1);
+    R('earR').y = -0.25 + this.look.x * 0.4 - flick(2) - swivel(2);
     R('earL').x = R('earR').x = 0.18 - c.rear * 0.4 - c.fly * 0.5;
     R('earL').z = -0.12;
     R('earR').z = 0.12;
 
     // ---- tail: a slow swish; lifted when it moves; streaming in flight
-    R('tail0').x = 0.12 + 0.18 * wk + 0.35 * c.rear + 1.2 * c.fly + Math.sin(t * 0.8) * 0.04;
+    // (a deer flicks its short tail up now and then, quick as a blink)
+    if (deer && t > this.tailFlickAt) {
+      this.tailFlickStart = t;
+      this.tailFlickAt = t + 2 + Math.random() * 4;
+    }
+    const tf = (t - this.tailFlickStart) / 0.45;
+    const tailFlick = deer && tf > 0 && tf < 1 ? Math.sin(tf * Math.PI) ** 2 : 0;
+    R('tail0').x = 0.12 + 0.18 * wk + 0.35 * c.rear + 1.2 * c.fly + Math.sin(t * 0.8) * 0.04 - tailFlick * 0.9;
     for (let k = 1; k < 6; k++) {
       const n = `tail${k}` as 'tail1';
       R(n).y = Math.sin(t * 1.25 - k * 0.55) * (0.08 + 0.03 * k) * (1 + wk);
@@ -381,7 +582,9 @@ export class Alicorn {
     }
     const bk = (t - this.blinkStart) / 0.26;
     const blink = bk < 0 || bk > 1 ? 0 : bk < 0.35 ? bk / 0.35 : 1 - (bk - 0.35) / 0.65;
-    for (const lid of this.lids) lid.rotation.x = -0.62 + blink * 1.32;
+    // (the reindeer's eyes are wide open and bright; the alicorn's softly hooded)
+    const [lidOpen, lidClose] = this.kind === 'reindeer' ? [-1.0, 1.7] : [-0.62, 1.32];
+    for (const lid of this.lids) lid.rotation.x = lidOpen + blink * lidClose;
 
     // ---- wings and hair
     const spread = Math.max(c.wings, c.fly);
