@@ -39,6 +39,7 @@ export function SettingsDrawer({ engine, onClose }: { engine: ShowEngine; onClos
   const debug = useShow(engine, (s) => s.debug);
   const perfHud = useShow(engine, (s) => s.perfHud);
   const reducedMotion = useShow(engine, (s) => s.reducedMotion);
+  const cinematic = useShow(engine, (s) => s.cinematic);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
@@ -98,6 +99,18 @@ export function SettingsDrawer({ engine, onClose }: { engine: ShowEngine; onClos
               Reduced motion (no flashes or shakes)
             </button>
           </div>
+        </fieldset>
+        <fieldset className="setting">
+          <legend>Cinematic lighting</legend>
+          <div className="seg">
+            <button className={cinematic ? 'active' : ''} onClick={() => engine.setCinematic(true)}>
+              On: glow, magic light and film grade
+            </button>
+            <button className={!cinematic ? 'active' : ''} onClick={() => engine.setCinematic(false)}>
+              Off (faster)
+            </button>
+          </div>
+          <p className="setting-help">Used on Medium and High effects quality. Low always turns it off.</p>
         </fieldset>
         <fieldset className="setting">
           <legend>Performance meter</legend>

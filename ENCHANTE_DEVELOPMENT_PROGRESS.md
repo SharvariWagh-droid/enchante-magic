@@ -44,6 +44,42 @@ P10 / P8), Pip as a light-being or a refined fairy.
   off screen; credits list 52 rows; AssetManager loads a glTF, shares it between
   two users, disposes the geometry only after the last release.
 
+**R1 cinematic compositor (Dec 20), done:**
+- `src/gl/Compositor.ts`: with **Settings → Cinematic lighting** on (default) and
+  effects quality Medium/High, the whole frame is finished on the GPU. The 2D stage
+  is uploaded as a texture; if 3D objects are on stage they are drawn over it
+  exactly as before and the result copied. Then a bloom pyramid built only from
+  bright, *coloured* light (white walls and skin barely glow); a wide "magic light"
+  spill that tints nearby hands and walls but never washes out the light source
+  itself; and a moonlit film grade (cool midnight shadows, warmth kept where magic
+  light falls, soft highlight roll-off, obsidian vignette, fine grain, dither).
+  High: ½-res, 6-level bloom; Medium: ¼-res, 5 levels; half-float targets if available.
+- Low quality, Cinematic off, no WebGL, a lost GL context or a compositor error
+  all fall back to the old path (2D canvas + transparent 3D layer); the old 2D
+  grade overlay is skipped only while the compositor runs.
+- Files: `src/gl/Compositor.ts` (new), `src/gl/GLLayer.ts`, `src/gl/glHost.ts`,
+  `src/show/ShowEngine.ts` (`cinematic` pref, warm-up of the GL layer),
+  `src/components/SettingsDrawer.tsx` (toggle).
+- Bug found and fixed while testing: when the adaptive render scale shrank the 2D
+  canvas (0.85), three.js kept the old texture storage and the smaller frame
+  appeared in a corner. The stage texture is now rebuilt when the canvas size changes.
+- Tests: tsc, eslint clean; vitest 19 / 127; build OK. Headless captures (hand
+  feed) on vs off for Elements (fire, ice, water legends), Dragon Egg (ascend,
+  boop), butterflies, universe, ritual, hat, fireflies: no page errors, toggle
+  verified (stage canvas hidden only while compositing).
+- Known limitations: performance is NOT verified on a real GPU. In headless
+  software rendering (SwiftShader, CPU) it costs a lot (renderMs 11.8 vs 6.8, fps
+  25 vs 60 there); on a laptop GPU it should be ~1–3 ms, unmeasured. If the
+  laptop drops frames, set Cinematic lighting off or Effects Low. A copy pass
+  (copyTexSubImage) runs only while 3D objects are on stage. ?debug exposes
+  `__enchanteLook` for look tuning.
+- **How to test on the laptop:** Settings → Cinematic lighting On/Off and compare
+  Elements → fire, Dragon Egg, butterflies; press P for the perf HUD and compare
+  fps / renderMs with it on and off.
+
+**Next: R2 design system + shell UI** (midnight blue / obsidian / royal purple /
+antique gold / moonlit silver tokens; top bar, settings, tutorial, welcome).
+
 
 **P14 (Dec 19): the user found the wolf, fox and unicorn cartoonish ("looks like a
 joke"). They are now SPIRIT BEASTS (`BeastGL.ts`, SPIRIT_FS replaces the old skin

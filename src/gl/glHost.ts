@@ -12,12 +12,28 @@ export interface GLFrameInfo {
   dpr: number;
   /** 0 = low … 2 = high */
   tier: number;
+  /** the cinematic compositor is wanted (setting on; it runs on medium and high) */
+  cinematic?: boolean;
+  /** seconds (film grain) */
+  time?: number;
+  /** reduced motion: still grain */
+  still?: boolean;
 }
 
 let stage: HTMLCanvasElement | null = null;
 let frameFn: ((info: GLFrameInfo) => void) | null = null;
 let disposeFn: (() => void) | null = null;
 let loading: Promise<typeof import('./GLLayer')> | null = null;
+let compositing = false;
+
+/** true while the cinematic compositor draws the final picture (the 2D stage is
+ *  then only its input: it skips its own colour grade, which the compositor does) */
+export function glCompositing() {
+  return compositing;
+}
+export function setGLCompositing(on: boolean) {
+  compositing = on;
+}
 
 export function attachGLStage(canvas: HTMLCanvasElement | null) {
   stage = canvas;

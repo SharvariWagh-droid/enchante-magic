@@ -11,7 +11,8 @@
  * swing toward or away from the camera get real perspective.
  */
 import * as THREE from 'three';
-import { glStageCanvas, setGLFrame, type GLFrameInfo } from './glHost';
+import { glStageCanvas, setGLCompositing, setGLFrame, type GLFrameInfo } from './glHost';
+import { Compositor } from './Compositor';
 
 const FOV = 30;
 
@@ -31,8 +32,13 @@ export class GLLayer {
   lost = false;
   private shown = false;
   private sizeKey = '';
+  private readonly stage: HTMLCanvasElement;
+  private compositor: Compositor | null = null;
+  private compositing = false;
+  private compositorFailed = false;
 
   constructor(stage: HTMLCanvasElement) {
+    this.stage = stage;
     const c = document.createElement('canvas');
     c.className = 'stage-gl';
     c.setAttribute('aria-hidden', 'true');
@@ -50,6 +56,9 @@ export class GLLayer {
     c.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
       this.lost = true;
+      // the 2D stage shows again at once (see frame())
+      this.setCompositing(false);
+      this.compositor = null;
     });
     c.addEventListener('webglcontextrestored', () => {
       this.lost = false;
@@ -73,6 +82,32 @@ export class GLLayer {
     // keep the size current even while idle, so the first frame of a new 3D object
     // is already placed on the right stage coordinates
     this.resize(info);
+    // the cinematic compositor: the GL canvas shows the final picture, the 2D stage
+    // becomes its input (low tier and context loss: the plain layered path)
+    const cinematic = !!info.cinematic && info.tier >= 1 && !this.lost && !this.compositorFailed;
+    if (cinematic) {
+      if (!this.compositor) {
+        try {
+          this.compositor = new Compositor(this.renderer, this.stage);
+          // ?debug: the look can be tuned live from the console (window.__enchanteLook)
+          if (new URLSearchParams(location.search).has('debug')) Object.assign(window as unknown as object, { __enchanteLook: this.compositor.look, __enchanteComp: this.compositor, __enchanteGL: this });
+        } catch (err) {
+          console.warn('[enchanté] cinematic compositor unavailable', err);
+          this.compositor = null;
+          this.compositorFailed = true;
+        }
+      }
+      if (this.compositor) {
+        if (!this.shown) {
+          this.canvas.style.display = 'block';
+          this.shown = true;
+        }
+        this.setCompositing(true);
+        this.compositor.render(this.scene, this.camera, { tier: info.tier, time: info.time ?? 0, still: !!info.still });
+        return;
+      }
+    }
+    this.setCompositing(false);
     const active = this.scene.children.length > 0 && !this.lost;
     if (!active) {
       if (this.shown) {
@@ -105,10 +140,26 @@ export class GLLayer {
     const r = this.renderer;
     r.setScissorTest(true);
     r.setScissor(x0, this.h - y1, x1 - x0, y1 - y0); // GL scissor: y from the bottom
+    // the drawing buffer still holds the last picture (with the cinematic compositor,
+    // a whole opaque frame): start the stamp from transparent
+    r.setRenderTarget(null);
+    r.clear(true, true, false);
     r.render(scene, this.camera);
     r.setScissorTest(false);
     const pr = this.pixelRatio;
     return { x: x0, y: y0, w: x1 - x0, h: y1 - y0, sx: x0 * pr, sy: y0 * pr, sw: (x1 - x0) * pr, sh: (y1 - y0) * pr };
+  }
+
+  private setCompositing(on: boolean) {
+    if (on === this.compositing) return;
+    this.compositing = on;
+    setGLCompositing(on);
+    // the 2D stage keeps drawing (it is the compositor's input) but is not shown
+    this.stage.style.opacity = on ? '0' : '';
+    if (!on) {
+      this.compositor?.dispose();
+      this.compositor = null;
+    }
   }
 
   private resize(info: GLFrameInfo) {
@@ -132,6 +183,7 @@ export class GLLayer {
   }
 
   dispose() {
+    this.setCompositing(false);
     this.renderer.dispose();
     this.canvas.remove();
   }

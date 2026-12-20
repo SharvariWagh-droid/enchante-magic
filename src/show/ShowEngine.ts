@@ -16,7 +16,7 @@ import { HandTracker, type RawHand } from '../vision/HandTracker';
 import { PoseTracker } from '../vision/PoseTracker';
 import { type LoadStep, type SegmentationFrame, type VisionCapabilities } from '../vision/VisionEngine';
 import { VisionClient } from '../vision/VisionClient';
-import { attachGLStage, disposeGL, glFrame } from '../gl/glHost';
+import { attachGLStage, disposeGL, glCompositing, glFrame, loadGL } from '../gl/glHost';
 import { MediaAccessError, attachStream, describeMediaError, openCamera, stopStream } from '../vision/camera';
 import { HAND_CONNECTIONS, type HeadState, type TrackedHand } from '../vision/types';
 import { trickInfo } from './tricks';
@@ -84,6 +84,8 @@ export interface ShowState {
   pipVoice: boolean;
   /** less motion: no flashes or shakes (defaults to the OS setting) */
   reducedMotion: boolean;
+  /** the cinematic compositor (bloom, light spill, colour grade) on medium and high */
+  cinematic: boolean;
   fairyLine: string | null;
   /** Pip is showing the gesture demonstration card */
   fairyDemo: boolean;
@@ -230,7 +232,7 @@ export class ShowEngine {
 
   constructor() {
     const settings = loadJSON(SETTINGS_KEY, DEFAULT_GESTURE_SETTINGS);
-    const prefs = loadJSON(PREFS_KEY, { intensity: 'auto' as Intensity, soundOn: true, debug: false, perfHud: false, fairyMode: 'mischief' as FairyMode, pipVoice: true, reducedMotion: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false });
+    const prefs = loadJSON(PREFS_KEY, { intensity: 'auto' as Intensity, soundOn: true, debug: false, perfHud: false, fairyMode: 'mischief' as FairyMode, pipVoice: true, reducedMotion: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false, cinematic: true });
     this.quality = prefs.intensity === 'auto' ? 'high' : prefs.intensity;
     this.handTracker = new HandTracker({ swapHands: settings.swapHands, occlusionGraceMs: THRESHOLDS.occlusionGraceMs });
     this.gestures = new GestureEngine(settings);
@@ -279,6 +281,7 @@ export class ShowEngine {
       fairyMode: prefs.fairyMode === 'guide' ? 'guide' : 'mischief',
       pipVoice: prefs.pipVoice !== false,
       reducedMotion: !!prefs.reducedMotion,
+      cinematic: prefs.cinematic !== false,
       fairyLine: null,
       fairyDemo: false,
       fps: 0,
@@ -317,7 +320,7 @@ export class ShowEngine {
   private savePrefs() {
     const s = this.store.get();
     try {
-      localStorage.setItem(PREFS_KEY, JSON.stringify({ intensity: s.intensity, soundOn: s.soundOn, debug: s.debug, perfHud: s.perfHud, fairyMode: s.fairyMode, pipVoice: s.pipVoice, reducedMotion: s.reducedMotion }));
+      localStorage.setItem(PREFS_KEY, JSON.stringify({ intensity: s.intensity, soundOn: s.soundOn, debug: s.debug, perfHud: s.perfHud, fairyMode: s.fairyMode, pipVoice: s.pipVoice, reducedMotion: s.reducedMotion, cinematic: s.cinematic }));
       localStorage.setItem(SETTINGS_KEY, JSON.stringify(s.settings));
     } catch {
       /* storage unavailable (private mode) */
@@ -380,6 +383,7 @@ export class ShowEngine {
     document.removeEventListener('visibilitychange', this.onVisibility);
     document.addEventListener('visibilitychange', this.onVisibility);
     this.store.set({ phase: 'running' });
+    if (this.store.get().cinematic) this.warmCinematic();
     // paint the realistic fire textures in idle moments, before any spell needs them
     warmFireIdle();
     // her most common lines, fetched ahead while the show is quiet
@@ -549,6 +553,19 @@ export class ShowEngine {
   setReducedMotion(on: boolean) {
     this.store.set({ reducedMotion: on });
     this.savePrefs();
+  }
+
+  /** the cinematic compositor; loads the WebGL layer when turned on */
+  setCinematic(on: boolean) {
+    this.store.set({ cinematic: on });
+    this.savePrefs();
+    if (on) this.warmCinematic();
+  }
+
+  private warmCinematic() {
+    void loadGL()
+      .then((m) => m.getGLLayer())
+      .catch(() => undefined);
   }
 
   /** Pip's spoken voice on/off (captions always show) */
@@ -1213,7 +1230,7 @@ export class ShowEngine {
     const tr0 = performance.now();
     this.ema('logic', tr0 - tl);
     this.render(ctx, trick, cameraLive);
-    glFrame({ w: this.view.w, h: this.view.h, dpr: this.view.dpr, tier: this.quality === 'high' ? 2 : this.quality === 'medium' ? 1 : 0 });
+    glFrame({ w: this.view.w, h: this.view.h, dpr: this.view.dpr, tier: this.quality === 'high' ? 2 : this.quality === 'medium' ? 1 : 0, cinematic: state.cinematic, time: now / 1000, still: state.reducedMotion });
     const tEnd = performance.now();
     this.ema('render', tEnd - tr0);
     this.ema('frame', tEnd - now);
@@ -1368,7 +1385,8 @@ export class ShowEngine {
     // fantasy colour grade + vignette: ONE pre-rendered layer, plain alpha
     // blending (a soft-light pass needs a destination read on the GPU, which
     // is costly over the whole stage on integrated graphics)
-    if (!covered) g.drawImage(this.overlay(), 0, 0, v.w, v.h);
+    // (the cinematic compositor grades the final picture instead)
+    if (!covered && !glCompositing()) g.drawImage(this.overlay(), 0, 0, v.w, v.h);
 
     // scenes behind the performer, then the performer back on top
     let behind = false;
