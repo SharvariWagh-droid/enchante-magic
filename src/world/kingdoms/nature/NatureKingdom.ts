@@ -21,7 +21,8 @@ import * as THREE from 'three';
 import type { AssetManager } from '../../../gl/assets/AssetManager';
 import { disposeObject3D } from '../../../gl/assets/AssetManager';
 import { rng, type Kingdom, type KingdomQuality } from '../../Kingdom';
-import type { KingdomFrame } from '../../worldHost';
+import { alicornEnabled, type KingdomFrame } from '../../worldHost';
+import { Alicorn, restControl, type AlicornControl } from '../../creatures/alicorn/Alicorn';
 import { glowTexture, growUniforms, instanced, modelParts, motes, patchFoliage, pbrSet, type ModelPart, type Placement } from '../shared';
 
 const DIR = '/worlds/nature/';
@@ -34,6 +35,11 @@ const BACK_BOTTOM = -22;
 /** the mist where the 3D ground meets the photo (linear; matches the photo's horizon) */
 const MIST = new THREE.Color(0.33, 0.36, 0.37);
 const SURGE_S = 3.6;
+/** the awakening's emerge phase (natureScene.emergeS) */
+const EMERGE_S = 1.6;
+/** where the guardian materialises (before the gate) and where it walks to */
+const G_FROM = new THREE.Vector2(-3.7, -7.4);
+const G_TO = new THREE.Vector2(-0.75, -2.1);
 
 /** gentle forest floor: a shallow valley along the view, little hills */
 export function groundHeight(x: number, z: number) {
@@ -71,6 +77,15 @@ export class NatureKingdom implements Kingdom {
   private readonly ndc = new THREE.Vector2();
   private readonly tmp = new THREE.Vector3();
   private readonly mtx = new THREE.Matrix4();
+  /** the guardian: an alicorn built in code (creatures/alicorn) */
+  guardian: Alicorn | null = null;
+  private guardianAt = -1;
+  private ctl: AlicornControl = restControl();
+  private heading = 0;
+  private gPos = new THREE.Vector3();
+  private handPoint: THREE.Vector3 | null = null;
+  /** inspection (?debug): pin the guardian's timeline and orbit the camera around it */
+  debug: { e?: number; orbit?: number; dist?: number; height?: number; ty?: number; head?: boolean; palm?: { x: number; y: number; open: boolean } } | null = null;
 
   async load(assets: AssetManager, q: KingdomQuality) {
     const s = this.scene;
@@ -328,6 +343,15 @@ diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.92, 0.95, 0.85), mossCol * (0.6
     this.pollen = motes(Math.round(420 * d), new THREE.Vector3(0, 3, -6), new THREE.Vector3(10, 3, 12), new THREE.Color(1.5, 1.25, 0.7), 0.055, 0.05, 11);
     this.flies = motes(Math.round(90 * d), new THREE.Vector3(0, 1.1, -7), new THREE.Vector3(11, 0.9, 11), new THREE.Color(1.3, 2.2, 0.8), 0.09, 0.0, 29);
     s.add(this.pollen, this.flies);
+
+    // ---- the guardian (work in progress: only with ?alicorn)
+    if (!alicornEnabled()) return;
+    const g = new Alicorn();
+    await g.build(q);
+    g.object.visible = false;
+    s.add(g.object);
+    if (g.particles) s.add(g.particles);
+    this.guardian = g;
   }
 
   update(f: KingdomFrame, dt: number, time: number, aspect: number) {
@@ -376,6 +400,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.92, 0.95, 0.85), mossCol * (0.6
     if (this.backdrop) this.backdrop.position.copy(cam.position);
     cam.updateMatrixWorld();
 
+    this.guardianStep(f, dt, time, active);
+
     // ---- the guardian's gate: light between the trees before it emerges
     const gate = f.phase === 'surge' ? Math.max(0, (f.pt - SURGE_S * 0.45) / (SURGE_S * 0.55)) : f.phase === 'emerge' ? 1 : f.phase === 'flight' ? Math.max(0, 1 - f.pt / 3) : 0;
     const flick = 0.9 + 0.1 * Math.sin(time * 5.3);
@@ -389,6 +415,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.92, 0.95, 0.85), mossCol * (0.6
       this.ndc.set(palm.x * 2 - 1, -(palm.y * 2 - 1));
       this.ray.setFromCamera(this.ndc, cam);
       const hit = this.groundHit(this.ray.ray);
+      this.handPoint = hit;
       if (hit) {
         this.handLight.position.copy(hit).add(this.tmp.set(0, 0.7, 0));
         if (active && f.k > 0.6 && g > 0.5 && time - this.flowerAt > (palm.open ? 0.07 : 0.16)) {
@@ -408,6 +435,92 @@ diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.92, 0.95, 0.85), mossCol * (0.6
       u.uK.value = air;
     }
     this.sun.intensity = 3.2 * (0.35 + 0.65 * e);
+  }
+
+  /**
+   * The guardian's appearance, timed from the start of the emerge phase (e, s):
+   *   0–1.4   it materialises before the gate, shedding light
+   *   0.9–4.3 walks toward you through the ferns, watching you
+   *   4.3–5.1 turns three-quarters to you
+   *   4.9–6.7 rears, wings spread wide, a burst of light
+   *   6.7–8.5 stands with you: follows your hand with its eyes; an open palm lifts its
+   *           wings and its glow, a closed hand makes it bow
+   *   8.3–    takes off: wings beating, legs tucked, climbing away over the trees
+   */
+  private guardianStep(f: KingdomFrame, dt: number, time: number, active: boolean) {
+    const a = this.guardian;
+    if (!a) return;
+    if (!active) this.guardianAt = -1;
+    if (active && this.guardianAt < 0 && (f.phase === 'emerge' || f.phase === 'flight' || f.phase === 'after')) {
+      this.guardianAt = time - (f.phase === 'emerge' ? f.pt : f.phase === 'flight' ? EMERGE_S + f.pt : 99);
+    }
+    const dbg = this.debug;
+    const e = dbg?.e ?? (this.guardianAt >= 0 ? time - this.guardianAt : -1);
+    a.object.visible = e >= 0 && e < 16;
+    if (!a.object.visible) return;
+    const sm = (x: number) => {
+      const t = THREE.MathUtils.clamp(x, 0, 1);
+      return t * t * (3 - 2 * t);
+    };
+    const c = this.ctl;
+    // the walk
+    const w = sm((e - 0.9) / 3.4);
+    const pos = new THREE.Vector2().lerpVectors(G_FROM, G_TO, w);
+    const speed = e > 0.9 && e < 4.3 ? (G_TO.distanceTo(G_FROM) / 3.4) * 6 * w * (1 - w) * 1.0 : 0;
+    // turning: along the path, then three-quarters to the camera, then to the sky
+    const along = Math.atan2(G_TO.x - G_FROM.x, G_TO.y - G_FROM.y);
+    const toYou = Math.atan2(this.camera.position.x - pos.x, this.camera.position.z - pos.y) - 0.62;
+    const away = Math.atan2(1, -1.25);
+    const want = e < 4.3 ? along : e < 8.3 ? toYou : away;
+    let dh = want - this.heading;
+    dh = Math.atan2(Math.sin(dh), Math.cos(dh));
+    this.heading = dbg?.e !== undefined ? want : this.heading + dh * Math.min(1, dt * (e < 1 ? 50 : 2.4));
+    // flight
+    const fly = sm((e - 8.6) / 0.8);
+    const ft = Math.max(0, e - 8.6);
+    const climb = ft * ft * 0.55 + ft * 0.6;
+    const fwd = ft * ft * 0.6 + ft * 0.8;
+    const dir = new THREE.Vector2(Math.sin(away), Math.cos(away));
+    const x = pos.x + dir.x * fwd;
+    const z = pos.y + dir.y * fwd;
+    this.gPos.set(x, groundHeight(x, z) + climb, z);
+    a.object.position.copy(this.gPos);
+    a.object.rotation.y = this.heading;
+
+    // your hand
+    const palm = dbg ? (dbg.palm ?? null) : f.palm;
+    const near = e > 6.4 && e < 8.4 && palm ? 1 : 0;
+    const open = near && palm?.open ? 1 : 0;
+    const closed = near && !palm?.open ? 1 : 0;
+    const k = Math.min(1, dt * 3);
+    const rear = sm((e - 4.9) / 0.6) * (1 - sm((e - 6.1) / 0.6));
+    c.speed = speed;
+    c.rear = rear;
+    c.fly = fly;
+    c.wings += (Math.max(sm((e - 4.6) / 0.5) * (1 - sm((e - 6.8) / 0.7)) * 1, 0.6 * open, sm((e - 8.1) / 0.4)) - c.wings) * (dbg?.e !== undefined ? 1 : k * 1.5);
+    c.flap = Math.max(rear * 0.32, sm((e - 8.3) / 0.4) * 0.95, open * 0.15);
+    c.bow += (closed * (1 - fly) - c.bow) * (dbg?.e !== undefined ? 1 : k);
+    const burst = Math.exp(-(((e - 5.5) / 0.5) ** 2));
+    c.glow = Math.max(1 - sm((e - 0.6) / 1.6) * 0.7, 0.3 + 0.9 * burst, 0.3 + 0.6 * open, 0.55 * fly);
+    c.reveal = sm(e / 1.4) * (1 - sm((e - 11) / 1.6));
+    c.look = palm && this.handPoint && e > 0.5 && e < 8.6 ? this.tmp.copy(this.handPoint).add(new THREE.Vector3(0, 1.2, 0)) : e < 8.4 ? this.camera.position : null;
+    if (dbg?.e !== undefined && !dbg.palm) c.look = this.camera.position;
+    a.update(dbg?.e !== undefined ? 1 / 30 : dt, time, c);
+
+    // the camera follows its flight up into the sky
+    if (fly > 0 && !dbg) this.camera.rotation.x += Math.min(0.3, Math.atan2(climb, 9) * 0.6);
+    if (dbg?.orbit !== undefined) {
+      const d = dbg.dist ?? 5.5;
+      const cam = this.camera;
+      cam.position.set(x + Math.sin(dbg.orbit) * d, this.gPos.y + (dbg.height ?? 1.3), z + Math.cos(dbg.orbit) * d);
+      if (dbg.head) {
+        const h = a.headPoint(new THREE.Vector3());
+        cam.position.set(h.x + Math.sin(dbg.orbit) * d, h.y + (dbg.height ?? 0), h.z + Math.cos(dbg.orbit) * d);
+        cam.lookAt(h);
+      } else cam.lookAt(x, this.gPos.y + (dbg.ty ?? 1.15), z);
+      cam.updateMatrixWorld();
+      if (this.backdrop) this.backdrop.position.copy(cam.position);
+    }
   }
 
   /** where a ray from the camera meets the forest floor (marched; the floor is gentle) */
@@ -449,6 +562,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.92, 0.95, 0.85), mossCol * (0.6
   }
 
   dispose(assets: AssetManager) {
+    this.guardian?.dispose();
+    this.guardian = null;
     // the cached glTF/texture originals are released; our clones are freed here
     const env = this.scene.environment;
     this.scene.environment = null;

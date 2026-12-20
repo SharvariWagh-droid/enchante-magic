@@ -69,3 +69,12 @@ export function resetKingdoms() {
   pending.clear();
   requestFn = null;
 }
+
+/**
+ * The Nature kingdom's procedural alicorn is a work in progress: it is drawn only
+ * when the page is opened with ?alicorn (until it is approved, the existing
+ * unicorn stays the one everyone sees).
+ */
+export function alicornEnabled() {
+  return typeof location !== 'undefined' && new URLSearchParams(location.search).has('alicorn');
+}

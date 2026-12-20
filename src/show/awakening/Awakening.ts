@@ -42,6 +42,8 @@ const SURGE_TEXT: Record<AwakenElement, string> = {
 export class Awakening {
   private scenes: Partial<Record<AwakenElement, AwakenScene>> = { fire: new FireScene(), ice: new IceScene(), water: new WaterScene(), nature: new NatureScene(), lightning: new LightningScene() };
   phase: AwakenPhase = 'idle';
+  /** inspection only (reached through ?debug): the flight phase does not end */
+  debugHold = false;
   private phaseAt = 0;
   private scene: AwakenScene | null = null;
   private castTime = 0;
@@ -235,7 +237,7 @@ export class Awakening {
         if (sc && pt > sc.emergeS) this.go('flight', t);
         break;
       case 'flight':
-        if (sc && pt > sc.flightS) {
+        if (sc && pt > sc.flightS && !this.debugHold) {
           this.go('after', t);
           ctx.fairy({ kind: 'awaken', element: sc.element, beat: 'after' });
         }

@@ -1,0 +1,545 @@
+/**
+ * THE ALICORN: the Nature kingdom's guardian. An original creature, built entirely
+ * in code at load (no external model):
+ *
+ *   body   one seamless skinned surface meshed from an anatomical distance field
+ *          (sdfMesh + anatomy): ribcage, shoulders, hindquarters, an arched neck,
+ *          a refined head with eye sockets and nostrils, four jointed legs, hooves;
+ *          baked ambient occlusion; pearl coat with sheen and iridescence.
+ *   rig    29 bones (spine, neck, head, ears, 4 × 4 leg bones, 6 tail bones),
+ *          animated procedurally: breathing, blinking, head and ear motion,
+ *          weight shifts, a four-beat walk, rearing, bowing, flight.
+ *   horn   a spiralled, pearlescent horn with light running up its grooves.
+ *   eyes   glossy eyes with blinking lids.
+ *   hair   ~500 skinned locks for mane, forelock and tail, draped by the field.
+ *   wings  ~140 individually placed feathers per wing (wings.ts).
+ *   magic  materialisation (dissolve with a glowing edge), inner glow, a light,
+ *          and sparkles shed from the body, the horn, the hooves and the wingtips.
+ */
+import * as THREE from 'three';
+import type { KingdomQuality } from '../../Kingdom';
+import { BodyField, meshBody, type V3 } from '../sdfMesh';
+import { alicornPrims, B, BODY_HI, BODY_LO, BONES, EYE, HEAD_DIR, HORN_BASE, HORN_DIR, JOINT, PARENT } from './anatomy';
+import { hairGeometry, maneLocks, tailLocks } from './hair';
+import { creatureUniforms, patchCreature } from './shaders';
+import { eyeTexture, hairTexture } from './textures';
+import { Wings } from './wings';
+
+export interface AlicornControl {
+  /** forward speed (m/s) the caller moves it at: drives the walk */
+  speed: number;
+  /** 0 … 1 */
+  rear: number;
+  wings: number;
+  flap: number;
+  fly: number;
+  bow: number;
+  glow: number;
+  reveal: number;
+  /** a world point to look at */
+  look: THREE.Vector3 | null;
+}
+
+export const restControl = (): AlicornControl => ({ speed: 0, rear: 0, wings: 0, flap: 0, fly: 0, bow: 0, glow: 0, reveal: 1, look: null });
+
+const COAT: V3 = [0.79, 0.775, 0.86];
+const HOOF: V3 = [0.5, 0.48, 0.56];
+const MUZZLE: V3 = [0.44, 0.4, 0.5];
+const EAR: V3 = [0.62, 0.56, 0.66];
+
+const v3 = (p: V3) => new THREE.Vector3(p[0], p[1], p[2]);
+const smooth = (x: number) => {
+  const t = THREE.MathUtils.clamp(x, 0, 1);
+  return t * t * (3 - 2 * t);
+};
+
+/** one leg's walk cycle: stance (planted, sweeping back) then swing (lifted, forward) */
+function legCycle(ph: number) {
+  const st = 0.62;
+  if (ph < st) return { swing: 1 - 2 * (ph / st), lift: 0 };
+  const u = (ph - st) / (1 - st);
+  return { swing: -1 + 2 * smooth(u), lift: Math.sin(u * Math.PI) };
+}
+
+export class Alicorn {
+  readonly object = new THREE.Group();
+  /** the body pitches inside the object (rearing) */
+  private body = new THREE.Group();
+  private bones: THREE.Bone[] = [];
+  private rest: THREE.Vector3[] = [];
+  private skeleton: THREE.Skeleton | null = null;
+  private skin: THREE.SkinnedMesh | null = null;
+  private u = creatureUniforms();
+  private wings: Wings | null = null;
+  private lids: THREE.Object3D[] = [];
+  private horn: THREE.Mesh | null = null;
+  private hornTipLocal = new THREE.Vector3();
+  private light = new THREE.PointLight(0xc8d8ff, 0, 7, 1.6);
+  private sparkles: Sparkles | null = null;
+  private disposables: { dispose(): void }[] = [];
+  private restPos: Float32Array | null = null;
+  private restSkin: Uint16Array | null = null;
+  // state
+  private walkPh = 0;
+  private walkK = 0;
+  private blinkAt = 2;
+  private blinkStart = -10;
+  private cockSide = 0;
+  private cockAt = 6;
+  private look = new THREE.Vector2();
+  private hoofDown = [true, true, true, true];
+  private shadows = false;
+  private tmp = new THREE.Vector3();
+  private tmpM = new THREE.Matrix4();
+
+  get ready() {
+    return !!this.skin;
+  }
+
+  async build(q: KingdomQuality) {
+    this.shadows = q.shadows;
+    const field = new BodyField(alicornPrims());
+    const cell = q.tier >= 2 ? 0.0115 : q.tier === 1 ? 0.014 : 0.019;
+    const m = await meshBody(field, BODY_LO, BODY_HI, cell, [COAT, HOOF, MUZZLE, EAR]);
+    this.restPos = m.position;
+    this.restSkin = m.skinIndex;
+
+    // ---- skeleton
+    for (const name of BONES) {
+      const b = new THREE.Bone();
+      b.name = name;
+      const par = PARENT[name];
+      const p = v3(JOINT[name]);
+      if (par) p.sub(v3(JOINT[par]));
+      b.position.copy(p);
+      b.rotation.order = 'YXZ';
+      this.bones.push(b);
+      this.rest.push(p.clone());
+    }
+    BONES.forEach((name, i) => {
+      const par = PARENT[name];
+      if (par) this.bones[B[par]].add(this.bones[i]);
+    });
+
+    // ---- the body
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(m.position, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(m.normal, 3));
+    const col = new Float32Array((m.color.length / 4) * 3);
+    const ao = new Float32Array(m.color.length / 4);
+    for (let i = 0; i < ao.length; i++) {
+      col[i * 3] = m.color[i * 4];
+      col[i * 3 + 1] = m.color[i * 4 + 1];
+      col[i * 3 + 2] = m.color[i * 4 + 2];
+      ao[i] = m.color[i * 4 + 3];
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    geo.setAttribute('aAO', new THREE.BufferAttribute(ao, 1));
+    geo.setAttribute('aBreath', new THREE.BufferAttribute(m.breath, 1));
+    geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(m.skinIndex, 4));
+    geo.setAttribute('skinWeight', new THREE.BufferAttribute(m.skinWeight, 4));
+    geo.setIndex(new THREE.BufferAttribute(m.index, 1));
+    const coat = new THREE.MeshPhysicalMaterial({
+      vertexColors: true,
+      roughness: 0.52,
+      envMapIntensity: 0.75,
+      sheen: 0.7,
+      sheenRoughness: 0.45,
+      sheenColor: new THREE.Color(0.72, 0.72, 0.98),
+      iridescence: 0.6,
+      iridescenceIOR: 1.32,
+      iridescenceThicknessRange: [240, 540],
+      clearcoat: 0.12,
+      clearcoatRoughness: 0.5,
+    });
+    patchCreature(coat, this.u, { key: 'coat', ao: true, breath: true, stockings: true, inner: 0.18, rim: 0.22, grain: true });
+    const skin = new THREE.SkinnedMesh(geo, coat);
+    skin.frustumCulled = false;
+    skin.castShadow = q.shadows;
+    skin.receiveShadow = q.shadows;
+    skin.add(this.bones[0]);
+    skin.updateMatrixWorld(true);
+    this.skeleton = new THREE.Skeleton(this.bones);
+    skin.bind(this.skeleton, new THREE.Matrix4());
+    this.body.add(skin);
+    this.disposables.push(geo, coat);
+
+    // ---- mane, forelock, tail
+    const hairTex = hairTexture();
+    const hairMat = new THREE.MeshPhysicalMaterial({
+      vertexColors: true,
+      map: hairTex,
+      alphaTest: 0.38,
+      side: THREE.DoubleSide,
+      roughness: 0.4,
+      sheen: 1,
+      sheenRoughness: 0.3,
+      sheenColor: new THREE.Color(0.85, 0.88, 1),
+      iridescence: 0.5,
+      iridescenceIOR: 1.3,
+      iridescenceThicknessRange: [200, 480],
+    });
+    patchCreature(hairMat, this.u, { key: 'hair', hair: true, inner: 0.15, rim: 0.12 });
+    const d = q.density;
+    const mane = new THREE.SkinnedMesh(hairGeometry(field, maneLocks(field, d)), hairMat);
+    const tailAxis = (p: THREE.Vector3) => new THREE.Vector3(p.x, 0, 0).normalize().add(new THREE.Vector3(0, 0.3, -0.6)).normalize();
+    const tail = new THREE.SkinnedMesh(hairGeometry(field, tailLocks(field, d), tailAxis), hairMat);
+    for (const h of [mane, tail]) {
+      h.frustumCulled = false;
+      h.castShadow = q.shadows;
+      h.bind(this.skeleton, new THREE.Matrix4());
+      this.body.add(h);
+      this.disposables.push(h.geometry);
+    }
+    this.disposables.push(hairMat, hairTex);
+
+    // ---- the horn
+    const hornGeo = hornGeometry();
+    const hornMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color(0.95, 0.93, 0.99),
+      roughness: 0.16,
+      iridescence: 1,
+      iridescenceIOR: 1.75,
+      iridescenceThicknessRange: [280, 820],
+      clearcoat: 1,
+      clearcoatRoughness: 0.06,
+      sheen: 0.4,
+      sheenColor: new THREE.Color(0.8, 0.85, 1),
+    });
+    const head = this.bones[B.head];
+    const headAt = v3(JOINT.head);
+    patchCreature(hornMat, this.u, { key: 'horn', horn: true, revealOff: v3(HORN_BASE) });
+    const horn = new THREE.Mesh(hornGeo, hornMat);
+    horn.position.copy(v3(HORN_BASE).sub(headAt));
+    horn.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v3(HORN_DIR));
+    horn.castShadow = q.shadows;
+    head.add(horn);
+    this.horn = horn;
+    this.hornTipLocal.set(0, 0.42, 0);
+    this.disposables.push(hornGeo, hornMat);
+
+    // ---- eyes and lids
+    const eyeTex = eyeTexture();
+    const eyeMat = new THREE.MeshPhysicalMaterial({ map: eyeTex, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.6 });
+    const eyeGeo = new THREE.SphereGeometry(0.0215, 28, 18);
+    const lidGeo = new THREE.SphereGeometry(0.0238, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2);
+    const lidMat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0.62, 0.6, 0.68), roughness: 0.55, sheen: 0.6, sheenColor: new THREE.Color(0.7, 0.7, 0.95) });
+    for (const sx of [1, -1]) {
+      const g = new THREE.Group();
+      const at = v3(EYE);
+      at.x *= sx;
+      g.position.copy(at.sub(headAt));
+      // horse eyes look out to the side and a little forward, along the face
+      const gaze = new THREE.Vector3(0.84 * sx, 0.06, 0.54).normalize();
+      const upv = new THREE.Vector3(0, 1, 0).sub(gaze.clone().multiplyScalar(gaze.y)).normalize();
+      g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(upv, gaze), upv, gaze));
+      const eye = new THREE.Mesh(eyeGeo, eyeMat);
+      g.add(eye);
+      const upper = new THREE.Mesh(lidGeo, lidMat);
+      const lower = new THREE.Mesh(lidGeo, lidMat);
+      lower.rotation.x = Math.PI + 0.42;
+      g.add(upper, lower);
+      this.lids.push(upper);
+      head.add(g);
+    }
+    this.disposables.push(eyeTex, eyeMat, eyeGeo, lidGeo, lidMat);
+
+    // ---- wings: attached at the withers
+    this.wings = new Wings(this.u, coat, q.shadows, field);
+    this.body.add(this.wings.group);
+
+    // ---- light and sparkles
+    this.light.position.set(0, 1.45, 0.65);
+    this.body.add(this.light);
+    this.sparkles = new Sparkles(Math.round(900 * Math.max(0.5, d)));
+    this.object.add(this.body);
+    void HEAD_DIR;
+  }
+
+  /** the sparkles live in the world (their trails stay behind as it moves) */
+  get particles() {
+    return this.sparkles?.points ?? null;
+  }
+
+  /** the middle of the face (for close-ups) */
+  headPoint(out: THREE.Vector3) {
+    const h = this.bones[B.head];
+    if (!h) return out.set(0, 0, 0);
+    return h.localToWorld(out.set(0, -0.15, 0.17));
+  }
+
+  hornTip(out: THREE.Vector3) {
+    if (!this.horn) return out.set(0, 0, 0);
+    return this.horn.localToWorld(out.copy(this.hornTipLocal));
+  }
+
+  update(dt: number, t: number, c: AlicornControl) {
+    if (!this.skin && !this.skeleton) return;
+    const bn = this.bones;
+    const u = this.u;
+    u.uTime.value = t;
+    u.uReveal.value = c.reveal;
+    u.uGlow.value = c.glow;
+    const exert = Math.max(c.rear, c.fly, this.walkK * 0.4);
+    u.uBreath.value = (0.007 + 0.01 * exert) * Math.sin(t * ((Math.PI * 2) / (3.6 - 1.6 * exert)));
+    for (let i = 0; i < bn.length; i++) {
+      bn[i].position.copy(this.rest[i]);
+      bn[i].rotation.set(0, 0, 0);
+    }
+    const R = (name: keyof typeof B) => bn[B[name]].rotation;
+
+    // ---- gait
+    const wantWalk = THREE.MathUtils.clamp(c.speed / 1.4, 0, 1) * (1 - c.fly) * (1 - c.rear);
+    this.walkK += (wantWalk - this.walkK) * Math.min(1, dt * 4);
+    const wk = this.walkK;
+    if (c.speed > 0.01) this.walkPh = (this.walkPh + dt * (0.55 + c.speed * 0.32)) % 1;
+    const legs = [
+      { a: 'shoulderL', b: 'forearmL', c: 'cannonFL', d: 'pasternFL', front: true, off: 0.25, side: -1 },
+      { a: 'shoulderR', b: 'forearmR', c: 'cannonFR', d: 'pasternFR', front: true, off: 0.75, side: 1 },
+      { a: 'thighL', b: 'tibiaL', c: 'cannonHL', d: 'pasternHL', front: false, off: 0, side: -1 },
+      { a: 'thighR', b: 'tibiaR', c: 'cannonHR', d: 'pasternHR', front: false, off: 0.5, side: 1 },
+    ] as const;
+    // the idle: the weight rests on one hind leg while the other is cocked on its toe
+    const idle = (1 - wk) * (1 - c.rear) * (1 - c.fly);
+    if (t > this.cockAt) {
+      this.cockSide = this.cockSide === 0 ? (Math.random() < 0.5 ? 1 : 2) : 0;
+      this.cockAt = t + 5 + Math.random() * 6;
+    }
+    const steps: number[] = [];
+    legs.forEach((L, i) => {
+      const { swing, lift } = legCycle((this.walkPh + L.off) % 1);
+      const paw = Math.sin(t * 5.5 + L.side) * 0.5 + 0.5;
+      if (L.front) {
+        R(L.a).x = -swing * 0.34 * wk - c.rear * (0.95 + 0.25 * paw) - c.fly * 0.55 - c.bow * (L.side < 0 ? 0.42 : 0);
+        R(L.b).x = -lift * 0.3 * wk - c.rear * 0.2 * paw - c.fly * 0.25;
+        R(L.c).x = lift * 1.25 * wk + c.rear * (1.45 + 0.35 * paw) + c.fly * 1.5 + c.bow * (L.side > 0 ? 0.3 : 0);
+        R(L.d).x = lift * 0.7 * wk + c.rear * 0.6 + c.fly * 0.5;
+      } else {
+        const cock = idle * (this.cockSide === (L.side < 0 ? 1 : 2) ? smooth((t - (this.cockAt - 5)) * 1.5) : 0);
+        R(L.a).x = -swing * 0.3 * wk + c.rear * 0.2 + c.fly * 0.55 + cock * 0.05;
+        R(L.b).x = -lift * 0.55 * wk - c.rear * 0.35 - c.fly * 0.2 - cock * 0.12;
+        R(L.c).x = lift * 0.95 * wk + c.rear * 0.3 + c.fly * 0.75 + cock * 0.32;
+        R(L.d).x = lift * 0.85 * wk + c.fly * 0.6 + cock * 0.55;
+      }
+      // a hoof touching down
+      const down = lift < 0.05;
+      if (down && !this.hoofDown[i] && wk > 0.3) steps.push(i);
+      this.hoofDown[i] = down;
+    });
+
+    // ---- body: bob and sway with the walk, weight shifts at rest, rearing
+    const root = bn[B.root];
+    root.position.y += -0.022 * wk * (1 - Math.cos(this.walkPh * Math.PI * 4)) * 0.5 - 0.02 * c.bow;
+    root.position.x += Math.sin(t * 0.37) * 0.018 * idle + Math.sin(this.walkPh * Math.PI * 2) * 0.012 * wk;
+    root.rotation.z = Math.sin(t * 0.37) * 0.012 * idle + Math.sin(this.walkPh * Math.PI * 2) * 0.02 * wk;
+    const pitch = -0.88 * smooth(c.rear) - 0.12 * c.fly + 0.04 * c.bow;
+    const pivot = new THREE.Vector3(0, 0.05, -0.7);
+    this.body.rotation.x = pitch;
+    this.body.position.copy(pivot).sub(pivot.clone().applyAxisAngle(new THREE.Vector3(1, 0, 0), pitch));
+
+    // ---- neck and head: idle looking about, the walk's nod, looking at things
+    let yaw = Math.sin(t * 0.23) * 0.14 + Math.sin(t * 0.61 + 1) * 0.06;
+    let pit = Math.sin(t * 0.4) * 0.05;
+    if (c.look) {
+      this.body.updateWorldMatrix(true, false);
+      const local = this.body.worldToLocal(this.tmp.copy(c.look));
+      const dx = local.x - JOINT.head[0];
+      const dy = local.y - JOINT.head[1];
+      const dz = local.z - JOINT.head[2];
+      yaw = THREE.MathUtils.clamp(Math.atan2(dx, dz), -1.05, 1.05) + yaw * 0.3;
+      pit = THREE.MathUtils.clamp(-Math.atan2(dy, Math.hypot(dx, dz)) * 0.7, -0.45, 0.4);
+    }
+    this.look.x += (yaw - this.look.x) * Math.min(1, dt * 2.4);
+    this.look.y += (pit - this.look.y) * Math.min(1, dt * 2.4);
+    const nod = Math.sin(this.walkPh * Math.PI * 4) * 0.06 * wk;
+    R('neck1').y = this.look.x * 0.3;
+    R('neck2').y = this.look.x * 0.33;
+    R('head').y = this.look.x * 0.37;
+    R('neck1').x = nod + c.bow * 0.42 + c.rear * 0.32 - c.fly * 0.1;
+    R('neck2').x = this.look.y * 0.4 + c.bow * 0.3 + c.rear * 0.12;
+    R('head').x = this.look.y * 0.6 + c.bow * 0.32 + c.rear * 0.22 + nod * 0.5;
+    // ears: pricked toward what it watches, flicking now and then
+    const flick = (k: number) => Math.max(0, Math.sin(t * 0.9 + k * 2.1)) ** 12 * 0.5;
+    R('earL').y = 0.25 + this.look.x * 0.4 + flick(1);
+    R('earR').y = -0.25 + this.look.x * 0.4 - flick(2);
+    R('earL').x = R('earR').x = 0.18 - c.rear * 0.4 - c.fly * 0.5;
+    R('earL').z = -0.12;
+    R('earR').z = 0.12;
+
+    // ---- tail: a slow swish; lifted when it moves; streaming in flight
+    R('tail0').x = 0.12 + 0.18 * wk + 0.35 * c.rear + 1.2 * c.fly + Math.sin(t * 0.8) * 0.04;
+    for (let k = 1; k < 6; k++) {
+      const n = `tail${k}` as 'tail1';
+      R(n).y = Math.sin(t * 1.25 - k * 0.55) * (0.08 + 0.03 * k) * (1 + wk);
+      R(n).x = c.fly * 0.08 - c.rear * 0.05;
+    }
+
+    // ---- blinking: a quick close and a slower open, every few seconds
+    if (t > this.blinkAt) {
+      this.blinkStart = t;
+      this.blinkAt = t + 2.2 + Math.random() * 4.5;
+    }
+    const bk = (t - this.blinkStart) / 0.26;
+    const blink = bk < 0 || bk > 1 ? 0 : bk < 0.35 ? bk / 0.35 : 1 - (bk - 0.35) / 0.65;
+    for (const lid of this.lids) lid.rotation.x = -0.62 + blink * 1.32;
+
+    // ---- wings and hair
+    const spread = Math.max(c.wings, c.fly);
+    this.wings?.update(dt, { spread, flap: c.flap, rate: 1.15 + 0.4 * c.flap });
+    u.uStream.value.set(0, 0.12 * c.fly + 0.06 * c.rear, -0.42 * c.fly - 0.07 * wk - 0.14 * c.rear);
+    if (this.skin === null) this.skin = this.body.children.find((o) => (o as THREE.SkinnedMesh).isSkinnedMesh) as THREE.SkinnedMesh;
+    const castShadow = this.shadows && c.reveal > 0.6;
+    this.body.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh) o.castShadow = castShadow;
+    });
+
+    // ---- light and sparkles
+    this.light.intensity = 9 * c.glow * c.reveal;
+    this.object.updateMatrixWorld(true);
+    const sp = this.sparkles;
+    if (sp) {
+      sp.time = t;
+      const shed = (n: number, from: () => THREE.Vector3, vel: number, life: number) => {
+        let k = n * dt;
+        while (k > 0) {
+          if (k >= 1 || Math.random() < k) sp.emit(from(), vel, life, t);
+          k -= 1;
+        }
+      };
+      const revealing = c.reveal > 0.02 && c.reveal < 0.99 ? 1 : 0;
+      shed(170 * c.glow + 320 * revealing, () => this.randomSkinPoint(), 0.25, 2.2);
+      shed(40 * c.glow, () => this.hornTip(new THREE.Vector3()), 0.18, 1.6);
+      if (c.flap > 0.2 && this.wings) {
+        for (const tip of this.wings.tips) shed(60 * c.flap, () => this.body.localToWorld(tip.clone()), 0.12, 2.6);
+      }
+      for (const i of steps) {
+        const L = legs[i];
+        const hoof = bn[B[L.d]];
+        for (let n = 0; n < 14; n++) sp.emit(hoof.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3((Math.random() - 0.5) * 0.15, -0.12, (Math.random() - 0.5) * 0.15)), 0.35, 1.4, t);
+      }
+      sp.update();
+    }
+  }
+
+  /** a random point on the skin, where the skeleton has it now */
+  private randomSkinPoint() {
+    const P = this.restPos!;
+    const S = this.restSkin!;
+    const i = Math.floor(Math.random() * (P.length / 3));
+    const b = S[i * 4];
+    const bone = this.bones[b];
+    this.tmpM.multiplyMatrices(bone.matrixWorld, this.skeleton!.boneInverses[b]);
+    return new THREE.Vector3(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]).applyMatrix4(this.tmpM);
+  }
+
+  dispose() {
+    this.wings?.dispose();
+    this.sparkles?.dispose();
+    this.skeleton?.dispose();
+    for (const d of this.disposables) d.dispose();
+    this.disposables = [];
+    this.object.removeFromParent();
+    this.sparkles?.points.removeFromParent();
+  }
+}
+
+/** a spiralled horn: two twisted ridges, 4½ turns, tapering to a fine point (uv: around, along) */
+function hornGeometry() {
+  const radial = 32;
+  const rings = 90;
+  const L = 0.42;
+  const R0 = 0.033;
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const idx: number[] = [];
+  for (let j = 0; j <= rings; j++) {
+    const s = j / rings;
+    for (let i = 0; i <= radial; i++) {
+      const a = (i / radial) * Math.PI * 2;
+      const ridge = 1 + 0.15 * Math.sin(2 * a + s * Math.PI * 2 * 4.5) * (1 - s * 0.6);
+      const r = (R0 * (1 - s) ** 0.85 + 0.0012) * ridge;
+      pos.push(Math.cos(a) * r, s * L - 0.02, Math.sin(a) * r);
+      uv.push(i / radial, s);
+    }
+  }
+  for (let j = 0; j < rings; j++) {
+    for (let i = 0; i < radial; i++) {
+      const a = j * (radial + 1) + i;
+      const b = a + radial + 1;
+      idx.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+/** world-space sparkles: a ring buffer, animated on the GPU */
+class Sparkles {
+  readonly points: THREE.Points;
+  time = 0;
+  private next = 0;
+  private dirty = false;
+  private geo = new THREE.BufferGeometry();
+  private mat: THREE.ShaderMaterial;
+  constructor(private n: number) {
+    this.geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    this.geo.setAttribute('aVel', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    this.geo.setAttribute('aBorn', new THREE.BufferAttribute(new Float32Array(n).fill(-1e3), 1));
+    this.geo.setAttribute('aLife', new THREE.BufferAttribute(new Float32Array(n).fill(1), 1));
+    this.mat = new THREE.ShaderMaterial({
+      uniforms: { uTime: { value: 0 } },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      vertexShader: /* glsl */ `
+        uniform float uTime;
+        attribute vec3 aVel; attribute float aBorn; attribute float aLife;
+        varying float vA; varying float vHue;
+        void main() {
+          float age = uTime - aBorn;
+          float k = age / aLife;
+          vA = k < 0. || k > 1. ? 0. : (1. - k) * smoothstep(0., 0.08, k) * (0.6 + 0.4 * sin(age * 18. + aBorn * 7.));
+          vHue = fract(aBorn * 3.17);
+          vec3 p = position + aVel * age + vec3(0., 0.12 * age * age, 0.);
+          vec4 mv = modelViewMatrix * vec4(p, 1.);
+          gl_Position = projectionMatrix * mv;
+          gl_PointSize = (0.05 * (1.2 - k)) * 500. / -mv.z;
+        }`,
+      fragmentShader: /* glsl */ `
+        varying float vA; varying float vHue;
+        void main() {
+          vec2 d = gl_PointCoord - .5;
+          float r = length(d);
+          float star = max(0., 1. - r * 2.) + max(0., 1. - abs(d.x) * 14.) * max(0., 1. - abs(d.y) * 2.2) * .6 + max(0., 1. - abs(d.y) * 14.) * max(0., 1. - abs(d.x) * 2.2) * .6;
+          vec3 c = mix(vec3(0.75, 0.85, 1.6), vec3(1.25, 0.95, 1.6), vHue);
+          gl_FragColor = vec4(c * star * vA * 1.6, 1.);
+          if (vA * star < 0.003) discard;
+        }`,
+    });
+    this.points = new THREE.Points(this.geo, this.mat);
+    this.points.frustumCulled = false;
+  }
+  emit(at: THREE.Vector3, vel: number, life: number, t: number) {
+    const i = this.next++ % this.n;
+    (this.geo.attributes.position as THREE.BufferAttribute).setXYZ(i, at.x, at.y, at.z);
+    (this.geo.attributes.aVel as THREE.BufferAttribute).setXYZ(i, (Math.random() - 0.5) * vel, Math.random() * vel * 0.8, (Math.random() - 0.5) * vel);
+    (this.geo.attributes.aBorn as THREE.BufferAttribute).setX(i, t);
+    (this.geo.attributes.aLife as THREE.BufferAttribute).setX(i, life * (0.6 + Math.random() * 0.6));
+    this.dirty = true;
+  }
+  update() {
+    this.mat.uniforms.uTime.value = this.time;
+    if (this.dirty) {
+      for (const k of ['position', 'aVel', 'aBorn', 'aLife']) this.geo.attributes[k].needsUpdate = true;
+      this.dirty = false;
+    }
+  }
+  dispose() {
+    this.geo.dispose();
+    this.mat.dispose();
+  }
+}

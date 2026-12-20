@@ -14,6 +14,7 @@ import { glowSprite, leafSprite, petalSprite } from '../../effects/sprites';
 import { riseAmount, type PalmTrail } from './motion';
 import type { AwakenFrame, AwakenScene } from './types';
 import { BeastLink, preloadBeastGL } from '../../gl/beast/beastLink';
+import { alicornEnabled } from '../../world/worldHost';
 
 const TAU = Math.PI * 2;
 const hash = (i: number) => {
@@ -319,7 +320,14 @@ export class NatureScene implements AwakenScene {
     const { ctx, env, phase, pt } = f;
     const v = ctx.view;
     const t = ctx.t / 1000;
-    if (phase === 'emerge' || phase === 'flight') {
+    if ((phase === 'emerge' || phase === 'flight') && f.kingdom > 0.02 && alicornEnabled()) {
+      // the 3D kingdom has its own guardian (the alicorn, drawn in the world): the
+      // painted and GL creatures stand aside; they remain the fallback without it
+      if (this.uni) {
+        this.uni.dispose();
+        this.uni = null;
+      }
+    } else if (phase === 'emerge' || phase === 'flight') {
       const e = phase === 'emerge' ? pt : this.emergeS + pt;
       const p = this.pose(f, e);
       this.uni ??= new BeastLink('unicorn');
