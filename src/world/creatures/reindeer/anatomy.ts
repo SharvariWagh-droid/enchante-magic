@@ -62,7 +62,7 @@ function hoof(x: number, fet: V3, cor: V3, ground: V3, bone: BoneName): Prim[] {
   ];
 }
 
-function frontLeg(s: 1 | -1): Prim[] {
+function frontLeg(s: 1 | -1, slim = false): Prim[] {
   const L = s < 0 ? 'L' : 'R';
   const x = (v: number) => v * s;
   const sh = `shoulder${L}` as BoneName;
@@ -74,8 +74,8 @@ function frontLeg(s: 1 | -1): Prim[] {
   const fet: V3 = [x(0.16), 0.18, 0.48];
   const cor: V3 = [x(0.16), 0.07, 0.53];
   return [
-    el([x(0.165), 1.33, 0.45], [0.075, 0.12, 0.24], [0, 0.82, -0.57], sh, 0.09, { soft: 0.12 }),
-    el([x(0.18), 1.08, 0.5], [0.075, 0.115, 0.105], [0, -0.7, -0.7], sh, 0.08, {
+    el([x(slim ? 0.15 : 0.165), 1.33, 0.45], slim ? [0.058, 0.1, 0.22] : [0.075, 0.12, 0.24], [0, 0.82, -0.57], sh, slim ? 0.07 : 0.09, { soft: 0.12 }),
+    el([x(slim ? 0.16 : 0.18), 1.08, 0.5], slim ? [0.058, 0.095, 0.09] : [0.075, 0.115, 0.105], [0, -0.7, -0.7], sh, slim ? 0.06 : 0.08, {
       soft: 0.1,
     }),
     rc(elbow, knee, 0.07, 0.035, fa, 0.05, { soft: 0.07 }),
@@ -89,7 +89,7 @@ function frontLeg(s: 1 | -1): Prim[] {
   ];
 }
 
-function hindLeg(s: 1 | -1): Prim[] {
+function hindLeg(s: 1 | -1, slim = false): Prim[] {
   const L = s < 0 ? 'L' : 'R';
   const x = (v: number) => v * s;
   const th = `thigh${L}` as BoneName;
@@ -101,7 +101,7 @@ function hindLeg(s: 1 | -1): Prim[] {
   const fet: V3 = [x(0.16), 0.19, -0.72];
   const cor: V3 = [x(0.16), 0.07, -0.67];
   return [
-    el([x(0.165), 1.15, -0.6], [0.092, 0.24, 0.215], [0, -0.9, 0.2], th, 0.1, {
+    el([x(0.165), 1.15, -0.6], slim ? [0.08, 0.22, 0.2] : [0.092, 0.24, 0.215], [0, -0.9, 0.2], th, slim ? 0.08 : 0.1, {
       soft: 0.14,
     }),
     rc(stifle, hock, 0.07, 0.036, tb, 0.06, { soft: 0.08 }),
@@ -123,7 +123,7 @@ export function reindeerPrims(style: 'reindeer' | 'aurelia' = 'reindeer'): Prim[
   const EYE = R_EYE;
   return [
     // ---- trunk: deep and strong, a level back
-    el([0, 1.26, 0.2], [0.21, 0.3, 0.46], [0, 0, 1], 'chest', 0.12, {
+    el([0, 1.26, 0.2], aur ? [0.19, 0.28, 0.46] : [0.21, 0.3, 0.46], [0, 0, 1], 'chest', 0.12, {
       soft: 0.2,
       breath: 1,
     }),
@@ -131,7 +131,7 @@ export function reindeerPrims(style: 'reindeer' | 'aurelia' = 'reindeer'): Prim[
       soft: 0.2,
       breath: 0.5,
     }),
-    el([0, 1.15, 0.5], [0.175, 0.27, 0.19], [0, 0.2, 1], 'chest', 0.1, {
+    el([0, 1.15, 0.5], aur ? [0.145, 0.22, 0.16] : [0.175, 0.27, 0.19], [0, 0.2, 1], 'chest', aur ? 0.07 : 0.1, {
       soft: 0.15,
     }),
     el([0, 1.09, 0.06], [0.13, 0.1, 0.36], [0, 0, 1], 'root', 0.12, {
@@ -166,17 +166,17 @@ export function reindeerPrims(style: 'reindeer' | 'aurelia' = 'reindeer'): Prim[
       mat: 4,
     }),
 
-    // ---- neck: thick and muscular, carried high
-    el([0, 1.46, 0.62], [0.145, 0.26, 0.16], [0, 0.62, 0.78], 'neck1', 0.1, {
+    // ---- neck: thick and muscular, carried high (AURELIA's: long and slender)
+    el([0, 1.46, 0.62], aur ? [0.088, 0.15, 0.17] : [0.145, 0.26, 0.16], [0, 0.62, 0.78], 'neck1', aur ? 0.06 : 0.1, {
       soft: 0.14,
     }),
-    el([0, 1.67, 0.77], [0.105, 0.22, 0.125], [0, 0.8, 0.6], 'neck1', 0.09, {
+    el([0, 1.67, 0.77], aur ? [0.066, 0.115, 0.14] : [0.105, 0.22, 0.125], [0, 0.8, 0.6], 'neck1', aur ? 0.05 : 0.09, {
       soft: 0.12,
     }),
-    el([0, 1.88, 0.92], [0.088, 0.18, 0.1], [0, 0.82, 0.57], 'neck2', 0.08, {
+    el([0, 1.88, 0.92], aur ? [0.058, 0.095, 0.11] : [0.088, 0.18, 0.1], [0, 0.82, 0.57], 'neck2', aur ? 0.05 : 0.08, {
       soft: 0.12,
     }),
-    rc([0, 1.58, 0.56], [0, 2.06, 0.99], 0.07, 0.05, 'neck2', 0.08, {
+    rc([0, 1.58, 0.56], [0, 2.06, 0.99], aur ? 0.055 : 0.07, aur ? 0.042 : 0.05, 'neck2', aur ? 0.05 : 0.08, {
       soft: 0.1,
     }),
     // the ruff: long cream hair hanging under the throat and down the chest
@@ -228,10 +228,10 @@ export function reindeerPrims(style: 'reindeer' | 'aurelia' = 'reindeer'): Prim[
     hollow(mirror(EYE), aur ? 0.025 : 0.021, 'head', 0.014),
     hollow(hp(0.45 * m, -0.01, 0.03 * m), 0.014, 'head', 0.01),
     hollow(hp(0.45 * m, -0.01, -0.03 * m), 0.014, 'head', 0.01),
-    ...frontLeg(1),
-    ...frontLeg(-1),
-    ...hindLeg(1),
-    ...hindLeg(-1),
+    ...frontLeg(1, aur),
+    ...frontLeg(-1, aur),
+    ...hindLeg(1, aur),
+    ...hindLeg(-1, aur),
   ];
 }
 

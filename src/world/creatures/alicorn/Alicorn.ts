@@ -538,7 +538,7 @@ export class Alicorn {
     head.add(brow);
     const breast = jewel(0.034);
     const neck = this.bones[B.neck1];
-    breast.position.copy(new THREE.Vector3(0, 1.4, 0.9).sub(v3(JOINT.neck1)));
+    breast.position.copy(new THREE.Vector3(0, 1.36, 0.76).sub(v3(JOINT.neck1)));
     breast.rotation.x = -0.35;
     neck.add(breast);
   }

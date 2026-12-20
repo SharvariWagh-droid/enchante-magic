@@ -43,8 +43,8 @@ void main() {
   float body = 1. - smoothstep(0.0, 0.06, p.x);
   vec3 gold = vec3(1.0, 0.8, 0.4);
   vec3 pink = vec3(1.0, 0.62, 0.82);
-  vec3 col = mix(gold, pink, vHue) * (0.6 + 1.2 * edge) + vec3(1.) * body * 0.4;
-  float a = (shape * (0.35 + 0.65 * edge) + body * 0.5) * vA;
+  vec3 col = mix(gold, pink, vHue) * (0.75 + 0.35 * edge) + vec3(1.0, 0.85, 0.6) * body * 0.3;
+  float a = (shape * (0.6 + 0.25 * edge) + body * 0.4) * vA * 0.75;
   if (a < 0.01) discard;
   gl_FragColor = vec4(col * a, a);
 }`;

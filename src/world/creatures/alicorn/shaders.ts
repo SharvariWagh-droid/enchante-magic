@@ -147,10 +147,11 @@ diffuseColor.rgb *= 0.93 + 0.07 * crN(vRP * 7.) + 0.04 * (crN(vRP * 21.) - 0.5);
 float crFil = 0.;
 {
   // swirling vines: thin isolines of a slow noise, only where an ornament would be worn
-  float n = crN(vRP * vec3(4.2, 4.2, 4.2)) * 0.8 + crN(vRP * 11.) * 0.2;
-  float iso = abs(fract(n * 4.5) - 0.5);
-  float line = (1. - smoothstep(0.025, 0.05, iso)) * smoothstep(0.35, 0.55, crN(vRP * 7. + 1.7));
-  float chest = smoothstep(0.12, 0.4, vRP.z) * smoothstep(0.95, 1.15, vRP.y) * (1. - smoothstep(1.75, 1.95, vRP.y));
+  // (stretched along the body and legs, so the lines run as long curling vines, not rings)
+  float n = crN(vRP * vec3(5.5, 2.2, 2.6)) * 0.75 + crN(vRP * vec3(13., 5., 6.)) * 0.25;
+  float iso = abs(fract(n * 4.) - 0.5);
+  float line = (1. - smoothstep(0.016, 0.034, iso)) * smoothstep(0.5, 0.62, crN(vRP * vec3(3., 9., 4.) + 1.7));
+  float chest = 0.75 * smoothstep(0.12, 0.4, vRP.z) * smoothstep(0.95, 1.15, vRP.y) * (1. - smoothstep(1.32, 1.45, vRP.y));
   float haunch = smoothstep(-0.3, -0.5, vRP.z) * smoothstep(1.05, 1.25, vRP.y) * (1. - smoothstep(1.5, 1.62, vRP.y));
   float legs = (1. - smoothstep(0.75, 0.9, vRP.y)) * 0.8;
   float girth = smoothstep(0.2, 0.0, abs(vRP.z - 0.05)) * smoothstep(1.0, 1.2, vRP.y);
