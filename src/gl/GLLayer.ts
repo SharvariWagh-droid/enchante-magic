@@ -14,6 +14,8 @@ import * as THREE from 'three';
 import { glStageCanvas, setGLCompositing, setGLFrame, type GLFrameInfo } from './glHost';
 import { Compositor } from './Compositor';
 import { ATMOSPHERES } from './atmosphere';
+import { setKingdomLoader, setKingdomStatus, KINGDOMS_3D, type KingdomId } from '../world/worldHost';
+import type { WorldRenderer } from '../world/WorldRenderer';
 
 const FOV = 30;
 
@@ -37,6 +39,9 @@ export class GLLayer {
   private compositor: Compositor | null = null;
   private compositing = false;
   private compositorFailed = false;
+  /** the 3D kingdoms (loaded with the first kingdom request) */
+  private world: WorldRenderer | null = null;
+  private worldLoading: Promise<WorldRenderer> | null = null;
 
   constructor(stage: HTMLCanvasElement) {
     this.stage = stage;
@@ -57,6 +62,8 @@ export class GLLayer {
     c.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
       this.lost = true;
+      // the kingdoms' GPU resources are gone: free them; they reload when wanted again
+      this.disposeWorld();
       // the 2D stage shows again at once (see frame())
       this.setCompositing(false);
       this.compositor = null;
@@ -65,6 +72,33 @@ export class GLLayer {
       this.lost = false;
       this.sizeKey = '';
     });
+    setKingdomLoader((id) => this.loadKingdom(id));
+  }
+
+  private loadKingdom(id: KingdomId) {
+    if (this.lost || !KINGDOMS_3D.has(id)) return;
+    setKingdomStatus(id, 'loading');
+    this.worldLoading ??= import('../world/WorldRenderer').then((m) => {
+      this.world = new m.WorldRenderer(this.renderer);
+      if (new URLSearchParams(location.search).has('debug')) Object.assign(window as unknown as object, { __enchanteWorld: this.world });
+      return this.world;
+    });
+    this.worldLoading.then(
+      (w) => {
+        w.setTier(this.tier);
+        return w.load(id);
+      },
+      (err) => {
+        console.warn('[enchanté] kingdom renderer unavailable', err);
+        setKingdomStatus(id, 'failed');
+      },
+    );
+  }
+
+  private disposeWorld() {
+    this.world?.dispose();
+    this.world = null;
+    this.worldLoading = null;
   }
 
   /** stage px (y down) → world (y up, origin at the centre) */
@@ -85,7 +119,14 @@ export class GLLayer {
     this.resize(info);
     // the cinematic compositor: the GL canvas shows the final picture, the 2D stage
     // becomes its input (low tier and context loss: the plain layered path)
-    const cinematic = !!info.cinematic && info.tier >= 1 && !this.lost && !this.compositorFailed;
+    // a 3D kingdom needs the compositor (it is the kingdom's canvas), on every tier
+    const world = this.world;
+    const kf = info.kingdom && world?.has(info.kingdom.id) && !this.lost ? info.kingdom : null;
+    if (world) {
+      world.setTier(info.tier);
+      world.sweep();
+    }
+    const cinematic = (!!kf || (!!info.cinematic && info.tier >= 1)) && !this.lost && !this.compositorFailed;
     if (cinematic) {
       if (!this.compositor) {
         try {
@@ -104,7 +145,16 @@ export class GLLayer {
           this.shown = true;
         }
         this.setCompositing(true);
-        this.compositor.render(this.scene, this.camera, { tier: info.tier, time: info.time ?? 0, still: !!info.still, world: info.world, stageW: info.w, stageH: info.h });
+        const time = info.time ?? 0;
+        this.compositor.render(this.scene, this.camera, {
+          tier: info.tier,
+          time,
+          still: !!info.still,
+          world: info.world,
+          stageW: info.w,
+          stageH: info.h,
+          kingdom: kf && world ? (rt) => world.render(kf, rt, time) : null,
+        });
         return;
       }
     }
@@ -184,6 +234,8 @@ export class GLLayer {
   }
 
   dispose() {
+    this.disposeWorld();
+    setKingdomLoader(null);
     this.setCompositing(false);
     this.renderer.dispose();
     this.canvas.remove();

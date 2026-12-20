@@ -21,6 +21,7 @@ import { NatureScene } from './natureScene';
 import { WaterScene } from './waterScene';
 import { PalmTrail, swipe } from './motion';
 import type { AwakenFrame, AwakenPhase, AwakenScene } from './types';
+import type { KingdomFrame } from '../../world/worldHost';
 
 /** seconds of casting before Pip dares you */
 const TEASE_AFTER = 4;
@@ -52,6 +53,24 @@ export class Awakening {
   private moveProgress = 0;
   private hinted = false;
   private titleAt = -1;
+  /** the casting palm, 0..1 across/down the stage, for the 3D kingdom */
+  private palmN: { x: number; y: number; open: boolean } | null = null;
+  private lastElement: AwakenElement | null = null;
+  /** how much of the world the 3D kingdom draws (set by the engine); the painted world steps back */
+  kingdomK = 0;
+
+  /** the element whose kingdom may be needed soon (preload while you cast or are dared) */
+  get kingdomWanted(): AwakenElement | null {
+    if (this.scene && this.phase !== 'idle') return this.scene.element;
+    return this.castTime > 1 ? this.lastElement : null;
+  }
+
+  /** what the 3D kingdom needs this frame, or null when no world is shown */
+  kingdomFrame(t: number): KingdomFrame | null {
+    const sc = this.scene;
+    if (!sc || this.phase === 'tease' || (this.phase === 'idle' && this.env <= 0.001)) return null;
+    return { id: sc.element, k: this.env, phase: this.phase, pt: (t - this.phaseAt) / 1000, palm: this.palmN };
+  }
 
   /** the element whose world is drawn behind the magician, if any (for the atmosphere) */
   get world(): AwakenElement | null {
@@ -117,6 +136,7 @@ export class Awakening {
       env: this.env,
       behind: ctx.segmentation ? 1 : 0.55,
       palm,
+      kingdom: this.kingdomK,
     };
   }
 
@@ -128,6 +148,8 @@ export class Awakening {
       return;
     }
     const palm = cast ? ctx.map(cast.palm) : null;
+    this.lastElement = element;
+    this.palmN = palm && cast ? { x: palm.x / ctx.view.w, y: palm.y / ctx.view.h, open: cast.features.fingerCount >= 4 } : null;
     if (palm && cast) this.trail.push({ t, x: palm.x, y: palm.y, size: ctx.view.len(cast.size) });
     // the cut may be made with either hand, in any shape
     for (const h of [ctx.hands.left, ctx.hands.right]) {
@@ -242,7 +264,11 @@ export class Awakening {
   renderBehind(g: CanvasRenderingContext2D, ctx: FrameContext): boolean {
     const sc = this.scene;
     if (!sc || (this.phase === 'idle' && this.env <= 0.001) || this.phase === 'tease') return false;
-    sc.renderBehind(g, this.frame(ctx, null));
+    // the 3D kingdom is the world now: the painted one only fades across while it comes in
+    if (this.kingdomK < 0.999) {
+      g.globalAlpha *= 1 - this.kingdomK;
+      sc.renderBehind(g, this.frame(ctx, null));
+    }
     return true;
   }
 

@@ -1,0 +1,460 @@
+/**
+ * THE ANCIENT FOREST: the Nature kingdom.
+ *
+ * A real-time 3D forest built from photographed and scanned assets (Poly Haven,
+ * CC0; see src/core/credits.ts):
+ *   - far:  a misty pine forest photographed in 360° (the backdrop) that also
+ *           lights the scene (its HDR version, image-based lighting);
+ *   - mid:  tall pine trunks with scanned pine bark, an ancient root cluster, a
+ *           dead trunk and stumps, mossy rocks;
+ *   - near: ferns, grass, periwinkle, moss, shrubs and wild flowers, instanced,
+ *           swaying in the wind on the GPU;
+ *   - air:  a low sun behind the trees (shadows, light shafts in the compositor),
+ *           height mist, pollen in the light, fireflies in the shade.
+ *
+ * Magic: on the surge the camera's picture dissolves into thick mist and the forest
+ * grows in around you, nearest plants first. Your casting hand is a light in the
+ * forest (it lights the ferns it passes over) and flowers bloom where it points.
+ * The guardian's gate glows between the trees on the left before it emerges.
+ */
+import * as THREE from 'three';
+import type { AssetManager } from '../../../gl/assets/AssetManager';
+import { disposeObject3D } from '../../../gl/assets/AssetManager';
+import { rng, type Kingdom, type KingdomQuality } from '../../Kingdom';
+import type { KingdomFrame } from '../../worldHost';
+import { glowTexture, growUniforms, instanced, modelParts, motes, patchFoliage, pbrSet, type ModelPart, type Placement } from '../shared';
+
+const DIR = '/worlds/nature/';
+const M = (n: string) => `${DIR}${n}.glb`;
+
+/** the backdrop photo covers this much of the horizon and these latitudes */
+const BACK_PHI = 120;
+const BACK_TOP = 60;
+const BACK_BOTTOM = -22;
+/** the mist where the 3D ground meets the photo (linear; matches the photo's horizon) */
+const MIST = new THREE.Color(0.33, 0.36, 0.37);
+const SURGE_S = 3.6;
+
+/** gentle forest floor: a shallow valley along the view, little hills */
+export function groundHeight(x: number, z: number) {
+  const valley = Math.min(1, Math.abs(x) / 18) ** 2 * 1.6;
+  const back = Math.max(0, -z - 18) * 0.04;
+  const hills = Math.sin(x * 0.35 + 1.3) * Math.cos(z * 0.27) * 0.25 + Math.sin(x * 0.9 - z * 0.6) * 0.07;
+  return valley + back + hills;
+}
+
+export class NatureKingdom implements Kingdom {
+  readonly id = 'nature' as const;
+  readonly scene = new THREE.Scene();
+  readonly camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.1, 400);
+  private urls: string[] = [];
+  private grow = growUniforms(0.3);
+  private bloom = growUniforms(1.3);
+  private backdrop: THREE.Mesh | null = null;
+  private sun = new THREE.DirectionalLight(0xffe2b8, 3.2);
+  private hemi = new THREE.HemisphereLight(0xc8d8e0, 0x3a3020, 0.35);
+  private handLight = new THREE.PointLight(0xf2ffc8, 0, 9, 1.6);
+  private gateLight = new THREE.PointLight(0xfff0c0, 0, 14, 1.6);
+  private gateGlow: THREE.Sprite | null = null;
+  private pollen: THREE.Points | null = null;
+  private flies: THREE.Points | null = null;
+  private flowers: THREE.InstancedMesh[] = [];
+  private flowerNext = 0;
+  private flowerAt = 0;
+  private flowerPool = 0;
+  private surgeAt = -1;
+  private growK = 0;
+  private yaw = 0;
+  private handK = 0;
+  private wasIdle = true;
+  private readonly ray = new THREE.Raycaster();
+  private readonly ndc = new THREE.Vector2();
+  private readonly tmp = new THREE.Vector3();
+  private readonly mtx = new THREE.Matrix4();
+
+  async load(assets: AssetManager, q: KingdomQuality) {
+    const s = this.scene;
+    s.fog = new THREE.FogExp2(MIST.clone(), 0.04);
+    this.camera.rotation.order = 'YXZ';
+
+    const acquire = <T>(url: string, p: Promise<T>) => {
+      this.urls.push(url);
+      return p;
+    };
+    const [env, backTex, ground, bark, fern, grass, peri, moss, shrub, rocks1, rocks2, roots, trunk, stump, celandine, ursinia] = await Promise.all([
+      acquire(`${DIR}misty_pines_1k.hdr`, assets.environment(`${DIR}misty_pines_1k.hdr`)),
+      acquire(`${DIR}backdrop.webp`, assets.texture(`${DIR}backdrop.webp`, true)),
+      pbrSet(assets, `${DIR}forest_leaves_04`, new THREE.Vector2(26, 26)),
+      pbrSet(assets, `${DIR}pine_bark`, new THREE.Vector2(2, 10)),
+      acquire(M('fern_02'), modelParts(assets, M('fern_02'))),
+      acquire(M('grass_medium_02'), modelParts(assets, M('grass_medium_02'))),
+      acquire(M('periwinkle_plant'), modelParts(assets, M('periwinkle_plant'))),
+      acquire(M('moss_01'), modelParts(assets, M('moss_01'))),
+      acquire(M('shrub_02'), modelParts(assets, M('shrub_02'))),
+      acquire(M('rock_moss_set_01'), modelParts(assets, M('rock_moss_set_01'))),
+      acquire(M('rock_moss_set_02'), modelParts(assets, M('rock_moss_set_02'))),
+      acquire(M('root_cluster_01'), modelParts(assets, M('root_cluster_01'))),
+      acquire(M('dead_tree_trunk'), modelParts(assets, M('dead_tree_trunk'))),
+      acquire(M('tree_stump_01'), modelParts(assets, M('tree_stump_01'))),
+      acquire(M('celandine_01'), modelParts(assets, M('celandine_01'))),
+      acquire(M('flower_ursinia'), modelParts(assets, M('flower_ursinia'))),
+    ]);
+    this.urls.push(...ground.urls, ...bark.urls);
+
+    // ---- light: the photographed forest lights everything; a low sun behind the trees
+    s.environment = env;
+    s.environmentIntensity = 0.75;
+    s.add(this.hemi);
+    const sun = this.sun;
+    sun.position.set(-14, 20, -34);
+    sun.target.position.set(0, 0, -4);
+    s.add(sun, sun.target);
+    if (q.shadows) {
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(q.shadowSize, q.shadowSize);
+      const sc = sun.shadow.camera;
+      sc.left = -22;
+      sc.right = 22;
+      sc.top = 22;
+      sc.bottom = -22;
+      sc.near = 5;
+      sc.far = 90;
+      sun.shadow.bias = -0.0004;
+      sun.shadow.normalBias = 0.03;
+      sun.shadow.radius = 3;
+    }
+
+    // ---- far: the photographed forest, on a slice of a big sphere around the camera
+    backTex.colorSpace = THREE.SRGBColorSpace;
+    const D = THREE.MathUtils.degToRad;
+    const back = new THREE.Mesh(
+      new THREE.SphereGeometry(300, 64, 32, D(270 - BACK_PHI / 2), D(BACK_PHI), D(90 - BACK_TOP), D(BACK_TOP - BACK_BOTTOM)),
+      new THREE.MeshBasicMaterial({ map: backTex, side: THREE.BackSide, fog: false, depthWrite: false, color: new THREE.Color(0.8, 0.85, 0.88) }),
+    );
+    // seen from inside, the sphere's texture runs right-to-left: mirror it back
+    back.scale.x = -1;
+    back.renderOrder = -10;
+    back.frustumCulled = false;
+    this.backdrop = back;
+    s.add(back);
+    // a mist-coloured sky above the photo, so a tall screen never sees past its top
+    s.background = MIST.clone();
+
+    // ---- the forest floor
+    const gGeo = new THREE.PlaneGeometry(110, 110, 110, 110);
+    gGeo.rotateX(-Math.PI / 2);
+    gGeo.translate(0, 0, -20);
+    const gp = gGeo.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < gp.count; i++) gp.setY(i, groundHeight(gp.getX(i), gp.getZ(i)));
+    gGeo.computeVertexNormals();
+    const gMat = new THREE.MeshStandardMaterial({ map: ground.map, normalMap: ground.normalMap, roughnessMap: ground.arm, aoMap: ground.arm, roughness: 1, metalness: 0, normalScale: new THREE.Vector2(1.2, 1.2) });
+    // living ground: moss creeping over the leaf litter in soft patches (world-space noise)
+    gMat.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+varying vec3 vWp;
+float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }`,
+        )
+        .replace(
+          '#include <map_fragment>',
+          `#include <map_fragment>
+float mossN = n2(vWp.xz * 0.22) * 0.65 + n2(vWp.xz * 0.9) * 0.35;
+float moss = smoothstep(0.42, 0.7, mossN);
+vec3 mossCol = vec3(0.16, 0.26, 0.07) * (0.7 + 0.6 * n2(vWp.xz * 3.1));
+diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.92, 0.95, 0.85), mossCol * (0.6 + diffuseColor.g * 1.4), moss * 0.85);`,
+        );
+    };
+    gMat.customProgramCacheKey = () => 'nature-ground';
+    const floor = new THREE.Mesh(gGeo, gMat);
+    floor.receiveShadow = true;
+    s.add(floor);
+
+    const R = rng(7);
+    const near = new THREE.Vector3(0, 0, 7);
+    // growth order: the forest grows in around you, nearest first
+    const delayOf = (x: number, z: number) => Math.min(0.62, Math.hypot(x - near.x, z - near.z) / 46) + R() * 0.08;
+    const scatter = (n: number, x0: number, x1: number, z0: number, z1: number, s0: number, s1: number, clear = 0): Placement[] => {
+      const out: Placement[] = [];
+      let guard = 0;
+      while (out.length < n && guard++ < n * 20) {
+        const x = x0 + (x1 - x0) * R();
+        const z = z0 + (z1 - z0) * R();
+        // keep the guardian's path through the middle more open
+        if (clear && Math.abs(x) < clear && z > -18 && R() < 0.85) continue;
+        out.push({ x, y: groundHeight(x, z) - 0.02, z, rot: R() * Math.PI * 2, scale: s0 + (s1 - s0) * R(), delay: delayOf(x, z), seed: R() });
+      }
+      return out;
+    };
+    /** placements spread over what the camera sees (a wedge widening with distance), denser near */
+    const inView = (n: number, zNear: number, zFar: number, s0: number, s1: number, clear = 0, margin = 1.5): Placement[] => {
+      const out: Placement[] = [];
+      let guard = 0;
+      while (out.length < n && guard++ < n * 30) {
+        const u = Math.pow(R(), 0.8);
+        const z = zNear + (zFar - zNear) * u;
+        const half = (6.5 - z) * 0.78 + margin;
+        const x = (R() * 2 - 1) * half;
+        if (clear && Math.abs(x) < clear && z > -16 && z < 2 && R() < 0.8) continue;
+        out.push({ x, y: groundHeight(x, z) - 0.03, z, rot: R() * Math.PI * 2, scale: s0 + (s1 - s0) * R(), delay: delayOf(x, z), seed: R() });
+      }
+      return out;
+    };
+    const split = (all: Placement[], k: number) => Array.from({ length: k }, (_, i) => all.filter((_, j) => j % k === i));
+    const d = q.density;
+
+    // ---- mid: tall pines with scanned bark (instanced), roots, dead wood, stones
+    const tGeo = new THREE.CylinderGeometry(0.34, 0.5, 34, 22, 30, true);
+    tGeo.translate(0, 17, 0);
+    const tp = tGeo.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < tp.count; i++) {
+      const x = tp.getX(i);
+      const y = tp.getY(i);
+      const z = tp.getZ(i);
+      const a = Math.atan2(z, x);
+      // bark ridges, a slight bend, the flare of the roots at the foot
+      const flare = 1 + Math.max(0, 1 - y / 1.4) ** 2 * 0.9;
+      const ridge = 1 + Math.sin(a * 9 + y * 0.7) * 0.03 + Math.sin(a * 3 + y * 0.21) * 0.04;
+      tp.setXYZ(i, x * flare * ridge + Math.sin(y * 0.09) * 0.25, y, z * flare * ridge);
+    }
+    tGeo.computeVertexNormals();
+    const tMat = new THREE.MeshStandardMaterial({ map: bark.map, normalMap: bark.normalMap, roughnessMap: bark.arm, aoMap: bark.arm, roughness: 1, metalness: 0, normalScale: new THREE.Vector2(1.6, 1.6) });
+    const trunkSpots: [number, number, number][] = [
+      [-3.4, -4, 1.25],
+      [4.2, -6.5, 1.1],
+      [-7.5, -11, 1.2],
+      [7.8, -2, 1.35],
+      [-11, -3, 1.4],
+      [2.4, -16, 0.95],
+      [-4.6, -20, 1.0],
+      [10.5, -14, 1.1],
+      [-13.5, -15, 1.2],
+      [6.2, -24, 0.9],
+      [-8.8, -27, 0.95],
+      [0.8, -30, 0.85],
+      [14, -26, 1.0],
+      [-17, -22, 1.1],
+      [-2.8, -36, 0.8],
+      [9.5, -36, 0.85],
+      [17.5, -6, 1.3],
+      [-19, -8, 1.3],
+    ];
+    const trunks = new THREE.InstancedMesh(tGeo, tMat, trunkSpots.length);
+    trunkSpots.forEach(([x, z, sc], i) => {
+      const rot = new THREE.Quaternion().setFromEuler(new THREE.Euler((R() - 0.5) * 0.04, R() * 6.28, (R() - 0.5) * 0.04));
+      this.mtx.compose(new THREE.Vector3(x, groundHeight(x, z) - 0.3, z), rot, new THREE.Vector3(sc, 1, sc));
+      trunks.setMatrixAt(i, this.mtx);
+    });
+    trunks.castShadow = true;
+    trunks.receiveShadow = true;
+    trunks.frustumCulled = false;
+    s.add(trunks);
+
+    const place = (parts: ModelPart[], x: number, z: number, scale: number, rot: number, idx = 0, cast = true) => {
+      const p = parts[idx % parts.length];
+      const mesh = new THREE.Mesh(p.geometry, p.material);
+      mesh.position.set(x, groundHeight(x, z) - 0.05, z);
+      mesh.rotation.y = rot;
+      mesh.scale.setScalar(scale);
+      mesh.castShadow = cast;
+      mesh.receiveShadow = true;
+      s.add(mesh);
+      return mesh;
+    };
+    // an ancient root cluster at the foot of the nearest pine, another deeper in
+    place(roots, -3.2, -3.6, 1.15, 0.6);
+    place(roots, 7.6, -1.6, 1.3, 2.4);
+    place(trunk, 4.6, -9.5, 1.0, 1.2);
+    place(stump, -6.2, -7.5, 1.1, 0.3);
+    place(stump, 8.8, -18, 1.3, 2.0);
+    for (const [x, z, sc, i] of [
+      [-5.2, 0.8, 0.9, 0],
+      [3.4, -1.2, 0.7, 1],
+      [-8.5, -6, 1.2, 2],
+      [6.6, -12.5, 1.1, 3],
+      [-2.5, -14, 0.8, 4],
+      [11, -8, 1.3, 1],
+    ] as const)
+      place(i % 2 ? rocks1 : rocks2, x, z, sc, R() * 6.28, i, true);
+
+    // ---- near: the living green, instanced, swaying, growing in
+    // (scanned at real size: a fern ~0.4 m, a moss tuft a few cm; this is an ancient forest)
+    const ferns = inView(Math.round(170 * d), 4.2, -30, 1.7, 2.8, 1.6);
+    s.add(instanced(fern, split(ferns, fern.length), this.grow, 0.035, 'fern'));
+    const grasses = inView(Math.round(150 * d), 5, -24, 1.5, 2.4, 0);
+    s.add(instanced(grass, split(grasses, grass.length), this.grow, 0.07, 'grass'));
+    const peris = inView(Math.round(50 * d), 5, -14, 1.4, 2.0, 0);
+    s.add(instanced(peri, split(peris, peri.length), this.grow, 0.03, 'peri'));
+    const mosses = inView(Math.round(110 * d), 5.5, -16, 7, 11, 0);
+    s.add(instanced(moss, split(mosses, moss.length), this.grow, 0.0, 'moss'));
+    const shrubs = scatter(Math.round(18 * d), -18, 18, -34, -6, 1.2, 1.9, 4);
+    s.add(instanced(shrub, split(shrubs, shrub.length), this.grow, 0.02, 'shrub'));
+    const wild = inView(Math.round(80 * d), 5, -12, 1.8, 2.6, 0);
+    s.add(instanced(celandine, split(wild, celandine.length), this.grow, 0.1, 'wild'));
+
+    // ---- flowers that bloom where your hand points (a pool of instances, born at a time)
+    const per = Math.max(10, Math.round(26 * (0.5 + d * 0.5)));
+    this.flowerPool = per * 2;
+    for (const parts of [celandine, ursinia]) {
+      const p = parts[2 % parts.length];
+      const g = p.geometry.clone();
+      g.setAttribute('aDelay', new THREE.InstancedBufferAttribute(new Float32Array(per).fill(1e9), 1));
+      g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(new Float32Array(per).map(() => R()), 1));
+      const mat = p.material.clone();
+      // a touch of their own light, so the bloom reads as magic in the shade
+      const sm = mat as THREE.MeshStandardMaterial;
+      sm.emissive = new THREE.Color(0.25, 0.22, 0.08);
+      sm.emissiveIntensity = 0.6;
+      patchFoliage(mat, this.bloom, 0.1, 'bloom');
+      const im = new THREE.InstancedMesh(g, mat, per);
+      im.frustumCulled = false;
+      im.receiveShadow = true;
+      s.add(im);
+      this.flowers.push(im);
+    }
+
+    // ---- air and magic
+    const glow = glowTexture();
+    this.gateGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: new THREE.Color(1.5, 1.4, 1.0), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }));
+    this.gateGlow.position.set(-5.5, 1.6, -11);
+    this.gateGlow.scale.setScalar(7);
+    this.gateLight.position.set(-5.5, 1.4, -10.5);
+    // (your hand's own glow is drawn by the 2D layer on top; here it is a light in the forest)
+    s.add(this.gateGlow, this.gateLight, this.handLight);
+    this.pollen = motes(Math.round(420 * d), new THREE.Vector3(0, 3, -6), new THREE.Vector3(10, 3, 12), new THREE.Color(1.5, 1.25, 0.7), 0.055, 0.05, 11);
+    this.flies = motes(Math.round(90 * d), new THREE.Vector3(0, 1.1, -7), new THREE.Vector3(11, 0.9, 11), new THREE.Color(1.3, 2.2, 0.8), 0.09, 0.0, 29);
+    s.add(this.pollen, this.flies);
+  }
+
+  update(f: KingdomFrame, dt: number, time: number, aspect: number) {
+    const active = f.phase !== 'idle' && f.phase !== 'tease';
+    // the growth clock starts with the surge
+    if (f.phase === 'surge' && (this.surgeAt < 0 || this.wasIdle)) this.surgeAt = time;
+    this.wasIdle = !active;
+    const want = !active ? 0 : f.phase === 'surge' ? Math.min(1, (time - this.surgeAt) / (SURGE_S * 0.95)) : 1;
+    this.growK = f.phase === 'after' || !active ? this.growK : Math.max(this.growK, want);
+    if (!active && f.k < 0.01) {
+      // the kingdom has faded: next time it grows in again, and the hand's flowers go
+      this.growK = 0;
+      this.surgeAt = -1;
+      for (const im of this.flowers) {
+        const a = im.geometry.attributes.aDelay as THREE.InstancedBufferAttribute;
+        (a.array as Float32Array).fill(1e9);
+        a.needsUpdate = true;
+      }
+    }
+    const g = this.growK;
+    for (const u of [this.grow, this.bloom]) u.uTime.value = time;
+    this.grow.uGrow.value = g;
+    this.bloom.uGrow.value = time;
+    const gust = 0.75 + 0.35 * Math.sin(time * 0.31) + 0.2 * Math.sin(time * 0.83);
+    this.grow.uWind.value = this.bloom.uWind.value = gust;
+
+    // the mist: a white-out while the camera's picture dissolves, then it thins
+    const e = g * g * (3 - 2 * g);
+    (this.scene.fog as THREE.FogExp2).density = 0.15 + (0.034 - 0.15) * e;
+    if (this.backdrop) (this.backdrop.material as THREE.MeshBasicMaterial).color.setRGB(0.8, 0.85, 0.88).lerp(MIST, 1 - e);
+
+    // ---- the camera: a slow walk in, breathing, looking where your hand is
+    const cam = this.camera;
+    const vfov = aspect >= 1.5 ? 42 : THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(66 / 2)) / aspect));
+    if (Math.abs(cam.fov - vfov) > 0.01 || Math.abs(cam.aspect - aspect) > 0.001) {
+      cam.fov = Math.min(80, vfov);
+      cam.aspect = aspect;
+      cam.updateProjectionMatrix();
+    }
+    const walk = e;
+    const z = 9.5 - 3 * walk - (f.phase === 'flight' || f.phase === 'after' ? Math.min(1, f.pt / 12) * 0.8 : 0);
+    const wantYaw = f.palm ? -(f.palm.x - 0.5) * 0.16 : 0;
+    this.yaw += (wantYaw - this.yaw) * (1 - Math.exp(-dt * 1.2));
+    cam.position.set(Math.sin(time * 0.21) * 0.12, 1.55 + Math.sin(time * 0.43) * 0.035, z);
+    cam.rotation.set(0.035 + Math.sin(time * 0.37) * 0.006, this.yaw + Math.sin(time * 0.17) * 0.012, 0);
+    if (this.backdrop) this.backdrop.position.copy(cam.position);
+    cam.updateMatrixWorld();
+
+    // ---- the guardian's gate: light between the trees before it emerges
+    const gate = f.phase === 'surge' ? Math.max(0, (f.pt - SURGE_S * 0.45) / (SURGE_S * 0.55)) : f.phase === 'emerge' ? 1 : f.phase === 'flight' ? Math.max(0, 1 - f.pt / 3) : 0;
+    const flick = 0.9 + 0.1 * Math.sin(time * 5.3);
+    this.gateLight.intensity = 60 * gate * flick;
+    if (this.gateGlow) (this.gateGlow.material as THREE.SpriteMaterial).opacity = gate * flick;
+
+    // ---- your hand: a light in the forest; flowers bloom where it points
+    const palm = f.palm;
+    this.handK += ((palm && active ? 1 : 0) - this.handK) * (1 - Math.exp(-dt * 4));
+    if (palm) {
+      this.ndc.set(palm.x * 2 - 1, -(palm.y * 2 - 1));
+      this.ray.setFromCamera(this.ndc, cam);
+      const hit = this.groundHit(this.ray.ray);
+      if (hit) {
+        this.handLight.position.copy(hit).add(this.tmp.set(0, 0.7, 0));
+        if (active && f.k > 0.6 && g > 0.5 && time - this.flowerAt > (palm.open ? 0.07 : 0.16)) {
+          this.flowerAt = time;
+          this.bloomAt(hit, time);
+        }
+      }
+    }
+    this.handLight.intensity = 14 * this.handK * (palm?.open ? 1.4 : 1);
+
+    // ---- air
+    const air = 0.3 + 0.7 * e;
+    for (const p of [this.pollen, this.flies]) {
+      if (!p) continue;
+      const u = (p.material as THREE.ShaderMaterial).uniforms;
+      u.uTime.value = time;
+      u.uK.value = air;
+    }
+    this.sun.intensity = 3.2 * (0.35 + 0.65 * e);
+  }
+
+  /** where a ray from the camera meets the forest floor (marched; the floor is gentle) */
+  private groundHit(r: THREE.Ray) {
+    const p = new THREE.Vector3();
+    let prev = 0;
+    for (let s = 0.5; s < 40; s += 0.5) {
+      r.at(s, p);
+      if (p.y <= groundHeight(p.x, p.z)) {
+        // refine between the last two steps
+        for (let i = 0; i < 5; i++) {
+          const mid = (prev + s) / 2;
+          r.at(mid, p);
+          if (p.y <= groundHeight(p.x, p.z)) s = mid;
+          else prev = mid;
+        }
+        return r.at(s, p);
+      }
+      prev = s;
+    }
+    return null;
+  }
+
+  private bloomAt(at: THREE.Vector3, time: number) {
+    const i = this.flowerNext++ % this.flowerPool;
+    const im = this.flowers[i % this.flowers.length];
+    const j = Math.floor(i / this.flowers.length) % im.count;
+    const a = Math.random() * Math.PI * 2;
+    const rr = Math.sqrt(Math.random()) * 0.55;
+    const x = at.x + Math.cos(a) * rr;
+    const z = at.z + Math.sin(a) * rr;
+    const s = 2.4 + Math.random() * 1.2;
+    this.mtx.compose(new THREE.Vector3(x, groundHeight(x, z) - 0.02, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.random() * 6.28), new THREE.Vector3(s, s, s));
+    im.setMatrixAt(j, this.mtx);
+    im.instanceMatrix.needsUpdate = true;
+    const d = im.geometry.attributes.aDelay as THREE.InstancedBufferAttribute;
+    d.setX(j, time);
+    d.needsUpdate = true;
+  }
+
+  dispose(assets: AssetManager) {
+    // the cached glTF/texture originals are released; our clones are freed here
+    const env = this.scene.environment;
+    this.scene.environment = null;
+    disposeObject3D(this.scene);
+    void env;
+    for (const u of this.urls) assets.release(u);
+    this.urls = [];
+  }
+}

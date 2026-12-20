@@ -4,6 +4,8 @@
  * loaded only when a spell first needs a 3D effect, then registers its frame
  * function here.
  */
+import type { KingdomFrame } from '../world/worldHost';
+
 export interface GLFrameInfo {
   /** stage size in CSS px (= world units of the GL layer) */
   w: number;
@@ -20,6 +22,8 @@ export interface GLFrameInfo {
   still?: boolean;
   /** the world drawn behind the magician, for its atmosphere (mist, light shafts, motes, aurora) */
   world?: { id: string; k: number; person: { x0: number; y0: number; x1: number; y1: number } | null } | null;
+  /** a 3D kingdom drawn behind the stage (only when it is loaded) */
+  kingdom?: KingdomFrame | null;
 }
 
 let stage: HTMLCanvasElement | null = null;

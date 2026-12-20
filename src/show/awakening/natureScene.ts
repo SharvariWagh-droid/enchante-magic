@@ -349,7 +349,8 @@ export class NatureScene implements AwakenScene {
           alpha: w.alpha,
         });
         if (this.beam > 0) this.hornBeam(g, f, t);
-        if (env > 0.01) this.edgeGrowth(g, f, 1, env, t);
+        // (the 3D kingdom has real plants: the painted vines step back)
+        if (env * (1 - f.kingdom) > 0.01) this.edgeGrowth(g, f, 1, env * (1 - f.kingdom), t);
         return;
       }
       if (e < 0.6) return;
@@ -367,9 +368,10 @@ export class NatureScene implements AwakenScene {
       g.restore();
     }
     // vines climbing the edges and flowers along the ground (only at the edges: never over the face)
-    if (env > 0.01) {
+    const edge = env * (1 - f.kingdom);
+    if (edge > 0.01) {
       const grow = phase === 'surge' ? easeOutCubic(clamp(pt / this.surgeS)) : 1;
-      this.edgeGrowth(g, f, grow, env, t);
+      this.edgeGrowth(g, f, grow, edge, t);
     }
   }
 

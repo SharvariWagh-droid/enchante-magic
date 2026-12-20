@@ -1,0 +1,71 @@
+/**
+ * The light half of the kingdom renderer (no three.js here): the engine asks for a
+ * kingdom, learns when it is ready, and hands it one small frame description per
+ * frame. The heavy half (WorldRenderer + the kingdom scenes) is loaded only when a
+ * kingdom is first wanted.
+ *
+ * A KINGDOM is a full 3D world (perspective camera, PBR materials, HDR light,
+ * shadows, fog, real scanned assets) drawn as the BACKGROUND of the show; the 2D
+ * stage (your small mirror image, the spell effects, Pip, the panel) is laid over
+ * it by the compositor. Until a kingdom is ready, or when WebGL is missing, the old
+ * painted 2D world is used: nothing breaks while assets stream in.
+ */
+export type KingdomId = 'fire' | 'ice' | 'water' | 'nature' | 'lightning';
+
+/** the kingdoms that have a 3D world (the rest keep the 2D painted world for now) */
+export const KINGDOMS_3D: ReadonlySet<KingdomId> = new Set<KingdomId>(['nature']);
+
+export type KingdomPhase = 'idle' | 'tease' | 'surge' | 'cut' | 'split' | 'emerge' | 'flight' | 'after';
+
+export interface KingdomFrame {
+  id: KingdomId;
+  /** how much of the picture the kingdom fills, 0..1 (fades in on the surge, out after) */
+  k: number;
+  phase: KingdomPhase;
+  /** seconds since the phase began */
+  pt: number;
+  /** the casting palm, 0..1 across and down the stage (mirrored like the picture), or null */
+  palm: { x: number; y: number; open: boolean } | null;
+}
+
+export type KingdomStatus = 'none' | 'loading' | 'ready' | 'failed';
+
+const status = new Map<KingdomId, KingdomStatus>();
+let requestFn: ((id: KingdomId) => void) | null = null;
+const pending = new Set<KingdomId>();
+
+export function kingdomStatus(id: KingdomId): KingdomStatus {
+  return status.get(id) ?? 'none';
+}
+export function setKingdomStatus(id: KingdomId, s: KingdomStatus) {
+  status.set(id, s);
+}
+/** the kingdom is drawn by the GPU this frame (the 2D stage may leave its background clear) */
+export function kingdomReady(id: string | null | undefined): boolean {
+  return !!id && status.get(id as KingdomId) === 'ready';
+}
+
+/** start loading a kingdom's assets (idempotent); the renderer registers itself on load */
+export function requestKingdom(id: KingdomId) {
+  if (!KINGDOMS_3D.has(id)) return;
+  const s = kingdomStatus(id);
+  if (s === 'loading' || s === 'ready' || s === 'failed') return;
+  if (requestFn) requestFn(id);
+  else pending.add(id);
+}
+
+/** the renderer, once loaded, takes the requests (including any made before it existed) */
+export function setKingdomLoader(fn: ((id: KingdomId) => void) | null) {
+  requestFn = fn;
+  if (fn) {
+    for (const id of pending) fn(id);
+    pending.clear();
+  }
+}
+
+/** tests */
+export function resetKingdoms() {
+  status.clear();
+  pending.clear();
+  requestFn = null;
+}

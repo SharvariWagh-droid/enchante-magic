@@ -40,6 +40,40 @@ void main() {
   gl_FragColor = vec4(texture2D(tMap, vUv).rgb, 1.0);
 }`;
 
+/** the 2D stage over a kingdom: premultiplied alpha (clear where the kingdom shows) */
+const OVER_FS = /* glsl */ `
+uniform sampler2D tMap;
+varying vec2 vUv;
+void main() {
+  gl_FragColor = texture2D(tMap, vUv);
+}`;
+
+/** a kingdom's linear HDR picture → display colours (ACES filmic, like the 3D layer) */
+const WORLD_FS = /* glsl */ `
+uniform sampler2D tMap;
+uniform float uExposure;
+varying vec2 vUv;
+vec3 RRTAndODTFit(vec3 v) {
+  vec3 a = v * (v + 0.0245786) - 0.000090537;
+  vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081;
+  return a / b;
+}
+vec3 aces(vec3 color) {
+  const mat3 ACESInputMat = mat3(vec3(0.59719, 0.07600, 0.02840), vec3(0.35458, 0.90834, 0.13383), vec3(0.04823, 0.01566, 0.83777));
+  const mat3 ACESOutputMat = mat3(vec3(1.60475, -0.10208, -0.00327), vec3(-0.53108, 1.10813, -0.07276), vec3(-0.07367, -0.00605, 1.07602));
+  color *= uExposure / 0.6;
+  color = ACESInputMat * color;
+  color = RRTAndODTFit(color);
+  color = ACESOutputMat * color;
+  return clamp(color, 0.0, 1.0);
+}
+vec3 toSRGB(vec3 c) {
+  return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
+}
+void main() {
+  gl_FragColor = vec4(toSRGB(aces(texture2D(tMap, vUv).rgb)), 1.0);
+}`;
+
 /** bright, coloured parts of the picture → the first bloom level */
 const PREFILTER_FS = /* glsl */ `
 uniform sampler2D tMap;
@@ -364,6 +398,10 @@ export interface CompositorSettings {
   /** stage size in CSS px (to place the person's corner) */
   stageW?: number;
   stageH?: number;
+  /** a 3D kingdom behind the stage: draws its linear HDR picture into `target`; false = not drawn */
+  kingdom?: ((target: THREE.WebGLRenderTarget) => boolean) | null;
+  /** exposure for the kingdom's tone mapping */
+  kingdomExposure?: number;
 }
 
 function makeMat(fs: string, uniforms: Record<string, THREE.IUniform>) {
@@ -390,6 +428,17 @@ export class Compositor {
   private readonly rtType: THREE.TextureDataType;
 
   private readonly blit = makeMat(BLIT_FS, { tMap: { value: null } });
+  private readonly over = (() => {
+    const m = makeMat(OVER_FS, { tMap: { value: null } });
+    m.blending = THREE.CustomBlending;
+    m.blendSrc = THREE.OneFactor;
+    m.blendDst = THREE.OneMinusSrcAlphaFactor;
+    m.transparent = true;
+    return m;
+  })();
+  private readonly worldMat = makeMat(WORLD_FS, { tMap: { value: null }, uExposure: { value: 1 } });
+  private worldRT: THREE.WebGLRenderTarget | null = null;
+  private worldKey = '';
   private readonly prefilter = makeMat(PREFILTER_FS, { tMap: { value: null }, uTexel: { value: new THREE.Vector2() }, uThreshold: { value: 0.6 }, uKnee: { value: 0.2 } });
   private readonly downMat = makeMat(DOWN_FS, { tMap: { value: null }, uTexel: { value: new THREE.Vector2() } });
   private readonly upMat = makeMat(UP_FS, { tCoarse: { value: null }, tFine: { value: null }, uTexel: { value: new THREE.Vector2() }, uScatter: { value: 0.9 } });
@@ -459,6 +508,8 @@ export class Compositor {
   private makeStageTex() {
     const t = new THREE.CanvasTexture(this.stage);
     t.colorSpace = THREE.NoColorSpace;
+    // the stage is clear where a 3D kingdom shows through: blend it premultiplied
+    t.premultiplyAlpha = true;
     t.minFilter = THREE.LinearFilter;
     t.magFilter = THREE.LinearFilter;
     t.generateMipmaps = false;
@@ -505,6 +556,28 @@ export class Compositor {
     }
   }
 
+  /** the kingdom's own HDR target: below stage resolution on the lower tiers, multisampled */
+  private ensureWorldRT(tier: number) {
+    const sc = tier >= 2 ? 1 : tier === 1 ? 0.8 : 0.62;
+    const w = Math.max(2, Math.round(this.size.x * sc));
+    const h = Math.max(2, Math.round(this.size.y * sc));
+    const key = `${w}x${h}/${tier}`;
+    if (key !== this.worldKey || !this.worldRT) {
+      this.worldKey = key;
+      this.worldRT?.dispose();
+      this.worldRT = new THREE.WebGLRenderTarget(w, h, {
+        type: this.rtType,
+        depthBuffer: true,
+        stencilBuffer: false,
+        samples: tier >= 2 ? 4 : tier === 1 ? 2 : 0,
+        minFilter: THREE.LinearFilter,
+        magFilter: THREE.LinearFilter,
+        generateMipmaps: false,
+      });
+    }
+    return this.worldRT;
+  }
+
   private pass(mat: THREE.ShaderMaterial, target: THREE.WebGLRenderTarget | null) {
     this.quad.material = mat;
     this.renderer.setRenderTarget(target);
@@ -523,7 +596,30 @@ export class Compositor {
     this.stageTex.needsUpdate = true;
     let picture: THREE.Texture = this.stageTex;
     r.toneMapping = THREE.NoToneMapping;
-    if (scene.children.length) {
+    // 0. a 3D kingdom first, the stage over it
+    const worldRT = opts.kingdom ? this.ensureWorldRT(opts.tier) : null;
+    let world = false;
+    if (worldRT && opts.kingdom) {
+      r.toneMapping = prevTone;
+      world = opts.kingdom(worldRT);
+      r.toneMapping = THREE.NoToneMapping;
+    }
+    if (world && worldRT) {
+      this.worldMat.uniforms.tMap.value = worldRT.texture;
+      this.worldMat.uniforms.uExposure.value = opts.kingdomExposure ?? 1;
+      this.pass(this.worldMat, null);
+      r.autoClear = false;
+      this.over.uniforms.tMap.value = this.stageTex;
+      this.pass(this.over, null);
+      if (scene.children.length) {
+        r.toneMapping = prevTone;
+        r.render(scene, camera);
+        r.toneMapping = THREE.NoToneMapping;
+      }
+      r.autoClear = prevAutoClear;
+      r.copyFramebufferToTexture(this.frameTex!, this.origin);
+      picture = this.frameTex!;
+    } else if (scene.children.length) {
       this.blit.uniforms.tMap.value = this.stageTex;
       this.pass(this.blit, null);
       // 2. the 3D scene over it, exactly as the transparent layer drew it
@@ -562,7 +658,8 @@ export class Compositor {
     }
 
     // the world's air
-    const atK = this.renderAtmosphere(opts, d);
+    // (a 3D kingdom has its own mist, light and motes: the 2D world's air steps back)
+    const atK = this.renderAtmosphere(opts, d) * (world ? 0.3 : 1);
 
     // 4. the final picture
     const f = this.final.uniforms;
@@ -575,7 +672,8 @@ export class Compositor {
     const norm = 1 / (1 + L.scatter * (d.length - 1) * 0.55);
     f.uBloom.value = L.bloom * norm * 2.2;
     f.uSpill.value = L.spill * norm * 2.2;
-    f.uGrade.value = L.grade;
+    // a kingdom keeps its own colours: the moonlit grade only tints it
+    f.uGrade.value = L.grade * (world ? 0.35 : 1);
     f.uExposure.value = L.exposure;
     f.uVignette.value = L.vignette;
     f.uGrain.value = L.grain;
@@ -644,8 +742,9 @@ export class Compositor {
     this.raysRT?.dispose();
     for (const rt of [...this.down, ...this.up]) rt.dispose();
     this.frameTex?.dispose();
+    this.worldRT?.dispose();
     this.stageTex.dispose();
     this.quad.geometry.dispose();
-    for (const m of [this.blit, this.prefilter, this.downMat, this.upMat, this.final, this.atmosMat, this.raysMat]) m.dispose();
+    for (const m of [this.blit, this.over, this.worldMat, this.prefilter, this.downMat, this.upMat, this.final, this.atmosMat, this.raysMat]) m.dispose();
   }
 }

@@ -16,6 +16,8 @@ export interface AwakenFrame {
   behind: number;
   /** the casting palm in stage px, if any */
   palm: Vec2 | null;
+  /** how much of the world a 3D kingdom draws (0..1): painted scenery steps back as it comes in */
+  kingdom: number;
 }
 
 /** One element's secret second level: its movement, world, creature and title. */

@@ -698,3 +698,38 @@ original, procedural, CC0 or CC-BY licensed assets, with credits kept in `docs/`
 1. Allow the CC0 asset hosts dl.polyhaven.org and ambientcg.com.
 2. Download chosen CC-BY dragon models from Sketchfab (needs a login).
 3. Send more references if they wish.
+
+---
+
+## K0–K2: the kingdom transformation begins (branch `kingdoms`, 20 Dec 2026)
+
+**Safety:** tag `checkpoint-pre-kingdoms` (= 6f193ce); `phase7-cinematic` untouched; work on `kingdoms`; nothing deleted.
+Full audit, inventory, deletion candidates (none deleted) and architecture: `docs/KINGDOMS_AUDIT_AND_ARCHITECTURE.md`.
+
+**K1: 3D world engine (`src/world/`).**
+- A kingdom is a full three.js world drawn as the background: perspective camera, PBR materials, HDR image-based lighting, shadow maps, fog, GPU-instanced vegetation with wind and growth shaders, GPU motes.
+- The 2D stage (your small mirror image, hand effects, Pip, panel) is laid over it with premultiplied alpha. The existing compositor adds bloom, grade and air.
+- Assets load lazily (preloaded while you cast) and are freed 90 s after the kingdom is last seen, or on WebGL context loss.
+- The painted 2D world is the automatic fallback while loading, on failure and without WebGL.
+
+**K2: Nature, "The Ancient Forest"**, built from real Poly Haven CC0 assets (11 MB; credits in Settings and `docs/NATURE_KINGDOM_CREDITS.md`):
+- photographed misty pine forest (backdrop and lighting);
+- scanned pine bark trunks, root cluster, dead trunk, stumps and mossy rocks;
+- ferns, grass, periwinkle, moss, shrubs and wild flowers;
+- moss patches on a scanned leaf-litter floor.
+
+**How it plays:**
+- The camera picture dissolves into mist and the forest grows in around you.
+- The camera walks in slowly and turns a little towards your hand.
+- Your hand lights the ferns, and flowers bloom where it points.
+- The guardian's gate glows between the trees.
+
+**Cost** (renderer.info): 61 draw calls; about 714k triangles on high, 590k on medium, fewer on low.
+
+**Tests:** 21 files / 134 pass; tsc, eslint and build clean; no page errors; other worlds unchanged; hand e2e passes.
+
+**Not done (honest):**
+- The Nature creature is still the interim procedural spirit unicorn. It needs a real rigged model: you download it, or buy one.
+- Fire, Ice, Water and Lightning are still painted 2D worlds.
+- Real-GPU frame rate is unmeasured.
+- The Grand Finale has not started.

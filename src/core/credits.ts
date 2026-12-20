@@ -517,6 +517,156 @@ export const CREDITS: Credit[] = [
     "changes": "none"
   },
   {
+    "group": "Nature kingdom (Poly Haven)",
+    "what": "sky and lighting (360° photo)",
+    "title": "Misty Pines",
+    "author": "Greg Zaal",
+    "url": "https://polyhaven.com/a/misty_pines",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "1k HDR for lighting; a 120° slice of the tonemapped photo as the backdrop (WebP)"
+  },
+  {
+    "group": "Nature kingdom (Poly Haven)",
+    "what": "ferns",
+    "title": "Fern 02",
+    "author": "Rob Tuytel, Rico Cilliers",
+    "url": "https://polyhaven.com/a/fern_02",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "meshes simplified, textures resized to 1K WebP (alpha merged), Meshopt-compressed GLB"
+  },
+  {
+    "group": "Nature kingdom (Poly Haven)",
+    "what": "grass",
+    "title": "Grass Medium 02",
+    "author": "Rico Cilliers",
+    "url": "https://polyhaven.com/a/grass_medium_02",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "meshes simplified, textures resized to 1K WebP (alpha merged), Meshopt-compressed GLB"
+  },
+  {
+    "group": "Nature kingdom (Poly Haven)",
+    "what": "periwinkle",
+    "title": "Periwinkle Plant",
+    "author": "Amal Kumar",
+    "url": "https://polyhaven.com/a/periwinkle_plant",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "meshes simplified, textures resized to 1K WebP (alpha merged), Meshopt-compressed GLB"
+  },
+  {
+    "group": "Nature kingdom (Poly Haven)",
+    "what": "moss",
+    "title": "Moss 01",
+    "author": "Rob Tuytel",
+    "url": "https://polyhaven.com/a/moss_01",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "meshes simplified, textures resized to 1K WebP (alpha merged), Meshopt-compressed GLB"
+  },
+  {
+    "group": "Nature kingdom (Poly Haven)",
+    "what": "shrubs",
+    "title": "Shrub 02",
+    "author": "Rico Cilliers",
+    "url": "https://polyhaven.com/a/shrub_02",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "meshes simplified, textures resized to 1K WebP (alpha merged), Meshopt-compressed GLB"
+  },
+  {
+    "group": "Nature kingdom (Poly Haven)",
+    "what": "celandine flowers",
+    "title": "Celandine 01",
+    "author": "Rob Tuytel, Rico Cilliers",
+    "url": "https://polyhaven.com/a/celandine_01",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "meshes simplified, textures resized to 1K WebP (alpha merged), Meshopt-compressed GLB"
+  },
+  {
+    "group": "Nature kingdom (Poly Haven)",
+    "what": "ursinia flowers",
+    "title": "Flower Ursinia",
+    "author": "Jenelle van Heerden, Rico Cilliers",
+    "url": "https://polyhaven.com/a/flower_ursinia",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "meshes simplified, textures resized to 1K WebP (alpha merged), Meshopt-compressed GLB"
+  },
+  {
+    "group": "Nature kingdom (Poly Haven)",
+    "what": "mossy rocks",
+    "title": "Rock Moss Set 01",
+    "author": "Kless Gyzen",
+    "url": "https://polyhaven.com/a/rock_moss_set_01",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "meshes simplified, textures resized to 1K WebP (alpha merged), Meshopt-compressed GLB"
+  },
+  {
+    "group": "Nature kingdom (Poly Haven)",
+    "what": "mossy rocks",
+    "title": "Rock Moss Set 02",
+    "author": "Kless Gyzen",
+    "url": "https://polyhaven.com/a/rock_moss_set_02",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "meshes simplified, textures resized to 1K WebP (alpha merged), Meshopt-compressed GLB"
+  },
+  {
+    "group": "Nature kingdom (Poly Haven)",
+    "what": "ancient root cluster",
+    "title": "Root Cluster 01",
+    "author": "Jenelle van Heerden, Rico Cilliers",
+    "url": "https://polyhaven.com/a/root_cluster_01",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "meshes simplified, textures resized to 1K WebP (alpha merged), Meshopt-compressed GLB"
+  },
+  {
+    "group": "Nature kingdom (Poly Haven)",
+    "what": "dead tree trunk",
+    "title": "Dead Tree Trunk",
+    "author": "Rob Tuytel",
+    "url": "https://polyhaven.com/a/dead_tree_trunk",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "meshes simplified, textures resized to 1K WebP (alpha merged), Meshopt-compressed GLB"
+  },
+  {
+    "group": "Nature kingdom (Poly Haven)",
+    "what": "tree stumps",
+    "title": "Tree Stump 01",
+    "author": "Rob Tuytel",
+    "url": "https://polyhaven.com/a/tree_stump_01",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "meshes simplified, textures resized to 1K WebP (alpha merged), Meshopt-compressed GLB"
+  },
+  {
+    "group": "Nature kingdom (Poly Haven)",
+    "what": "pine bark",
+    "title": "Pine Bark",
+    "author": "Dimitrios Savva",
+    "url": "https://polyhaven.com/a/pine_bark",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "resized to 1K–2K WebP"
+  },
+  {
+    "group": "Nature kingdom (Poly Haven)",
+    "what": "forest floor",
+    "title": "Forest Leaves 04",
+    "author": "Rob Tuytel",
+    "url": "https://polyhaven.com/a/forest_leaves_04",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "resized to 1K–2K WebP"
+  },
+  {
     "group": "Software and voices",
     "what": "3D graphics",
     "title": "three.js",
@@ -539,4 +689,4 @@ export const CREDITS: Credit[] = [
 ];
 
 export const CREDIT_NOTE =
-  'ENCHANTÉ is not affiliated with or endorsed by NASA, ESA or CSA. Everything else (art, code, music and sound) is original to ENCHANTÉ.';
+  'ENCHANTÉ is not affiliated with or endorsed by NASA, ESA, CSA or Poly Haven. Everything else (art, code, music and sound) is original to ENCHANTÉ.';

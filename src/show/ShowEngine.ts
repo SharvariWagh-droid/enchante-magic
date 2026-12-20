@@ -17,6 +17,7 @@ import { PoseTracker } from '../vision/PoseTracker';
 import { type LoadStep, type SegmentationFrame, type VisionCapabilities } from '../vision/VisionEngine';
 import { VisionClient } from '../vision/VisionClient';
 import { attachGLStage, disposeGL, glCompositing, glFrame, loadGL } from '../gl/glHost';
+import { KINGDOMS_3D, kingdomReady, kingdomStatus, requestKingdom, type KingdomFrame } from '../world/worldHost';
 import { MediaAccessError, attachStream, describeMediaError, openCamera, stopStream } from '../vision/camera';
 import { HAND_CONNECTIONS, type HeadState, type TrackedHand } from '../vision/types';
 import { trickInfo } from './tricks';
@@ -343,7 +344,9 @@ export class ShowEngine {
     // under load: the raw camera picture flashed through in bands before the scene
     // covered it (seen on a Windows laptop). Normal double-buffering never shows a
     // frame until it is complete.
-    this.g = canvas.getContext('2d', { alpha: false });
+    // alpha: a 3D kingdom (drawn by the GPU compositor) shows through where the
+    // stage leaves its background clear; otherwise the stage is fully opaque as before
+    this.g = canvas.getContext('2d', { alpha: true });
     if (!this.g) {
       this.store.set({ phase: 'error', error: 'Your browser could not create a drawing surface (Canvas 2D).' });
       return;
@@ -1229,8 +1232,9 @@ export class ShowEngine {
     }
     const tr0 = performance.now();
     this.ema('logic', tr0 - tl);
+    const kingdom = this.kingdomStep(ctx, trick);
     this.render(ctx, trick, cameraLive);
-    glFrame({ w: this.view.w, h: this.view.h, dpr: this.view.dpr, tier: this.quality === 'high' ? 2 : this.quality === 'medium' ? 1 : 0, cinematic: state.cinematic, time: now / 1000, still: state.reducedMotion, world: this.worldInfo() });
+    glFrame({ w: this.view.w, h: this.view.h, dpr: this.view.dpr, tier: this.quality === 'high' ? 2 : this.quality === 'medium' ? 1 : 0, cinematic: state.cinematic, time: now / 1000, still: state.reducedMotion, world: this.worldInfo(), kingdom });
     const tEnd = performance.now();
     this.ema('render', tEnd - tr0);
     this.ema('frame', tEnd - now);
@@ -1358,11 +1362,16 @@ export class ShowEngine {
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.globalCompositeOperation = 'source-over';
     g.globalAlpha = 1;
+    // a 3D kingdom behind everything: the stage leaves its background clear (the
+    // camera picture fades out as the kingdom comes in)
+    const kk = this.kingdomK;
+    if (kk > 0) g.clearRect(0, 0, v.w, v.h);
+    g.globalAlpha = 1 - kk;
     g.fillStyle = '#0b0618';
-    g.fillRect(0, 0, v.w, v.h);
+    if (kk < 0.999) g.fillRect(0, 0, v.w, v.h);
 
     // a full-stage scene behind you paints over the camera picture: skip it
-    const covered = this.trickList.some((tr) => tr.coversStage?.(ctx, tr.id === trick));
+    const covered = this.trickList.some((tr) => tr.coversStage?.(ctx, tr.id === trick)) || kk >= 0.999;
     if (cameraLive && !covered) {
       const vanishLayer = this.tricks.vanish.videoLayer(ctx);
       const region = vanishLayer ? this.tricks.vanish.comp.region : null;
@@ -1387,6 +1396,7 @@ export class ShowEngine {
     // is costly over the whole stage on integrated graphics)
     // (the cinematic compositor grades the final picture instead)
     if (!covered && !glCompositing()) g.drawImage(this.overlay(), 0, 0, v.w, v.h);
+    g.globalAlpha = 1;
 
     // scenes behind the performer, then the performer back on top
     let behind = false;
@@ -1561,6 +1571,28 @@ export class ShowEngine {
       default:
         return null;
     }
+  }
+
+  /** how much of the picture a 3D kingdom fills this frame (0 = none) */
+  private kingdomK = 0;
+  /**
+   * The 3D kingdoms: preload the one you are likely to awaken, and once it is
+   * ready (and the GPU compositor is drawing), let it replace the painted world.
+   */
+  private kingdomStep(ctx: FrameContext, trick: TrickId): KingdomFrame | null {
+    const aw = this.tricks.elements.awakening;
+    const want = trick === 'elements' ? aw.kingdomWanted : null;
+    if (want && KINGDOMS_3D.has(want) && kingdomStatus(want) === 'none') {
+      requestKingdom(want);
+      void loadGL()
+        .then((m) => m.getGLLayer())
+        .catch(() => undefined);
+    }
+    const kf = trick === 'elements' ? aw.kingdomFrame(ctx.t) : null;
+    const ready = !!kf && kingdomReady(kf.id);
+    this.kingdomK = ready && glCompositing() ? kf.k : 0;
+    aw.kingdomK = this.kingdomK;
+    return ready ? kf : null;
   }
 
   /** the world's atmosphere: which world, faded in and out with it */
