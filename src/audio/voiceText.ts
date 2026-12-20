@@ -85,6 +85,31 @@ export function planLine(line: string, has: (key: string) => boolean): string[] 
   return keys;
 }
 
+/**
+ * The recorded parts of a line whose every sentence is not recorded: the sentences
+ * (or runs of sentences) that have a recording, in order; the rest stay caption-only.
+ * Pip only ever speaks in her one recorded voice.
+ */
+export function planRecordedParts(line: string, has: (key: string) => boolean): string[] {
+  const t = speakable(line);
+  if (!t) return [];
+  const ss = sentences(t);
+  const keys: string[] = [];
+  for (let i = 0; i < ss.length; ) {
+    let next = i + 1;
+    for (let j = ss.length; j > i; j--) {
+      const k = voiceKey(ss.slice(i, j).join(' '));
+      if (has(k)) {
+        keys.push(k);
+        next = j;
+        break;
+      }
+    }
+    i = next;
+  }
+  return keys;
+}
+
 /** the recording's key: case and spacing do not matter */
 export function normSentence(s: string) {
   return s.toLowerCase().replace(/\s+/g, ' ').replace(/\s+([.!?,])/g, '$1').trim();

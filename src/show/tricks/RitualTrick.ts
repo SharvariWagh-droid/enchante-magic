@@ -466,11 +466,12 @@ export class RitualTrick implements Trick {
     const base = { step, species, speciesLive, focus };
     switch (this.stage) {
       case 'wand': {
-        const h = ctx.hands[wandSide];
+        // either hand may draw the circle (the flower then goes to the other one)
+        const h = ctx.hands[wandSide] ?? ctx.hands[wandSide === 'left' ? 'right' : 'left'];
         if (ctx.wand.phase === 'materialising') return { ...base, text: 'The wand is materialising…', progress: 1 };
         const expect = { side: wandSide, shapes: ['point' as const], label: `${wandSide} index finger: draw a circle` };
-        if (!h) return { ...base, expect, text: `Raise your ${wandSide} hand, palm toward the camera`, progress: null };
-        if (!ctx.wand.pointer) return { ...base, expect, text: `Extend your ${wandSide} index finger`, progress: null };
+        if (!h) return { ...base, expect, text: 'Raise one hand, palm toward the camera', progress: null };
+        if (!ctx.wand.pointer) return { ...base, expect, text: 'Point one index finger up, like a wand', progress: null };
         return { ...base, expect, text: 'Draw a full circle in the air with your fingertip…', progress: ctx.wand.progress };
       }
       case 'bud': {

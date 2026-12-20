@@ -73,6 +73,8 @@ export interface ShowState {
   trickStatus: TrickStatus;
   paused: boolean;
   soundOn: boolean;
+  /** the background music only (sound effects and Pip's voice follow soundOn) */
+  musicOn: boolean;
   intensity: Intensity;
   /** the level actually in use (differs from `intensity` only in auto mode) */
   quality: Quality;
@@ -196,7 +198,7 @@ export class ShowEngine {
   private capturingUntil = 0;
   private onVisibility = () => {
     if (document.hidden) sound.stopMusic();
-    else if (this.store.get().soundOn && this.store.get().phase === 'running') sound.startMusic();
+    else if (this.store.get().soundOn && this.store.get().musicOn && this.store.get().phase === 'running') sound.startMusic();
   };
 
   /** Pip, the fairy companion: always on stage, whatever the spell */
@@ -233,8 +235,20 @@ export class ShowEngine {
 
   constructor() {
     const settings = loadJSON(SETTINGS_KEY, DEFAULT_GESTURE_SETTINGS);
-    const prefs = loadJSON(PREFS_KEY, { intensity: 'auto' as Intensity, soundOn: true, debug: false, perfHud: false, fairyMode: 'mischief' as FairyMode, pipVoice: true, reducedMotion: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false, cinematic: true });
-    this.quality = prefs.intensity === 'auto' ? 'high' : prefs.intensity;
+    const prefs = loadJSON(PREFS_KEY, { intensity: 'auto' as Intensity, soundOn: true, musicOn: undefined as boolean | undefined, debug: false, perfHud: false, fairyMode: 'mischief' as FairyMode, pipVoice: true, reducedMotion: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false, cinematic: false, rev: 0 });
+    // (older versions had one switch for everything, and "Music off" on the welcome
+    // screen silenced every sound effect too: that choice now means music only)
+    if (prefs.musicOn === undefined) {
+      prefs.musicOn = prefs.soundOn;
+      prefs.soundOn = true;
+    }
+    // (cinematic lighting used to be on by default: it halves the frame rate on a
+    // laptop graphics chip and darkens the camera, so it is now an opt-in, once)
+    if ((prefs.rev ?? 0) < 2) {
+      prefs.cinematic = false;
+      prefs.rev = 2;
+    }
+    this.quality = prefs.intensity === 'auto' ? 'medium' : prefs.intensity;
     this.handTracker = new HandTracker({ swapHands: settings.swapHands, occlusionGraceMs: THRESHOLDS.occlusionGraceMs });
     this.gestures = new GestureEngine(settings);
     const butterflies = new ButterflyTrick();
@@ -275,6 +289,7 @@ export class ShowEngine {
       trickStatus: { text: '', progress: null, step: 0 },
       paused: false,
       soundOn: prefs.soundOn,
+      musicOn: prefs.musicOn,
       intensity: prefs.intensity,
       quality: this.quality,
       debug: prefs.debug,
@@ -282,7 +297,7 @@ export class ShowEngine {
       fairyMode: prefs.fairyMode === 'guide' ? 'guide' : 'mischief',
       pipVoice: prefs.pipVoice !== false,
       reducedMotion: !!prefs.reducedMotion,
-      cinematic: prefs.cinematic !== false,
+      cinematic: prefs.cinematic === true,
       fairyLine: null,
       fairyDemo: false,
       fps: 0,
@@ -321,7 +336,7 @@ export class ShowEngine {
   private savePrefs() {
     const s = this.store.get();
     try {
-      localStorage.setItem(PREFS_KEY, JSON.stringify({ intensity: s.intensity, soundOn: s.soundOn, debug: s.debug, perfHud: s.perfHud, fairyMode: s.fairyMode, pipVoice: s.pipVoice, reducedMotion: s.reducedMotion, cinematic: s.cinematic }));
+      localStorage.setItem(PREFS_KEY, JSON.stringify({ intensity: s.intensity, soundOn: s.soundOn, musicOn: s.musicOn, debug: s.debug, perfHud: s.perfHud, fairyMode: s.fairyMode, pipVoice: s.pipVoice, reducedMotion: s.reducedMotion, cinematic: s.cinematic, rev: 2 }));
       localStorage.setItem(SETTINGS_KEY, JSON.stringify(s.settings));
     } catch {
       /* storage unavailable (private mode) */
@@ -391,7 +406,7 @@ export class ShowEngine {
     warmFireIdle();
     // her most common lines, fetched ahead while the show is quiet
     window.setTimeout(() => this.voice.prefetch(commonLines()), 2500);
-    if (this.store.get().soundOn) sound.startMusic();
+    if (this.store.get().soundOn && this.store.get().musicOn) sound.startMusic();
     sound.setMusicLevel(0.18);
     this.selectTrick(this.store.get().trick, true);
     this.lastNow = performance.now();
@@ -592,8 +607,16 @@ export class ShowEngine {
   setSound(on: boolean) {
     sound.setMuted(!on);
     this.voice.setMuted(!on);
-    if (on && this.store.get().phase === 'running') sound.startMusic();
+    if (on && this.store.get().musicOn && this.store.get().phase === 'running') sound.startMusic();
     this.store.set({ soundOn: on });
+    this.savePrefs();
+  }
+
+  /** music only: sound effects and Pip's voice are not affected */
+  setMusic(on: boolean) {
+    this.store.set({ musicOn: on });
+    if (!on) sound.stopMusic();
+    else if (this.store.get().soundOn) sound.startMusic();
     this.savePrefs();
   }
 
@@ -801,6 +824,17 @@ export class ShowEngine {
   setDebug(on: boolean) {
     this.store.set({ debug: on });
     this.savePrefs();
+  }
+
+  /**
+   * Flower Ritual: the circle may be drawn with either hand. When it came from
+   * the other hand, the wand stays there and the flower moves to the free hand
+   * (saved, so the next show starts the way you like it).
+   */
+  private wandSummonedBy(trick: TrickId) {
+    const s = this.store.get().settings;
+    if (trick !== 'ritual' || this.wand.side === s.wandHand) return;
+    this.setSettings({ wandHand: this.wand.side, flowerHand: this.wand.side === 'left' ? 'right' : 'left' });
   }
 
   setSettings(patch: Partial<GestureSettings>) {
@@ -1136,7 +1170,7 @@ export class ShowEngine {
       const frame = { width: video.videoWidth || 1280, height: video.videoHeight || 720 };
       this.hands = this.handTracker.update(this.simHands, frame, now);
       const usesWand = !!this.trick(trick).usesWand;
-      this.wand.track(this.hands, frame.height, now, state.settings.wandHand, usesWand);
+      if (this.wand.track(this.hands, frame.height, now, state.settings.wandHand, usesWand, trick === 'ritual')) this.wandSummonedBy(trick);
       events = this.gestures.update(trick, { hands: this.hands, head: this.head, frame, t: now, transients: [], micActive: false });
     } else if (cameraLive && this.vision && !state.paused) {
       const caps = this.vision.caps;
@@ -1181,7 +1215,10 @@ export class ShowEngine {
         this.hands = this.handTracker.update(raw, frame, res.t);
         // the shared wand: its summoning circle is recognised in every wand-based spell
         const usesWand = !!this.trick(trick).usesWand;
-        if (this.wand.track(this.hands, frame.height, res.t, state.settings.wandHand, usesWand)) this.gestures.note('Wand circle ✦ wand summoned', res.t);
+        if (this.wand.track(this.hands, frame.height, res.t, state.settings.wandHand, usesWand, trick === 'ritual')) {
+          this.gestures.note('Wand circle ✦ wand summoned', res.t);
+          this.wandSummonedBy(trick);
+        }
         this.gestures.wandTip = usesWand && this.wand.ready ? (this.wand.poseV?.tip ?? null) : null;
         if (res.poseRequested) this.head = this.poseTracker.update(res.pose, frame, res.t);
         if (res.seg) {
@@ -1532,14 +1569,15 @@ export class ShowEngine {
     c.height = h;
     const g = c.getContext('2d')!;
     const gr = g.createLinearGradient(0, 0, w, h);
-    gr.addColorStop(0, 'rgba(76,30,150,0.16)');
-    gr.addColorStop(0.5, 'rgba(59,31,107,0.06)');
-    gr.addColorStop(1, 'rgba(21,10,37,0.22)');
+    // (kept light: the camera should look like your room, a touch of purple at most)
+    gr.addColorStop(0, 'rgba(76,30,150,0.07)');
+    gr.addColorStop(0.5, 'rgba(59,31,107,0)');
+    gr.addColorStop(1, 'rgba(21,10,37,0.08)');
     g.fillStyle = gr;
     g.fillRect(0, 0, w, h);
-    const vg = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.hypot(w, h) * 0.6);
+    const vg = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.45, w / 2, h / 2, Math.hypot(w, h) * 0.6);
     vg.addColorStop(0, 'rgba(9,4,16,0)');
-    vg.addColorStop(1, 'rgba(9,4,16,0.7)');
+    vg.addColorStop(1, 'rgba(9,4,16,0.32)');
     g.fillStyle = vg;
     g.fillRect(0, 0, w, h);
     this.overlayCache = { key, c };

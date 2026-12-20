@@ -13,7 +13,7 @@ declare global {
 export default function App() {
   const [engine] = useState(() => new ShowEngine());
   const [screen, setScreen] = useState<'welcome' | 'show'>('welcome');
-  const [soundOn, setSoundOn] = useState(() => engine.store.get().soundOn);
+  const [musicOn, setMusicOn] = useState(() => engine.store.get().musicOn);
 
   // Read-only hook for automated browser tests: /?debug exposes engine.inspect().
   useEffect(() => {
@@ -22,11 +22,11 @@ export default function App() {
 
   return screen === 'welcome' ? (
     <WelcomeScreen
-      soundOn={soundOn}
+      soundOn={musicOn}
       onToggleSound={(on) => {
-        setSoundOn(on);
-        engine.setSound(on);
-        if (!on) sound.stopMusic();
+        // the welcome button is the MUSIC switch: effects and Pip's voice stay on
+        setMusicOn(on);
+        engine.setMusic(on);
       }}
       onEnter={() => {
         sound.ensure();

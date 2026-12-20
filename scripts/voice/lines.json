@@ -2716,6 +2716,13 @@
   "from": "src/show/tricks/HeartTrick.ts"
  },
  {
+  "key": "0be7650",
+  "text": "Boop its nose once it has hatched and it grows into a full-sized dragon that takes to the sky.",
+  "tts": "Boop its nose once it has hatched and it grows into a full-sized dragon that takes to the sky.",
+  "style": "guide",
+  "from": "src/show/tricks.ts"
+ },
+ {
   "key": "0bf7ber",
   "text": "The air is humming.",
   "tts": "The air is humming.",
@@ -6277,13 +6284,6 @@
   "tts": "Look, you're standing in another world.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "0r1g65h",
-  "text": "Every new egg is a different dragon, each with its own magic: Amethyst arcane runes, Ember fire, Frost snow, Verdant blossoms and Celestial starlight.",
-  "tts": "Every new egg is a different dragon, each with its own magic: Amethyst arcane runes, Ember fire, Frost snow, Verdant blossoms and Celestial starlight.",
-  "style": "guide",
-  "from": "src/show/tricks.ts"
  },
  {
   "key": "0r33f39",
@@ -11758,6 +11758,13 @@
   "tts": "That is sunlight, poured straight from its throat!",
   "style": "encourage",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1dnoxck",
+  "text": "Every new egg is a different dragon, each with its own magic: Shadow void, Solar sunfire, Crystal shards of light and Venom acid.",
+  "tts": "Every new egg is a different dragon, each with its own magic: Shadow void, Solar sunfire, Crystal shards of light and Venom acid.",
+  "style": "guide",
+  "from": "src/show/tricks.ts"
  },
  {
   "key": "1dnu911",

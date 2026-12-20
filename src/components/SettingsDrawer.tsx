@@ -107,7 +107,7 @@ export function SettingsDrawer({ engine, onClose }: { engine: ShowEngine; onClos
               On: glow, magic light and film grade
             </button>
             <button className={!cinematic ? 'active' : ''} onClick={() => engine.setCinematic(false)}>
-              Off (faster)
+              Off (faster, natural camera)
             </button>
           </div>
           <p className="setting-help">Used on Medium and High effects quality. Low always turns it off.</p>

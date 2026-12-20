@@ -9,13 +9,13 @@ import type { FrameContext } from '../src/show/types';
 const dt = 1000 / 30;
 
 describe('WandSystem (shared wand summoning)', () => {
-  const circle = (w: WandSystem, listen: boolean, side: 'left' | 'right' = 'left') => {
+  const circle = (w: WandSystem, listen: boolean, side: 'left' | 'right' = 'left', either = false) => {
     let summoned = false;
     for (let k = 0; k < 70 && !summoned; k++) {
       const a = (k / 40) * Math.PI * 2;
       const h = makeHand('point', side, 500 + Math.cos(a) * 110, 400 + Math.sin(a) * 110, 90);
       const hands = { left: side === 'left' ? h : null, right: side === 'right' ? h : null };
-      summoned = w.track(hands, 720, 1000 + k * dt, 'left', listen);
+      summoned = w.track(hands, 720, 1000 + k * dt, 'left', listen, either);
     }
     return summoned;
   };
@@ -30,9 +30,17 @@ describe('WandSystem (shared wand summoning)', () => {
     expect(circle(w, false)).toBe(false);
     expect(w.active).toBe(false);
   });
-  it('ignores circles drawn by the other hand', () => {
+  it('ignores circles drawn by the other hand where that hand is busy (the hat)', () => {
     const w = new WandSystem();
     expect(circle(w, true, 'right')).toBe(false);
+  });
+  it('Flower Ritual: either hand may draw the circle, and the wand stays in that hand', () => {
+    const w = new WandSystem();
+    expect(circle(w, true, 'right', true)).toBe(true);
+    expect(w.side).toBe('right');
+    // later frames with the left hand pointing do not move the wand
+    w.track({ left: makeHand('point', 'left', 300, 400, 90), right: makeHand('point', 'right', 600, 400, 90) }, 720, 9000, 'left', true, true);
+    expect(w.side).toBe('right');
   });
   it('holds the wand in the hand: grip between the knuckles, pointing along the index finger', () => {
     const h = makeHand('point', 'left', 500, 400, 90);

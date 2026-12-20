@@ -18,7 +18,7 @@
  *   own speech, and the caption always carries the line.
  */
 import { sound } from './SoundEngine';
-import { planLine, speakable } from './voiceText';
+import { planLine, planRecordedParts, speakable } from './voiceText';
 
 export { speakable };
 
@@ -168,23 +168,25 @@ export class PipVoice {
     this.last = t;
     this.lastAt = now;
     this.stop();
-    const plan = this.manifest ? planLine(t, this.has) : null;
-    if (plan) {
-      void this.playRecorded(plan, t);
+    if (this.manifest) {
+      // ONE voice everywhere: her recordings only. A sentence without a recording
+      // (a line made up on the spot) is shown as a caption, never spoken by the
+      // browser's different-sounding voice.
+      const plan = planLine(t, this.has) ?? planRecordedParts(t, this.has);
+      if (!planLine(t, this.has) && this.misses.length < 50 && !this.misses.includes(t)) this.misses.push(t);
+      if (!plan.length) return false;
+      void this.playRecorded(plan);
       return true;
     }
-    if (this.manifest && this.misses.length < 50 && !this.misses.includes(t)) this.misses.push(t);
+    // no recordings could be loaded at all: the browser's voice is the only voice
     return this.sayBrowser(t);
   }
 
-  private async playRecorded(keys: string[], t: string) {
+  private async playRecorded(keys: string[]) {
     const ctx = sound.ensure();
     const out = sound.voiceOut();
     const gen = ++this.gen;
-    if (!ctx || !out) {
-      this.sayBrowser(t);
-      return;
-    }
+    if (!ctx || !out) return;
     this.speaking = true;
     this.lastMode = 'recorded';
     sound.duck(true);
@@ -195,7 +197,6 @@ export class PipVoice {
       if (gen === this.gen) {
         this.speaking = false;
         sound.duck(false);
-        this.sayBrowser(t);
       }
       return;
     }

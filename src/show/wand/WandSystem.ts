@@ -136,9 +136,12 @@ export class WandSystem {
    * Gesture side: run once per new vision result. Returns true when the
    * summoning circle was just completed. `listen` = a wand-based spell is on.
    */
-  track(hands: { left: TrackedHand | null; right: TrackedHand | null }, frameH: number, t: number, side: HandSide, listen: boolean): boolean {
-    this.side = side;
-    const h = hands[side];
+  track(hands: { left: TrackedHand | null; right: TrackedHand | null }, frameH: number, t: number, side: HandSide, listen: boolean, eitherHand = false): boolean {
+    // the wand stays in the hand that summoned it; before that, either hand may
+    // draw the circle (the chosen wand hand first): most people draw with their
+    // right index finger whatever the setting says
+    if (!this.active) this.side = eitherHand ? this.pickDrawingHand(hands, side) : side;
+    const h = hands[this.side];
     this.poseV = null;
     if (h && this.active) {
       const p = wandPoseFromHand(h);
@@ -149,9 +152,7 @@ export class WandSystem {
       if (this.circle.progress) this.circle.reset();
       return false;
     }
-    // any hand with the index finger out draws (a relaxed hand often reads as 'other' or 'open')
-    const pointing = h && !h.stale && h.features.extended[1] && h.features.shape !== 'fist';
-    const tip = pointing ? { x: h!.lm[LM.INDEX_TIP].x, y: h!.lm[LM.INDEX_TIP].y } : null;
+    const tip = h && isPointing(h) ? { x: h.lm[LM.INDEX_TIP].x, y: h.lm[LM.INDEX_TIP].y } : null;
     this.pointer = tip;
     const c = this.circle.update(tip, h?.size ?? 80, frameH, t);
     if (c) {
@@ -161,6 +162,22 @@ export class WandSystem {
       return true;
     }
     return false;
+  }
+
+  /** the hand drawing the circle: the preferred one while it points, else the other one if it points */
+  private pickDrawingHand(hands: { left: TrackedHand | null; right: TrackedHand | null }, preferred: HandSide): HandSide {
+    const other: HandSide = preferred === 'left' ? 'right' : 'left';
+    const pref = hands[preferred];
+    const alt = hands[other];
+    // keep the hand already drawing while it keeps pointing (no jumping mid-circle)
+    const cur = hands[this.side];
+    if (cur && isPointing(cur) && this.circle.progress > 0) return this.side;
+    if (pref && isPointing(pref)) return preferred;
+    if (alt && isPointing(alt)) {
+      if (this.side !== other) this.circle.reset();
+      return other;
+    }
+    return this.side;
   }
 
   /** Visual side: every animation frame. `shown` = a wand-based spell is on. */
@@ -362,4 +379,9 @@ export class WandSystem {
     const grip = { x: p.grip.x + Math.cos(p.angle + Math.PI / 2) * bob, y: p.grip.y + Math.sin(p.angle + Math.PI / 2) * bob };
     drawRoyalWand(g, grip, p.angle, p.len, easeOutBack(appear), p.visible * fade, time, this.power);
   }
+}
+
+/** a hand with the index finger out (a relaxed hand often reads as 'other' or 'open') */
+function isPointing(h: TrackedHand) {
+  return !h.stale && h.features.extended[1] && h.features.shape !== 'fist';
 }
