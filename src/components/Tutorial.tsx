@@ -73,7 +73,7 @@ export function Tutorial({ onClose }: { onClose: () => void }) {
   }, [onClose]);
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal tutorial" role="dialog" aria-modal="true" aria-labelledby="tut-title" onClick={(e) => e.stopPropagation()}>
+      <div className="modal tutorial ornate" role="dialog" aria-modal="true" aria-labelledby="tut-title" onClick={(e) => e.stopPropagation()}>
         <p className="tut-count">
           {page + 1} / {PAGES.length}
         </p>

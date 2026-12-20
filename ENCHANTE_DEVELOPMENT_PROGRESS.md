@@ -77,8 +77,45 @@ P10 / P8), Pip as a light-being or a refined fairy.
   Elements → fire, Dragon Egg, butterflies; press P for the perf HUD and compare
   fps / renderMs with it on and off.
 
-**Next: R2 design system + shell UI** (midnight blue / obsidian / royal purple /
-antique gold / moonlit silver tokens; top bar, settings, tutorial, welcome).
+**R2 design system + shell UI (Dec 20), done:**
+- New tokens in `src/styles/global.css` (`:root`): obsidian #07070b, midnight
+  #0a1024, royal purple #3b1f6b, antique gold #c9a65c (+ deep/bright), parchment,
+  moonlit silver #c9d1dc, emerald, sapphire, garnet. Pink and lavender are gone:
+  every old violet/pink/lavender colour in the stylesheet was remapped (script,
+  alpha kept); the old variable names now point at the new palette.
+- An appended "R2 design layer" changes only colour, light and ornament, so all the
+  responsive layouts (laptop, tablet, phone dock) keep their geometry: gold-hairline
+  top bar, gold-gradient wordmark with an SVG star (no ✦ glyphs in the controls),
+  quiet silver controls, royal-purple active states with a gold edge, the stage as
+  a dark mirror in a thin gold frame with filigree corners (SVG, `--filigree`),
+  grimoire-page dialogs with an engraved divider under titles, gold-outline buttons,
+  midnight-glass instruction cards, restyled Pip chips (Pip's Revenge in garnet).
+- Welcome canvas: midnight-blue sky with moonlight haze; butterflies silver-blue,
+  emerald and gold (the flowers stay natural colours).
+- Spell-group accents: garden emerald, elements amber, creatures copper, worlds
+  sapphire, showtime silver.
+- On the stage: Pip's speech bubble is midnight glass with gold edge and parchment
+  text (was white); the spell title card is engraved gold with a divider and silver
+  tagline, and Pip's bubble now keeps clear of it (it used to overlap for ~2 s);
+  the 2D fallback grade is midnight instead of purple/pink.
+- New: the spell list can be set to icons only on wide screens (top-left button,
+  remembered); below 1280 px it was already icons only. **Deviation from the plan:**
+  the plan proposed rail/panel as overlays on a full-bleed camera; I kept them beside
+  the stage, because overlays would cover the magician (the P4-3 requirement: user
+  fully visible). Slim rail + hideable panel give a near-full-width stage instead.
+- Files: `src/styles/global.css`, `src/components/{TopBar,ShowScreen,Icons,Tutorial,
+  InstructionPanel,IntroCanvas}.tsx`, `src/show/tricks.ts` (accents),
+  `src/show/ShowEngine.ts` (title card, fallback grade, bubble block),
+  `src/show/fairy/FairyCompanion.ts` (bubble style, `bubbleBlock`).
+- Tests: tsc, eslint clean; vitest 19 / 127; build OK; headless screenshots before
+  and after at 1366×768 and 390×844 (welcome, loading, tutorial, show, settings,
+  slim rail, guided-show banner, perf HUD); `scripts/e2e/run.mjs` butterflies with
+  the hand feed: hand tracked, no errors.
+- Not changed (later phases): Pip's character art (R7), effect/creature art (R3–R8),
+  hat photo animals (R8).
+
+**Next: R3 environments** (Poly Haven CC0 HDR skies / NASA plates per world, fog,
+god rays, aurora) on the R1 compositor.
 
 
 **P14 (Dec 19): the user found the wolf, fox and unicorn cartoonish ("looks like a

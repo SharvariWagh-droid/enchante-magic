@@ -10,9 +10,11 @@ interface Props {
   onFullscreen: () => void;
   panelOpen: boolean;
   onTogglePanel: () => void;
+  railSlim: boolean;
+  onToggleRail: () => void;
 }
 
-export function TopBar({ engine, onHelp, onSettings, onExit, onFullscreen, panelOpen, onTogglePanel }: Props) {
+export function TopBar({ engine, onHelp, onSettings, onExit, onFullscreen, panelOpen, onTogglePanel, railSlim, onToggleRail }: Props) {
   const paused = useShow(engine, (s) => s.paused);
   const soundOn = useShow(engine, (s) => s.soundOn);
   const camera = useShow(engine, (s) => s.camera);
@@ -24,7 +26,12 @@ export function TopBar({ engine, onHelp, onSettings, onExit, onFullscreen, panel
   return (
     <header className="topbar">
       <div className="brand">
-        <span className="brand-mark">✦</span>
+        <button className={`ctl ctl-rail ${railSlim ? '' : 'ctl-on'}`} onClick={onToggleRail} title="Spell list: names or icons only" aria-pressed={!railSlim} aria-label="Show spell names">
+          <UiIcon name="rail" />
+        </button>
+        <span className="brand-mark" aria-hidden>
+          <UiIcon name="star" size={14} />
+        </span>
         <span className="brand-name">ENCHANTÉ</span>
         <span className="brand-sub">The Art of Living Magic</span>
       </div>
@@ -36,7 +43,7 @@ export function TopBar({ engine, onHelp, onSettings, onExit, onFullscreen, panel
           title="Pip hosts a guided show: five acts and a grand finale (N)"
           aria-label={inShow ? 'End the show' : 'Start the Show'}
         >
-          <span aria-hidden>✦</span>
+          <UiIcon name="star" size={13} />
           <span className="ctl-show-label">{inShow ? 'End show' : 'Start the Show'}</span>
         </button>
         <button className={`ctl ${paused ? 'ctl-on' : ''}`} onClick={() => engine.setPaused(!paused)} disabled={!running} title="Start / pause magic (Space)">

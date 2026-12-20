@@ -42,7 +42,7 @@ export function InstructionPanel({ engine }: { engine: ShowEngine }) {
 
   return (
     <aside className="panel" aria-label="Instructions">
-      <section className="panel-trick" key={trick} style={{ '--accent': group?.accent } as CSSProperties}>
+      <section className="panel-trick ornate" key={trick} style={{ '--accent': group?.accent } as CSSProperties}>
         <div className="panel-head">
           <span className="panel-icon">
             <TrickIcon id={trick} size={28} />

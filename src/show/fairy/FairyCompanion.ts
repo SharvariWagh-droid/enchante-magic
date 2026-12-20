@@ -40,6 +40,8 @@ export interface FairyFrameInfo {
   cameraLive: boolean;
   /** the selected spell is cast with both hands */
   bothHands?: boolean;
+  /** stage text her speech bubble must not cover (the spell's title card) */
+  bubbleBlock?: Rect[];
 }
 
 interface ShownLine {
@@ -135,6 +137,7 @@ export class FairyCompanion {
   private bubbleSlot: 'above' | 'left' | 'right' | 'below' = 'above';
   private bubblePos: { x: number; y: number } | null = null;
   private avoidRects: Rect[] = [];
+  private bubbleBlock: Rect[] = [];
   private lastSpokeAt = 0;
   private started = false;
   // automatic cue tracking
@@ -365,6 +368,7 @@ export class FairyCompanion {
     if (f) this.bubbleAvoid.push({ x: f.x, y: f.y, r: f.r });
     this.avoidCircles = circles;
     this.avoidRects = info.avoid;
+    this.bubbleBlock = info.bubbleBlock ?? [];
   }
 
   /** how much a stage point is in the way of something (0 = free) */
@@ -920,7 +924,7 @@ export class FairyCompanion {
       const x = clamp(x0, 8, v.w - bw - 8);
       const y = clamp(y0, TOP, v.h - bh - 6);
       // clamped far from where it belongs = no longer beside her
-      const ok = Math.abs(x - x0) < bw * 0.45 && Math.abs(y - y0) < bh * 0.8 && !this.bubbleAvoid.some((c) => hitOne(c, x, y));
+      const ok = Math.abs(x - x0) < bw * 0.45 && Math.abs(y - y0) < bh * 0.8 && !this.bubbleAvoid.some((c) => hitOne(c, x, y)) && !this.bubbleBlock.some((r) => x < r.x1 && x + bw > r.x0 && y < r.y1 && y + bh > r.y0);
       return { x, y, ok };
     };
     const order: (keyof typeof slots)[] = [this.bubbleSlot, 'above', inward, inward === 'left' ? 'right' : 'left', 'below'];
@@ -939,8 +943,8 @@ export class FairyCompanion {
     g.save();
     g.globalAlpha = fade;
     g.translate(0, (1 - fade) * 6);
-    g.fillStyle = 'rgba(255,250,255,0.94)';
-    g.strokeStyle = 'rgba(243,201,105,0.9)';
+    g.fillStyle = 'rgba(9,13,30,0.88)';
+    g.strokeStyle = 'rgba(201,166,92,0.85)';
     g.lineWidth = 1.5;
     g.beginPath();
     g.roundRect(bx, by, bw, bh, Math.min(14, bh / 2));
@@ -962,7 +966,7 @@ export class FairyCompanion {
     }
     g.fill();
     g.stroke();
-    g.fillStyle = '#3b1a5a';
+    g.fillStyle = '#ece3cc';
     g.font = `600 ${fs}px "Cormorant Garamond", Georgia, serif`;
     g.textAlign = 'center';
     g.textBaseline = 'alphabetic';

@@ -27,14 +27,15 @@ function paintGarden(w: number, h: number, dpr: number): HTMLCanvasElement {
   const g = c.getContext('2d')!;
   g.scale(dpr, dpr);
   const bg = g.createLinearGradient(0, 0, 0, h);
-  bg.addColorStop(0, '#1d0c3a');
-  bg.addColorStop(0.55, '#140829');
-  bg.addColorStop(1, '#0a0416');
+  bg.addColorStop(0, '#101a3c');
+  bg.addColorStop(0.55, '#0a1024');
+  bg.addColorStop(1, '#05060c');
   g.fillStyle = bg;
   g.fillRect(0, 0, w, h);
   // moon haze behind the title
-  radialGlow(g, w * 0.5, h * 0.3, Math.max(w, h) * 0.55, '#6d3fb8', 0.32);
-  radialGlow(g, w * 0.5, h * 0.36, Math.min(w, h) * 0.4, '#f3c969', 0.06);
+  radialGlow(g, w * 0.5, h * 0.3, Math.max(w, h) * 0.55, '#3b1f6b', 0.3);
+  radialGlow(g, w * 0.5, h * 0.26, Math.min(w, h) * 0.45, '#c9d1dc', 0.07);
+  radialGlow(g, w * 0.5, h * 0.36, Math.min(w, h) * 0.4, '#c9a65c', 0.05);
 
   const u = Math.min(w, h);
   const thicket = (x0: number, dir: 1 | -1, seed: number) => {
@@ -87,8 +88,8 @@ function paintGarden(w: number, h: number, dpr: number): HTMLCanvasElement {
       });
     // a cool night tint over the thicket bottom
     const shade = g.createLinearGradient(0, h - u * 0.35, 0, h);
-    shade.addColorStop(0, 'rgba(10,4,22,0)');
-    shade.addColorStop(1, 'rgba(10,4,22,0.55)');
+    shade.addColorStop(0, 'rgba(5,7,16,0)');
+    shade.addColorStop(1, 'rgba(5,7,16,0.6)');
     g.fillStyle = shade;
     g.fillRect(dir > 0 ? 0 : x0 - u * 0.6, h - u * 0.35, u * 0.6, u * 0.35);
   };
@@ -195,11 +196,11 @@ function drawButterfly(g: CanvasRenderingContext2D, b: Butterfly, t: number) {
     g.restore();
   }
   // body + antennae
-  g.fillStyle = '#2a1640';
+  g.fillStyle = '#161a2e';
   g.beginPath();
   g.ellipse(0, b.s * 0.1, b.s * 0.05, b.s * 0.32, 0, 0, Math.PI * 2);
   g.fill();
-  g.strokeStyle = 'rgba(42,22,64,0.9)';
+  g.strokeStyle = 'rgba(22,26,46,0.9)';
   g.lineWidth = 0.8;
   g.beginPath();
   g.moveTo(0, -b.s * 0.18);
@@ -238,8 +239,8 @@ export function IntroCanvas({ reduced }: { reduced: boolean }) {
     for (let i = 0; i < (reduced ? 12 : 34); i++) flies.push({ x: rand(0, w), y: rand(h * 0.35, h), vx: rand(-10, 10), vy: rand(-8, 8), ph: rand(0, 10), rate: rand(0.6, 1.6) });
     const butterflies: Butterfly[] = [];
     const hues: [string, string][] = [
-      ['#ffd6e8', '#ff8fc0'],
-      ['#e5c6ff', '#9b6bff'],
+      ['#dfe6f0', '#7f9fe0'],
+      ['#cfe8dc', '#3f9f7a'],
       ['#fff1c4', '#f3c969'],
     ];
     for (let i = 0; i < (reduced ? 2 : 5); i++) butterflies.push({ x: rand(0, w), y: rand(h * 0.2, h * 0.9), vx: rand(-25, 25), vy: rand(-12, 8), p: rand(0, 10), s: rand(16, 26), hue: pick(hues) });
@@ -266,8 +267,8 @@ export function IntroCanvas({ reduced }: { reduced: boolean }) {
         const a = 0.05 + 0.03 * Math.sin(t * 0.4 + i * 1.7);
         const gr = g.createLinearGradient(x, 0, x + h * 0.35, h);
         gr.addColorStop(0, `rgba(247,231,196,${a})`);
-        gr.addColorStop(0.7, `rgba(200,168,255,${a * 0.35})`);
-        gr.addColorStop(1, 'rgba(200,168,255,0)');
+        gr.addColorStop(0.7, `rgba(190,205,225,${a * 0.35})`);
+        gr.addColorStop(1, 'rgba(190,205,225,0)');
         g.fillStyle = gr;
         g.beginPath();
         g.moveTo(x - w * 0.02, 0);

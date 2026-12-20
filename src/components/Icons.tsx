@@ -203,6 +203,19 @@ export function UiIcon({ name, size = 18 }: { name: string; size?: number }) {
           <path {...P} d="M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0ZM5 11a7 7 0 0 0 14 0M12 18v3" />
         </svg>
       );
+    case 'rail':
+      return (
+        <svg {...s}>
+          <path {...P} d="M3 5h18v14H3zM9 5v14" />
+        </svg>
+      );
+    case 'star':
+      // a four-pointed engraved star (the brand mark)
+      return (
+        <svg {...s}>
+          <path d="M12 2.5c.5 5 2.2 7.1 7.5 9.5-5.3 2.4-7 4.5-7.5 9.5-.5-5-2.2-7.1-7.5-9.5 5.3-2.4 7-4.5 7.5-9.5Z" fill="currentColor" />
+        </svg>
+      );
     case 'panel':
       return (
         <svg {...s}>

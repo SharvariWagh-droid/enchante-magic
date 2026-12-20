@@ -14,6 +14,7 @@ import { Tutorial } from './Tutorial';
 import { useShow } from './useShow';
 
 const TUTORIAL_KEY = 'enchante.tutorial.seen';
+const RAIL_KEY = 'enchante.rail.slim';
 
 export function ShowScreen({ engine, onExit }: { engine: ShowEngine; onExit: () => void }) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -22,6 +23,23 @@ export function ShowScreen({ engine, onExit }: { engine: ShowEngine; onExit: () 
   const [tutorial, setTutorial] = useState(false);
   const [settings, setSettings] = useState(false);
   const [panelOpen, setPanelOpen] = useState(() => window.innerWidth > 900 || (window.innerHeight > window.innerWidth && window.innerWidth >= 600));
+  const [railSlim, setRailSlim] = useState(() => {
+    try {
+      return localStorage.getItem(RAIL_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const toggleRail = useCallback(() => {
+    setRailSlim((v) => {
+      try {
+        localStorage.setItem(RAIL_KEY, v ? '0' : '1');
+      } catch {
+        /* ignore */
+      }
+      return !v;
+    });
+  }, []);
   const phase = useShow(engine, (s) => s.phase);
 
   const start = useCallback(() => {
@@ -91,7 +109,7 @@ export function ShowScreen({ engine, onExit }: { engine: ShowEngine; onExit: () 
   }, [engine, showTutorial, settings]);
 
   return (
-    <div className={`show ${panelOpen ? 'panel-open' : ''}`}>
+    <div className={`show ${panelOpen ? 'panel-open' : ''} ${railSlim ? 'rail-slim' : ''}`}>
       <TopBar
         engine={engine}
         onHelp={() => setTutorial(true)}
@@ -100,6 +118,8 @@ export function ShowScreen({ engine, onExit }: { engine: ShowEngine; onExit: () 
         onFullscreen={fullscreen}
         panelOpen={panelOpen}
         onTogglePanel={() => setPanelOpen((p) => !p)}
+        railSlim={railSlim}
+        onToggleRail={toggleRail}
       />
       <TrickRail engine={engine} />
       <div className="stage" ref={stageRef}>

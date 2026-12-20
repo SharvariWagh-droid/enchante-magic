@@ -44,11 +44,11 @@ export interface TrickInfo {
 
 /** The spell list's sections, in order, each with its own accent colour. */
 export const TRICK_GROUPS: { id: TrickGroupId; name: string; accent: string; tricks: TrickId[] }[] = [
-  { id: 'garden', name: 'Garden of Wonders', accent: '#ff8fbf', tricks: ['ritual', 'living', 'rose', 'butterflies', 'fireflies'] },
-  { id: 'elements', name: 'Elements & Hearts', accent: '#ffc46b', tricks: ['elements', 'heart'] },
-  { id: 'creatures', name: 'Creatures', accent: '#7fe0b8', tricks: ['dragon', 'hat', 'ghost', 'shadows'] },
-  { id: 'worlds', name: 'Other Worlds', accent: '#9fb8ff', tricks: ['universe', 'snowglobe', 'mirror'] },
-  { id: 'showtime', name: 'Showtime', accent: '#e7c2ff', tricks: ['vanish', 'finale'] },
+  { id: 'garden', name: 'Garden of Wonders', accent: '#6fc29a', tricks: ['ritual', 'living', 'rose', 'butterflies', 'fireflies'] },
+  { id: 'elements', name: 'Elements & Hearts', accent: '#d9a650', tricks: ['elements', 'heart'] },
+  { id: 'creatures', name: 'Creatures', accent: '#c9806e', tricks: ['dragon', 'hat', 'ghost', 'shadows'] },
+  { id: 'worlds', name: 'Other Worlds', accent: '#7f9fe0', tricks: ['universe', 'snowglobe', 'mirror'] },
+  { id: 'showtime', name: 'Showtime', accent: '#c9d1dc', tricks: ['vanish', 'finale'] },
 ];
 
 /** The catalogue shown in the trick selector and the instructions panel. */

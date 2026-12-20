@@ -1221,7 +1221,7 @@ export class ShowEngine {
       this.liveStatus ??= this.tricks[trick].status(ctx);
       this.prank.update(ctx, this.prankInfo());
       this.fairy.busy = !!this.prank.active;
-      this.fairy.update(ctx, { status: this.liveStatus, avoid: this.fairyAvoid(), cameraLive, bothHands: trickInfo(trick).hands.startsWith('BOTH HANDS') });
+      this.fairy.update(ctx, { status: this.liveStatus, avoid: this.fairyAvoid(), bubbleBlock: this.switchCardRect(ctx), cameraLive, bothHands: trickInfo(trick).hands.startsWith('BOTH HANDS') });
       // her voice comes out of the speakers: don't let the snap detector hear it
       if (this.voice.speaking) this.mic.suppress(250);
       this.ambient(ctx);
@@ -1510,18 +1510,27 @@ export class ShowEngine {
     c.height = h;
     const g = c.getContext('2d')!;
     const gr = g.createLinearGradient(0, 0, w, h);
-    gr.addColorStop(0, 'rgba(91,33,182,0.16)');
-    gr.addColorStop(0.5, 'rgba(255,111,168,0.05)');
-    gr.addColorStop(1, 'rgba(30,10,80,0.2)');
+    gr.addColorStop(0, 'rgba(30,40,96,0.16)');
+    gr.addColorStop(0.5, 'rgba(59,31,107,0.06)');
+    gr.addColorStop(1, 'rgba(10,14,40,0.22)');
     g.fillStyle = gr;
     g.fillRect(0, 0, w, h);
     const vg = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.hypot(w, h) * 0.6);
-    vg.addColorStop(0, 'rgba(8,3,20,0)');
-    vg.addColorStop(1, 'rgba(8,3,20,0.7)');
+    vg.addColorStop(0, 'rgba(5,7,16,0)');
+    vg.addColorStop(1, 'rgba(5,7,16,0.7)');
     g.fillStyle = vg;
     g.fillRect(0, 0, w, h);
     this.overlayCache = { key, c };
     return c;
+  }
+
+  /** where the spell's title card sits while it shows (Pip's bubble keeps clear of it) */
+  private switchCardRect(ctx: FrameContext) {
+    if ((ctx.t - this.trickSwitchAt) / 1000 > 2) return [];
+    const v = this.view;
+    const size = Math.round(v.unit * 0.07);
+    const y = v.h * 0.16;
+    return [{ x0: v.w * 0.06, y0: y - size * 0.8, x1: v.w * 0.94, y1: y + size * 1.15 }];
   }
 
   private renderSwitchCard(g: CanvasRenderingContext2D, ctx: FrameContext, trick: TrickId) {
@@ -1530,20 +1539,45 @@ export class ShowEngine {
     const a = clamp(s / 0.3) * (1 - clamp((s - 1.3) / 0.7));
     const v = this.view;
     const info = trickInfo(trick);
+    const y = v.h * 0.16 - (1 - a) * 10;
     g.save();
     g.globalAlpha = a;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     const size = Math.round(v.unit * 0.07);
     g.font = `600 ${size}px Cinzel, "Cormorant Garamond", Georgia, serif`;
-    g.shadowColor = 'rgba(243,201,105,0.9)';
-    g.shadowBlur = size * 0.5;
-    g.fillStyle = '#fff1c4';
-    g.fillText(info.name.toUpperCase(), v.w / 2, v.h * 0.16 - (1 - a) * 10);
+    // engraved gold title on a breath of darkness
+    g.shadowColor = 'rgba(4,6,14,0.85)';
+    g.shadowBlur = size * 0.6;
+    g.fillStyle = '#e9dcb4';
+    g.fillText(info.name.toUpperCase(), v.w / 2, y);
+    g.shadowColor = 'rgba(201,166,92,0.55)';
+    g.shadowBlur = size * 0.35;
+    g.fillText(info.name.toUpperCase(), v.w / 2, y);
     g.shadowBlur = 0;
+    // divider: two fading gold hairlines and a diamond
+    const half = Math.min(v.w * 0.22, size * 3.2);
+    const dy = y + size * 0.62;
+    for (const sgn of [-1, 1]) {
+      const gr = g.createLinearGradient(v.w / 2 + sgn * size * 0.3, 0, v.w / 2 + sgn * half, 0);
+      gr.addColorStop(0, 'rgba(201,166,92,0.85)');
+      gr.addColorStop(1, 'rgba(201,166,92,0)');
+      g.fillStyle = gr;
+      g.fillRect(Math.min(v.w / 2 + sgn * size * 0.3, v.w / 2 + sgn * half), dy - 0.5, half - size * 0.3, 1);
+    }
+    g.fillStyle = '#c9a65c';
+    g.beginPath();
+    const d = Math.max(2.5, size * 0.07);
+    g.moveTo(v.w / 2, dy - d);
+    g.lineTo(v.w / 2 + d, dy);
+    g.lineTo(v.w / 2, dy + d);
+    g.lineTo(v.w / 2 - d, dy);
+    g.fill();
     g.font = `italic ${Math.round(size * 0.38)}px "Cormorant Garamond", Georgia, serif`;
-    g.fillStyle = '#f7e7c4';
-    g.fillText(info.tagline, v.w / 2, v.h * 0.16 + size * 0.75);
+    g.shadowColor = 'rgba(4,6,14,0.9)';
+    g.shadowBlur = size * 0.3;
+    g.fillStyle = '#c9d1dc';
+    g.fillText(info.tagline, v.w / 2, y + size * 1.0);
     g.restore();
   }
 
