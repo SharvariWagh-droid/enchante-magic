@@ -2,6 +2,9 @@ import { useEffect } from 'react';
 import type { ShowEngine } from '../show/ShowEngine';
 import type { GestureSettings } from '../gestures/gestureConfig';
 import { useShow } from './useShow';
+import { CREDITS, CREDIT_NOTE } from '../core/credits';
+
+const CREDIT_GROUPS = [...new Set(CREDITS.map((c) => c.group))];
 
 function Choice<K extends keyof GestureSettings>({
   engine,
@@ -106,6 +109,32 @@ export function SettingsDrawer({ engine, onClose }: { engine: ShowEngine; onClos
               Show FPS, model times &amp; memory (P)
             </button>
           </div>
+        </fieldset>
+        <fieldset className="setting">
+          <legend>Credits &amp; licences</legend>
+          <details className="credits">
+            <summary>Photos, fonts, voices and software used in ENCHANTÉ ({CREDITS.length})</summary>
+            {CREDIT_GROUPS.map((group) => (
+              <div key={group} className="credits-group">
+                <h4>{group}</h4>
+                <ul>
+                  {CREDITS.filter((c) => c.group === group).map((c) => (
+                    <li key={c.group + c.what}>
+                      <span className="credits-title">{c.url ? <a href={c.url} target="_blank" rel="noreferrer">{c.title}</a> : c.title}</span>
+                      {' · '}
+                      {c.author}
+                      {' · '}
+                      <a href={c.licenceUrl} target="_blank" rel="noreferrer">
+                        {c.licence}
+                      </a>
+                      {c.changes !== 'none' && <span className="credits-changes"> · {c.changes}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+            <p className="credits-note">{CREDIT_NOTE}</p>
+          </details>
         </fieldset>
         <div className="overlay-actions">
           <button className="enter-btn small" onClick={onClose}>

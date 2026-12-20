@@ -52,5 +52,23 @@ async function downloadModels() {
   }
 }
 
+// three.js decoders for compressed glTF models (Draco) and KTX2 textures (Basis);
+// the browser fetches them only when a model needs them
+async function copyThreeDecoders() {
+  const libs = join(root, 'node_modules/three/examples/jsm/libs');
+  const sets = [
+    [join(libs, 'draco/gltf'), join(root, 'public/three/draco'), ['draco_decoder.js', 'draco_decoder.wasm', 'draco_wasm_wrapper.js']],
+    [join(libs, 'basis'), join(root, 'public/three/basis'), ['basis_transcoder.js', 'basis_transcoder.wasm']],
+  ];
+  for (const [src, dst, files] of sets) {
+    await mkdir(dst, { recursive: true });
+    for (const f of files) {
+      const [a, b] = await Promise.all([stat(join(src, f)), stat(join(dst, f)).catch(() => null)]);
+      if (!b || b.size !== a.size) await copyFile(join(src, f), join(dst, f));
+    }
+  }
+}
+
 await copyWasm();
+await copyThreeDecoders();
 await downloadModels();

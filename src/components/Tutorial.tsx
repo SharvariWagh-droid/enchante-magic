@@ -16,7 +16,7 @@ const PAGES = [
     title: 'Choose a spell',
     body: (
       <>
-        <p>Pick a spell from the list on the left (or press keys 1–6 and F). Only the selected spell listens for gestures — and in the Flower Ritual only the current stage listens — so nothing triggers by accident.</p>
+        <p>Pick a spell from the list on the left (or press the key shown beside each spell). Only the selected spell listens for gestures — and in the Flower Ritual only the current stage listens — so nothing triggers by accident.</p>
         <div className="tut-tricks">
           {TRICKS.map((t) => (
             <span key={t.id}>

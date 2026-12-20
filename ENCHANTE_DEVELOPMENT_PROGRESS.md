@@ -5,11 +5,45 @@
 > must describe the code as it really is, not as planned.
 > Earlier history (phases 1–6) is in `PROJECT_PROGRESS.md`.
 
-_Last updated: 2026-12-19 · branch `phase7-cinematic` (from `phase3-awakening` @ f3a4b91)_
+_Last updated: 2026-12-20 · branch `phase7-cinematic` (from `phase3-awakening` @ f3a4b91)_
 
 ---
 
 ## 12. EXACT NEXT STEP
+
+### Cinematic transformation (Dec 20): plan R0–R9, approved by the user
+
+The approved plan (audit, architecture, asset strategy) is in
+`docs/TRANSFORMATION_PLAN.md`. Phases: R0 foundations · R1 cinematic compositor ·
+R2 design system and shell · R3 environments · R4 elements · R5 creatures (glTF
+models, needs the user's downloads) · R6 garden · R7 Pip · R8 remaining spells ·
+R9 Grand Finale (reserved: do NOT build until the final phase).
+Open questions to the user: creature models (download/buy?), re-upload of the
+reference images, restore Time Freeze / Paint the Air (removed at their request,
+P10 / P8), Pip as a light-being or a refined fairy.
+
+**R0 foundations (Dec 20), done:**
+- Fixes: tutorial no longer says "keys 1–6 and F"; Dragon Egg tips name the real
+  variants (Shadow, Solar, Crystal, Venom) and the boop; on phones (≤ 640 px) the
+  top bar wraps to two rows, so all 11 controls are on screen (was cut off).
+- In-app **Credits & licences** (Settings → bottom): 52 entries from
+  `src/core/credits.ts` (19 CC BY 2.0 hat photos, 30 NASA images incl. one CC BY
+  Juno image, fonts, MediaPipe, three.js, Kokoro). Fixes the missing visible
+  CC BY attribution.
+- `src/gl/assets/refCache.ts` (reference-counted cache, node-tested) and
+  `src/gl/assets/AssetManager.ts` (glTF with Draco/Meshopt/KTX2, textures, HDR →
+  PMREM environment; shared between spells; geometry/material/texture disposal
+  when the last user releases). Decoders copied to `public/three/` (gitignored)
+  by `scripts/prepare-assets.mjs`.
+- Not done, on purpose (measured): sleeping inactive tricks (all 16 updates cost
+  logicMs ≈ 0.1 ms, nothing to gain) and code-splitting the 1.1 MB main chunk
+  (360 kB gzip; startup is dominated by the ~27 MB vision models and wasm). Kept
+  for later if real-laptop numbers say otherwise.
+- Tests: tsc, eslint clean; vitest 19 files / 127 tests (new
+  `tests/refCache.test.ts`, 4); headless browser: phone 390 px → 0 of 11 controls
+  off screen; credits list 52 rows; AssetManager loads a glTF, shares it between
+  two users, disposes the geometry only after the last release.
+
 
 **P14 (Dec 19): the user found the wolf, fox and unicorn cartoonish ("looks like a
 joke"). They are now SPIRIT BEASTS (`BeastGL.ts`, SPIRIT_FS replaces the old skin

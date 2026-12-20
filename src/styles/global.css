@@ -1735,14 +1735,14 @@ kbd {
   .show,
   .show.panel-open {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 52px minmax(0, 1fr) 60px;
+    grid-template-rows: auto minmax(0, 1fr) 60px;
     grid-template-areas:
       'top'
       'stage'
       'rail';
   }
   .show.panel-open {
-    grid-template-rows: 52px minmax(0, 1fr) 60px min(34vh, 340px);
+    grid-template-rows: auto minmax(0, 1fr) 60px min(34vh, 340px);
     grid-template-areas:
       'top'
       'stage'
@@ -1788,9 +1788,24 @@ kbd {
     font-size: 0.95rem;
     letter-spacing: 0.12em;
   }
+  /* every control stays reachable: the bar wraps onto a second row instead of
+     running off the right edge */
+  .topbar {
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 4px;
+    padding: 6px 8px;
+  }
+  .brand-name {
+    display: none;
+  }
   .controls {
-    mask-image: linear-gradient(90deg, #000 85%, transparent);
-    padding-right: 18px;
+    flex-wrap: wrap;
+    justify-content: center;
+    overflow: visible;
+  }
+  .ctl {
+    height: 34px;
   }
   .fairy-bar {
     top: 6px;
@@ -1953,4 +1968,35 @@ kbd {
   .show-bow {
     animation: none;
   }
+}
+
+/* Credits & licences (Settings) */
+.credits summary {
+  cursor: pointer;
+  color: var(--champagne);
+}
+.credits-group h4 {
+  margin: 0.8em 0 0.3em;
+  font-family: var(--display);
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+}
+.credits ul {
+  margin: 0;
+  padding-left: 1.1em;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.credits a {
+  color: var(--champagne);
+}
+.credits-title {
+  color: var(--ink);
+}
+.credits-note {
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-top: 0.8em;
 }

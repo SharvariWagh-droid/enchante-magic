@@ -252,7 +252,8 @@ export const TRICKS: TrickInfo[] = [
     tips: [
       'Keep your hands close together, side by side, at the same height, like a little bowl.',
       'If you let go, the egg floats where it is (magic eggs float). Put your hands back under it to keep warming it.',
-      'Every new egg is a different dragon, each with its own magic: Amethyst (arcane runes), Ember (fire), Frost (snow), Verdant (blossoms) and Celestial (starlight).',
+      'Every new egg is a different dragon, each with its own magic: Shadow (void), Solar (sunfire), Crystal (shards of light) and Venom (acid).',
+      'Boop its nose once it has hatched and it grows into a full-sized dragon that takes to the sky.',
     ],
     illustration: 'egg',
     key: 'E',
