@@ -213,17 +213,22 @@ export function reindeerPrims(style: 'reindeer' | 'aurelia' = 'reindeer'): Prim[
       mat: 2,
       soft: 0.05,
     }),
-    rc(hp(0.1, -0.15), hp(0.36 * m, -0.08), 0.034, 0.024, 'head', 0.05, {
+    rc(hp(aur ? 0.13 : 0.1, aur ? -0.11 : -0.15), hp(0.36 * m, aur ? -0.07 : -0.08), aur ? 0.026 : 0.034, aur ? 0.02 : 0.024, 'head', 0.05, {
       soft: 0.06,
     }),
     // brows over the big eyes
     el(hp(0.15, 0.05, 0.062), [0.014, 0.008, 0.03], H, 'head', 0.02),
     el(hp(0.15, 0.05, -0.062), [0.014, 0.008, 0.03], H, 'head', 0.02),
-    // ears: broad ovals held out to the side
-    el(aur ? [0.16, 2.24, 0.98] : [0.15, 2.2, 1.0], aur ? [0.055, 0.02, 0.13] : [0.035, 0.022, 0.085], norm(aur ? [0.8, 0.5, -0.25] : [0.85, 0.35, -0.2]), 'earR', 0.02, { soft: 0.03 }),
-    el(aur ? [-0.16, 2.24, 0.98] : [-0.15, 2.2, 1.0], aur ? [0.055, 0.02, 0.13] : [0.035, 0.022, 0.085], norm(aur ? [-0.8, 0.5, -0.25] : [-0.85, 0.35, -0.2]), 'earL', 0.02, { soft: 0.03 }),
-    hollow(aur ? [0.18, 2.24, 1.0] : [0.16, 2.22, 1.01], aur ? 0.03 : 0.02, 'earR', 0.01),
-    hollow(aur ? [-0.18, 2.24, 1.0] : [-0.16, 2.22, 1.01], aur ? 0.03 : 0.02, 'earL', 0.01),
+    // ears: broad ovals held out to the side (AURELIA's are separate cupped meshes,
+    // built in Alicorn.ts on the ear bones: here only their bases)
+    ...(aur
+      ? [sph([0.1, 2.17, 1.0], 0.022, 'earR', 0.045), sph([-0.1, 2.17, 1.0], 0.022, 'earL', 0.045)]
+      : [
+          el([0.15, 2.2, 1.0], [0.035, 0.022, 0.085], norm([0.85, 0.35, -0.2]), 'earR', 0.02, { soft: 0.03 }),
+          el([-0.15, 2.2, 1.0], [0.035, 0.022, 0.085], norm([-0.85, 0.35, -0.2]), 'earL', 0.02, { soft: 0.03 }),
+          hollow([0.16, 2.22, 1.01], 0.02, 'earR', 0.01),
+          hollow([-0.16, 2.22, 1.01], 0.02, 'earL', 0.01),
+        ]),
     hollow(EYE, aur ? 0.025 : 0.021, 'head', 0.014),
     hollow(mirror(EYE), aur ? 0.025 : 0.021, 'head', 0.014),
     hollow(hp(0.45 * m, -0.01, 0.03 * m), 0.014, 'head', 0.01),

@@ -59,7 +59,8 @@ export function antlerGeometry(s: 1 | -1, style: 'reindeer' | 'aurelia' = 'reind
   const parts = [
     branch(beam, 0.044, 0.015, 0),
     // brow tine: forward and down over the face, flattened like a shovel
-    branch([X(0.02, 0.05, -0.03), X(0.04, 0.12, 0.06), X(0.04, 0.15, 0.16), X(0.03, 0.14, 0.25)], 0.024, 0.008, 0.15, 1.8),
+    // (AURELIA has none: her brow stays clear)
+    ...(aur ? [] : [branch([X(0.02, 0.05, -0.03), X(0.04, 0.12, 0.06), X(0.04, 0.15, 0.16), X(0.03, 0.14, 0.25)], 0.024, 0.008, 0.15, 1.8)]),
     // bez tine
     branch([X(0.13, 0.22, -0.13), X(0.17, 0.3, -0.02), X(0.2, 0.36, 0.09), X(0.21, 0.39, 0.17)], 0.022, 0.007, 0.25),
     // back tine

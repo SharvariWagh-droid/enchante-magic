@@ -262,9 +262,9 @@ export class Alicorn {
     const eyeMat = deer
       ? new THREE.MeshPhysicalMaterial({
           // the forest god's eyes: deep amber with a soft golden light in them
-          color: new THREE.Color(0.16, 0.07, 0.01),
+          color: this.kind === 'aurelia' ? new THREE.Color(0.07, 0.035, 0.012) : new THREE.Color(0.16, 0.07, 0.01),
           emissive: new THREE.Color(0.55, 0.32, 0.05),
-          emissiveIntensity: this.kind === 'aurelia' ? 0.22 : 0.35,
+          emissiveIntensity: this.kind === 'aurelia' ? 0.1 : 0.35,
           roughness: 0.05,
           clearcoat: 1,
           clearcoatRoughness: 0.02,
@@ -302,9 +302,16 @@ export class Alicorn {
       g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(upv, gaze), upv, gaze));
       const eye = new THREE.Mesh(eyeGeo, eyeMat);
       if (this.kind === 'aurelia') {
-        // a doe's eye: almond-shaped and set into the face, not a ball on it
+        // a doe's eye: almond-shaped and set into the face, not a ball on it,
+        // ringed in dark lashes, with a bright catchlight (what makes it look alive)
         eye.scale.set(1.15, 0.78, 0.62);
         eye.position.z = -er * 0.28;
+        const rim = new THREE.Mesh(this.eyeRimGeo(er), this.eyeRimMat());
+        rim.scale.set(1.15, 0.8, 1);
+        rim.position.z = er * 0.05;
+        const glint = new THREE.Mesh(this.glintGeo(er), this.glintMat());
+        glint.position.set(er * 0.32, er * 0.26, er * 0.2);
+        g.add(rim, glint);
       }
       g.add(eye);
       const upper = new THREE.Mesh(lidGeo, lidMat);
@@ -494,8 +501,68 @@ export class Alicorn {
     });
   }
 
+  private shared = new Map<string, THREE.BufferGeometry | THREE.Material>();
+  private once<T extends THREE.BufferGeometry | THREE.Material>(key: string, make: () => T): T {
+    let v = this.shared.get(key) as T | undefined;
+    if (!v) {
+      v = make();
+      this.shared.set(key, v);
+      this.disposables.push(v);
+    }
+    return v;
+  }
+  private eyeRimGeo = (er: number) => this.once('eyeRim', () => new THREE.TorusGeometry(er * 1.02, er * 0.2, 8, 32));
+  private eyeRimMat = () => this.once('eyeRimMat', () => new THREE.MeshStandardMaterial({ color: new THREE.Color(0.035, 0.028, 0.028), roughness: 0.6 }));
+  private glintGeo = (er: number) => this.once('glint', () => new THREE.SphereGeometry(er * 0.2, 10, 6));
+  private glintMat = () => this.once('glintMat', () => new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.55, 1.45) }));
+
+  /**
+   * AURELIA's ears: large, leaf-shaped cups on the ear bones (so they still
+   * swivel and flick): ivory fur outside, rosy pink inside, the tips pointed.
+   */
+  private buildEars() {
+    const geo = new THREE.SphereGeometry(1, 22, 14, 0, Math.PI);
+    geo.rotateY(Math.PI); // the cup opens toward +z
+    const p = geo.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < p.count; i++) {
+      const y = p.getY(i);
+      const taper = y > 0 ? 1 - 0.8 * Math.pow(y, 1.6) : 1 - 0.25 * y * y;
+      p.setX(i, p.getX(i) * taper);
+      p.setZ(i, p.getZ(i) * (0.6 + 0.4 * taper));
+    }
+    geo.translate(0, 1, 0); // the root at the origin
+    geo.scale(0.038, 0.095, 0.02);
+    geo.computeVertexNormals();
+    this.disposables.push(geo);
+    const outer = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0.9, 0.84, 0.74), roughness: 0.6, sheen: 0.9, sheenColor: new THREE.Color(1, 0.82, 0.5), side: THREE.FrontSide });
+    const inner = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0.95, 0.62, 0.62), roughness: 0.7, sheen: 0.5, sheenColor: new THREE.Color(1, 0.8, 0.8), side: THREE.BackSide });
+    for (const sx of [1, -1] as const) {
+      const bone = this.bones[sx > 0 ? B.earR : B.earL];
+      const root = new THREE.Vector3(0.112 * sx, 2.18, 1.0);
+      for (const [m, k] of [
+        [outer, 'o'],
+        [inner, 'i'],
+      ] as const) {
+        const mat = new THREE.MeshPhysicalMaterial();
+        mat.copy(m);
+        patchCreature(mat, this.u, { key: `ear${k}${sx}`, revealOff: root, inner: 0.15, tint: SPRING });
+        const ear = new THREE.Mesh(geo, mat);
+        ear.position.copy(root.clone().sub(v3(JOINT[sx > 0 ? 'earR' : 'earL'])));
+        // pointing up, out and a little back; the cup facing forward and out
+        const Y = new THREE.Vector3(0.9 * sx, 0.42, -0.14).normalize();
+        const Z0 = new THREE.Vector3(0.45 * sx, 0.05, 1).normalize();
+        const Z = Z0.addScaledVector(Y, -Z0.dot(Y)).normalize();
+        const X = new THREE.Vector3().crossVectors(Y, Z);
+        ear.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z));
+        bone.add(ear);
+        this.disposables.push(mat);
+      }
+    }
+  }
+
   /** AURELIA: fairy wings, a flowing luminous tail, and jewels on her brow and breast */
   private buildAurelia(field: BodyField, q: KingdomQuality, head: THREE.Bone, headAt: THREE.Vector3) {
+    this.buildEars();
     // ---- wings at the withers
     this.fairy = new FairyWings(this.u, new THREE.Vector3(0.085, 1.56, 0.3), 1.5);
     this.body.add(this.fairy.group);
