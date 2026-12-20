@@ -943,7 +943,7 @@ export class FairyCompanion {
     g.save();
     g.globalAlpha = fade;
     g.translate(0, (1 - fade) * 6);
-    g.fillStyle = 'rgba(9,13,30,0.88)';
+    g.fillStyle = 'rgba(17,8,30,0.88)';
     g.strokeStyle = 'rgba(201,166,92,0.85)';
     g.lineWidth = 1.5;
     g.beginPath();

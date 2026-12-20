@@ -114,6 +114,14 @@ P10 / P8), Pip as a light-being or a refined fairy.
 - Not changed (later phases): Pip's character art (R7), effect/creature art (R3–R8),
   hat photo animals (R8).
 
+**R2b (Dec 20), user request "keep website purple only":** the midnight-blue
+backgrounds became deep royal purple (#1a0b33 / #26124a, obsidian #0b0710), silver
+became lilac silver (#d6cee8), worlds/showtime accents lilac; Pip's bubble, title
+card, welcome sky and the 2D fallback grade follow; the R1 film grade now leans
+violet (shadows, cool tint, vignette) instead of blue. Gold details stay; still no
+pink. Only true blue tones were converted (script), existing purples untouched.
+Checked: tsc, eslint, vitest 127, build, screenshots desktop + phone.
+
 **Next: R3 environments** (Poly Haven CC0 HDR skies / NASA plates per world, fog,
 god rays, aurora) on the R1 compositor.
 

@@ -1510,14 +1510,14 @@ export class ShowEngine {
     c.height = h;
     const g = c.getContext('2d')!;
     const gr = g.createLinearGradient(0, 0, w, h);
-    gr.addColorStop(0, 'rgba(30,40,96,0.16)');
+    gr.addColorStop(0, 'rgba(76,30,150,0.16)');
     gr.addColorStop(0.5, 'rgba(59,31,107,0.06)');
-    gr.addColorStop(1, 'rgba(10,14,40,0.22)');
+    gr.addColorStop(1, 'rgba(21,10,37,0.22)');
     g.fillStyle = gr;
     g.fillRect(0, 0, w, h);
     const vg = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.hypot(w, h) * 0.6);
-    vg.addColorStop(0, 'rgba(5,7,16,0)');
-    vg.addColorStop(1, 'rgba(5,7,16,0.7)');
+    vg.addColorStop(0, 'rgba(9,4,16,0)');
+    vg.addColorStop(1, 'rgba(9,4,16,0.7)');
     g.fillStyle = vg;
     g.fillRect(0, 0, w, h);
     this.overlayCache = { key, c };
@@ -1547,7 +1547,7 @@ export class ShowEngine {
     const size = Math.round(v.unit * 0.07);
     g.font = `600 ${size}px Cinzel, "Cormorant Garamond", Georgia, serif`;
     // engraved gold title on a breath of darkness
-    g.shadowColor = 'rgba(4,6,14,0.85)';
+    g.shadowColor = 'rgba(8,4,14,0.85)';
     g.shadowBlur = size * 0.6;
     g.fillStyle = '#e9dcb4';
     g.fillText(info.name.toUpperCase(), v.w / 2, y);
@@ -1574,9 +1574,9 @@ export class ShowEngine {
     g.lineTo(v.w / 2 - d, dy);
     g.fill();
     g.font = `italic ${Math.round(size * 0.38)}px "Cormorant Garamond", Georgia, serif`;
-    g.shadowColor = 'rgba(4,6,14,0.9)';
+    g.shadowColor = 'rgba(8,4,14,0.9)';
     g.shadowBlur = size * 0.3;
-    g.fillStyle = '#c9d1dc';
+    g.fillStyle = '#d6cee8';
     g.fillText(info.tagline, v.w / 2, y + size * 1.0);
     g.restore();
   }

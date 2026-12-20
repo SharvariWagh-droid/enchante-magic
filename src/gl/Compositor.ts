@@ -13,7 +13,7 @@
  *        magic light is) multiplies the picture, so fire tints you and the room
  *        orange, ice blue-white, a nebula violet. Every spell gets this for free;
  *      - the bloom itself (glow around bright magic);
- *      - one colour grade for everything (midnight-blue shadows, warm highlights,
+ *      - one colour grade for everything (royal-purple shadows, warm highlights,
  *        a gentle contrast curve, highlight roll-off), so photos, paintings and 3D
  *        read as one world;
  *      - a vignette toward obsidian, fine film grain, dithering.
@@ -136,7 +136,7 @@ void main() {
   col += bloom * uBloom * (1.0 - 0.65 * clamp(lc0, 0.0, 1.0));
 
   // ---- one grade for the whole world
-  // a cooler, moonlit night everywhere; warmed back where the magic's light falls,
+  // a cool violet night everywhere; warmed back where the magic's light falls,
   // so the light of a spell is what brings colour to the room
   float magic = clamp(dot(spill, vec3(0.3333)) * uSpill * 2.5, 0.0, 1.0);
   // (saturated pixels are the magic itself: they keep their colour and brightness)
@@ -144,14 +144,14 @@ void main() {
   float csat = cm > 1e-3 ? (cm - min(col.r, min(col.g, col.b))) / cm : 0.0;
   float keep = max(magic, smoothstep(0.25, 0.7, csat));
   vec3 g = col * mix(uExposure, 1.0, keep * 0.7);
-  g *= mix(vec3(0.89, 0.94, 1.06), vec3(1.0), keep);
+  g *= mix(vec3(0.95, 0.9, 1.06), vec3(1.0), keep);
   // gentle S-curve
   vec3 s = clamp(g, 0.0, 1.0);
   g = mix(g, s * s * (3.0 - 2.0 * s), 0.25);
-  // shadows lean to midnight blue
+  // shadows lean to deep royal purple
   float l = dot(g, vec3(0.2126, 0.7152, 0.0722));
   float sh = pow(1.0 - clamp(l, 0.0, 1.0), 3.0);
-  g = g * mix(vec3(1.0), vec3(0.86, 0.9, 1.04), sh) + vec3(0.008, 0.016, 0.045) * sh;
+  g = g * mix(vec3(1.0), vec3(0.93, 0.86, 1.04), sh) + vec3(0.028, 0.008, 0.048) * sh;
   // highlights roll off in brightness only: fire stays orange instead of bleaching
   float lb = dot(g, vec3(0.2126, 0.7152, 0.0722));
   float lc = lb < 0.88 ? lb : 0.88 + 0.12 * (1.0 - exp(-(lb - 0.88) * 6.0));
@@ -161,7 +161,7 @@ void main() {
   // ---- vignette toward obsidian
   vec2 q = (vUv - 0.5) * vec2(uRes.x / uRes.y, 1.0);
   float v = smoothstep(0.32, 1.0, length(q));
-  col = mix(col, col * vec3(0.16, 0.17, 0.26), v * uVignette);
+  col = mix(col, col * vec3(0.2, 0.13, 0.27), v * uVignette);
 
   // ---- film grain (stronger in the shadows) and dithering against banding
   float n = hash(vUv * uRes + fract(uTime) * 61.7) - 0.5;
