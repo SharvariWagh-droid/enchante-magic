@@ -733,3 +733,20 @@ Full audit, inventory, deletion candidates (none deleted) and architecture: `doc
 - Fire, Ice, Water and Lightning are still painted 2D worlds.
 - Real-GPU frame rate is unmeasured.
 - The Grand Finale has not started.
+
+## Performance pass (creatures + Pip, dragons untouched)
+
+Measured, not guessed (headless Chrome; GPU numbers from three.js renderer.info):
+
+| Scene | Before | After |
+|---|---|---|
+| Nature awakening (forest + unicorn) | 864k triangles / 149 draw calls per frame | 513k / 139 |
+| Lightning wolf | 9k / 48 | unchanged (already light) |
+| Ice fox | 14k / 67 | unchanged; frost-crack glow no longer uses per-stroke shadow blur |
+| Pip (2D draw) | 0.71 ms/frame | 2 per-frame shadow-blur passes removed (mode gem, Guide halo) |
+
+Changes: only pines and the fallen trunk cast shadows (roots, stumps, rocks no longer
+redrawn in the shadow pass); forest undergrowth counts reduced ~35 %; the hand-bloom
+flower pool draws only flowers that have bloomed. Dragons were not changed.
+The procedural alicorn is committed but OFF by default (open the site with ?alicorn).
+Not measurable here: real-GPU frame rate on the user's laptop.

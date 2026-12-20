@@ -842,23 +842,29 @@ export class FairyCompanion {
     if (this.mode === 'guide') {
       g.save();
       const k = 0.5 + 0.5 * Math.sin(now * 2);
-      g.strokeStyle = `rgba(127,227,212,${0.35 + 0.25 * k})`;
-      g.lineWidth = Math.max(1.5, S * 0.018);
-      g.shadowColor = '#7fe3d4';
-      g.shadowBlur = 10;
+      // (a wide faint stroke under a crisp one: the glow without a per-frame shadow blur)
       g.beginPath();
       g.ellipse(x, y + bobY - S * 0.05, S * 0.62, S * 0.66, 0, 0, TAU);
+      g.strokeStyle = `rgba(127,227,212,${0.1 + 0.08 * k})`;
+      g.lineWidth = Math.max(6, S * 0.07);
+      g.stroke();
+      g.strokeStyle = `rgba(127,227,212,${0.35 + 0.25 * k})`;
+      g.lineWidth = Math.max(1.5, S * 0.018);
       g.stroke();
       g.restore();
     }
     // mode badge: a tiny gem under her (pink = mischief, teal = quiet guide)
     g.save();
-    g.globalAlpha = 0.85;
-    g.fillStyle = this.mode === 'mischief' ? '#ff8fd0' : '#7fe3d4';
-    g.shadowColor = g.fillStyle;
-    g.shadowBlur = 8;
-    g.beginPath();
+    const gem = this.mode === 'mischief' ? '#ff8fd0' : '#7fe3d4';
     const by = y + bobY + S * 0.52;
+    // its glow: a cached sprite (a shadow blur here cost a blur pass every frame)
+    g.globalCompositeOperation = 'lighter';
+    g.globalAlpha = 0.5;
+    g.drawImage(glowSprite(gem), x - 10, by - 10, 20, 20);
+    g.globalCompositeOperation = 'source-over';
+    g.globalAlpha = 0.85;
+    g.fillStyle = gem;
+    g.beginPath();
     g.moveTo(x, by - 4);
     g.lineTo(x + 3.5, by);
     g.lineTo(x, by + 4);

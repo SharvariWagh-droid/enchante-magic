@@ -68,6 +68,8 @@ export class NatureKingdom implements Kingdom {
   private flowerNext = 0;
   private flowerAt = 0;
   private flowerPool = 0;
+  /** pool size per flower kind; only the flowers bloomed so far are drawn (count) */
+  private flowerPer = 0;
   private surgeAt = -1;
   private growK = 0;
   private yaw = 0;
@@ -281,11 +283,13 @@ diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.92, 0.95, 0.85), mossCol * (0.6
       return mesh;
     };
     // an ancient root cluster at the foot of the nearest pine, another deeper in
-    place(roots, -3.2, -3.6, 1.15, 0.6);
-    place(roots, 7.6, -1.6, 1.3, 2.4);
+    // (performance: only the pines and the fallen trunk cast shadows; the shadow pass
+    // drew every root, stump and rock a second time for shadows nobody could see)
+    place(roots, -3.2, -3.6, 1.15, 0.6, 0, false);
+    place(roots, 7.6, -1.6, 1.3, 2.4, 0, false);
     place(trunk, 4.6, -9.5, 1.0, 1.2);
-    place(stump, -6.2, -7.5, 1.1, 0.3);
-    place(stump, 8.8, -18, 1.3, 2.0);
+    place(stump, -6.2, -7.5, 1.1, 0.3, 0, false);
+    place(stump, 8.8, -18, 1.3, 2.0, 0, false);
     for (const [x, z, sc, i] of [
       [-5.2, 0.8, 0.9, 0],
       [3.4, -1.2, 0.7, 1],
@@ -294,26 +298,27 @@ diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.92, 0.95, 0.85), mossCol * (0.6
       [-2.5, -14, 0.8, 4],
       [11, -8, 1.3, 1],
     ] as const)
-      place(i % 2 ? rocks1 : rocks2, x, z, sc, R() * 6.28, i, true);
+      place(i % 2 ? rocks1 : rocks2, x, z, sc, R() * 6.28, i, false);
 
     // ---- near: the living green, instanced, swaying, growing in
     // (scanned at real size: a fern ~0.4 m, a moss tuft a few cm; this is an ancient forest)
-    const ferns = inView(Math.round(170 * d), 4.2, -30, 1.7, 2.8, 1.6);
+    const ferns = inView(Math.round(110 * d), 4.2, -30, 1.8, 2.9, 1.6);
     s.add(instanced(fern, split(ferns, fern.length), this.grow, 0.035, 'fern'));
-    const grasses = inView(Math.round(150 * d), 5, -24, 1.5, 2.4, 0);
+    const grasses = inView(Math.round(95 * d), 5, -24, 1.6, 2.5, 0);
     s.add(instanced(grass, split(grasses, grass.length), this.grow, 0.07, 'grass'));
-    const peris = inView(Math.round(50 * d), 5, -14, 1.4, 2.0, 0);
+    const peris = inView(Math.round(32 * d), 5, -14, 1.5, 2.1, 0);
     s.add(instanced(peri, split(peris, peri.length), this.grow, 0.03, 'peri'));
     const mosses = inView(Math.round(110 * d), 5.5, -16, 7, 11, 0);
     s.add(instanced(moss, split(mosses, moss.length), this.grow, 0.0, 'moss'));
-    const shrubs = scatter(Math.round(18 * d), -18, 18, -34, -6, 1.2, 1.9, 4);
+    const shrubs = scatter(Math.round(12 * d), -18, 18, -34, -6, 1.3, 2.0, 4);
     s.add(instanced(shrub, split(shrubs, shrub.length), this.grow, 0.02, 'shrub'));
-    const wild = inView(Math.round(80 * d), 5, -12, 1.8, 2.6, 0);
+    const wild = inView(Math.round(42 * d), 5, -12, 1.8, 2.6, 0);
     s.add(instanced(celandine, split(wild, celandine.length), this.grow, 0.1, 'wild'));
 
     // ---- flowers that bloom where your hand points (a pool of instances, born at a time)
     const per = Math.max(10, Math.round(26 * (0.5 + d * 0.5)));
     this.flowerPool = per * 2;
+    this.flowerPer = per;
     for (const parts of [celandine, ursinia]) {
       const p = parts[2 % parts.length];
       const g = p.geometry.clone();
@@ -326,6 +331,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.92, 0.95, 0.85), mossCol * (0.6
       sm.emissiveIntensity = 0.6;
       patchFoliage(mat, this.bloom, 0.1, 'bloom');
       const im = new THREE.InstancedMesh(g, mat, per);
+      im.count = 0;
       im.frustumCulled = false;
       im.receiveShadow = true;
       s.add(im);
@@ -369,6 +375,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.92, 0.95, 0.85), mossCol * (0.6
         const a = im.geometry.attributes.aDelay as THREE.InstancedBufferAttribute;
         (a.array as Float32Array).fill(1e9);
         a.needsUpdate = true;
+        im.count = 0;
       }
     }
     const g = this.growK;
@@ -547,7 +554,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.92, 0.95, 0.85), mossCol * (0.6
   private bloomAt(at: THREE.Vector3, time: number) {
     const i = this.flowerNext++ % this.flowerPool;
     const im = this.flowers[i % this.flowers.length];
-    const j = Math.floor(i / this.flowers.length) % im.count;
+    const j = Math.floor(i / this.flowers.length) % this.flowerPer;
+    im.count = Math.max(im.count, j + 1);
     const a = Math.random() * Math.PI * 2;
     const rr = Math.sqrt(Math.random()) * 0.55;
     const x = at.x + Math.cos(a) * rr;

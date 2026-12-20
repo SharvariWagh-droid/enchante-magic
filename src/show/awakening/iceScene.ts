@@ -347,15 +347,13 @@ export class IceScene implements AwakenScene {
       const age = (f.ctx.t - c.born) / 2600;
       const a = 1 - age;
       const R = v.unit * 0.09 * Math.min(1, age * 6 + 0.3);
-      g.strokeStyle = `rgba(235,250,255,${0.6 * a})`;
-      g.lineWidth = Math.max(1, v.unit * 0.003);
-      g.shadowColor = '#9fe6ff';
-      g.shadowBlur = 8;
+      // one path for all six cracks, stroked twice (a soft wide glow, then the
+      // crisp line): no per-stroke shadow blur
+      g.beginPath();
       for (let i = 0; i < 6; i++) {
         let ang = (i / 6) * Math.PI * 2 + hash(c.seed + i);
         let x = c.x;
         let y = c.y;
-        g.beginPath();
         g.moveTo(x, y);
         for (let j = 0; j < 4; j++) {
           ang += (hash(c.seed + i * 7 + j) - 0.5) * 0.8;
@@ -363,8 +361,14 @@ export class IceScene implements AwakenScene {
           y += Math.sin(ang) * R * 0.28;
           g.lineTo(x, y);
         }
-        g.stroke();
       }
+      const lw = Math.max(1, v.unit * 0.003);
+      g.strokeStyle = `rgba(159,230,255,${0.22 * a})`;
+      g.lineWidth = lw * 5;
+      g.stroke();
+      g.strokeStyle = `rgba(235,250,255,${0.6 * a})`;
+      g.lineWidth = lw;
+      g.stroke();
     }
     g.restore();
   }
@@ -425,12 +429,8 @@ export class IceScene implements AwakenScene {
       // glowing cracks
       if (crack > 0) {
         g.save();
-        g.strokeStyle = `rgba(230,250,255,${0.9 * crack})`;
-        g.shadowColor = '#9fe6ff';
-        g.shadowBlur = 12;
-        g.lineWidth = 2;
+        g.beginPath();
         for (let i = 0; i < 5; i++) {
-          g.beginPath();
           let x = c.x + (hash(i) - 0.5) * H * 0.3;
           let y = c.y + H * 0.2;
           g.moveTo(x, y);
@@ -439,8 +439,14 @@ export class IceScene implements AwakenScene {
             y -= H * 0.18 * crack;
             g.lineTo(x, y);
           }
-          g.stroke();
         }
+        // glow then line, without a shadow blur
+        g.strokeStyle = `rgba(159,230,255,${0.3 * crack})`;
+        g.lineWidth = 9;
+        g.stroke();
+        g.strokeStyle = `rgba(230,250,255,${0.9 * crack})`;
+        g.lineWidth = 2;
+        g.stroke();
         g.restore();
       }
     }
