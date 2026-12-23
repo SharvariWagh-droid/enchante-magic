@@ -26,7 +26,6 @@
   --glow: 0 0 22px rgba(82, 141, 160, 0.28), 0 0 2px rgba(201, 166, 92, 0.55);
   --serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
   --display: Cinzel, 'Cormorant Garamond', Georgia, serif;
-  --rail-w: 236px;
   --panel-w: 290px;
   /* thin gold filigree corner, drawn once as SVG (mirrored for the other corners) */
   --filigree: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44' fill='none' stroke='%23c9a65c' stroke-linecap='round'%3E%3Cpath d='M2 42V12C2 6 6 2 12 2h30' stroke-width='1.1' opacity='.9'/%3E%3Cpath d='M6 42V14c0-4.5 3.5-8 8-8h28' stroke-width='.6' opacity='.55'/%3E%3Cpath d='M10 18c0-5 3-8 8-8 3 0 5 2 5 4.5S21 18 18.5 18 15 16.4 15 14.8' stroke-width='.8' opacity='.8'/%3E%3Ccircle cx='2' cy='42' r='1.2' fill='%23c9a65c' stroke='none'/%3E%3Ccircle cx='42' cy='2' r='1.2' fill='%23c9a65c' stroke='none'/%3E%3C/svg%3E");
@@ -229,23 +228,6 @@ kbd {
 }
 
 /* ------------------------------------------------------------------ show layout */
-.show {
-  display: grid;
-  height: 100%;
-  grid-template-columns: var(--rail-w) minmax(0, 1fr);
-  grid-template-rows: 58px minmax(0, 1fr);
-  grid-template-areas:
-    'top top'
-    'rail stage';
-  background: radial-gradient(120% 120% at 50% 0%, #183844 0%, var(--midnight) 60%);
-  animation: fade-in 0.8s ease both;
-}
-.show.panel-open {
-  grid-template-columns: var(--rail-w) minmax(0, 1fr) var(--panel-w);
-  grid-template-areas:
-    'top top top'
-    'rail stage panel';
-}
 
 .topbar {
   grid-area: top;
@@ -323,123 +305,10 @@ kbd {
 }
 
 /* ------------------------------------------------------------------ rail */
-.rail {
-  grid-area: rail;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px 10px 18px;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(201, 166, 92, 0.25) transparent;
-  border-right: 1px solid var(--line);
-  background:
-    radial-gradient(140% 60% at 0% 0%, rgba(176, 72, 86, 0.1), transparent 60%),
-    linear-gradient(180deg, rgba(15, 34, 43, 0.78), rgba(8, 18, 22, 0.66));
-}
-.rail-group {
-  --accent: var(--gold);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.rail-group-name {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 2px 6px 3px;
-  font: 600 0.62rem var(--display);
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--accent);
-  opacity: 0.85;
-  white-space: nowrap;
-}
-.rail-group-name::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 55%, transparent), transparent);
-}
-.rail-btn {
-  position: relative;
-  display: grid;
-  grid-template-columns: 28px 1fr auto;
-  align-items: center;
-  gap: 9px;
-  padding: 6px 9px;
-  border-radius: 12px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--muted);
-  text-align: left;
-  font-size: 0.98rem;
-  line-height: 1.15;
-  transition:
-    color 0.25s,
-    background 0.25s,
-    border-color 0.25s,
-    box-shadow 0.35s,
-    transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.rail-icon {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 9px;
-  transition:
-    color 0.25s,
-    background 0.3s,
-    transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
-}
-.rail-btn:hover {
-  color: var(--ink);
-  background: rgba(82, 141, 160, 0.14);
-  transform: translateX(2px);
-}
-.rail-btn:hover .rail-icon {
-  color: var(--accent);
-  transform: translateY(-1px) scale(1.12) rotate(-6deg);
-}
-.rail-btn:active {
-  transform: scale(0.97);
-}
-.rail-btn.active {
-  color: #f6eedb;
-  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
-  background:
-    radial-gradient(120% 140% at 0% 50%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 70%),
-    linear-gradient(90deg, rgba(82, 141, 160, 0.36), rgba(176, 72, 86, 0.12));
-  box-shadow:
-    0 0 18px color-mix(in srgb, var(--accent) 35%, transparent),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
-}
-.rail-btn.active .rail-icon {
-  color: var(--accent);
-  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 28%, transparent), transparent 70%);
-  /* a still glow: an endlessly animated drop-shadow filter repaints the rail every frame */
-  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--accent) 70%, transparent));
-}
 /* the icon draws itself when its spell is chosen */
-.rail-btn.active svg [stroke]:not([stroke-dasharray]),
 .panel-icon svg [stroke]:not([stroke-dasharray]) {
   stroke-dasharray: 1;
   animation: icon-draw 1s cubic-bezier(0.4, 0, 0.2, 1) both;
-}
-.rail-btn.active kbd {
-  border-color: color-mix(in srgb, var(--accent) 70%, transparent);
-  color: #f6eedb;
-}
-.rail-btn.unavailable {
-  opacity: 0.5;
-}
-.rail-name {
-  font-weight: 600;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
 }
 @keyframes icon-draw {
   from {
@@ -1624,40 +1493,13 @@ kbd {
 
 @media (max-width: 1280px) {
   :root {
-    --rail-w: 64px;
     --panel-w: 260px;
   }
-  .rail-name,
-  .rail-btn kbd,
   .ctl span,
   .brand-sub {
     display: none;
   }
-  .rail {
-    gap: 3px;
-    padding: 8px 8px;
-  }
-  .rail-group {
-    gap: 0;
-  }
-  .rail-btn {
-    grid-template-columns: 1fr;
-    justify-items: center;
-    padding: 4px;
-  }
-  .rail-btn:hover {
-    transform: none;
-  }
   /* sections become a thin line in their colour */
-  .rail-group-name {
-    font-size: 0;
-    margin: 0 4px 2px;
-  }
-  .rail-group-name::after {
-    height: 2px;
-    border-radius: 2px;
-    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 70%, transparent), transparent);
-  }
   .ctl-select span {
     display: none;
   }
@@ -1701,95 +1543,15 @@ kbd {
     max-height: 196px;
     width: 100%;
   }
-  .show.panel-open {
-    grid-template-columns: var(--rail-w) minmax(0, 1fr);
-    grid-template-rows: 58px minmax(0, 1fr) min(40vh, 420px);
-    grid-template-areas:
-      'top top'
-      'rail stage'
-      'panel panel';
-  }
 }
 /* laptops: room for the names in the spell list (the panel is narrower) */
 @media (min-width: 1181px) and (max-width: 1280px) {
   :root {
-    --rail-w: 200px;
     --panel-w: 256px;
-  }
-  .rail-btn .rail-name,
-  .rail-btn kbd {
-    display: revert;
-  }
-  .rail-btn .rail-name {
-    display: -webkit-box;
-  }
-  .rail {
-    gap: 6px;
-    padding: 10px 8px 14px;
-  }
-  .rail-btn {
-    grid-template-columns: 26px 1fr auto;
-    justify-items: stretch;
-    padding: 4px 8px;
-    font-size: 0.94rem;
-  }
-  .rail-group-name {
-    font-size: 0.58rem;
-    margin: 2px 6px 2px;
-  }
-  .rail-group-name::after {
-    height: 1px;
-    background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 55%, transparent), transparent);
   }
 }
 /* phones: the spell list becomes a dock under the stage */
 @media (max-width: 640px) {
-  .show,
-  .show.panel-open {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) 60px;
-    grid-template-areas:
-      'top'
-      'stage'
-      'rail';
-  }
-  .show.panel-open {
-    grid-template-rows: auto minmax(0, 1fr) 60px min(34vh, 340px);
-    grid-template-areas:
-      'top'
-      'stage'
-      'rail'
-      'panel';
-  }
-  .rail {
-    flex-direction: row;
-    align-items: center;
-    gap: 4px;
-    padding: 6px 8px;
-    overflow-x: auto;
-    overflow-y: hidden;
-    border-right: 0;
-    border-top: 1px solid var(--line);
-    scroll-snap-type: x proximity;
-  }
-  .rail-group {
-    flex-direction: row;
-    align-items: center;
-    gap: 2px;
-    padding-left: 6px;
-    border-left: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);
-  }
-  .rail-group:first-child {
-    border-left: 0;
-    padding-left: 0;
-  }
-  .rail-group-name {
-    display: none;
-  }
-  .rail-btn {
-    scroll-snap-align: center;
-    flex: none;
-  }
   .stage {
     margin: 6px;
   }
@@ -2041,11 +1803,6 @@ kbd {
 }
 
 /* the show */
-.show {
-  background:
-    radial-gradient(90% 70% at 50% -10%, rgba(39, 82, 99, 0.28), transparent 60%),
-    radial-gradient(120% 100% at 50% 0%, #183844 0%, var(--midnight) 45%, var(--obsidian) 100%);
-}
 .topbar {
   position: relative;
   border-bottom-color: transparent;
@@ -2120,33 +1877,6 @@ kbd {
 }
 
 /* the spell list */
-.rail {
-  scrollbar-color: rgba(201, 166, 92, 0.3) transparent;
-  border-right-color: var(--line-soft);
-  background: linear-gradient(180deg, rgba(11, 24, 30, 0.85), rgba(6, 14, 17, 0.75));
-}
-.rail-group-name {
-  opacity: 0.9;
-}
-.rail-btn {
-  color: var(--muted);
-  border-radius: 8px;
-}
-.rail-btn:hover {
-  color: var(--ink);
-  background: rgba(209, 224, 229, 0.05);
-}
-.rail-btn.active {
-  color: var(--gold-bright);
-  border-color: rgba(201, 166, 92, 0.45);
-  background:
-    linear-gradient(90deg, rgba(39, 82, 99, 0.6), rgba(39, 82, 99, 0.12) 75%, transparent),
-    radial-gradient(120% 160% at 0% 50%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 70%);
-  box-shadow: inset 2px 0 0 var(--gold), 0 0 16px rgba(39, 82, 99, 0.45);
-}
-.rail-btn.active kbd {
-  color: var(--gold-bright);
-}
 kbd {
   color: var(--silver);
   border-color: rgba(209, 224, 229, 0.22);
@@ -2343,41 +2073,3 @@ kbd {
 
 /* the spell list as icons only, chosen in the top bar (wide screens; below
    1280 px it is icons only anyway) */
-@media (min-width: 1281px) {
-  .show.rail-slim {
-    --rail-w: 64px;
-  }
-  .show.rail-slim .rail-name,
-  .show.rail-slim .rail-btn kbd {
-    display: none;
-  }
-  .show.rail-slim .rail {
-    gap: 3px;
-    padding: 8px;
-  }
-  .show.rail-slim .rail-group {
-    gap: 0;
-  }
-  .show.rail-slim .rail-btn {
-    grid-template-columns: 1fr;
-    justify-items: center;
-    padding: 4px;
-  }
-  .show.rail-slim .rail-btn:hover {
-    transform: none;
-  }
-  .show.rail-slim .rail-group-name {
-    font-size: 0;
-    margin: 0 4px 2px;
-  }
-  .show.rail-slim .rail-group-name::after {
-    height: 2px;
-    border-radius: 2px;
-    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 70%, transparent), transparent);
-  }
-}
-@media (max-width: 1280px) {
-  .ctl-rail {
-    display: none;
-  }
-}

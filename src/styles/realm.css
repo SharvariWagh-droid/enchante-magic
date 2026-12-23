@@ -1080,9 +1080,6 @@ body,
     left: auto;
   }
 }
-.realm .ctl-rail {
-  display: inline-flex;
-}
 /* the way home stays labelled, so nobody gets lost */
 .realm .ctl-exit span {
   display: inline !important;
