@@ -79,8 +79,11 @@ export function alicornEnabled() {
   return typeof location !== 'undefined' && new URLSearchParams(location.search).has('alicorn');
 }
 /** AURELIA by default; ?reindeer shows the forest reindeer and ?alicorn the alicorn */
-export function guardianKind(): 'alicorn' | 'reindeer' | 'aurelia' {
+export function guardianKind(): 'alicorn' | 'reindeer' | 'aurelia' | 'sylvan' {
   if (alicornEnabled()) return 'alicorn';
-  if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('reindeer')) return 'reindeer';
-  return 'aurelia';
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+  if (q?.has('reindeer')) return 'reindeer';
+  // the earlier guardian (white deer, golden antlers, fairy wings) is still here with ?aurelia
+  if (q?.has('aurelia')) return 'aurelia';
+  return 'sylvan';
 }

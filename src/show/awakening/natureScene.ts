@@ -2,13 +2,14 @@
  * NATURE — the Forest Awakening. Lift your casting palm from low to high,
  * like a growing tree: the room turns into a twilight forest, trunks rise
  * behind you, fireflies drift, vines climb the edges of the picture and
- * flowers bloom along the ground… then AURELIA, the guardian of the ancient
- * forest (3D: a white deer with golden filigree, golden antlers hung with
- * crystals and blossoms, translucent fairy wings and a flowing tail), walks out
+ * flowers bloom along the ground… then SYLVARA, the moss-crowned guardian of
+ * the ancient forest (3D: a red deer of the summer forest, russet coat with
+ * cream dapples lit by the low sun, living antlers of bark and moss with
+ * leaves, white blossoms and amber seed-lights, a garland of ivy), walks out
  * of the light between the trees with flowers springing up in her hoofprints,
- * turns to face you and bows deeply, wings spread: light bursts out of her and
+ * turns to face you and bows deeply: light bursts out of her and
  * a ring of flowers blooms around her. She rises, watches your hand (close it
- * and she bows again, open your palm and she spreads her wings and glows),
+ * and she bows again, open your palm and she lifts her head and glows),
  * then turns and walks back into the forest.
  * The reindeer lives in the 3D Nature kingdom (NatureKingdom); without WebGL
  * a painted forest stag plays the part here.
@@ -31,8 +32,8 @@ const BOW_S = 2.4;
 
 export class NatureScene implements AwakenScene {
   readonly element = 'nature' as const;
-  readonly title = 'AURELIA';
-  readonly subtitle = 'Guardian of the Ancient Forest · awakened';
+  readonly title = 'SYLVARA';
+  readonly subtitle = 'The Moss-Crowned Guardian · awakened';
   readonly color = '#b8f5a0';
   readonly surgeS = 3.6;
   readonly needsCut = false;

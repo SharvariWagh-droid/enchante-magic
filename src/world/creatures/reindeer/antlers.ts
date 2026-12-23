@@ -52,8 +52,9 @@ function branch(pts: [number, number, number][], r0: number, r1: number, colourF
 }
 
 /** one antler; s = +1 right, -1 left. Returns the geometry and its tip points (for sparkles) */
-export function antlerGeometry(s: 1 | -1, style: 'reindeer' | 'aurelia' = 'reindeer') {
-  const aur = style === 'aurelia';
+export function antlerGeometry(s: 1 | -1, style: 'reindeer' | 'aurelia' | 'sylvan' = 'reindeer') {
+  // SYLVARA's antlers have AURELIA's graceful shape (but grow living leaves and white blossoms)
+  const aur = style !== 'reindeer';
   const X = (x: number, y: number, z: number): [number, number, number] => [x * s, y, z];
   const beam = [X(0, 0, 0), X(0.07, 0.1, -0.07), X(0.17, 0.28, -0.15), X(0.26, 0.5, -0.12), X(0.3, 0.7, -0.01), X(0.29, 0.86, 0.13), X(0.25, 0.95, 0.24)];
   const parts = [
@@ -85,6 +86,7 @@ export function antlerGeometry(s: 1 | -1, style: 'reindeer' | 'aurelia' = 'reind
     [...extra, beam, [X(0.13, 0.22, -0.13), X(0.17, 0.3, -0.02), X(0.2, 0.36, 0.09), X(0.21, 0.39, 0.17)], [X(0.3, 0.7, -0.01), X(0.38, 0.8, -0.04), X(0.45, 0.9, -0.05)], [X(0.29, 0.83, 0.1), X(0.36, 0.93, 0.08), X(0.41, 1.02, 0.1)]],
     s,
     aur,
+    style === 'sylvan',
   );
   for (const p of parts) p.dispose();
   geo.computeVertexNormals();
@@ -106,7 +108,7 @@ export function antlerGeometry(s: 1 | -1, style: 'reindeer' | 'aurelia' = 'reind
  * The forest god's antlers are alive: small leaves sprout along them, and pale
  * blossoms (which glow: see `veins` in the shader) open near the tips.
  */
-function foliageGeometry(branches: [number, number, number][][], s: number, aur = false) {
+function foliageGeometry(branches: [number, number, number][][], s: number, aur = false, syl = false) {
   let seed = s > 0 ? 7 : 19;
   const rnd = () => {
     seed = (seed * 16807) % 2147483647;
@@ -125,15 +127,17 @@ function foliageGeometry(branches: [number, number, number][][], s: number, aur 
     return g;
   };
   const leafCols = [new THREE.Color(0.1, 0.3, 0.05), new THREE.Color(0.2, 0.42, 0.08), new THREE.Color(0.32, 0.5, 0.1)];
-  const bloomCols = aur
+  const bloomCols = syl
+    ? [new THREE.Color(1.0, 0.97, 0.9), new THREE.Color(0.98, 0.92, 0.8), new THREE.Color(1.0, 0.9, 0.86)]
+    : aur
     ? [new THREE.Color(1.0, 0.74, 0.86), new THREE.Color(1.0, 0.86, 0.92), new THREE.Color(0.98, 0.66, 0.8)]
     : [new THREE.Color(0.98, 0.9, 0.95), new THREE.Color(1.0, 0.82, 0.9), new THREE.Color(1.0, 0.96, 0.78)];
   branches.forEach((pts, bi) => {
     const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
     const main = bi === branches.length - 4; // the beam
-    const n = aur ? (main ? 4 : 1) : bi === 0 ? 9 : 4;
+    const n = syl ? (main ? 9 : 4) : aur ? (main ? 4 : 1) : bi === 0 ? 9 : 4;
     for (let i = 0; i < n; i++) {
-      const u = main || !aur ? (bi === 0 || main ? 0.12 + (i / n) * 0.8 : 0.15 + (i / n) * 0.7) : 0.4;
+      const u = main || !aur || syl ? (bi === 0 || main ? 0.12 + (i / n) * 0.8 : 0.15 + (i / n) * 0.7) : 0.4;
       const p = curve.getPointAt(u);
       // a leaf: a pointed oval on a short stalk, tilted out from the antler
       const leaf = new THREE.SphereGeometry(1, 8, 5);

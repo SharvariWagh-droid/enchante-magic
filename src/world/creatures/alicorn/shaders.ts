@@ -59,6 +59,10 @@ export interface PatchOptions {
   markings?: boolean;
   /** AURELIA's golden filigree: fine gold vines over chest, shoulders, haunches and legs, and golden hooves */
   filigree?: boolean;
+  /** SYLVARA's coat: pale cream dapples along the back and upper flanks (colour, not light) */
+  dapples?: boolean;
+  /** living wood: soft green moss in patches over the bark (antlers) */
+  moss?: boolean;
   /** pale vertex colours glow (antler tips, blossoms) */
   veins?: number;
 }
@@ -159,6 +163,36 @@ float crFil = 0.;
   float hoof = 1. - smoothstep(0.03, 0.13, vRP.y);
   crFil = max(line * mask, hoof);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.95, 0.68, 0.26), crFil);
+}`,
+      );
+    }
+    if (o.dapples) {
+      fs = fs.replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+{
+  // a fawn's dapples: two loose rows of small cream spots either side of the spine,
+  // scattering and fading down the flanks; a dark line along the spine itself
+  float back = smoothstep(1.18, 1.42, vRP.y) * step(-0.9, vRP.z) * (1. - step(0.42, vRP.z));
+  vec3 q = vec3(abs(vRP.x) * 30., vRP.y * 30., vRP.z * 30.);
+  float n = crN(q);
+  float spot = smoothstep(0.74, 0.78, n) * back * smoothstep(0.35, 0.6, crN(vRP * 4. + 2.));
+  float spine = (1. - smoothstep(0.01, 0.035, abs(vRP.x))) * smoothstep(1.48, 1.56, vRP.y) * step(-0.85, vRP.z) * (1. - step(0.35, vRP.z));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.6, 0.45), spot * 0.75);
+  diffuseColor.rgb *= 1. - 0.35 * spine;
+}`,
+      );
+    }
+    if (o.moss) {
+      fs = fs.replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+{
+  // bark with soft moss in patches (more on the lower beam), and pale velvet at the tips
+  float m = crN(vRP * 22.) * 0.7 + crN(vRP * 55.) * 0.3;
+  float moss = smoothstep(0.55, 0.68, m + 0.15 * (1. - smoothstep(2.2, 2.7, vRP.y)));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.24, 0.05), moss * 0.85);
+  diffuseColor.rgb *= 0.85 + 0.3 * crN(vRP * 90.);
 }`,
       );
     }

@@ -255,6 +255,21 @@ export const R_COLORS: V3[] = [
   [0.45, 0.36, 0.25], // pale belly
 ];
 
+/**
+ * SYLVARA's colours per material channel (linear): a red-deer's summer coat,
+ * warm russet-chestnut, with a cream belly, throat and rump, darker legs, a
+ * black nose and hooves, and warm pinkish-cream inside the ears.
+ */
+export const S_COLORS: V3[] = [
+  [0.21, 0.07, 0.022], // russet-chestnut coat
+  [0.035, 0.028, 0.024], // dark hooves
+  [0.035, 0.026, 0.022], // black nose
+  [0.6, 0.42, 0.36], // warm inner ear
+  [0.78, 0.68, 0.52], // cream throat, rump, tail
+  [0.1, 0.038, 0.015], // legs: deeper chestnut
+  [0.62, 0.48, 0.32], // cream-fawn belly
+];
+
 /** AURELIA's colours per material channel (linear): ivory fur, golden hooves, a dark nose, rosy ears */
 export const A_COLORS: V3[] = [
   [0.9, 0.8, 0.64], // warm ivory coat

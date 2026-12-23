@@ -95,8 +95,8 @@ const AWAKEN_LINES: Record<AwakenElement, Partial<Record<AwakenBeat, string>>> =
   },
   nature: {
     surge: 'Listen. The whole forest is waking up at once.',
-    emerge: 'Aurelia. The guardian of the ancient forest. Flowers grow wherever she steps.',
-    after: 'Aurelia bowed to you. The forest only bows to friends. Wear it well.',
+    emerge: 'Sylvara. Her antlers are a living tree. Flowers grow wherever she steps.',
+    after: 'Sylvara bowed to you. The forest only bows to friends. Wear it well.',
   },
   lightning: {
     surge: 'Feel that? The air is humming. Something is coming through the storm.',
