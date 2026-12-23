@@ -22,7 +22,7 @@ import * as THREE from 'three';
 import type { GLLayer } from '../GLLayer';
 import { FIRE_GLSL, NOISE_GLSL } from '../shaders/fireGlsl';
 
-export type DragonPalette = 'fire' | 'frost' | 'obsidian' | 'tide' | 'shadow' | 'solar' | 'crystal' | 'venom';
+export type DragonPalette = 'fire' | 'frost' | 'obsidian' | 'ember' | 'tide' | 'shadow' | 'solar' | 'crystal' | 'venom';
 
 export interface DragonPose {
   /** body spine, head first, in stage px */
@@ -108,6 +108,23 @@ const PALETTES: Record<DragonPalette, Pal> = {
     mouth: lin(0.6, 1.4, 2.2),
     spec: 0.9,
     frostJet: true,
+  },
+  // the fire kingdom's VORKHAL: deep crimson scales, molten gold underneath,
+  // embers glowing in every seam, bone-gold horns, fire through the wings
+  ember: {
+    back: lin(0.11, 0.012, 0.008),
+    side: lin(0.32, 0.05, 0.018),
+    belly: lin(0.62, 0.32, 0.08),
+    crev: lin(2.4, 0.75, 0.08),
+    horn0: lin(0.2, 0.12, 0.06),
+    horn1: lin(0.9, 0.72, 0.42),
+    memTop: lin(0.14, 0.02, 0.01),
+    memLit: lin(1.35, 0.34, 0.04),
+    eye: lin(3.4, 1.9, 0.2),
+    mouth: lin(2.8, 0.9, 0.08),
+    spec: 0.6,
+    heat: 0.75,
+    head: 1.2,
   },
   // black volcanic glass with lava burning in every crack, bone-white horns
   obsidian: {
@@ -886,7 +903,7 @@ export class DragonGL {
     this.spikes.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.spikes.frustumCulled = false;
     this.group.add(this.spikes);
-    const clawMat = horn(pal.horn0, palette === 'fire' || palette === 'obsidian' ? lin(0.85, 0.8, 0.7) : pal.horn1);
+    const clawMat = horn(pal.horn0, palette === 'fire' || palette === 'obsidian' || palette === 'ember' ? lin(0.85, 0.8, 0.7) : pal.horn1);
     this.claws = new THREE.InstancedMesh(spikeGeometry(), clawMat, CLAWS);
     this.claws.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.claws.frustumCulled = false;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FINGER_HEART, FingerHeartDetector, fingerHeartScore } from '../src/gestures/detectors/FingerHeartDetector';
-import { heartColorFor } from '../src/show/heart/fingerHearts';
+import { EXTRA_COLOURS, FingerHearts, heartColorFor } from '../src/show/heart/fingerHearts';
 import { makeHand } from './helpers';
 
 const L = (shape: Parameters<typeof makeHand>[0], opts = {}) => makeHand(shape, 'left', 300, 400, 100, opts);
@@ -89,21 +89,38 @@ describe('FingerHeartDetector (debounce, hysteresis, cooldown)', () => {
 });
 
 describe('finger heart colours', () => {
-  it('pink high, red in the middle, purple low (with gentle variety)', () => {
-    for (let i = 0; i < 20; i++) {
-      expect(heartColorFor(0.1, 'left', i).family).toMatch(/pink|lavender|peach|gold|rainbow/);
-      expect(heartColorFor(0.5, 'right', i).family).toMatch(/red|peach|gold|rainbow|pink/);
-      expect(heartColorFor(0.9, 'right', i).family).toMatch(/purple|blue|lavender|rainbow/);
-    }
-  });
-  it('mostly uses the colour of the height band', () => {
-    const count = (y: number, fam: string) => Array.from({ length: 100 }, (_, i) => heartColorFor(y, 'right', i)).filter((c) => c.family === fam).length;
-    expect(count(0.1, 'pink')).toBeGreaterThan(55);
-    expect(count(0.5, 'red')).toBeGreaterThan(55);
-    expect(count(0.9, 'purple')).toBeGreaterThan(55);
-  });
-  it('each hand starts in its own colour in the middle band: left pink, right red', () => {
+  it('left hand pink, right hand red, low hands purple', () => {
     expect(heartColorFor(0.5, 'left', 0).family).toBe('pink');
+    expect(heartColorFor(0.2, 'left', 0).family).toBe('pink');
     expect(heartColorFor(0.5, 'right', 0).family).toBe('red');
+    expect(heartColorFor(0.2, 'right', 0).family).toBe('red');
+    expect(heartColorFor(0.85, 'left', 0).family).toBe('purple');
+    expect(heartColorFor(0.85, 'right', 0).family).toBe('purple');
+  });
+  it('repeated hearts take turns with the extra colours, and every one appears', () => {
+    const seen = new Set<string>();
+    for (let i = 0; i < 30; i++) {
+      const f = heartColorFor(0.5, 'right', i).family;
+      if (i % 2 === 0) expect(f).toBe('red');
+      else expect(EXTRA_COLOURS).toContain(f);
+      seen.add(f);
+    }
+    for (const c of EXTRA_COLOURS) expect(seen.has(c)).toBe(true);
+  });
+  it('two hands at once make two different hearts', () => {
+    const fh = new FingerHearts();
+    const a = fh.spawn(300, 600, 'left', 0.85, 700, 1);
+    const b = fh.spawn(700, 600, 'right', 0.85, 700, 1.1);
+    expect(a).toBe('purple');
+    expect(b).not.toBe(a);
+  });
+  it('hearts are big (well over a tenth of the stage) and keep out of the face', () => {
+    const fh = new FingerHearts();
+    fh.spawn(500, 400, 'right', 0.5, 700, 0);
+    const h = (fh as unknown as { hearts: { x: number; y: number; size: number }[] }).hearts[0];
+    expect(h.size).toBeGreaterThan(700 * 0.14);
+    const face = { x: h.x, y: h.y, r: 80 };
+    for (let i = 0; i < 60; i++) fh.update(1 / 60, 700, 1, undefined, face);
+    expect(Math.hypot(h.x - face.x, h.y - face.y)).toBeGreaterThan(face.r);
   });
 });

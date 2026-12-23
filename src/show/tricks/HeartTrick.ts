@@ -72,7 +72,14 @@ export class HeartTrick implements Trick {
         ctx.sfx('heart');
       }
     }
-    this.fingerHearts.update(ctx.dt, ctx.view.unit, ctx.intensity, ctx.particles);
+    // young hearts drift with the hand that made them; none ever covers the face
+    for (const side of ['left', 'right'] as const) {
+      const h = ctx.hands[side];
+      this.fingerHearts.follow(side, h && !h.stale ? ctx.map({ x: (h.lm[4].x + h.lm[8].x) / 2, y: (h.lm[4].y + h.lm[8].y) / 2 }) : null, ctx.dt);
+    }
+    const hc = ctx.head ? ctx.map(ctx.head.center) : null;
+    const face = ctx.head && hc ? { x: hc.x, y: hc.y, r: Math.max(ctx.view.len(ctx.head.width) * 0.62, ctx.view.unit * 0.1) } : null;
+    this.fingerHearts.update(ctx.dt, ctx.view.unit, ctx.intensity, ctx.particles, face);
     if (active) {
       for (const e of ctx.events) {
         if (e.type !== 'heart') continue;

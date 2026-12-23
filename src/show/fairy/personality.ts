@@ -79,8 +79,8 @@ const AWAKEN_LINES: Record<AwakenElement, Partial<Record<AwakenBeat, string>>> =
     surge: 'The ground is shaking… that is not a good sign.',
     cut: 'Now cut through the flames! One fast swipe, straight across!',
     split: 'Wait. Something is glowing in there. Something with wings.',
-    emerge: 'Ignara. The phoenix of the volcano. She is born again every time the mountain wakes.',
-    after: 'She left a little of her fire in you. Phoenixes only do that for brave hearts.',
+    emerge: 'Vorkhal. The ember dragon of the volcano. Look at those wings!',
+    after: 'It let you live. Dragons almost never do that. I think it respects you.',
     auto: 'Fine, fine, I’ll cut it myself! Swish!',
   },
   ice: {

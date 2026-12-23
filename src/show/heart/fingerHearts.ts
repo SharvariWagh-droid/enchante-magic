@@ -4,15 +4,18 @@ import type { ParticleSystem } from '../../effects/ParticleSystem';
 import type { HandSide } from '../../vision/types';
 
 /**
- * Little floating hearts from the Korean finger heart (one hand each).
- * Each heart pops out between the crossed fingertips, floats up with a gentle
- * sway and a sparkle trail, and fades. The colour follows where on the stage
- * the hand is (high: pink, middle: red, low: purple), the left hand leans pink
- * and the right red, and now and then a surprise colour appears (blue,
- * lavender, peach, gold, rainbow). Sprites are painted once per colour.
+ * Big glass hearts from the Korean finger heart (one hand each).
+ * Each heart blooms out between the crossed fingertips, follows the hand for a
+ * moment, floats up with a gentle sway, a soft aura and a few sparkles, and
+ * fades. It is medium-transparent (you see through it) with a glowing rim.
+ * Colours: the left hand makes pink hearts, the right hand red ones, and a
+ * hand held low makes purple; repeated hearts take turns with blue, lavender,
+ * peach, gold, aqua, coral and rainbow. Two hands together always make two
+ * different colours. Hearts never cover the face. Sprites are painted once
+ * per colour.
  */
 
-export type HeartFamily = 'pink' | 'red' | 'purple' | 'blue' | 'lavender' | 'peach' | 'gold' | 'rainbow';
+export type HeartFamily = 'pink' | 'red' | 'purple' | 'blue' | 'lavender' | 'peach' | 'gold' | 'aqua' | 'coral' | 'rainbow';
 
 const PALETTE: Record<HeartFamily, { base: string; light: string; glow: string }> = {
   pink: { base: '#ff5fa2', light: '#ffc2dc', glow: '#ff8cc0' },
@@ -22,33 +25,27 @@ const PALETTE: Record<HeartFamily, { base: string; light: string; glow: string }
   lavender: { base: '#b39ddb', light: '#eee5ff', glow: '#cdb8ff' },
   peach: { base: '#ff9a76', light: '#ffe0cf', glow: '#ffb894' },
   gold: { base: '#e7b53c', light: '#fff1b8', glow: '#ffd76a' },
+  aqua: { base: '#22b8c8', light: '#c4f6ff', glow: '#5fe0f0' },
+  coral: { base: '#ff6b6b', light: '#ffd3c8', glow: '#ff9a8a' },
   rainbow: { base: '#ff5fa2', light: '#ffffff', glow: '#ffd1f0' },
 };
 
-/** a small deterministic hash so colour choices are testable and varied */
-function h01(n: number) {
-  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
-  return x - Math.floor(x);
-}
+/** the colours that take turns with a hand's own colour, in order */
+export const EXTRA_COLOURS: HeartFamily[] = ['blue', 'lavender', 'peach', 'gold', 'aqua', 'coral', 'rainbow'];
 
 /**
- * The colour of a heart made at height `y01` (0 = top of the stage, 1 = bottom)
- * by `side`, the `n`-th heart of that hand. The first heart is always the
- * colour of its band (the middle band: left pink, right red); later ones keep
- * that colour most of the time and sometimes surprise.
+ * The colour of a heart of `side` made at height `y01` (0 = top of the stage,
+ * 1 = bottom), the `n`-th one in a row from that hand at that height. Its own
+ * colour: left pink, right red, purple when the hand is low (lower third).
+ * The first heart at a new height, and every other one after it, has that
+ * colour; the ones between take turns through EXTRA_COLOURS (each hand
+ * starting at a different place, so they rarely match).
  */
 export function heartColorFor(y01: number, side: HandSide, n: number): { family: HeartFamily } {
-  const band: HeartFamily = y01 < 0.36 ? 'pink' : y01 > 0.66 ? 'purple' : side === 'left' ? 'pink' : 'red';
-  if (n === 0) return { family: band };
-  const r = h01(n * 7.13 + (side === 'left' ? 3.1 : 9.7) + Math.floor(y01 * 10) * 0.37);
-  if (r < 0.7) return { family: band };
-  const extras: Record<'pink' | 'red' | 'purple', HeartFamily[]> = {
-    pink: ['lavender', 'peach', 'gold', 'rainbow'],
-    red: ['peach', 'gold', 'pink', 'rainbow'],
-    purple: ['blue', 'lavender', 'rainbow', 'blue'],
-  };
-  const list = extras[band as 'pink' | 'red' | 'purple'];
-  return { family: list[Math.min(list.length - 1, Math.floor(((r - 0.7) / 0.3) * list.length))] };
+  const own: HeartFamily = y01 > 0.66 ? 'purple' : side === 'left' ? 'pink' : 'red';
+  if (n % 2 === 0) return { family: own };
+  const k = (Math.floor(n / 2) + (side === 'left' ? 0 : 3)) % EXTRA_COLOURS.length;
+  return { family: EXTRA_COLOURS[k] };
 }
 
 function heartPath(g: CanvasRenderingContext2D, cx: number, cy: number, s: number) {
@@ -62,51 +59,85 @@ function heartPath(g: CanvasRenderingContext2D, cx: number, cy: number, s: numbe
   g.closePath();
 }
 
-/** a glossy, softly lit heart (cached per colour) */
+/**
+ * A glass heart (cached per colour): a see-through body, deeper at the rim
+ * than in the middle, a glowing gradient edge, a soft inner light and a
+ * glossy highlight. Drawn at partial opacity on top, so it stays
+ * medium-transparent over the camera picture.
+ */
 export function heartSprite(family: HeartFamily) {
-  return cachedSprite(`fheart:${family}`, 128, (g, S) => {
+  return cachedSprite(`fheart2:${family}`, 256, (g, S) => {
     const c = S / 2;
-    const s = S * 0.36;
+    const s = S * 0.34;
     const p = PALETTE[family];
-    // soft outer glow
-    g.save();
-    g.shadowColor = p.glow;
-    g.shadowBlur = S * 0.1;
-    heartPath(g, c, c, s);
-    if (family === 'rainbow') {
-      const gr = g.createLinearGradient(c - s, c - s, c + s, c + s);
-      ['#ff5f6d', '#ffb347', '#ffe36e', '#7be0a0', '#5fb7ff', '#b38bff'].forEach((col, i, a) => gr.addColorStop(i / (a.length - 1), col));
-      g.fillStyle = gr;
-    } else {
-      const gr = g.createRadialGradient(c - s * 0.3, c - s * 0.35, s * 0.1, c, c + s * 0.1, s * 1.15);
-      gr.addColorStop(0, p.light);
-      gr.addColorStop(0.45, p.base);
-      gr.addColorStop(1, p.base);
-      g.fillStyle = gr;
-    }
-    g.fill();
-    g.restore();
-    // rim shade at the bottom for depth
+    const rainbow = (gr: CanvasGradient) => ['#ff5f6d', '#ffb347', '#ffe36e', '#7be0a0', '#5fb7ff', '#b38bff'].forEach((col, i, a) => gr.addColorStop(i / (a.length - 1), col));
+    // body: clearer in the middle, richer towards the edge (like coloured glass)
     g.save();
     heartPath(g, c, c, s);
     g.clip();
-    const sh = g.createLinearGradient(0, c - s, 0, c + s);
-    sh.addColorStop(0.55, 'rgba(0,0,0,0)');
-    sh.addColorStop(1, 'rgba(40,0,30,0.32)');
-    g.fillStyle = sh;
+    if (family === 'rainbow') {
+      const gr = g.createLinearGradient(c - s, c - s, c + s, c + s);
+      rainbow(gr);
+      g.globalAlpha = 0.7;
+      g.fillStyle = gr;
+      g.fillRect(0, 0, S, S);
+      g.globalAlpha = 1;
+    } else {
+      const gr = g.createRadialGradient(c - s * 0.15, c - s * 0.2, s * 0.05, c, c + s * 0.05, s * 1.15);
+      gr.addColorStop(0, hexA(p.light, 0.42));
+      gr.addColorStop(0.5, hexA(p.base, 0.55));
+      gr.addColorStop(1, hexA(p.base, 0.95));
+      g.fillStyle = gr;
+      g.fillRect(0, 0, S, S);
+    }
+    // inner light rising from the point
+    const il = g.createRadialGradient(c, c + s * 0.35, 0, c, c + s * 0.35, s * 0.8);
+    il.addColorStop(0, 'rgba(255,255,255,0.28)');
+    il.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = il;
     g.fillRect(0, 0, S, S);
-    // glossy highlight on the left lobe
-    g.globalAlpha = 0.85;
-    g.fillStyle = 'rgba(255,255,255,0.75)';
+    g.restore();
+    // glowing rim: a soft halo, then a bright fine edge
+    g.save();
+    g.shadowColor = p.glow;
+    g.shadowBlur = S * 0.06;
+    g.lineWidth = S * 0.022;
+    if (family === 'rainbow') {
+      const gr = g.createLinearGradient(c - s, c - s, c + s, c + s);
+      rainbow(gr);
+      g.strokeStyle = gr;
+    } else {
+      const gr = g.createLinearGradient(c, c - s, c, c + s);
+      gr.addColorStop(0, p.light);
+      gr.addColorStop(1, p.glow);
+      g.strokeStyle = gr;
+    }
+    heartPath(g, c, c, s);
+    g.stroke();
+    g.shadowBlur = 0;
+    g.lineWidth = S * 0.006;
+    g.strokeStyle = 'rgba(255,255,255,0.75)';
+    heartPath(g, c, c, s * 0.985);
+    g.stroke();
+    g.restore();
+    // glossy highlights on the left lobe
+    g.save();
+    g.fillStyle = 'rgba(255,255,255,0.6)';
     g.beginPath();
-    g.ellipse(c - s * 0.45, c - s * 0.42, s * 0.2, s * 0.11, -0.6, 0, Math.PI * 2);
+    g.ellipse(c - s * 0.47, c - s * 0.42, s * 0.2, s * 0.09, -0.65, 0, Math.PI * 2);
     g.fill();
-    g.globalAlpha = 0.6;
+    g.globalAlpha = 0.55;
     g.beginPath();
-    g.arc(c - s * 0.2, c - s * 0.56, s * 0.05, 0, Math.PI * 2);
+    g.arc(c - s * 0.2, c - s * 0.58, s * 0.045, 0, Math.PI * 2);
     g.fill();
     g.restore();
   });
+}
+
+/** '#rrggbb' with alpha */
+function hexA(hex: string, a: number) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 }
 
 interface FloatingHeart {
@@ -122,15 +153,20 @@ interface FloatingHeart {
   rot: number;
   family: HeartFamily;
   trailAcc: number;
+  side: HandSide;
+  /** where it sits relative to the hand while it still follows it */
+  ox: number;
+  oy: number;
 }
 
-const LIFE = 3.6;
-const MAX_HEARTS = 24;
+const LIFE = 4.2;
+const MAX_HEARTS = 12;
 
 export class FingerHearts {
   private hearts: FloatingHeart[] = [];
   private made: Record<HandSide, number> = { left: 0, right: 0 };
-  private lastAt: Record<HandSide, { x: number; y: number; t: number } | null> = { left: null, right: null };
+  private streak: Record<HandSide, { band: number; n: number }> = { left: { band: -1, n: 0 }, right: { band: -1, n: 0 } };
+  private lastAt: Record<HandSide, { x: number; y: number; t: number; family?: HeartFamily } | null> = { left: null, right: null };
 
   get count() {
     return this.hearts.length;
@@ -143,6 +179,7 @@ export class FingerHearts {
   reset() {
     this.hearts = [];
     this.made = { left: 0, right: 0 };
+    this.streak = { left: { band: -1, n: 0 }, right: { band: -1, n: 0 } };
     this.lastAt = { left: null, right: null };
   }
 
@@ -152,59 +189,98 @@ export class FingerHearts {
    */
   spawn(x: number, y: number, side: HandSide, y01: number, unit: number, t: number, particles?: ParticleSystem) {
     const n = this.made[side]++;
-    const { family } = heartColorFor(clamp(y01), side, n);
+    // count repeats at the same height: moving the hand starts again with its own colour
+    const band = y01 > 0.66 ? 1 : 0;
+    const st = this.streak[side];
+    const k = st.band === band ? ++st.n : ((st.band = band), (st.n = 0));
+    let { family } = heartColorFor(clamp(y01), side, k);
+    // both hands at once: always two different hearts
+    const other = this.lastAt[side === 'left' ? 'right' : 'left'];
+    if (other && other.family === family && t - other.t < 0.6) family = EXTRA_COLOURS[(n + (side === 'left' ? 1 : 4)) % EXTRA_COLOURS.length];
     // repeated hearts from the same spot spread out instead of stacking
     const last = this.lastAt[side];
-    let ox = rand(-0.012, 0.012) * unit;
-    if (last && t - last.t < 2.5 && Math.hypot(last.x - x, last.y - y) < unit * 0.06) ox += (n % 2 ? 1 : -1) * unit * rand(0.03, 0.05);
-    this.lastAt[side] = { x, y, t };
-    const size = unit * rand(0.05, 0.068);
+    let ox = rand(-0.01, 0.01) * unit;
+    if (last && t - last.t < 2.5 && Math.hypot(last.x - x, last.y - y) < unit * 0.1) ox += (n % 2 ? 1 : -1) * unit * rand(0.06, 0.09);
+    this.lastAt[side] = { x, y, t, family };
+    const size = unit * rand(0.15, 0.18);
     if (this.hearts.length >= MAX_HEARTS) this.hearts.shift();
     this.hearts.push({
       x: x + ox,
-      y: y - size * 0.25,
-      vx: (side === 'left' ? -1 : 1) * unit * rand(0.004, 0.02),
-      vy: -unit * rand(0.085, 0.12),
+      y: y - size * 0.6,
+      vx: (side === 'left' ? -1 : 1) * unit * rand(0.004, 0.014),
+      vy: -unit * rand(0.05, 0.07),
       size,
       age: 0,
-      life: LIFE + rand(-0.3, 0.5),
-      sway: unit * rand(0.012, 0.022),
+      life: LIFE + rand(-0.3, 0.4),
+      sway: unit * rand(0.012, 0.02),
       phase: rand(0, Math.PI * 2),
-      rot: rand(-0.18, 0.18),
+      rot: rand(-0.14, 0.14),
       family,
       trailAcc: 0,
+      side,
+      ox,
+      oy: -size * 0.6,
     });
-    // a little pop of sparkles where it forms
+    // a soft bloom of sparkles where it forms (a few: they are cheap but add up)
     if (particles) {
       const col = PALETTE[family].glow;
-      for (let i = 0; i < 10; i++) {
+      for (let i = 0; i < 6; i++) {
         const a = rand(0, Math.PI * 2);
-        const v = rand(40, 130) * (unit / 700);
-        particles.spawn({ sprite: starSprite(col), x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 20, drag: 2.5, size: rand(5, 10) * (unit / 700), max: rand(0.5, 0.9), additive: true });
+        const v = rand(60, 160) * (unit / 700);
+        particles.spawn({ sprite: starSprite(col), x, y: y - size * 0.4, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 20, drag: 2.5, size: rand(6, 12) * (unit / 700), max: rand(0.5, 0.9), additive: true });
       }
     }
     return family;
   }
 
-  update(dt: number, unit: number, intensity: number, particles?: ParticleSystem) {
+  /**
+   * Hearts still young drift with the hand that made them (pass its fingertip
+   * point in stage px, or null when the hand is gone).
+   */
+  follow(side: HandSide, at: { x: number; y: number } | null, dt: number) {
+    if (!at) return;
+    for (const h of this.hearts) {
+      if (h.side !== side || h.age > 1.2) continue;
+      const k = clamp(dt * 6) * (1 - h.age / 1.2);
+      const rise = h.vy * h.age;
+      h.x += (at.x + h.ox - h.x) * k;
+      h.y += (at.y + h.oy + rise - h.y) * k;
+    }
+  }
+
+  /**
+   * `face`: a circle (stage px) the hearts keep out of, so they never cover it.
+   */
+  update(dt: number, unit: number, intensity: number, particles?: ParticleSystem, face?: { x: number; y: number; r: number } | null) {
     for (const h of this.hearts) {
       h.age += dt;
       h.x += h.vx * dt;
       h.y += h.vy * dt;
       h.vy *= 1 - 0.12 * dt; // eases as it rises
-      // sparkle trail
-      h.trailAcc += dt * 26 * Math.max(0.35, intensity);
+      if (face) {
+        const dx = h.x - face.x;
+        const dy = h.y - face.y;
+        const d = Math.hypot(dx, dy);
+        const min = face.r + h.size * 0.9;
+        if (d < min) {
+          // slide sideways, out of the face (away from its middle)
+          const dir = dx === 0 ? (h.side === 'left' ? -1 : 1) : Math.sign(dx);
+          h.x += dir * Math.min(min - d, unit * 0.9 * dt + (min - d) * clamp(dt * 8));
+        }
+      }
+      // a light sparkle trail
+      h.trailAcc += dt * 7 * Math.max(0.35, intensity);
       while (particles && h.trailAcc >= 1) {
         h.trailAcc -= 1;
-        const sx = h.x + Math.sin(h.age * 2.2 + h.phase) * h.sway + rand(-0.25, 0.25) * h.size;
+        const sx = h.x + Math.sin(h.age * 2.2 + h.phase) * h.sway + rand(-0.3, 0.3) * h.size;
         particles.spawn({
           sprite: starSprite(PALETTE[h.family].light),
           x: sx,
-          y: h.y + h.size * 0.45,
+          y: h.y + h.size * 0.5,
           vx: rand(-12, 12),
           vy: rand(6, 26),
           drag: 1.6,
-          size: rand(3, 7) * (unit / 700),
+          size: rand(4, 8) * (unit / 700),
           max: rand(0.45, 0.9),
           additive: true,
         });
@@ -215,23 +291,25 @@ export class FingerHearts {
 
   render(g: CanvasRenderingContext2D) {
     for (const h of this.hearts) {
-      const pop = h.age < 0.35 ? 0.4 + 0.75 * Math.sin((h.age / 0.35) * (Math.PI / 2)) * (1 + 0.25 * Math.sin((h.age / 0.35) * Math.PI)) : 1;
-      const a = clamp(h.age / 0.15) * (1 - clamp((h.age - (h.life - 0.9)) / 0.9));
+      // it expands smoothly out of the fingers (a gentle overshoot), then breathes
+      const q = clamp(h.age / 0.55);
+      const pop = 0.25 + 0.75 * (1 - (1 - q) ** 3) + 0.06 * Math.sin(q * Math.PI);
+      const a = clamp(h.age / 0.2) * (1 - clamp((h.age - (h.life - 1.2)) / 1.2));
       if (a <= 0) continue;
       const x = h.x + Math.sin(h.age * 2.2 + h.phase) * h.sway;
-      const beat = 1 + 0.06 * Math.max(0, Math.sin(h.age * 8)) ** 6;
+      const beat = 1 + 0.035 * Math.sin(h.age * 3.2 + h.phase);
       const s = h.size * pop * beat;
       g.save();
-      g.globalAlpha = a * 0.55;
+      g.globalAlpha = a * 0.4;
       g.globalCompositeOperation = 'lighter';
       const glow = glowSprite(PALETTE[h.family].glow);
       g.drawImage(glow, x - s * 1.6, h.y - s * 1.6, s * 3.2, s * 3.2);
       g.globalCompositeOperation = 'source-over';
-      g.globalAlpha = a;
+      g.globalAlpha = a * 0.8;
       g.translate(x, h.y);
       g.rotate(h.rot + Math.sin(h.age * 1.7 + h.phase) * 0.12);
       const spr = heartSprite(h.family);
-      g.drawImage(spr, -s * 1.4, -s * 1.4, s * 2.8, s * 2.8);
+      g.drawImage(spr, -s * 1.47, -s * 1.47, s * 2.94, s * 2.94);
       g.restore();
     }
   }
