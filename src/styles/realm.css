@@ -1080,3 +1080,62 @@ body,
     left: auto;
   }
 }
+.realm .ctl-rail {
+  display: inline-flex;
+}
+/* the way home stays labelled, so nobody gets lost */
+.realm .ctl-exit span {
+  display: inline !important;
+}
+@media (max-width: 640px) {
+  .realm .ctl-exit span {
+    display: none !important;
+  }
+}
+/* the top bar never pushes Home off-screen */
+@media (max-width: 1680px) {
+  .realm .brand-sub,
+  .realm .ctl-select > span {
+    display: none;
+  }
+}
+@media (max-width: 1500px) {
+  .sense {
+    font-size: 0;
+    gap: 0;
+    padding: 0 9px;
+  }
+  .sense::before {
+    margin-right: 6px;
+  }
+}
+@media (max-width: 1150px) {
+  .realm .brand-name {
+    display: none;
+  }
+}
+@media (max-width: 1440px) {
+  .dock-btn {
+    width: 70px;
+  }
+  .dock-orb {
+    width: 44px;
+    height: 44px;
+  }
+  .dock-name {
+    font-size: 0.74rem;
+  }
+}
+/* small screens: Home comes first; the rest of the controls scroll, with a fade to say so */
+@media (max-width: 900px) {
+  .realm .ctl-exit {
+    order: -1;
+  }
+  .realm .controls {
+    flex: 1;
+    min-width: 0;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+    padding-right: 24px;
+  }
+}
