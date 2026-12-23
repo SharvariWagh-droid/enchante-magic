@@ -4,6 +4,7 @@ import type { Anchor, Particle } from '../../effects/ParticleSystem';
 import { petalSprite, starSprite } from '../../effects/sprites';
 import type { FrameContext, Trick, TrickStatus } from '../types';
 import { LanternFestival } from '../heart/LanternFestival';
+import { FingerHearts } from '../heart/fingerHearts';
 
 const HEART_COLORS: [string, string][] = [
   ['#c2185b', '#ff7aa8'],
@@ -38,12 +39,16 @@ export class HeartTrick implements Trick {
   private hearts: { anchor: Anchor; t0: number; finalScale: number; tag: number; petals: Particle[]; released: boolean }[] = [];
   private count = 0;
   readonly lanterns = new LanternFestival();
+  /** little hearts from one-hand Korean finger hearts */
+  readonly fingerHearts = new FingerHearts();
+  private lastFingerHeart = -1e9;
 
   enter() {}
   exit() {}
   reset() {
     this.hearts = [];
     this.lanterns.reset();
+    this.fingerHearts.reset();
   }
 
   wantsSegmentation(active: boolean) {
@@ -57,6 +62,17 @@ export class HeartTrick implements Trick {
   update(ctx: FrameContext, active: boolean) {
     const { t } = ctx;
     this.lanterns.update(ctx, active, false);
+    if (active) {
+      for (const e of ctx.events) {
+        if (e.type !== 'fingerHeart') continue;
+        const c = ctx.map(e.at);
+        const y01 = c.y / Math.max(1, ctx.view.h);
+        this.fingerHearts.spawn(c.x, c.y, e.side, y01, ctx.view.unit, t / 1000, ctx.particles);
+        this.lastFingerHeart = t;
+        ctx.sfx('heart');
+      }
+    }
+    this.fingerHearts.update(ctx.dt, ctx.view.unit, ctx.intensity, ctx.particles);
     if (active) {
       for (const e of ctx.events) {
         if (e.type !== 'heart') continue;
@@ -150,6 +166,7 @@ export class HeartTrick implements Trick {
 
   render(g: CanvasRenderingContext2D, ctx: FrameContext) {
     this.lanterns.render(g, ctx);
+    this.fingerHearts.render(g);
     for (const h of this.hearts) {
       const s = (ctx.t - h.t0) / 1000;
       const a = clamp(s / 0.5) * (1 - clamp((s - 3.4) / 1.2));
@@ -177,8 +194,9 @@ export class HeartTrick implements Trick {
     if (L.busy) return { text: 'Both palms open… a lantern is coming', progress: L.holdProgress, step: 2 };
     if (L.festival) return { text: '🏮 The lantern festival · both palms to send another wish · two fists to end it', progress: null, step: 2, done: true, handsFree: true };
     if (this.hearts.length) return { text: 'A heart of petals blooms for you ♥', progress: null, step: 3, done: true };
+    if (ctx.t - this.lastFingerHeart < 2500) return { text: 'Finger heart! ♥ Make more, with either hand', progress: null, step: 1, done: true };
     if (!ctx.hands.left && !ctx.hands.right) return { text: 'Show your hands to the camera', progress: null, step: 0 };
-    if (!ctx.hands.left || !ctx.hands.right) return { text: 'Show both hands: make a heart, or open both palms for a lantern', progress: null, step: 0 };
+    if (!ctx.hands.left || !ctx.hands.right) return { text: 'Cross your thumb over your index finger for a finger heart ♥ — or show both hands', progress: null, step: 0 };
     const p = ctx.gestures.holdProgress;
     if (p > 0) return { text: 'Heart detected — hold it…', progress: p, step: 2 };
     return { text: this.count ? 'Make another heart ♥' : 'Hand-heart for petals · both open palms for a lantern', progress: null, step: 0 };

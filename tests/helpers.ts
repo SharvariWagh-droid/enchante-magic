@@ -2,7 +2,7 @@ import type { Vec3 } from '../src/core/math';
 import { computeFeatures, palmCenter, palmSize } from '../src/gestures/handFeatures';
 import type { HandSide, TrackedHand } from '../src/vision/types';
 
-export type SynthShape = 'open' | 'spread' | 'fist' | 'point' | 'pinch' | 'snapReady' | 'snapRelease';
+export type SynthShape = 'open' | 'spread' | 'fist' | 'point' | 'pinch' | 'snapReady' | 'snapRelease' | 'fingerHeart' | 'tuckedPinch';
 
 type P = [number, number, number];
 
@@ -75,6 +75,20 @@ export function handPoints(shape: SynthShape): P[] {
       fingers[1] = [mcps[1], [0, -0.75, -0.15], [-0.2, -0.75, -0.3], [tip[0] + 0.06, tip[1] - 0.04, tip[2]]];
       fingers[2] = foldedFinger(2);
       fingers[3] = foldedFinger(3);
+      break;
+    }
+    case 'fingerHeart': {
+      // Korean finger heart: index half-bent toward the thumb, the thumb's tip
+      // crossing over the index between its last joint and tip; others folded
+      fingers = [[mcps[0], [-0.36, -0.7, -0.05], [-0.48, -0.88, -0.1], [-0.6, -0.97, -0.12]], foldedFinger(1), foldedFinger(2), foldedFinger(3)];
+      thumb = [[-0.35, 0.35, 0], [-0.62, 0.05, -0.04], [-0.72, -0.5, -0.08], [-0.4, -0.98, -0.16]];
+      break;
+    }
+    case 'tuckedPinch': {
+      // a pinch with the other fingers folded: tips meet end to end, no crossing
+      const tip: P = [-0.55, -0.85, -0.1];
+      fingers = [[mcps[0], [-0.4, -0.75, -0.05], [-0.5, -0.92, -0.08], tip], foldedFinger(1), foldedFinger(2), foldedFinger(3)];
+      thumb = [[-0.35, 0.35, 0], [-0.62, 0.05, -0.05], [-0.68, -0.4, -0.08], [tip[0] - 0.03, tip[1] + 0.06, tip[2]]];
       break;
     }
     case 'snapRelease':

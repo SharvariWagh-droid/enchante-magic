@@ -9,6 +9,7 @@ import { PalmsTogetherDetector } from './detectors/PalmsTogetherDetector';
 import { RaiseDetector } from './detectors/RaiseDetector';
 import { ShapeHold } from './detectors/ShapeHold';
 import { FingerCountDetector } from './detectors/FingerCountDetector';
+import { FingerHeartDetector } from './detectors/FingerHeartDetector';
 
 export type GestureEvent =
   | { type: 'summon'; side: HandSide }
@@ -19,6 +20,7 @@ export type GestureEvent =
   | { type: 'spread'; side: HandSide }
   | { type: 'fist'; side: HandSide }
   | { type: 'heart'; center: Vec2; size: number }
+  | { type: 'fingerHeart'; side: HandSide; at: Vec2; size: number; confidence: number }
   | { type: 'raise' }
   | { type: 'fingers'; side: HandSide; count: number };
 
@@ -44,6 +46,7 @@ const LABELS: Record<GestureEvent['type'], string> = {
   spread: 'Fingers spread',
   fist: 'Fist',
   heart: 'Heart shape',
+  fingerHeart: 'Finger heart',
   raise: 'Both hands raised',
   fingers: 'Finger count',
 };
@@ -61,6 +64,7 @@ export class GestureEngine {
   readonly heart = new HeartDetector();
   readonly raise = new RaiseDetector();
   readonly fingers = new FingerCountDetector();
+  readonly fingerHeart = new FingerHeartDetector();
   private summon = new ShapeHold(['open', 'spread'], THRESHOLDS.shapes.summonHoldMs);
   private spreadHold: Record<HandSide, ShapeHold> = {
     left: new ShapeHold(['spread'], THRESHOLDS.shapes.butterflySpreadMs),
@@ -95,6 +99,7 @@ export class GestureEngine {
     this.portal.reset();
     this.raise.reset();
     this.summon.reset();
+    this.fingerHeart.reset();
     this.flowerTarget = null;
     this.holdProgress = 0;
   }
@@ -153,6 +158,8 @@ export class GestureEngine {
         const h = this.heart.update(hands.left, hands.right, t);
         if (h) ev.push({ type: 'heart', center: h.center, size: h.size });
         this.holdProgress = this.heart.progress;
+        // one-hand Korean finger hearts, each hand on its own
+        for (const f of this.fingerHeart.update(hands, t)) ev.push({ type: 'fingerHeart', side: f.side, at: f.at, size: f.size, confidence: f.confidence });
         break;
       }
       case 'elements': {
@@ -173,6 +180,7 @@ export class GestureEngine {
       let label = LABELS[e.type];
       if (e.type === 'snap') label += ` (${e.method})`;
       if (e.type === 'fingers') label = `${e.count} finger${e.count > 1 ? 's' : ''}`;
+      if (e.type === 'fingerHeart') label = `Finger heart (${e.side})`;
       this.lastEvent = { label, t };
     }
     return ev;
