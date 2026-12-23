@@ -132,7 +132,7 @@ export function SettingsDrawer({ engine, onClose }: { engine: ShowEngine; onClos
                 <h4>{group}</h4>
                 <ul>
                   {CREDITS.filter((c) => c.group === group).map((c) => (
-                    <li key={c.group + c.what}>
+                    <li key={c.group + c.what + c.title}>
                       <span className="credits-title">{c.url ? <a href={c.url} target="_blank" rel="noreferrer">{c.title}</a> : c.title}</span>
                       {' · '}
                       {c.author}

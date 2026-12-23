@@ -84,9 +84,9 @@ export function GestureIllustration({ kind }: { kind: IllustrationKind }) {
           {/* the little ghost */}
           <g className="anim-ring" style={{ transformOrigin: '150px 60px' }}>
             <circle cx={150} cy={58} r={30} fill="url(#gi-glow)" />
-            <path d="M134 70 V52 a16 16 0 0 1 32 0 V70 l-5.3 -5 -5.3 5 -5.4 -5 -5.3 5 -5.4 -5 Z" fill="rgba(255,255,255,0.85)" />
-            <circle cx={144} cy={53} r={2.6} fill="#2a2240" />
-            <circle cx={156} cy={53} r={2.6} fill="#2a2240" />
+            <path d="M134 70 V52 a16 16 0 0 1 32 0 V70 l-5.3 -5 -5.3 5 -5.4 -5 -5.3 5 -5.4 -5 Z" fill="rgba(255, 255, 255,0.85)" />
+            <circle cx={144} cy={53} r={2.6} fill="#25373d" />
+            <circle cx={156} cy={53} r={2.6} fill="#25373d" />
           </g>
           <text x={8} y={20} className="gi-label">TURN AROUND</text>
           <text x={128} y={118} className="gi-label">BOO!</text>
@@ -112,7 +112,7 @@ export function GestureIllustration({ kind }: { kind: IllustrationKind }) {
         <>
           {/* upper hand, palm DOWN */}
           <g className="anim-clap-l">
-            <path d="M58 34 Q100 22 142 34 L150 38 Q100 30 52 40 Z" className="gi-petal" style={{ fill: 'rgba(243,201,105,0.16)' }} />
+            <path d="M58 34 Q100 22 142 34 L150 38 Q100 30 52 40 Z" className="gi-petal" style={{ fill: 'rgba(243, 201, 105,0.16)' }} />
             <path d="M58 38 Q100 28 146 36" className="motion-path" />
           </g>
           {/* the seed */}
@@ -122,7 +122,7 @@ export function GestureIllustration({ kind }: { kind: IllustrationKind }) {
           </g>
           {/* lower hand, palm UP */}
           <g className="anim-clap-r">
-            <path d="M52 96 Q100 108 148 96 L150 92 Q100 100 54 90 Z" className="gi-petal" style={{ fill: 'rgba(243,201,105,0.16)' }} />
+            <path d="M52 96 Q100 108 148 96 L150 92 Q100 100 54 90 Z" className="gi-petal" style={{ fill: 'rgba(243, 201, 105,0.16)' }} />
             <path d="M56 92 Q100 102 146 94" className="motion-path" />
           </g>
           <text x={8} y={30} className="gi-label">PALM DOWN</text>

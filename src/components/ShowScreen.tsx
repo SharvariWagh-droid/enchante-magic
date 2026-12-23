@@ -109,7 +109,7 @@ export function ShowScreen({ engine, onExit }: { engine: ShowEngine; onExit: () 
   }, [engine, showTutorial, settings]);
 
   return (
-    <div className={`show ${panelOpen ? 'panel-open' : ''} ${railSlim ? 'rail-slim' : ''}`}>
+    <div className={`realm ${panelOpen ? 'panel-open' : ''} ${railSlim ? 'dock-slim' : ''}`}>
       <TopBar
         engine={engine}
         onHelp={() => setTutorial(true)}
@@ -121,7 +121,6 @@ export function ShowScreen({ engine, onExit }: { engine: ShowEngine; onExit: () 
         railSlim={railSlim}
         onToggleRail={toggleRail}
       />
-      <TrickRail engine={engine} />
       <div className="stage" ref={stageRef}>
         <video ref={videoRef} className="stage-video" playsInline muted aria-hidden />
         <canvas
@@ -150,6 +149,7 @@ export function ShowScreen({ engine, onExit }: { engine: ShowEngine; onExit: () 
         <PipDemo engine={engine} />
       </div>
       {panelOpen && <InstructionPanel engine={engine} />}
+      <TrickRail engine={engine} />
       {showTutorial && <Tutorial onClose={closeTutorial} />}
       {settings && <SettingsDrawer engine={engine} onClose={() => setSettings(false)} />}
     </div>

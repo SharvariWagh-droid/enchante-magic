@@ -216,6 +216,18 @@ export function UiIcon({ name, size = 18 }: { name: string; size?: number }) {
           <path d="M12 2.5c.5 5 2.2 7.1 7.5 9.5-5.3 2.4-7 4.5-7.5 9.5-.5-5-2.2-7.1-7.5-9.5 5.3-2.4 7-4.5 7.5-9.5Z" fill="currentColor" />
         </svg>
       );
+    case 'hand':
+      return (
+        <svg {...s}>
+          <path {...P} d="M8 12V5.5a1.5 1.5 0 0 1 3 0V11M11 10.5v-6a1.5 1.5 0 0 1 3 0v6M14 10.5V6a1.5 1.5 0 0 1 3 0v8c0 4-2.5 7-6 7-2.6 0-4.3-1.3-5.6-3.6L3.6 14a1.5 1.5 0 0 1 2.6-1.5L8 15" />
+        </svg>
+      );
+    case 'book':
+      return (
+        <svg {...s}>
+          <path {...P} d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5ZM12 6.5v13" />
+        </svg>
+      );
     case 'panel':
       return (
         <svg {...s}>

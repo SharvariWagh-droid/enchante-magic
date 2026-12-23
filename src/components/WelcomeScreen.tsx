@@ -63,9 +63,36 @@ export function WelcomeScreen({ onEnter, soundOn, onToggleSound }: Props) {
         <p className="welcome-kicker">✦ a gesture-controlled fantasy ✦</p>
         <h1 className="welcome-title">ENCHANTÉ</h1>
         <p className="welcome-subtitle">The Art of Living Magic</p>
-        <p className="welcome-lede">
-          Stand before your camera and become the magician. Your real hands summon a royal wand, conjure and bloom flowers, crown you with petals and make you vanish.
-        </p>
+        <p className="welcome-lede">Stand before your camera and become the magician. Your real hands cast the spells.</p>
+        <ol className="welcome-how" aria-label="How it works">
+          <li>
+            <span className="how-orb" aria-hidden>
+              <UiIcon name="camera" size={22} />
+            </span>
+            <span className="how-text">
+              <b>Step into the mirror</b>
+              <small>Face and both hands in view</small>
+            </span>
+          </li>
+          <li>
+            <span className="how-orb" aria-hidden>
+              <UiIcon name="book" size={22} />
+            </span>
+            <span className="how-text">
+              <b>Pick a spell</b>
+              <small>16 kinds of magic to discover</small>
+            </span>
+          </li>
+          <li>
+            <span className="how-orb" aria-hidden>
+              <UiIcon name="hand" size={22} />
+            </span>
+            <span className="how-text">
+              <b>Move your hands</b>
+              <small>Pip the fairy shows you how</small>
+            </span>
+          </li>
+        </ol>
         {problem ? (
           <p className="notice notice-error" role="alert">
             {problem}

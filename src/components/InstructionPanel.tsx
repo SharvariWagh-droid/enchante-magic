@@ -58,16 +58,8 @@ export function InstructionPanel({ engine }: { engine: ShowEngine }) {
         <div className="illustration">
           <GestureIllustration kind={trick === 'ritual' ? RITUAL_ILLUSTRATIONS[Math.min(status.step, 4)] : info.illustration} />
         </div>
-        <ol className="steps">
-          {info.steps.map((s, i) => (
-            <li key={i} className={i < status.step || status.done ? 'done' : i === status.step ? 'current' : ''}>
-              <span className="step-num">{i + 1}</span>
-              <span>{s}</span>
-            </li>
-          ))}
-        </ol>
         <div className={`activation ${status.done ? 'activation-done' : ''}`} role="status" aria-live="polite">
-          <span className="activation-label">{paused ? 'Magic paused' : 'Status'}</span>
+          <span className="activation-label">{paused ? 'Magic paused' : status.done ? 'Magic!' : 'Do this now'}</span>
           <p>{paused ? 'Press Resume (or Space) to continue.' : status.text}</p>
           {status.progress !== null && !paused && (
             <div className="progress" aria-hidden>
@@ -142,15 +134,33 @@ export function InstructionPanel({ engine }: { engine: ShowEngine }) {
             <UiIcon name="mic" size={16} /> {mic === 'requesting' ? 'Waiting for permission…' : 'Enable microphone for the snap sound'}
           </button>
         )}
-        <ul className="tips">
-          {info.tips.map((t, i) => (
-            <li key={i}>{t}</li>
+        <details className="chapter" open>
+          <summary>
+            All steps <span className="chapter-count">{Math.min(status.done ? info.steps.length : status.step, info.steps.length)}/{info.steps.length}</span>
+          </summary>
+          <ol className="steps">
+          {info.steps.map((s, i) => (
+            <li key={i} className={i < status.step || status.done ? 'done' : i === status.step ? 'current' : ''}>
+              <span className="step-num">{i + 1}</span>
+              <span>{s}</span>
+            </li>
           ))}
-        </ul>
+        </ol>
+        </details>
+        {info.tips.length > 0 && (
+          <details className="chapter">
+            <summary>Little secrets</summary>
+            <ul className="tips">
+              {info.tips.map((t, i) => (
+                <li key={i}>{t}</li>
+              ))}
+            </ul>
+          </details>
+        )}
       </section>
 
-      <section className="panel-status" aria-label="System status">
-        <h3>Magic senses</h3>
+      <details className="panel-status chapter" aria-label="System status">
+        <summary>Magic senses</summary>
         <Status label="Camera" value={camera === 'live' ? 'Live' : camera === 'disabled' ? 'Off' : camera === 'error' ? 'Problem' : 'Starting'} tone={camera === 'live' ? 'ok' : camera === 'error' ? 'bad' : 'idle'} />
         <Status label="Hands" value={handsCount ? `${handsCount} tracked` : 'Not seen'} tone={handsCount ? 'ok' : 'warn'} />
         <Status label="Left" value={left} tone={left === '—' ? 'idle' : 'ok'} />
@@ -175,7 +185,7 @@ export function InstructionPanel({ engine }: { engine: ShowEngine }) {
             {w}
           </p>
         ))}
-      </section>
+      </details>
     </aside>
   );
 }

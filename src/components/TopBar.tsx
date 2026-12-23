@@ -22,18 +22,31 @@ export function TopBar({ engine, onHelp, onSettings, onExit, onFullscreen, panel
   const quality = useShow(engine, (s) => s.quality);
   const running = useShow(engine, (s) => s.phase === 'running');
   const inShow = useShow(engine, (s) => !!s.showAct || s.showBow);
+  const hands = useShow(engine, (s) => s.handsCount);
 
   return (
     <header className="topbar">
       <div className="brand">
-        <button className={`ctl ctl-rail ${railSlim ? '' : 'ctl-on'}`} onClick={onToggleRail} title="Spell list: names or icons only" aria-pressed={!railSlim} aria-label="Show spell names">
-          <UiIcon name="rail" />
+        <button className={`ctl ctl-rail ${railSlim ? '' : 'ctl-on'}`} onClick={onToggleRail} title="Spellbook: show or hide spell names" aria-pressed={!railSlim} aria-label="Show spell names">
+          <UiIcon name="book" />
         </button>
         <span className="brand-mark" aria-hidden>
           <UiIcon name="star" size={14} />
         </span>
         <span className="brand-name">ENCHANTÉ</span>
         <span className="brand-sub">The Art of Living Magic</span>
+      </div>
+      <div className="senses" role="status" aria-live="polite" aria-label="What the magic can see">
+        <span className={`sense ${camera === 'live' ? 'on' : camera === 'error' ? 'bad' : ''}`}>
+          <UiIcon name={camera === 'live' ? 'camera' : 'camera-off'} size={14} />
+          {camera === 'live' ? 'I can see you' : camera === 'disabled' ? 'Camera off' : camera === 'error' ? 'Camera problem' : 'Waking the camera…'}
+        </span>
+        {camera === 'live' && (
+          <span className={`sense ${hands ? 'on' : 'wait'}`}>
+            <UiIcon name="hand" size={14} />
+            {hands === 2 ? 'Both hands seen' : hands === 1 ? 'One hand seen' : 'Show me your hands'}
+          </span>
+        )}
       </div>
       <nav className="controls" aria-label="Show controls">
         <button
@@ -45,6 +58,9 @@ export function TopBar({ engine, onHelp, onSettings, onExit, onFullscreen, panel
         >
           <UiIcon name="star" size={13} />
           <span className="ctl-show-label">{inShow ? 'End show' : 'Start the Show'}</span>
+          <span className="ctl-show-short" aria-hidden>
+            {inShow ? 'End' : 'Show'}
+          </span>
         </button>
         <button className={`ctl ${paused ? 'ctl-on' : ''}`} onClick={() => engine.setPaused(!paused)} disabled={!running} title="Start / pause magic (Space)">
           <UiIcon name={paused ? 'play' : 'pause'} />
@@ -89,9 +105,9 @@ export function TopBar({ engine, onHelp, onSettings, onExit, onFullscreen, panel
         <button className={`ctl ${panelOpen ? 'ctl-on' : ''}`} onClick={onTogglePanel} title="Show / hide instructions">
           <UiIcon name="panel" />
         </button>
-        <button className="ctl ctl-exit" onClick={onExit} title="Leave the show (turns the camera off)">
+        <button className="ctl ctl-exit" onClick={onExit} title="Back to the welcome screen (turns the camera off)">
           <UiIcon name="exit" />
-          <span>Exit</span>
+          <span>Home</span>
         </button>
       </nav>
     </header>

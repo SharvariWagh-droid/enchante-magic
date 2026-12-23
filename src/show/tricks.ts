@@ -47,7 +47,7 @@ export const TRICK_GROUPS: { id: TrickGroupId; name: string; accent: string; tri
   { id: 'garden', name: 'Garden of Wonders', accent: '#6fc29a', tricks: ['ritual', 'living', 'rose', 'butterflies', 'fireflies'] },
   { id: 'elements', name: 'Elements & Hearts', accent: '#d9a650', tricks: ['elements', 'heart'] },
   { id: 'creatures', name: 'Creatures', accent: '#c9806e', tricks: ['dragon', 'hat', 'ghost', 'shadows'] },
-  { id: 'worlds', name: 'Other Worlds', accent: '#a08ce0', tricks: ['universe', 'snowglobe', 'mirror'] },
+  { id: 'worlds', name: 'Other Worlds', accent: '#7cc4d6', tricks: ['universe', 'snowglobe', 'mirror'] },
   { id: 'showtime', name: 'Showtime', accent: '#d6cee8', tricks: ['vanish', 'finale'] },
 ];
 

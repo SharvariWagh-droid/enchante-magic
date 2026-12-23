@@ -1,26 +1,30 @@
 import { useEffect, useState } from 'react';
 import { TRICKS } from '../show/tricks';
-import { TrickIcon } from './Icons';
+import { TrickIcon, UiIcon } from './Icons';
 
 const PAGES = [
   {
     title: 'Welcome, magician',
+    art: 'camera',
     body: (
       <>
-        <p>This stage is a magic mirror: you see yourself as others would, and your real hands cast the spells.</p>
-        <p>Stand about an arm’s length or two from the camera, with your face and both hands in view. Good, even light in front of you makes everything work better.</p>
+        <p className="tut-lead">This stage is a magic mirror. Your real hands cast the spells!</p>
+        <p>Stand back a little so the camera can see your face and both hands. A bright room helps the magic see you.</p>
+        <p className="tut-hint">At the top, “I can see you” and “Both hands seen” turn green when the magic sees you.</p>
       </>
     ),
   },
   {
-    title: 'Choose a spell',
+    title: 'Pick a spell',
+    art: 'book',
     body: (
       <>
-        <p>Pick a spell from the list on the left (or press the key shown beside each spell). Only the selected spell listens for gestures — and in the Flower Ritual only the current stage listens — so nothing triggers by accident.</p>
+        <p className="tut-lead">Tap a glowing circle in the Spellbook at the bottom.</p>
+        <p>Only the spell you pick listens to your hands, so nothing happens by accident.</p>
         <div className="tut-tricks">
           {TRICKS.map((t) => (
             <span key={t.id}>
-              <TrickIcon id={t.id} size={18} /> {t.name}
+              <TrickIcon id={t.id} size={18} /> {t.short}
             </span>
           ))}
         </div>
@@ -28,32 +32,36 @@ const PAGES = [
     ),
   },
   {
-    title: 'Follow the instructions panel',
+    title: 'Follow the gold card',
+    art: 'hand',
     body: (
       <>
-        <p>The instructions panel shows which hand to use, the exact gesture, an animated diagram and live status. The current step glows; finished steps get a tick.</p>
-        <p>The ribbon at the bottom of the stage tells you what the magic is waiting for, with a progress bar while you hold or draw a gesture.</p>
+        <p className="tut-lead">The gold “Do this now” card tells you the next move.</p>
+        <p>The picture shows which hand to use. A golden bar fills up while you hold a gesture, and finished steps get a tick.</p>
+        <p className="tut-hint">The ribbon at the bottom of the stage says the same thing, so you can keep your eyes on the magic.</p>
       </>
     ),
   },
   {
-    title: 'Magic senses',
+    title: 'Pip, your fairy friend',
+    art: 'star',
     body: (
       <>
-        <p>“Magic senses” shows whether your camera, hands, head and microphone are detected, plus the last gesture recognised.</p>
-        <p>The microphone is only requested for the Vanishing Spell (snap sound). Sound never leaves your device.</p>
-        <p>
-          Controls: <kbd>Space</kbd> pause · <kbd>R</kbd> reset · <kbd>M</kbd> mute · <kbd>H</kbd> this tutorial · <kbd>D</kbd> gesture debug view.
+        <p className="tut-lead">Pip cheers you on and gives you hints.</p>
+        <p>Stuck? Tap “Ask Pip”. Want a guided adventure? Press “Start the Show” and Pip will lead you through five acts and a grand finale.</p>
+        <p className="tut-hint">
+          For grown-ups: <kbd>Space</kbd> pause · <kbd>R</kbd> reset · <kbd>M</kbd> mute · <kbd>H</kbd> this guide · <kbd>D</kbd> gesture debug. The microphone is only asked for in the Vanishing Spell, and nothing ever leaves your device.
         </p>
       </>
     ),
   },
   {
-    title: 'Begin the Flower Ritual',
+    title: 'Your first spell',
+    art: 'ritual',
     body: (
       <>
-        <p>Start with the Enchanted Flower Ritual: turn your left palm to the camera, extend your index finger and draw a slow circle about the size of your face. Your royal wand appears — then follow the five stages in the panel, all the way to your tiara.</p>
-        <p>Have fun — and finish with both hands raised for the Grand Finale!</p>
+        <p className="tut-lead">Start with the Enchanted Flower Ritual.</p>
+        <p>Show your left palm, point your finger up and draw a slow circle the size of your face. A royal wand appears! Then follow the gold card all the way to your flower tiara.</p>
       </>
     ),
   },
@@ -77,6 +85,9 @@ export function Tutorial({ onClose }: { onClose: () => void }) {
         <p className="tut-count">
           {page + 1} / {PAGES.length}
         </p>
+        <span className="tut-art" aria-hidden key={page}>
+          {PAGES[page].art === 'ritual' ? <TrickIcon id="ritual" size={34} /> : <UiIcon name={PAGES[page].art} size={32} />}
+        </span>
         <h2 id="tut-title">{PAGES[page].title}</h2>
         <div className="tut-body">{PAGES[page].body}</div>
         <div className="tut-dots" aria-hidden>
