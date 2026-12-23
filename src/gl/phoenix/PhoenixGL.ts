@@ -629,6 +629,8 @@ export class PhoenixGL {
     this.world.add(this.glow);
     layer.add(this.world);
     layer.add(this.root);
+    layer.prewarm(this.world);
+    layer.prewarm(this.root);
   }
 
   // ---- the wing rig, in bird units (x forward, y up, z toward the near side)

@@ -103,10 +103,15 @@ export class ElementsTrick implements Trick {
     this.gl ??= new ElementLink();
   }
   exit() {
+    // the 3D elements stay built (hidden) for the next visit: rebuilding them meant
+    // re-uploading meshes and recompiling five shaders every time the spell was chosen
     this.casting = false;
+    this.glAmt = 0;
+  }
+  /** frees the 3D elements (the show is closing) */
+  releaseGL() {
     this.gl?.dispose();
     this.gl = null;
-    this.glAmt = 0;
   }
   reset() {
     this.awakening.reset();

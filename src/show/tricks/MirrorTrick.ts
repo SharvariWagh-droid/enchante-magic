@@ -165,7 +165,7 @@ export class MirrorTrick implements Trick {
 
   enter() {
     preloadWorlds();
-    mirrorArt();
+    mirrorArt(); // instant when warmMirrorArt already ran
   }
   exit() {
     this.reset();

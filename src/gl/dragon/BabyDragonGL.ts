@@ -665,6 +665,8 @@ export class BabyDragonGL {
 
     this.backScene.add(this.root);
     this.frontScene.add(this.frontRoot);
+    layer.prewarm(this.backScene);
+    layer.prewarm(this.frontScene);
   }
 
   private mat(fs: string, own: Record<string, THREE.IUniform>) {

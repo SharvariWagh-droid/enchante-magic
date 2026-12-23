@@ -7,6 +7,7 @@ import { PipVoice } from '../audio/PipVoice';
 import { commonLines } from './fairy/personality';
 import { PersonLayer } from '../effects/PersonLayer';
 import { warmFireIdle } from '../effects/fireTex';
+import { warmMirrorArt } from './mirror/mirrorFrame';
 import { ParticleSystem } from '../effects/ParticleSystem';
 import { View } from '../effects/View';
 import { glowSprite, starSprite } from '../effects/sprites';
@@ -404,6 +405,7 @@ export class ShowEngine {
     if (this.store.get().cinematic) this.warmCinematic();
     // paint the realistic fire textures in idle moments, before any spell needs them
     warmFireIdle();
+    warmMirrorArt();
     // her most common lines, fetched ahead while the show is quiet
     window.setTimeout(() => this.voice.prefetch(commonLines()), 2500);
     if (this.store.get().soundOn && this.store.get().musicOn) sound.startMusic();
@@ -481,6 +483,7 @@ export class ShowEngine {
     this.resizeObs = null;
     document.removeEventListener('visibilitychange', this.onVisibility);
     this.stopCamera();
+    this.tricks.elements.releaseGL();
     disposeGL();
     this.voice.stop();
     this.mic.stop();

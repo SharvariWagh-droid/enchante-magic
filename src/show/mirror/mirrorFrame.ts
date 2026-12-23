@@ -46,6 +46,17 @@ export function mirrorArt(): MirrorArt {
   return cached;
 }
 
+/**
+ * Paint the mirror's frame in a quiet moment after the show opens, so choosing
+ * the Magic Mirror never stalls (building it takes ~100-160 ms on a laptop).
+ */
+export function warmMirrorArt() {
+  if (cached) return;
+  const go = () => void mirrorArt();
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 8000 });
+  else setTimeout(go, 3000);
+}
+
 // ------------------------------------------------------------------ helpers
 
 /** a point on the oval at angle th, pushed d px outward along its normal */

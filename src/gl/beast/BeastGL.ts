@@ -624,6 +624,7 @@ export class BeastGL {
     this.group.add(this.root);
     this.group.visible = false;
     layer.add(this.group);
+    layer.prewarm(this.group);
   }
 
   update(p: BeastPose) {

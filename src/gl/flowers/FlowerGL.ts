@@ -539,6 +539,7 @@ export class FlowerGL {
       layer.add(this.root);
       layer.add(this.looseGroup);
     }
+    layer.prewarm(this.scene ?? this.root);
   }
 
   /**

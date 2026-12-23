@@ -233,6 +233,32 @@ export class GLLayer {
     this.camera.updateProjectionMatrix();
   }
 
+  /**
+   * Compile the shaders of everything under `root` now, in the background where
+   * the browser can (KHR_parallel_shader_compile), instead of on the first frame
+   * the effect is seen: that first frame used to stall while the GPU driver
+   * compiled and linked. Hidden objects are briefly shown to the compiler only;
+   * nothing is drawn. Safe to call more than once (compiled programs are cached).
+   */
+  prewarm(root: THREE.Object3D = this.scene) {
+    if (this.lost) return;
+    const hidden: THREE.Object3D[] = [];
+    root.traverse((o) => {
+      if (!o.visible) {
+        o.visible = true;
+        hidden.push(o);
+      }
+    });
+    try {
+      // compileAsync issues every compile synchronously, then only polls for completion
+      void this.renderer.compileAsync(root, this.camera, root instanceof THREE.Scene ? root : this.scene).catch(() => undefined);
+    } catch {
+      /* best effort: the effect still compiles on first use */
+    } finally {
+      for (const o of hidden) o.visible = false;
+    }
+  }
+
   dispose() {
     this.disposeWorld();
     setKingdomLoader(null);

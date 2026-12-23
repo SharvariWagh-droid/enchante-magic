@@ -270,6 +270,7 @@ export class ButterflyGL {
       this.scene = new THREE.Scene();
       this.scene.add(this.group);
     } else layer.add(this.group);
+    layer.prewarm(this.scene ?? this.group);
   }
 
   /** this frame's butterflies (at most `max`; drawn smallest first) */

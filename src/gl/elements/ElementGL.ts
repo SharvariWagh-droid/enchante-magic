@@ -628,6 +628,7 @@ export class ElementGL {
       o.visible = false;
       this.scene.add(o);
     }
+    layer.prewarm(this.scene);
   }
 
   update(s: ElementGLState) {
