@@ -1,17 +1,20 @@
 /**
- * FIRE — the Dragon Awakening. Circle the casting hand: the room becomes a
+ * FIRE — the Phoenix Awakening. Circle the casting hand: the room becomes a
  * volcano at night, lava running down its flanks and a vortex of fire behind
- * you. Cut through it: it splits open and VORKHAL, an obsidian dragon with lava
- * in every crack of its scales, tears its way out, comes for the camera, hangs
- * in the air and breathes a column of fire straight at you, then leaves.
+ * you. Cut through it: it splits open and IGNARA, the volcano's own phoenix
+ * (crimson and molten gold, the fire kingdom's creature only), rises out of
+ * the lava with her wings raised, loops the volcano, cries in a ring of fire,
+ * sweeps low over you in a rain of warm sparks and soars away into the night.
+ *
+ * (Before, this kingdom summoned VORKHAL, the obsidian dragon: dragons now
+ * belong to the water kingdom only, so every kingdom has its own creature.)
  */
 import { realFlame } from '../../effects/fireTex';
 import { clamp, easeInOutCubic, easeOutCubic, lerp, rand, type Vec2 } from '../../core/math';
 import { emberSprite, flameTongue } from '../../effects/elementFx';
 import { glowSprite } from '../../effects/sprites';
 import { circleTurns, type PalmTrail } from './motion';
-import { DragonLink, preloadDragonGL } from '../../gl/dragon/dragonLink';
-import { drawSerpentBody, spineFromTrail } from './serpent';
+import { PhoenixLink, preloadPhoenixGL } from '../../gl/phoenix/phoenixLink';
 import type { AwakenFrame, AwakenScene } from './types';
 
 const TAU = Math.PI * 2;
@@ -29,38 +32,46 @@ function bezier(p0: Vec2, p1: Vec2, p2: Vec2, p3: Vec2, t: number): Vec2 {
   };
 }
 
-/** flight timeline (seconds after the dragon is out) */
-const SWOOP_S = 2.6;
-const HOVER_S = 3.8;
-const BREATH_AT = 0.5; // into the hover
-const BREATH_S = 2.6;
+/** flight timeline (seconds after IGNARA is out) */
+const LOOP_S = 3.0;
+const CRY_S = 2.0;
+const CRY_AT = 0.45; // into the cry
+const SWEEP_S = 2.4;
 
 export class FireScene implements AwakenScene {
   readonly element = 'fire' as const;
-  readonly title = 'VORKHAL';
-  readonly subtitle = 'The Obsidian Dragon · awakened';
-  readonly color = '#ff7a2a';
+  readonly title = 'IGNARA';
+  readonly subtitle = 'The Volcano Phoenix · awakened';
+  readonly color = '#ff4a2a';
   readonly surgeS = 2.8;
   readonly needsCut = true;
   readonly emergeS = 2.4;
   readonly flightS = 9.6;
   readonly hint = 'Secret level: move your casting hand in a big circle!';
 
-  private trail: Vec2[] = [];
-  private flap = 0;
   private split = 0;
-  private roared = false;
-  private breathed = false;
-  /** where the fire lands (the user's head, or the middle of the room) */
+  private born = false;
+  private cried = false;
+  private pos: Vec2 = { x: 0, y: 0 };
+  private heading = -Math.PI / 2;
+  private moved = false;
+  /** her pose this frame: wings raised (birth / cry), the cry itself, fade */
+  private display = 0;
+  private cry = 0;
+  private alpha = 0;
+  /** where her sparks rain down (the user's head, or the middle of the room) */
   private target: Vec2 = { x: 0, y: 0 };
-  /** VORKHAL in real 3D (WebGL), while it is on stage; a 2D body is the fallback */
-  private gl: DragonLink | null = null;
+  /** IGNARA in real 3D (WebGL), while she is on stage; a glow is the fallback */
+  private gl: PhoenixLink | null = null;
 
   reset() {
-    this.trail = [];
     this.split = 0;
-    this.roared = false;
-    this.breathed = false;
+    this.born = false;
+    this.cried = false;
+    this.moved = false;
+    this.display = 0;
+    this.cry = 0;
+    this.alpha = 0;
     this.gl?.dispose();
     this.gl = null;
   }
@@ -77,53 +88,72 @@ export class FireScene implements AwakenScene {
     return f.ctx.view.unit * 0.36;
   }
 
-  /** fire breath strength at flight time e (0..1) */
-  private breath(e: number) {
-    const a = this.emergeS + SWOOP_S + BREATH_AT;
-    return clamp((e - a) / 0.3) * (1 - clamp((e - a - BREATH_S + 0.4) / 0.4));
-  }
-
-  private hoverPt(f: AwakenFrame): Vec2 {
+  private hang(f: AwakenFrame): Vec2 {
     const v = f.ctx.view;
-    return { x: v.w * 0.5, y: v.h * 0.2 };
+    return { x: v.w * 0.5, y: v.h * 0.24 };
   }
 
-  /** where the head is at time e (emerge + flight) */
-  private path(f: AwakenFrame, e: number): Vec2 {
+  /**
+   * IGNARA's flight, in seconds since she appeared (emerge + flight): where she
+   * is, how high her wings are raised (display), her cry and her fade.
+   */
+  private path(f: AwakenFrame, e: number): { p: Vec2; display: number; cry: number; alpha: number } {
     const v = f.ctx.view;
     const c = this.centre(f);
-    const out = { x: c.x + Math.sin(1.5 * Math.PI) * v.unit * 0.14, y: v.h * 0.16 };
+    const h = this.hang(f);
     if (e < this.emergeS) {
-      // tears up out of the split, curling once
+      // she rises out of the split, wings raised, as if born from the lava
       const q = easeOutCubic(e / this.emergeS);
-      return { x: c.x + Math.sin(q * 1.5 * Math.PI) * v.unit * 0.14, y: lerp(c.y + v.unit * 0.1, out.y, q) };
+      return { p: { x: c.x, y: lerp(c.y + v.h * 0.14, c.y - v.h * 0.06, q) }, display: 1, cry: 0, alpha: clamp(e / 0.4) };
     }
-    const s = e - this.emergeS;
-    const h = this.hoverPt(f);
-    if (s < SWOOP_S) {
-      // a dive at the camera: down across the room and back up to hang over you
-      const q = easeInOutCubic(s / SWOOP_S);
-      return bezier(out, { x: v.w * 0.02, y: v.h * 0.15 }, { x: v.w * 0.1, y: v.h * 0.8 }, h, q);
+    let s = e - this.emergeS;
+    if (s < LOOP_S) {
+      // one great loop over the volcano
+      const q = easeInOutCubic(s / LOOP_S);
+      const a = -Math.PI / 2 - q * TAU;
+      const start = { x: c.x, y: c.y - v.h * 0.06 };
+      const ring = { x: h.x + Math.cos(a) * v.w * 0.33, y: h.y + v.h * 0.12 + Math.sin(a) * v.h * 0.13 };
+      const blend = clamp(q * 4) * (1 - clamp((q - 0.8) / 0.2));
+      const end = clamp((q - 0.8) / 0.2);
+      return {
+        p: { x: lerp(lerp(start.x, ring.x, blend), h.x, end), y: lerp(lerp(start.y, ring.y, blend), h.y, end) },
+        display: 1 - clamp(q * 5) + end,
+        cry: 0,
+        alpha: 1,
+      };
     }
-    if (s < SWOOP_S + HOVER_S) {
-      // hanging in the air: a slow figure of eight, so the body keeps moving behind the head
-      const a = ((s - SWOOP_S) / HOVER_S) * TAU;
-      const A = v.unit * 0.22;
-      return { x: h.x + Math.sin(a) * A, y: h.y + Math.sin(2 * a) * A * 0.35 };
+    s -= LOOP_S;
+    if (s < CRY_S) {
+      // she faces you, wings high, and cries: a ring of fire rolls out of her
+      const cry = clamp((s - CRY_AT + 0.1) / 0.15) * (1 - clamp((s - CRY_S + 0.35) / 0.3));
+      return { p: { x: h.x, y: h.y + Math.sin(s * 3) * v.h * 0.008 }, display: 1, cry, alpha: 1 };
     }
-    const q = easeInOutCubic(clamp((s - SWOOP_S - HOVER_S) / (this.flightS - SWOOP_S - HOVER_S)));
-    // and away: over the volcano and out of the sky
-    return bezier(h, { x: v.w * 0.95, y: v.h * 0.35 }, { x: v.w * 1.2, y: v.h * 0.05 }, { x: v.w * 1.6, y: -v.h * 0.25 }, q);
+    s -= CRY_S;
+    if (s < SWEEP_S) {
+      // a low sweep over your head, raining warm sparks, and up the other side
+      const q = easeInOutCubic(s / SWEEP_S);
+      const T = this.target;
+      return {
+        p: bezier(h, { x: v.w * 0.02, y: v.h * 0.3 }, { x: lerp(v.w * 0.2, T.x, 0.5), y: T.y - v.h * 0.2 }, { x: v.w * 0.82, y: v.h * 0.3 }, q),
+        display: 0,
+        cry: 0,
+        alpha: 1,
+      };
+    }
+    s -= SWEEP_S;
+    const rest = Math.max(0.5, this.flightS - LOOP_S - CRY_S - SWEEP_S);
+    const q = easeInOutCubic(clamp(s / rest));
+    // and away, high over the volcano and out of the night sky
+    return { p: bezier({ x: v.w * 0.82, y: v.h * 0.3 }, { x: v.w * 0.95, y: v.h * 0.1 }, { x: v.w * 0.6, y: -v.h * 0.05 }, { x: v.w * 0.3, y: -v.h * 0.35 }, q), display: 0, cry: 0, alpha: 1 - clamp((q - 0.65) / 0.35) };
   }
 
-  /** body size: it grows out of the light and is biggest when it comes at the camera */
+  /** world px per bird unit: she grows out of the lava, and is biggest as she sweeps over you */
   private size(f: AwakenFrame, e: number) {
-    const u = f.ctx.view.unit;
-    if (e < this.emergeS) return u * lerp(0.4, 1, easeOutCubic(e / this.emergeS));
-    const s = e - this.emergeS;
-    const near = Math.sin(clamp(s / SWOOP_S) * Math.PI) * 0.45;
-    const hang = clamp((s - SWOOP_S * 0.7) / 0.8) * (1 - clamp((s - SWOOP_S - HOVER_S) / 2));
-    return u * (1 + near + 0.25 * hang);
+    const u = f.ctx.view.unit * 0.36;
+    if (e < this.emergeS) return u * lerp(0.45, 1, easeOutCubic(e / this.emergeS));
+    const s = e - this.emergeS - LOOP_S - CRY_S;
+    const near = s > 0 && s < SWEEP_S ? Math.sin((s / SWEEP_S) * Math.PI) * 0.55 : 0;
+    return u * (1 + near);
   }
 
   update(f: AwakenFrame) {
@@ -132,8 +162,8 @@ export class FireScene implements AwakenScene {
     const c = this.centre(f);
     const R = this.ringR(f);
     const v = ctx.view;
-    // load the 3D dragon while the vortex burns, so it is ready to tear out of it
-    if (phase === 'surge' || phase === 'cut' || phase === 'split') preloadDragonGL();
+    // load the 3D phoenix while the vortex burns, so she is ready to rise out of it
+    if (phase === 'surge' || phase === 'cut' || phase === 'split') preloadPhoenixGL();
     if (phase !== 'emerge' && phase !== 'flight' && this.gl) {
       this.gl.dispose();
       this.gl = null;
@@ -172,66 +202,57 @@ export class FireScene implements AwakenScene {
       });
     }
 
-    if (phase !== 'emerge' && phase !== 'flight') return;
+    if (phase !== 'emerge' && phase !== 'flight') {
+      this.alpha = 0;
+      return;
+    }
     const e = phase === 'emerge' ? pt : this.emergeS + pt;
-    const p = this.path(f, e);
-    if (!this.trail.length || Math.hypot(p.x - this.trail[0].x, p.y - this.trail[0].y) > 1) this.trail.unshift(p);
-    if (this.trail.length > 500) this.trail.pop();
-    const br = this.breath(e);
-    this.flap += ctx.dt * (br > 0 ? 3.2 : e < this.emergeS ? 3.6 : 5);
     this.target = ctx.head ? ctx.map(ctx.head.center) : { x: v.w / 2, y: v.h * 0.55 };
-    if (!this.roared && e > this.emergeS + 0.3) {
-      this.roared = true;
-      ctx.sfx('dragon', 1.1);
-    }
-    if (!this.breathed && br > 0) {
-      this.breathed = true;
-      ctx.sfx('dragon', 1.2);
-      ctx.sfx('whoosh', 1);
-      ctx.fairy({ kind: 'magic', key: 'awaken:fire-breath' });
-    }
-    // the breath lands: the floor and the air around you catch fire
-    if (br > 0.2) {
-      const T = this.target;
-      for (let i = 0; i < Math.round((2 + 3 * k) * br); i++) {
-        const a = rand(0, TAU);
-        const r = v.unit * rand(0.02, 0.3);
-        ctx.particles.spawn({
-          sprite: flameTongue(Math.random() < 0.35 ? 2 : 1),
-          x: T.x + Math.cos(a) * r,
-          y: T.y + Math.sin(a) * r * 0.6,
-          vx: Math.cos(a) * 160 + rand(-40, 40),
-          vy: rand(-220, -60),
-          size: v.unit * rand(0.12, 0.24),
-          grow: 1.2,
-          max: rand(0.35, 0.7),
-          drag: 1.4,
-          rot: 0,
-          vrot: 0,
-        });
+    const w = this.path(f, e);
+    const p = w.p;
+    const dx = p.x - this.pos.x;
+    const dy = p.y - this.pos.y;
+    if (this.moved && Math.hypot(dx, dy) > 0.8) this.heading = Math.atan2(dy, dx);
+    this.pos = p;
+    this.moved = true;
+    this.display = w.display;
+    this.cry = w.cry;
+    this.alpha = w.alpha;
+    const S = this.size(f, e);
+    if (!this.born) {
+      // her birth: a fountain of fire out of the split
+      this.born = true;
+      ctx.sfx('phoenix', 1);
+      ctx.sfx('whoosh', 0.8);
+      for (let i = 0; i < Math.round(40 * k + 16); i++) {
+        const a = rand(-Math.PI * 0.95, -Math.PI * 0.05);
+        const sp = rand(220, 620);
+        ctx.particles.spawn({ sprite: emberSprite(), x: c.x + rand(-1, 1) * R * 0.3, y: c.y + v.h * 0.1, vx: Math.cos(a) * sp * 0.6, vy: Math.sin(a) * sp, size: rand(4, 10), max: rand(0.8, 1.6), drag: 1.1, gravity: 160, twinkle: 8 });
       }
-      if (Math.random() < 1.5 * br * k)
-        ctx.particles.spawn({
-          sprite: flameTongue(Math.random() < 0.5 ? 1 : 0),
-          x: rand(0, v.w),
-          y: v.h + 10,
-          vx: rand(-20, 20),
-          vy: rand(-260, -140),
-          size: v.unit * rand(0.08, 0.16),
-          grow: 0.6,
-          max: rand(0.5, 0.9),
-          drag: 0.8,
-          rot: 0,
-          vrot: 0,
-        });
     }
-    // heat sheds off its body as embers
+    if (!this.cried && w.cry > 0.5) {
+      // THE CRY: a ring of fire rolls out of her, and the sky glows
+      this.cried = true;
+      ctx.sfx('phoenix', 1.3);
+      ctx.sfx('element', 0.8);
+      ctx.fairy({ kind: 'magic', key: 'awaken:phoenix-cry' });
+      for (let i = 0; i < Math.round(36 * k + 18); i++) {
+        const a = (i / Math.round(36 * k + 18)) * TAU;
+        ctx.particles.spawn({ sprite: flameTongue(i % 3 === 0 ? 2 : 1), x: p.x + Math.cos(a) * S * 0.4, y: p.y + Math.sin(a) * S * 0.3, vx: Math.cos(a) * 420, vy: Math.sin(a) * 300, size: v.unit * rand(0.05, 0.09), grow: 1.2, max: rand(0.5, 0.8), drag: 1.8, rot: a + Math.PI / 2, vrot: 0 });
+      }
+    }
+    // the sweep: warm sparks rain down around you (a blessing, never a burn)
+    const sweep = e - this.emergeS - LOOP_S - CRY_S;
+    if (sweep > 0 && sweep < SWEEP_S && Math.random() < 2.2 * k) {
+      ctx.particles.spawn({ sprite: emberSprite(), x: p.x + rand(-1, 1) * S * 0.6, y: p.y + rand(0, 0.4) * S, vx: rand(-40, 40), vy: rand(40, 160), gravity: 90, size: rand(4, 9), max: rand(1, 1.8), turb: 30, twinkle: 8 });
+    }
+    // heat sheds off her wings as embers, the whole time
     if (Math.random() < 1.2 * k)
       ctx.particles.spawn({
         sprite: emberSprite(),
-        x: p.x + rand(-1, 1) * v.unit * 0.25,
-        y: p.y + rand(-0.4, 0.6) * v.unit * 0.2,
-        vx: rand(-50, 50),
+        x: p.x + rand(-1, 1) * S * 0.8,
+        y: p.y + rand(-0.4, 0.6) * S * 0.5,
+        vx: -dx * 2 + rand(-50, 50),
         vy: rand(-90, -20),
         size: rand(3, 7),
         max: rand(0.8, 1.6),
@@ -422,74 +443,49 @@ export class FireScene implements AwakenScene {
 
   renderFront(g: CanvasRenderingContext2D, f: AwakenFrame) {
     const { ctx, phase, pt } = f;
-    if (phase !== 'emerge' && phase !== 'flight') return;
+    if (phase !== 'emerge' && phase !== 'flight') {
+      if (this.gl) {
+        this.gl.dispose();
+        this.gl = null;
+      }
+      return;
+    }
     const v = ctx.view;
     const e = phase === 'emerge' ? pt : this.emergeS + pt;
     const t = ctx.t / 1000;
     const S = this.size(f, e);
-    const br = this.breath(e);
-    if (this.trail.length > 1) {
-      const L = v.unit * 1.05 * (S / v.unit);
-      const N = 30;
-      const spine = spineFromTrail(this.trail, N, L / N, { x: 0, y: 1 });
-      this.gl ??= new DragonLink('obsidian');
-      const out = clamp((this.emergeS + this.flightS - e) / 0.8);
+    if (this.alpha > 0.01) {
+      this.gl ??= new PhoenixLink('inferno');
       if (this.gl.ready) {
-        this.gl.update({
-          spine,
-          S: S * 0.72,
-          flap: this.flap * 1.25,
-          breath: br,
-          jaw: br > 0.1 ? 0.8 + 0.1 * Math.sin(t * 13) : 0.12 + 0.08 * Math.sin(t * 3),
-          t,
-          dt: ctx.dt,
-          alpha: clamp(e / 0.3) * out,
-          aim: br > 0 ? this.target : null,
-        });
-      } else if (e > 0.6) {
-        // without WebGL (or while it is still loading): a 2D obsidian body and a flame jet
-        drawSerpentBody(g, spine, {
-          width: (u) => S * (u < 0.08 ? 0.035 + u * 0.3 : 0.06 * (1 - u) + 0.005),
-          back: '#1a1110',
-          backDark: '#060303',
-          belly: '#4a2416',
-          scale: 'rgba(255,90,20,0.45)',
-          highlight: 'rgba(255,170,90,0.35)',
-          alpha: out,
-        });
-        if (br > 0.05) this.flatJet(g, spine[0], this.target, S, br, t);
+        this.gl.update({ x: this.pos.x, y: this.pos.y, heading: this.heading, size: S, e, t, dt: ctx.dt, alpha: this.alpha, display: this.display });
+      } else {
+        // without WebGL (or while she loads): a living flame where she flies
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        g.globalAlpha = this.alpha * 0.85;
+        g.drawImage(glowSprite('#ff5a1a'), this.pos.x - S * 1.3, this.pos.y - S * 1.3, S * 2.6, S * 2.6);
+        g.globalAlpha = this.alpha * 0.7;
+        g.drawImage(realFlame(2, Math.floor(t * 12)), this.pos.x - S * 0.35, this.pos.y - S * 0.9, S * 0.7, S * 1.2);
+        g.restore();
       }
     }
-    // the heat of the breath washes over the whole picture
-    if (br > 0) {
+    // the cry: rings of fire rolling out of her, and the night sky glows red for a moment
+    if (this.cry > 0.02) {
+      const m = this.gl?.beakTip() ?? { x: this.pos.x, y: this.pos.y - S * 0.6 };
       g.save();
       g.globalCompositeOperation = 'lighter';
-      const T = this.target;
-      const r = v.unit * (0.45 + 0.15 * Math.sin(t * 20));
-      g.globalAlpha = 0.55 * br;
-      g.drawImage(glowSprite('#ff7a1a'), T.x - r, T.y - r, r * 2, r * 2);
-      g.globalAlpha = 0.16 * br;
-      g.fillStyle = '#ff5a10';
+      for (let i = 0; i < 3; i++) {
+        const k = (t * 1.2 + i / 3) % 1;
+        g.strokeStyle = `rgba(255,${Math.round(120 + 90 * (1 - k))},60,${(1 - k) * 0.7 * this.cry})`;
+        g.lineWidth = Math.max(2, S * 0.03 * (1 - k));
+        g.beginPath();
+        g.ellipse(m.x, m.y + S * 0.3, S * (0.3 + 2.2 * k), S * (0.18 + 1.2 * k), 0, 0, TAU);
+        g.stroke();
+      }
+      g.globalAlpha = 0.14 * this.cry * (ctx.reducedMotion ? 0.4 : 1);
+      g.fillStyle = '#ff4a10';
       g.fillRect(0, 0, v.w, v.h);
       g.restore();
     }
-  }
-
-  /** a 2D fire jet from the jaws to the target (no-WebGL fallback) */
-  private flatJet(g: CanvasRenderingContext2D, from: Vec2, to: Vec2, S: number, br: number, t: number) {
-    const dx = to.x - from.x;
-    const dy = to.y - from.y;
-    const len = Math.hypot(dx, dy) || 1;
-    g.save();
-    g.globalCompositeOperation = 'lighter';
-    g.translate(from.x, from.y);
-    g.rotate(Math.atan2(dy, dx) - Math.PI / 2);
-    for (let i = 0; i < 6; i++) {
-      const q = i / 5;
-      const w = S * (0.08 + 0.25 * q);
-      g.globalAlpha = 0.7 * br;
-      g.drawImage(realFlame(q < 0.3 ? 2 : 1, i * 3 + Math.floor(t * 12)), -w / 2, len * q * 0.85, w, len * 0.3);
-    }
-    g.restore();
   }
 }

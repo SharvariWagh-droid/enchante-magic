@@ -18,7 +18,7 @@ import * as THREE from 'three';
 import type { GLLayer } from '../GLLayer';
 import { NOISE_GLSL } from '../shaders/fireGlsl';
 
-export type PhoenixPalette = 'fire' | 'storm';
+export type PhoenixPalette = 'fire' | 'storm' | 'inferno';
 
 const TAILS = 11;
 /** upright, facing the viewer: bird forward → up and a little toward us, its left wing → screen right */
@@ -56,6 +56,12 @@ vec3 plumage(float t) {
   c = mix(c, vec3(0.32, 0.52, 0.92), smoothstep(0.3, 0.62, t));
   c = mix(c, vec3(0.62, 0.84, 1.0), smoothstep(0.6, 0.86, t));
   c = mix(c, vec3(0.9, 0.97, 1.0), smoothstep(0.85, 1.0, t));
+#elif defined(INFERNO)
+  // the volcano's own phoenix: soot-black → blood crimson → scarlet → molten orange → white-hot
+  vec3 c = mix(vec3(0.09, 0.01, 0.01), vec3(0.55, 0.03, 0.04), smoothstep(0.0, 0.3, t));
+  c = mix(c, vec3(0.92, 0.12, 0.05), smoothstep(0.28, 0.55, t));
+  c = mix(c, vec3(1.0, 0.45, 0.08), smoothstep(0.52, 0.8, t));
+  c = mix(c, vec3(1.0, 0.88, 0.55), smoothstep(0.8, 1.0, t));
 #else
   // ember → orange → amber → gold → pale gold: a golden fire bird
   vec3 c = mix(vec3(0.3, 0.07, 0.01), vec3(0.86, 0.3, 0.04), smoothstep(0.0, 0.35, t));
@@ -526,7 +532,7 @@ export class PhoenixGL {
     private layer: GLLayer,
     readonly palette: PhoenixPalette = 'fire',
   ) {
-    const defines: Record<string, string> = palette === 'storm' ? { STORM: '1' } : {};
+    const defines: Record<string, string> = palette === 'storm' ? { STORM: '1' } : palette === 'inferno' ? { INFERNO: '1' } : {};
     const geo = new THREE.PlaneGeometry(1, 1, 1, 6);
     geo.translate(0, 0.5, 0);
     const n = this.feathers.length;
@@ -603,7 +609,7 @@ export class PhoenixGL {
     this.root.add(this.eyeRing);
     this.eye = new THREE.Mesh(
       new THREE.SphereGeometry(0.014, 14, 10),
-      premulBlend(new THREE.MeshBasicMaterial({ color: palette === 'storm' ? new THREE.Color(1.6, 2.6, 4.0) : new THREE.Color(1.5, 0.7, 0.08) })),
+      premulBlend(new THREE.MeshBasicMaterial({ color: palette === 'storm' ? new THREE.Color(1.6, 2.6, 4.0) : palette === 'inferno' ? new THREE.Color(1.8, 0.35, 0.05) : new THREE.Color(1.5, 0.7, 0.08) })),
     );
     this.eye.position.set(0.568, 0.19, 0.062);
     this.eye.renderOrder = 5;

@@ -78,9 +78,9 @@ const AWAKEN_LINES: Record<AwakenElement, Partial<Record<AwakenBeat, string>>> =
   fire: {
     surge: 'The ground is shaking… that is not a good sign.',
     cut: 'Now cut through the flames! One fast swipe, straight across!',
-    split: 'Wait. Something is moving in there. Something big.',
-    emerge: 'Vorkhal. The obsidian dragon. You woke it up.',
-    after: 'It let you live. Dragons almost never do that. I think it respects you.',
+    split: 'Wait. Something is glowing in there. Something with wings.',
+    emerge: 'Ignara. The phoenix of the volcano. She is born again every time the mountain wakes.',
+    after: 'She left a little of her fire in you. Phoenixes only do that for brave hearts.',
     auto: 'Fine, fine, I’ll cut it myself! Swish!',
   },
   ice: {
@@ -212,6 +212,10 @@ export const MAGIC_LINES = {
   'egg:venom': [
     { text: 'Hold your breath! That mist melts stone!', mood: 'surprised', action: 'surprise', hold: 3 },
     { text: 'Emerald death, drifting so softly. It is showing off for you.', mood: 'worried', action: 'surprise', hold: 3.4 },
+  ],
+  'awaken:phoenix-cry': [
+    { text: 'Listen to her sing! A phoenix only cries like that for someone she trusts.', mood: 'excited', action: 'celebrate', hold: 3.6 },
+    { text: 'Her fire is warm, not hot. Can you feel it? That is a phoenix blessing.', mood: 'happy', hold: 3.6 },
   ],
   'awaken:fire-breath': [
     { text: 'Down! Get down! It is breathing fire at YOU!', mood: 'surprised', action: 'surprise', hold: 2.8 },
