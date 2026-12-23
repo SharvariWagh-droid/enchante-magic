@@ -115,6 +115,9 @@ export class Awakening {
   force(el: AwakenElement, t: number): boolean {
     const sc = this.scenes[el];
     if (!sc) return false;
+    // a kingdom still on stage (mid-flight) leaves with its creature: it would
+    // otherwise stop being updated and stay frozen behind the new one
+    if (this.scene && this.scene !== sc) this.scene.reset();
     this.scene = sc;
     sc.reset();
     this.go('surge', t);
