@@ -30,6 +30,9 @@ export function FairyBar({ engine }: { engine: ShowEngine }) {
         Pip · {guide ? 'Guide Mode' : 'Mischievous'}
       </button>
       <button className="fairy-ask" onClick={() => engine.askFairy()} title="Ask Pip what to do next (A)">
+        <span className="fairy-spark" aria-hidden>
+          ✦
+        </span>
         Ask Pip
       </button>
       <button

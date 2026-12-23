@@ -60,7 +60,7 @@ export function InstructionPanel({ engine }: { engine: ShowEngine }) {
         </div>
         <div className={`activation ${status.done ? 'activation-done' : ''}`} role="status" aria-live="polite">
           <span className="activation-label">{paused ? 'Magic paused' : status.done ? 'Magic!' : 'Do this now'}</span>
-          <p>{paused ? 'Press Resume (or Space) to continue.' : status.text}</p>
+          <p>{paused ? 'Press Resume (or Space) to continue.' : status.text || 'Waiting for the magic mirror to open…'}</p>
           {status.progress !== null && !paused && (
             <div className="progress" aria-hidden>
               <div style={{ width: `${Math.round(status.progress * 100)}%` }} />

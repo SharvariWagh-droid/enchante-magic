@@ -958,3 +958,125 @@ body,
 .icon-btn:hover {
   background: rgba(212, 176, 106, 0.12);
 }
+
+/* ------------------------------------------------------------------ success, errors, loading */
+.ribbon-cheer {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translate(-50%, -120%);
+  padding: 3px 14px;
+  border-radius: 999px;
+  white-space: nowrap;
+  font: 600 0.72rem var(--display);
+  letter-spacing: 0.24em;
+  color: #2a1c06;
+  background: linear-gradient(180deg, #fbeabb, var(--gold));
+  box-shadow: 0 0 20px rgba(241, 220, 164, 0.7);
+  animation: cheer-pop 0.7s var(--ease-spring) both;
+  pointer-events: none;
+}
+@keyframes cheer-pop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -60%) scale(0.6);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -120%) scale(1);
+  }
+}
+.realm .stage-ribbon.done {
+  animation: ribbon-glow 1.6s ease-out both;
+}
+@keyframes ribbon-glow {
+  0% {
+    box-shadow:
+      0 0 0 0 rgba(241, 220, 164, 0.9),
+      0 10px 26px rgba(0, 0, 0, 0.45);
+  }
+  100% {
+    box-shadow:
+      0 0 0 18px rgba(241, 220, 164, 0),
+      0 0 26px rgba(212, 176, 106, 0.4);
+  }
+}
+.overlay-error {
+  background:
+    radial-gradient(60% 50% at 50% 40%, rgba(79, 142, 163, 0.18), transparent 70%),
+    radial-gradient(circle at 50% 45%, rgba(10, 22, 31, 0.97), rgba(3, 7, 10, 0.98));
+}
+.error-orb {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  color: #f2c9b4;
+  background: radial-gradient(circle at 35% 28%, rgba(242, 201, 180, 0.28), transparent 65%), #07121a;
+  border: 1px solid rgba(242, 201, 180, 0.5);
+  box-shadow: 0 0 30px rgba(242, 201, 180, 0.2);
+}
+.overlay-error h2 {
+  margin: 10px 0 0;
+}
+.error-msg {
+  max-width: 460px;
+  color: var(--champagne);
+}
+.error-fixes {
+  max-width: 440px;
+  margin: 4px 0 10px;
+  padding: 12px 16px 12px 34px;
+  text-align: left;
+  line-height: 1.45;
+  color: var(--ink);
+  border-radius: 16px;
+  background: rgba(212, 176, 106, 0.07);
+  border: 1px solid rgba(212, 176, 106, 0.3);
+}
+.overlay-init h2 {
+  letter-spacing: 0.12em;
+}
+.init-steps li.current {
+  color: var(--gold-bright);
+}
+
+/* ------------------------------------------------------------------ Pip's controls */
+.realm .fairy-bar {
+  gap: 0;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(6, 14, 21, 0.78);
+  border: 1px solid rgba(212, 176, 106, 0.32);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4);
+}
+.realm .fairy-bar button {
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--champagne);
+  padding: 5px 12px;
+}
+.realm .fairy-bar button:hover,
+.realm .fairy-bar button:focus-visible {
+  background: rgba(212, 176, 106, 0.14);
+  color: #fff6df;
+}
+.realm .fairy-bar .fairy-ask {
+  color: #2a1c06;
+  background: linear-gradient(180deg, #fbeabb, var(--gold));
+  font-weight: 600;
+}
+.realm .fairy-bar .fairy-ask:hover {
+  color: #1d1303;
+  background: linear-gradient(180deg, #fff3cf, #e2c07a);
+}
+.fairy-spark {
+  margin-right: 5px;
+}
+@media (max-width: 640px) {
+  .realm .fairy-bar {
+    left: auto;
+  }
+}

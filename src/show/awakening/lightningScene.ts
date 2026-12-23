@@ -27,13 +27,13 @@ function cloudSprite(lit: boolean) {
   return cachedSprite(`storm-cloud:${lit}`, 128, (g, s) => {
     const cg = g.createRadialGradient(s / 2, s / 2, s * 0.05, s / 2, s / 2, s / 2);
     if (lit) {
-      cg.addColorStop(0, 'rgba(200,200,255,1)');
-      cg.addColorStop(0.6, 'rgba(120,120,200,0.6)');
+      cg.addColorStop(0, 'rgba(214,228,255,1)');
+      cg.addColorStop(0.6, 'rgba(120,140,190,0.6)');
     } else {
-      cg.addColorStop(0, 'rgba(50,48,80,1)');
-      cg.addColorStop(0.6, 'rgba(30,28,56,0.66)');
+      cg.addColorStop(0, 'rgba(52,60,76,1)');
+      cg.addColorStop(0.6, 'rgba(32,38,52,0.66)');
     }
-    cg.addColorStop(1, 'rgba(20,18,40,0)');
+    cg.addColorStop(1, 'rgba(20,24,34,0)');
     g.fillStyle = cg;
     g.fillRect(0, 0, s, s);
   });
@@ -291,9 +291,10 @@ export class LightningScene implements AwakenScene {
     const flash = this.flash * (ctx.reducedMotion ? 0.25 : 1);
     // ---- a storm sky
     const sky = g.createLinearGradient(0, 0, 0, v.h);
-    sky.addColorStop(0, `rgba(${12 + 60 * flash},${10 + 60 * flash},${34 + 80 * flash},${0.95 * a})`);
-    sky.addColorStop(0.6, `rgba(${22 + 40 * flash},${20 + 40 * flash},${52 + 60 * flash},${0.93 * a})`);
-    sky.addColorStop(1, `rgba(10,10,26,${0.95 * a})`);
+    sky.addColorStop(0, `rgba(${14 + 70 * flash},${20 + 75 * flash},${30 + 90 * flash},${0.95 * a})`);
+    sky.addColorStop(0.55, `rgba(${30 + 45 * flash},${40 + 50 * flash},${56 + 60 * flash},${0.93 * a})`);
+    sky.addColorStop(0.82, `rgba(${46 + 40 * flash},${56 + 40 * flash},${70 + 50 * flash},${0.93 * a})`);
+    sky.addColorStop(1, `rgba(8,12,18,${0.95 * a})`);
     g.fillStyle = sky;
     g.fillRect(0, 0, v.w, v.h);
     // ---- lightning behind the clouds
@@ -338,8 +339,8 @@ export class LightningScene implements AwakenScene {
     const dg = g.createRadialGradient(0, 0, 0, 0, 0, R);
     dg.addColorStop(0, `rgba(230,245,255,${0.9 * a})`);
     dg.addColorStop(0.3, `rgba(120,160,255,${0.75 * a})`);
-    dg.addColorStop(0.8, `rgba(90,50,200,${0.55 * a})`);
-    dg.addColorStop(1, 'rgba(60,30,160,0)');
+    dg.addColorStop(0.8, `rgba(70,110,220,${0.55 * a})`);
+    dg.addColorStop(1, 'rgba(40,80,180,0)');
     g.fillStyle = dg;
     g.beginPath();
     g.arc(0, 0, R, 0, TAU);

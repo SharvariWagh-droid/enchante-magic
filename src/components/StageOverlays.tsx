@@ -1,5 +1,6 @@
 import type { ShowEngine, InitStep } from '../show/ShowEngine';
 import { useShow } from './useShow';
+import { UiIcon } from './Icons';
 
 const STEPS: { id: InitStep; label: string }[] = [
   { id: 'camera', label: 'Opening the magic mirror (camera)' },
@@ -38,10 +39,26 @@ export function ErrorOverlay({ engine, onRetry, onBack }: { engine: ShowEngine; 
   const phase = useShow(engine, (s) => s.phase);
   const error = useShow(engine, (s) => s.error);
   if (phase !== 'error') return null;
+  const e = (error ?? '').toLowerCase();
+  const fixes = /denied|blocked|allow|permission/.test(e)
+    ? ['Click the camera icon in the address bar (or the lock beside the web address).', 'Choose “Allow” for the camera.', 'Then press “Try again”.']
+    : /in use|another|busy|readable/.test(e)
+      ? ['Close other apps or tabs that use the camera (video calls, other sites).', 'Then press “Try again”.']
+      : /not found|no camera|find/.test(e)
+        ? ['Plug in a webcam, or check that it is switched on.', 'Then press “Try again”.']
+        : ['Check that a camera is connected and allowed for this page.', 'Reloading the page often helps.'];
   return (
     <div className="overlay overlay-error" role="alert">
-      <h2>The spell was interrupted</h2>
-      <p>{error}</p>
+      <span className="error-orb" aria-hidden>
+        <UiIcon name="camera-off" size={30} />
+      </span>
+      <h2>The magic mirror can’t see you yet</h2>
+      <p className="error-msg">{error}</p>
+      <ol className="error-fixes">
+        {fixes.map((f) => (
+          <li key={f}>{f}</li>
+        ))}
+      </ol>
       <div className="overlay-actions">
         <button className="enter-btn small" onClick={onRetry}>
           Try again
@@ -92,6 +109,11 @@ export function StageNotices({ engine }: { engine: ShowEngine }) {
       )}
       {camera === 'live' && !paused && (
         <div className={`stage-ribbon ${status.done ? 'done' : ''}`} aria-hidden>
+          {status.done && (
+            <span className="ribbon-cheer" key={status.text}>
+              ✦ Magic! ✦
+            </span>
+          )}
           <span>{handsCount === 0 && !faceSpell && !status.done && !status.handsFree ? 'Raise your hands into view ✋' : status.text}</span>
           {status.progress !== null && (
             <div className="ribbon-progress">
