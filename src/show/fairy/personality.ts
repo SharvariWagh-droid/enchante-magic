@@ -85,8 +85,8 @@ const AWAKEN_LINES: Record<AwakenElement, Partial<Record<AwakenBeat, string>>> =
   },
   ice: {
     surge: 'The air is freezing… every breath you take is turning to ice.',
-    emerge: 'Glaciarch. The frost dragon of the frozen north. It has not been seen in centuries.',
-    after: 'It chose to spare you. Ice dragons never forget a face. It will remember yours.',
+    emerge: 'Nivara. The ice wolf of the frozen north. Frost blooms wherever she walks.',
+    after: 'She howled for you. Wolves only sing to their own pack. You are one of them now.',
   },
   water: {
     surge: 'Listen… that is a storm, and it is coming from inside the sea.',
@@ -228,6 +228,10 @@ export const MAGIC_LINES = {
   'awaken:lightning-breath': [
     { text: 'It is looking at you. Oh no. Oh no no no — DUCK!', mood: 'surprised', action: 'surprise', hold: 2.8 },
     { text: 'A bird that throws lightning. Of course it does. Why would anything be simple tonight?', mood: 'worried', action: 'surprise', hold: 3.6 },
+  ],
+  'awaken:ice-howl': [
+    { text: 'Listen… she is calling the northern lights! Look at the sky!', mood: 'excited', action: 'celebrate', hold: 3.4 },
+    { text: 'That howl! Every snowflake in the world just heard her.', mood: 'surprised', action: 'surprise', hold: 3.2 },
   ],
   'awaken:ice-breath': [
     { text: 'Its breath freezes everything it touches. Everything. Including you!', mood: 'surprised', action: 'surprise', hold: 3 },

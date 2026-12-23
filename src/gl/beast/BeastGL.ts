@@ -13,6 +13,9 @@
  *   filaments, crystals on its back, sparks flickering off it. It breathes lightning.
  * - FOX (ice): a nine-tailed fox of frost and pale light, drifting frost mist
  *   inside, nine great tails fading into ice-fire, snow rising off her.
+ * - ICEWOLF (the ice kingdom): the wolf's build with frost instead of storm:
+ *   a deep glacier-blue body with drifting frost mist and glittering rime,
+ *   pale ice crystals along its spine, ice-blue eyes, snow rising off it.
  * - UNICORN (nature): a winged unicorn of living gold light, emerald currents
  *   running through it like sap, feathered wings of light, a crystal horn,
  *   golden pollen falling from it.
@@ -25,7 +28,7 @@ import type { GLLayer } from '../GLLayer';
 import { NOISE_GLSL } from '../shaders/fireGlsl';
 import { Tube, hornGeometry, premulBlend, spikeGeometry } from '../dragon/DragonGL';
 
-export type BeastKind = 'wolf' | 'fox' | 'unicorn';
+export type BeastKind = 'wolf' | 'fox' | 'unicorn' | 'icewolf';
 
 export interface BeastPose {
   /** stage px: the middle of the body */
@@ -403,16 +406,20 @@ export class BeastGL {
     private layer: GLLayer,
     readonly kind: BeastKind,
   ) {
-    const wolf = kind === 'wolf';
+    // the ice wolf has the wolf's build (geometry) and frost's look (shading)
+    const ice = kind === 'icewolf';
+    const wolf = kind === 'wolf' || ice;
     const fox = kind === 'fox';
     const uni = kind === 'unicorn';
+    const storm = kind === 'wolf';
+    const frost = fox || ice;
     this.shellCount = 0;
-    const define: Record<string, string> = wolf ? { WOLF: '1' } : fox ? { FOX: '1' } : { UNI: '1' };
+    const define: Record<string, string> = storm ? { WOLF: '1' } : frost ? { FOX: '1' } : { UNI: '1' };
     // the core (dark, seen through), the main light and the second light of each spirit
-    const base = wolf ? lin(0.012, 0.018, 0.05) : fox ? lin(0.1, 0.16, 0.26) : lin(0.12, 0.1, 0.05);
-    const tip = wolf ? lin(0.85, 0.92, 1.8) : fox ? lin(0.85, 0.97, 1.3) : lin(0.35, 1.25, 0.5);
-    const glow = wolf ? lin(0.35, 0.62, 2.4) : fox ? lin(0.5, 0.88, 1.8) : lin(1.45, 1.1, 0.45);
-    const core = wolf ? 0.72 : fox ? 0.5 : 0.5;
+    const base = ice ? lin(0.05, 0.1, 0.22) : storm ? lin(0.012, 0.018, 0.05) : frost ? lin(0.1, 0.16, 0.26) : lin(0.12, 0.1, 0.05);
+    const tip = ice ? lin(0.8, 0.95, 1.45) : storm ? lin(0.85, 0.92, 1.8) : frost ? lin(0.85, 0.97, 1.3) : lin(0.35, 1.25, 0.5);
+    const glow = ice ? lin(0.42, 0.78, 1.9) : storm ? lin(0.35, 0.62, 2.4) : frost ? lin(0.5, 0.88, 1.8) : lin(1.45, 1.1, 0.45);
+    const core = ice ? 0.66 : storm ? 0.72 : frost ? 0.5 : 0.5;
     const hide = (part: number, shell = -1, aura = 0) => {
       const defs: Record<string, string> = { ...define };
       if (shell >= 0) defs.SHELL = '1';
@@ -442,7 +449,7 @@ export class BeastGL {
       return m;
     };
     // motes shed from the body
-    const moteCol = wolf ? [lin(0.55, 0.8, 2.6), lin(1.4, 1.5, 2.2)] : fox ? [lin(0.7, 0.95, 1.6), lin(1.3, 1.4, 1.5)] : [lin(1.6, 1.25, 0.45), lin(0.45, 1.3, 0.5)];
+    const moteCol = storm ? [lin(0.55, 0.8, 2.6), lin(1.4, 1.5, 2.2)] : frost ? [lin(0.7, 0.95, 1.6), lin(1.3, 1.4, 1.5)] : [lin(1.6, 1.25, 0.45), lin(0.45, 1.3, 0.5)];
     const moteMat = premulBlend(
       new THREE.ShaderMaterial({
         vertexShader: MOTE_VS,
@@ -451,12 +458,12 @@ export class BeastGL {
           uAlpha: { value: 1 },
           uTime: { value: 0 },
           uGlowK: { value: 0 },
-          uRate: { value: wolf ? 1.6 : fox ? 0.35 : 0.45 },
-          uDensity: { value: (wolf ? 0.5 : 0.4) * (layer.tier >= 2 ? 1 : 0.55) },
-          uPx: { value: (wolf ? 4 : fox ? 5 : 5) * layer.pixelRatio },
-          uDrift: { value: wolf ? V(-0.1, 0.06, 0) : fox ? V(-0.06, 0.16, 0) : V(-0.04, -0.12, 0) },
-          uSpread: { value: wolf ? 0.05 : 0.03 },
-          uFlicker: { value: wolf ? 1 : 0 },
+          uRate: { value: storm ? 1.6 : frost ? 0.35 : 0.45 },
+          uDensity: { value: (storm ? 0.5 : 0.4) * (layer.tier >= 2 ? 1 : 0.55) },
+          uPx: { value: (storm ? 4 : frost ? 5 : 5) * layer.pixelRatio },
+          uDrift: { value: storm ? V(-0.1, 0.06, 0) : frost ? V(-0.06, 0.16, 0) : V(-0.04, -0.12, 0) },
+          uSpread: { value: storm ? 0.05 : 0.03 },
+          uFlicker: { value: storm ? 1 : 0 },
           uColA: { value: moteCol[0] },
           uColB: { value: moteCol[1] },
         },
@@ -572,7 +579,7 @@ export class BeastGL {
         add(t, tailMat, false, 1);
       }
     // eyes, nose, ears
-    const eyeCol = wolf ? lin(1.2, 1.8, 4.0) : fox ? lin(0.9, 2.4, 4.0) : lin(2.0, 1.7, 0.8);
+    const eyeCol = storm ? lin(1.2, 1.8, 4.0) : frost ? lin(0.9, 2.4, 4.0) : lin(2.0, 1.7, 0.8);
     this.eyeMat = premulBlend(new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: GLOW_FS, uniforms: { uAlpha: { value: 1 }, uTime: { value: 0 }, uGlowK: { value: 0 }, uColor: { value: eyeCol }, uPower: { value: 1 }, uShell: { value: 0 }, uFur: { value: 0 } } }));
     this.mats.push(this.eyeMat);
     const eg = new THREE.SphereGeometry(1, 12, 10);
@@ -586,7 +593,7 @@ export class BeastGL {
       this.root.add(this.nose);
     }
     const earGeo = spikeGeometry();
-    const earMat = wolf ? hard(lin(0.01, 0.012, 0.02), lin(0.2, 0.35, 0.9), 0.7) : bodyMat;
+    const earMat = storm ? hard(lin(0.01, 0.012, 0.02), lin(0.2, 0.35, 0.9), 0.7) : bodyMat;
     for (let i = 0; i < 2; i++) {
       const e = new THREE.Mesh(earGeo, earMat);
       this.root.add(e);
@@ -616,7 +623,7 @@ export class BeastGL {
       const pos = cg.attributes.position as THREE.BufferAttribute;
       for (let i = 0; i < pos.count; i++) uv.setX(i, pos.getY(i));
       cg.computeVertexNormals();
-      this.crystals = new THREE.InstancedMesh(cg, fox ? hard(lin(0.3, 0.55, 0.9), lin(0.85, 0.95, 1.0), 1) : hard(lin(0.05, 0.08, 0.2), lin(0.6, 0.8, 1.0), 1), CRYSTALS);
+      this.crystals = new THREE.InstancedMesh(cg, frost ? hard(lin(0.3, 0.55, 0.9), lin(0.85, 0.95, 1.0), 1) : hard(lin(0.05, 0.08, 0.2), lin(0.6, 0.8, 1.0), 1), CRYSTALS);
       this.crystals.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       this.crystals.frustumCulled = false;
       this.root.add(this.crystals);
@@ -634,7 +641,7 @@ export class BeastGL {
     }
     this.group.visible = true;
     const k = this.kind;
-    const wolf = k === 'wolf';
+    const wolf = k === 'wolf' || k === 'icewolf';
     const fox = k === 'fox';
     const uni = k === 'unicorn';
     const L = this.layer;
