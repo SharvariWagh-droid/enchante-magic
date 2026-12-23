@@ -4,6 +4,9 @@
  * water, a whirlpool opens behind you and the waves rise… and NERATHYS, a dragon
  * made of living water, bursts up out of the vortex, swims a full circle around
  * you and blasts a torrent of sea water straight at you before it leaves.
+ * The deep is bioluminescent: drifting plankton, glowing jellyfish pulsing
+ * upward, and a reef of kelp and coral along the sea floor lit with blue and
+ * violet light.
  */
 import { clamp, easeInOutCubic, easeOutCubic, lerp, rand, type Vec2 } from '../../core/math';
 import { glowSprite, ringSprite, starSprite } from '../../effects/sprites';
@@ -194,9 +197,9 @@ export class WaterScene implements AwakenScene {
     const t = ctx.t / 1000;
     // ---- deep moonlit water
     const sea = g.createLinearGradient(0, 0, 0, v.h);
-    sea.addColorStop(0, `rgba(16,40,58,${0.92 * a})`);
+    sea.addColorStop(0, `rgba(10,34,56,${0.93 * a})`);
     sea.addColorStop(0.45, `rgba(6,26,46,${0.94 * a})`);
-    sea.addColorStop(1, `rgba(2,10,24,${0.97 * a})`);
+    sea.addColorStop(1, `rgba(1,6,18,${0.97 * a})`);
     g.fillStyle = sea;
     g.fillRect(0, 0, v.w, v.h);
     // lightning lights the whole sea for a moment
@@ -239,9 +242,163 @@ export class WaterScene implements AwakenScene {
       g.stroke();
     }
     g.restore();
+    // ---- the bioluminescent deep
+    this.reef(g, f, a, t);
+    this.plankton(g, f, a, t);
+    this.jellies(g, f, a, t);
     // ---- the whirlpool behind the user (grows in the surge, closes once she is out)
     const open = phase === 'surge' ? easeOutCubic(clamp(pt / (this.surgeS * 0.7))) : phase === 'emerge' ? 1 - clamp(pt / this.emergeS) * 0.7 : 0.3;
     if (phase === 'surge' || phase === 'emerge' || phase === 'flight') this.whirlpool(g, f, open * a, t);
+  }
+
+  /** glowing plankton drifting slowly upward, each twinkling on its own beat */
+  private plankton(g: CanvasRenderingContext2D, f: AwakenFrame, a: number, t: number) {
+    const v = f.ctx.view;
+    const n = Math.round(50 + 70 * f.ctx.intensity);
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    const spr = glowSprite('#6ff4ff');
+    const spr2 = glowSprite('#b08cff');
+    for (let i = 0; i < n; i++) {
+      const sp = 0.012 + 0.02 * hash(i + 7);
+      const y = (1 - ((hash(i + 3) + t * sp) % 1)) * v.h;
+      const x = hash(i) * v.w + Math.sin(t * 0.4 + i) * v.unit * 0.03;
+      const tw = 0.35 + 0.65 * Math.max(0, Math.sin(t * (1 + 2 * hash(i + 11)) + i * 1.3));
+      const r = v.unit * (0.004 + 0.008 * hash(i + 5));
+      g.globalAlpha = a * tw * 0.75;
+      g.drawImage(i % 5 === 0 ? spr2 : spr, x - r * 2.5, y - r * 2.5, r * 5, r * 5);
+    }
+    g.restore();
+  }
+
+  /** a few jellyfish: soft glowing bells that pulse and rise, tentacles trailing */
+  private jellies(g: CanvasRenderingContext2D, f: AwakenFrame, a: number, t: number) {
+    const v = f.ctx.view;
+    const n = f.ctx.intensity > 0.6 ? 5 : 3;
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    g.lineCap = 'round';
+    for (let i = 0; i < n; i++) {
+      const col = i % 2 ? '170,140,255' : '110,230,255';
+      const R = v.unit * (0.035 + 0.03 * hash(i + 21));
+      const rise = (hash(i + 31) + t * (0.018 + 0.01 * hash(i))) % 1;
+      const pulse = 0.5 + 0.5 * Math.sin(t * 2.2 + i * 2);
+      const x = (0.08 + 0.84 * hash(i + 41)) * v.w + Math.sin(t * 0.3 + i) * v.unit * 0.05;
+      const y = v.h * (1.1 - 1.25 * rise) + pulse * R * 0.25;
+      const fade = clamp(rise / 0.1) * clamp((1 - rise) / 0.15);
+      const al = a * fade;
+      if (al <= 0.01) continue;
+      // the glow around her
+      g.globalAlpha = al * 0.5;
+      g.drawImage(glowSprite(`rgb(${col})`), x - R * 2.4, y - R * 2, R * 4.8, R * 4.8);
+      // the bell: a dome that squeezes as she swims
+      const bw = R * (1 - 0.15 * pulse);
+      const bh = R * (0.75 + 0.2 * pulse);
+      g.globalAlpha = 1;
+      const bg = g.createRadialGradient(x, y - bh * 0.3, bw * 0.1, x, y, bw * 1.1);
+      bg.addColorStop(0, `rgba(235,250,255,${0.45 * al})`);
+      bg.addColorStop(0.6, `rgba(${col},${0.28 * al})`);
+      bg.addColorStop(1, `rgba(${col},0)`);
+      g.fillStyle = bg;
+      g.beginPath();
+      g.ellipse(x, y, bw, bh, 0, Math.PI, TAU);
+      g.quadraticCurveTo(x, y + bh * 0.25, x - bw, y);
+      g.fill();
+      g.strokeStyle = `rgba(${col},${0.55 * al})`;
+      g.lineWidth = Math.max(1, R * 0.05);
+      g.beginPath();
+      g.ellipse(x, y, bw, bh, 0, Math.PI, TAU);
+      g.stroke();
+      // tentacles trailing below, waving
+      g.lineWidth = Math.max(0.8, R * 0.03);
+      for (let k = 0; k < 6; k++) {
+        const x0 = x + (k / 5 - 0.5) * bw * 1.5;
+        g.strokeStyle = `rgba(${col},${0.32 * al})`;
+        g.beginPath();
+        g.moveTo(x0, y);
+        for (let j = 1; j <= 6; j++) {
+          const yy = y + j * R * 0.42;
+          g.lineTo(x0 + Math.sin(t * 2 + j * 0.8 + k) * R * 0.16 * j * 0.4, yy);
+        }
+        g.stroke();
+      }
+    }
+    g.restore();
+  }
+
+  /** the sea floor: dark kelp swaying, coral fans, and pinpricks of living light on them */
+  private reef(g: CanvasRenderingContext2D, f: AwakenFrame, a: number, t: number) {
+    const v = f.ctx.view;
+    g.save();
+    // a dark floor
+    const fl = g.createLinearGradient(0, v.h * 0.78, 0, v.h);
+    fl.addColorStop(0, 'rgba(2,10,22,0)');
+    fl.addColorStop(1, `rgba(1,6,16,${0.9 * a})`);
+    g.fillStyle = fl;
+    g.fillRect(0, v.h * 0.78, v.w, v.h * 0.22);
+    // kelp: tall ribbons rising from the floor along the edges
+    const n = 10;
+    g.lineCap = 'round';
+    for (let i = 0; i < n; i++) {
+      const side = i % 2 ? 1 : 0;
+      const x0 = side ? v.w * (0.78 + 0.22 * hash(i + 51)) : v.w * 0.22 * hash(i + 51);
+      const H = v.h * (0.3 + 0.35 * hash(i + 61));
+      g.strokeStyle = `rgba(4,26,36,${0.9 * a})`;
+      g.lineWidth = v.unit * (0.012 + 0.01 * hash(i));
+      g.beginPath();
+      g.moveTo(x0, v.h + 4);
+      const pts: Vec2[] = [];
+      for (let j = 1; j <= 10; j++) {
+        const u = j / 10;
+        const p = { x: x0 + Math.sin(t * 0.7 + i + u * 3) * v.unit * 0.05 * u, y: v.h - H * u };
+        pts.push(p);
+        g.lineTo(p.x, p.y);
+      }
+      g.stroke();
+      // light-dots along the frond
+      g.save();
+      g.globalCompositeOperation = 'lighter';
+      for (let j = 2; j < pts.length; j += 2) {
+        const tw = 0.4 + 0.6 * Math.max(0, Math.sin(t * 1.6 - j * 0.6 + i));
+        const r = v.unit * 0.012;
+        g.globalAlpha = a * tw * 0.8;
+        g.drawImage(glowSprite(i % 3 ? '#5fe8ff' : '#a98bff'), pts[j].x - r * 2, pts[j].y - r * 2, r * 4, r * 4);
+      }
+      g.restore();
+    }
+    // coral fans: little branching silhouettes with glowing tips
+    for (let i = 0; i < 6; i++) {
+      const cx = v.w * (0.05 + 0.9 * hash(i + 81));
+      const H = v.unit * (0.08 + 0.08 * hash(i + 91));
+      g.strokeStyle = `rgba(10,30,50,${0.95 * a})`;
+      g.lineWidth = Math.max(1.5, v.unit * 0.005);
+      const tips: Vec2[] = [];
+      const branch = (x: number, y: number, ang: number, len: number, d: number) => {
+        const x2 = x + Math.cos(ang) * len;
+        const y2 = y + Math.sin(ang) * len;
+        g.beginPath();
+        g.moveTo(x, y);
+        g.lineTo(x2, y2);
+        g.stroke();
+        if (d >= 3) {
+          tips.push({ x: x2, y: y2 });
+          return;
+        }
+        branch(x2, y2, ang - 0.45, len * 0.72, d + 1);
+        branch(x2, y2, ang + 0.45, len * 0.72, d + 1);
+      };
+      branch(cx, v.h + 2, -Math.PI / 2, H * 0.45, 0);
+      g.save();
+      g.globalCompositeOperation = 'lighter';
+      for (let k = 0; k < tips.length; k++) {
+        const tw = 0.5 + 0.5 * Math.sin(t * 2.4 + k + i * 3);
+        const r = v.unit * 0.01;
+        g.globalAlpha = a * tw;
+        g.drawImage(glowSprite(i % 2 ? '#ff7ad9' : '#7ffcff'), tips[k].x - r * 2, tips[k].y - r * 2, r * 4, r * 4);
+      }
+      g.restore();
+    }
+    g.restore();
   }
 
   private whirlpool(g: CanvasRenderingContext2D, f: AwakenFrame, a: number, t: number) {
