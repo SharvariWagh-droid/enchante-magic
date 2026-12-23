@@ -16,6 +16,10 @@
  * - ICEWOLF (the ice kingdom): the wolf's build with frost instead of storm:
  *   a deep glacier-blue body with drifting frost mist and glittering rime,
  *   pale ice crystals along its spine, ice-blue eyes, snow rising off it.
+ * - GRIFFIN (the lightning kingdom): a lion's body and an eagle's head and
+ *   wings, of storm-night violet with electric-blue lightning filaments
+ *   running through it, a hooked silver beak, a ruff of feathers round the
+ *   neck and great feathered wings that beat as it flies.
  * - UNICORN (nature): a winged unicorn of living gold light, emerald currents
  *   running through it like sap, feathered wings of light, a crystal horn,
  *   golden pollen falling from it.
@@ -28,7 +32,7 @@ import type { GLLayer } from '../GLLayer';
 import { NOISE_GLSL } from '../shaders/fireGlsl';
 import { Tube, hornGeometry, premulBlend, spikeGeometry } from '../dragon/DragonGL';
 
-export type BeastKind = 'wolf' | 'fox' | 'unicorn' | 'icewolf';
+export type BeastKind = 'wolf' | 'fox' | 'unicorn' | 'icewolf' | 'griffin';
 
 export interface BeastPose {
   /** stage px: the middle of the body */
@@ -393,6 +397,7 @@ export class BeastGL {
   private ears: THREE.Mesh[] = [];
   private nose: THREE.Mesh | null = null;
   private horn: THREE.Mesh | null = null;
+  private beak: THREE.Mesh | null = null;
   private crystals: THREE.InstancedMesh | null = null;
   private feathers: THREE.InstancedMesh | null = null;
   private dummy = new THREE.Object3D();
@@ -408,18 +413,19 @@ export class BeastGL {
   ) {
     // the ice wolf has the wolf's build (geometry) and frost's look (shading)
     const ice = kind === 'icewolf';
-    const wolf = kind === 'wolf' || ice;
+    const grif = kind === 'griffin';
+    const wolf = kind === 'wolf' || ice || grif;
     const fox = kind === 'fox';
     const uni = kind === 'unicorn';
-    const storm = kind === 'wolf';
+    const storm = kind === 'wolf' || grif;
     const frost = fox || ice;
     this.shellCount = 0;
     const define: Record<string, string> = storm ? { WOLF: '1' } : frost ? { FOX: '1' } : { UNI: '1' };
     // the core (dark, seen through), the main light and the second light of each spirit
-    const base = ice ? lin(0.05, 0.1, 0.22) : storm ? lin(0.012, 0.018, 0.05) : frost ? lin(0.1, 0.16, 0.26) : lin(0.12, 0.1, 0.05);
-    const tip = ice ? lin(0.8, 0.95, 1.45) : storm ? lin(0.85, 0.92, 1.8) : frost ? lin(0.85, 0.97, 1.3) : lin(0.35, 1.25, 0.5);
-    const glow = ice ? lin(0.42, 0.78, 1.9) : storm ? lin(0.35, 0.62, 2.4) : frost ? lin(0.5, 0.88, 1.8) : lin(1.45, 1.1, 0.45);
-    const core = ice ? 0.66 : storm ? 0.72 : frost ? 0.5 : 0.5;
+    const base = grif ? lin(0.03, 0.018, 0.08) : ice ? lin(0.05, 0.1, 0.22) : storm ? lin(0.012, 0.018, 0.05) : frost ? lin(0.1, 0.16, 0.26) : lin(0.12, 0.1, 0.05);
+    const tip = grif ? lin(0.75, 0.85, 2.0) : ice ? lin(0.8, 0.95, 1.45) : storm ? lin(0.85, 0.92, 1.8) : frost ? lin(0.85, 0.97, 1.3) : lin(0.35, 1.25, 0.5);
+    const glow = grif ? lin(0.62, 0.42, 2.2) : ice ? lin(0.42, 0.78, 1.9) : storm ? lin(0.35, 0.62, 2.4) : frost ? lin(0.5, 0.88, 1.8) : lin(1.45, 1.1, 0.45);
+    const core = grif ? 0.75 : ice ? 0.66 : storm ? 0.72 : frost ? 0.5 : 0.5;
     const hide = (part: number, shell = -1, aura = 0) => {
       const defs: Record<string, string> = { ...define };
       if (shell >= 0) defs.SHELL = '1';
@@ -572,7 +578,7 @@ export class BeastGL {
       add(t, tailMat, fox, 1);
       motes(t);
     }
-    if (uni)
+    if (uni || grif)
       for (let i = 0; i < 13; i++) {
         const t = new Tube(12, 6);
         this.mane.push(t);
@@ -588,7 +594,12 @@ export class BeastGL {
       this.root.add(e);
       this.eyes.push(e);
     }
-    if (!uni) {
+    if (grif) {
+      // the eagle's hooked beak: silver-violet, curving down at the tip
+      const pts = [V(0, 0, 0), V(0.06, 0.004, 0), V(0.11, -0.012, 0), V(0.135, -0.045, 0)];
+      this.beak = new THREE.Mesh(hornGeometry(pts, 0.034, 0.003, 14, 10), hard(lin(0.35, 0.32, 0.55), lin(0.95, 0.95, 1.2), 0.4));
+      this.root.add(this.beak);
+    } else if (!uni) {
       this.nose = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), bodyMat);
       this.root.add(this.nose);
     }
@@ -599,16 +610,18 @@ export class BeastGL {
       this.root.add(e);
       this.ears.push(e);
     }
-    // the unicorn's horn and wings; the wolf's crystals
+    // the unicorn's horn and wings, the griffin's wings; the wolf's crystals
     if (uni) {
       const pts = [V(0, 0, 0), V(0.02, 0.09, 0), V(0.05, 0.19, 0), V(0.09, 0.28, 0)];
       this.horn = new THREE.Mesh(hornGeometry(pts, 0.022, 0.002, 16, 10), hard(lin(0.9, 0.75, 0.35), lin(1.0, 0.95, 0.8), 0.8));
       this.root.add(this.horn);
       this.hornTipL.set(0.09, 0.28, 0);
+    }
+    if (uni || grif) {
       const fg = new THREE.PlaneGeometry(1, 1);
       fg.translate(0.5, 0, 0);
       const fm = premulBlend(
-        new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FEATHER_FS, uniforms: { uAlpha: { value: 1 }, uTime: { value: 0 }, uGlowK: { value: 0 }, uBase: { value: lin(0.5, 0.45, 0.3) }, uGlow: { value: lin(1.4, 1.1, 0.5) }, uShell: { value: 0 }, uFur: { value: 0 } }, side: THREE.DoubleSide, depthWrite: false }),
+        new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FEATHER_FS, uniforms: { uAlpha: { value: 1 }, uTime: { value: 0 }, uGlowK: { value: 0 }, uBase: { value: grif ? lin(0.1, 0.07, 0.25) : lin(0.5, 0.45, 0.3) }, uGlow: { value: grif ? lin(0.55, 0.65, 2.0) : lin(1.4, 1.1, 0.5) }, uShell: { value: 0 }, uFur: { value: 0 } }, side: THREE.DoubleSide, depthWrite: false }),
       );
       this.mats.push(fm);
       this.feathers = new THREE.InstancedMesh(fg, fm, 2 * FEATHERS);
@@ -616,7 +629,7 @@ export class BeastGL {
       this.feathers.frustumCulled = false;
       this.root.add(this.feathers);
     }
-    if (wolf || fox) {
+    if ((wolf && !grif) || fox) {
       const cg = new THREE.CylinderGeometry(0, 0.5, 1, 6, 1).toNonIndexed();
       cg.translate(0, 0.5, 0);
       const uv = cg.attributes.uv as THREE.BufferAttribute;
@@ -641,7 +654,8 @@ export class BeastGL {
     }
     this.group.visible = true;
     const k = this.kind;
-    const wolf = k === 'wolf' || k === 'icewolf';
+    const grif = k === 'griffin';
+    const wolf = k === 'wolf' || k === 'icewolf' || grif;
     const fox = k === 'fox';
     const uni = k === 'unicorn';
     const L = this.layer;
@@ -676,11 +690,11 @@ export class BeastGL {
     // ---- neck and head
     const look = p.head;
     const withers = tor[3].clone().add(V(0, uni ? 0.06 : 0.04, 0));
-    const neckAng = (uni ? 1.05 : fox ? 0.75 : 0.55) + look * 0.55 - rock * 0.6;
-    const neckLen = uni ? 0.36 : fox ? 0.2 : 0.2;
+    const neckAng = (uni ? 1.05 : grif ? 0.95 : fox ? 0.75 : 0.55) + look * 0.55 - rock * 0.6;
+    const neckLen = uni ? 0.36 : grif ? 0.24 : fox ? 0.2 : 0.2;
     const headBase = withers.clone().add(rot2(neckAng + rock).multiplyScalar(neckLen));
     const nk = [withers.clone().add(V(-0.06, -0.02, 0)), withers.clone().lerp(headBase, 0.5).add(V(0.015, 0.01, 0)), headBase];
-    const nr = uni ? [0.1, 0.06] : fox ? [0.095, 0.06] : [0.12, 0.08];
+    const nr = uni ? [0.1, 0.06] : grif ? [0.12, 0.075] : fox ? [0.095, 0.06] : [0.12, 0.08];
     sweep(this.neck, curve(nk, 8), (u) => nr[0] + (nr[1] - nr[0]) * u, (u) => (nr[0] + (nr[1] - nr[0]) * u) * 0.82, V(-1, 0.3, 0));
     if (this.ruff) {
       const chest = tor[3].clone().add(V(0.06, -0.06, 0));
@@ -689,14 +703,14 @@ export class BeastGL {
       sweep(this.ruff, curve(rf, 8), rr, (u) => rr(u) * 1.15, V(-1, 0.3, 0));
     }
     // the head points forward and down (a horse's more down), up when howling
-    const headAng = (uni ? -0.9 : fox ? -0.25 : -0.35) + look * 1.1;
+    const headAng = (uni ? -0.9 : grif ? -0.15 : fox ? -0.25 : -0.35) + look * 1.1;
     const hd = rot2(headAng + rock * 0.4);
     const hup = V(-hd.y, hd.x, 0);
-    const headLen = uni ? 0.34 : fox ? 0.22 : 0.32;
+    const headLen = uni ? 0.34 : grif ? 0.17 : fox ? 0.22 : 0.32;
     const H0 = headBase.clone().addScaledVector(hd, -0.03);
     const H1 = H0.clone().addScaledVector(hd, headLen);
-    const hy = uni ? [0.075, 0.042] : fox ? [0.095, 0.022] : [0.085, 0.032];
-    const hx = uni ? [0.055, 0.04] : fox ? [0.095, 0.02] : [0.08, 0.03];
+    const hy = uni ? [0.075, 0.042] : grif ? [0.08, 0.05] : fox ? [0.095, 0.022] : [0.085, 0.032];
+    const hx = uni ? [0.055, 0.04] : grif ? [0.07, 0.04] : fox ? [0.095, 0.02] : [0.08, 0.03];
     const skull = uni ? 0.3 : 0.38;
     const prof = (a: number, b: number) => (u: number) => {
       const r = u < skull ? a * (0.75 + 0.25 * Math.sin((u / skull) * Math.PI * 0.5)) : a + (b - a) * smooth(skull, 1, u);
@@ -715,6 +729,13 @@ export class BeastGL {
     if (this.nose) {
       this.nose.position.copy(H1).addScaledVector(hup, hy[1] * 0.25);
       this.nose.scale.setScalar(hy[1] * (fox ? 0.55 : 0.85));
+    }
+    if (this.beak) {
+      // the upper beak from the face, hooking down; the jaw below it is the lower beak
+      this.beak.position.copy(H1).addScaledVector(hd, -0.035).addScaledVector(hup, hy[1] * 0.2);
+      this.beak.quaternion.setFromUnitVectors(V(1, 0, 0), hd.clone().addScaledVector(hup, -0.05).normalize());
+      this.beak.scale.setScalar(1);
+      this.mouthL.copy(H1).addScaledVector(hd, 0.09).addScaledVector(hup, -0.03);
     }
     // the fox's cheek fur: two soft tufts flaring out and back, a heart-shaped face
     this.cheeks.forEach((t, i) => {
@@ -839,14 +860,14 @@ export class BeastGL {
         sweep(tt, curve(pts, 12), th, th, V(0, 0, 1));
       }
     });
-    if (uni) {
+    if (uni || grif) {
       this.mane.forEach((m, i) => {
         const n = this.mane.length;
         const u = i / (n - 1); // withers → poll
         const root = nk[0].clone().lerp(headBase, 0.1 + 0.9 * u).addScaledVector(V(-Math.sin(neckAng + rock), Math.cos(neckAng + rock), 0), nr[0] * (1 - u * 0.35) * 0.9);
         const side = i % 2 ? 1 : -1;
         const wave = Math.sin(p.t * 3 + i * 0.9) * 0.03 + run * 0.05;
-        const len = 0.22 + 0.08 * Math.sin(i * 2.3);
+        const len = grif ? 0.1 + 0.04 * Math.sin(i * 2.3) : 0.22 + 0.08 * Math.sin(i * 2.3);
         const pts = [root, root.clone().add(V(-0.06 - wave, -0.02, side * 0.03)), root.clone().add(V(-0.12 - wave * 2, -len * 0.55, side * 0.05)), root.clone().add(V(-0.16 - wave * 3, -len, side * 0.06))];
         const th = (q: number) => 0.016 * (1 - q * 0.8) + 0.002;
         sweep(m, curve(pts, 10), th, th, V(0, 0, 1));

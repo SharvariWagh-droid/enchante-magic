@@ -1,18 +1,19 @@
 /**
  * LIGHTNING — the Storm Awakening. Raise BOTH open palms and hold them up:
- * storm clouds roll in over the room, rain slants down, lightning forks
- * across the sky, and an electric portal tears open above you… out of it
- * bursts KAELUM, the THUNDERBIRD (3D: storm-blue plumage in fine lightning
- * filigree, the same living bird as the hat's phoenix). It sweeps a great
- * loop through the storm, turns to face you with its wings raised and SCREAMS
- * (lightning strikes all around), dives at you and strikes you with lightning
- * from its beak, then soars away into the storm.
+ * storm clouds roll in, the sky turns violet-dark over floating ruins, rain
+ * slants down, lightning forks across the sky, and an electric portal tears
+ * open above you… out of it bursts KAELUM, the STORM GRIFFIN (3D: a lion's
+ * body and an eagle's head and great feathered wings, storm-night violet with
+ * electric-blue lightning running through it, a hooked silver beak). It sweeps
+ * a great loop through the storm, rears up facing you with its wings raised and
+ * SCREAMS (lightning strikes all around), dives at you striking you with
+ * lightning from its beak, then soars away into the storm.
  * (Without WebGL a 2D bolt of light plays the part.)
  */
 import { clamp, easeInOutCubic, easeOutCubic, lerp, rand, type Vec2 } from '../../core/math';
 import { lightningTree, strokeArc } from '../../effects/elementFx';
 import { cachedSprite, glowSprite, starSprite } from '../../effects/sprites';
-import { PhoenixLink, preloadPhoenixGL } from '../../gl/phoenix/phoenixLink';
+import { BeastLink, preloadBeastGL } from '../../gl/beast/beastLink';
 import type { PalmTrail } from './motion';
 import type { AwakenFrame, AwakenScene } from './types';
 
@@ -54,7 +55,7 @@ interface Bolt {
 export class LightningScene implements AwakenScene {
   readonly element = 'lightning' as const;
   readonly title = 'KAELUM';
-  readonly subtitle = 'The Thunderbird · awakened';
+  readonly subtitle = 'The Storm Griffin · awakened';
   readonly color = '#9fd0ff';
   readonly surgeS = 3.6;
   readonly needsCut = false;
@@ -81,7 +82,10 @@ export class LightningScene implements AwakenScene {
   private nextArc = 0;
   private target: Vec2 = { x: 0, y: 0 };
   /** KAELUM in real 3D */
-  private gl: PhoenixLink | null = null;
+  private gl: BeastLink | null = null;
+  /** which way the griffin faces (smoothed) and its wing-beat phase */
+  private yaw = -Math.PI / 2;
+  private flap = 0;
 
   reset() {
     this.gl?.dispose();
@@ -243,7 +247,7 @@ export class LightningScene implements AwakenScene {
       // the lightning breath: fresh forks every few frames, from its jaws to you
       if (this.breath > 0.2 && t > this.nextArc) {
         this.nextArc = t + 70;
-        const m = this.gl?.beakTip() ?? { x: this.pos.x, y: this.pos.y - this.size(f, e) * 0.6 };
+        const m = this.gl?.mouth() ?? { x: this.pos.x, y: this.pos.y - this.size(f, e) * 0.6 };
         const T = { x: this.target.x + rand(-1, 1) * v.unit * 0.06, y: this.target.y + rand(-1, 1) * v.unit * 0.06 };
         this.bolts.push({ paths: lightningTree(m, T, v.unit * 0.08, 3, Math.random, 6), born: t, life: 150, width: v.unit * 0.01, front: true });
         this.flash = Math.max(this.flash, 0.35);
@@ -291,8 +295,8 @@ export class LightningScene implements AwakenScene {
     const flash = this.flash * (ctx.reducedMotion ? 0.25 : 1);
     // ---- a storm sky
     const sky = g.createLinearGradient(0, 0, 0, v.h);
-    sky.addColorStop(0, `rgba(${14 + 70 * flash},${20 + 75 * flash},${30 + 90 * flash},${0.95 * a})`);
-    sky.addColorStop(0.55, `rgba(${30 + 45 * flash},${40 + 50 * flash},${56 + 60 * flash},${0.93 * a})`);
+    sky.addColorStop(0, `rgba(${16 + 70 * flash},${12 + 75 * flash},${34 + 90 * flash},${0.95 * a})`);
+    sky.addColorStop(0.55, `rgba(${34 + 45 * flash},${28 + 50 * flash},${70 + 60 * flash},${0.93 * a})`);
     sky.addColorStop(0.82, `rgba(${46 + 40 * flash},${56 + 40 * flash},${70 + 50 * flash},${0.93 * a})`);
     sky.addColorStop(1, `rgba(8,12,18,${0.95 * a})`);
     g.fillStyle = sky;
@@ -303,6 +307,8 @@ export class LightningScene implements AwakenScene {
       const k = 1 - (ctx.t - b.born) / b.life;
       for (const [i, p] of b.paths.entries()) strokeArc(g, p, b.width * (i ? 0.5 : 1), '#cfe6ff', k * a);
     }
+    // ---- floating ruins drifting in the storm
+    this.ruins(g, f, a, t, flash);
     // ---- rolling clouds across the top, lit from inside by the flashes
     const grow = phase === 'surge' ? easeOutCubic(clamp(pt / (this.surgeS * 0.7))) : 1;
     for (let layer = 0; layer < 2; layer++) {
@@ -326,6 +332,81 @@ export class LightningScene implements AwakenScene {
     const open =
       phase === 'surge' ? easeOutCubic(clamp((pt - this.surgeS * 0.3) / (this.surgeS * 0.7))) : phase === 'emerge' ? 1 : phase === 'flight' ? Math.max(0, 1 - pt / 1.2) : 0;
     if (open > 0.01) this.drawPortal(g, f, open * a, t);
+  }
+
+  /**
+   * Broken pieces of an ancient sky-temple floating in the storm: rock islands
+   * with broken columns and an arch, bobbing slowly, their edges caught by the
+   * violet storm light and lit up blue by each flash.
+   */
+  private ruins(g: CanvasRenderingContext2D, f: AwakenFrame, a: number, t: number, flash: number) {
+    const v = f.ctx.view;
+    const isles: [number, number, number, number][] = [
+      // x, y, size, kind (0 columns, 1 arch, 2 bare rock)
+      [0.12, 0.52, 0.2, 0],
+      [0.86, 0.46, 0.24, 1],
+      [0.32, 0.72, 0.12, 2],
+      [0.7, 0.74, 0.14, 0],
+      [0.95, 0.78, 0.1, 2],
+    ];
+    g.save();
+    for (const [i, [xu, yu, su, kind]] of isles.entries()) {
+      const W = v.unit * su * 1.6;
+      const x = v.w * xu;
+      const y = v.h * yu + Math.sin(t * 0.5 + i * 1.9) * v.unit * 0.012;
+      const top = y;
+      // the rock: a flat top tapering to a jagged point below
+      g.beginPath();
+      g.moveTo(x - W * 0.5, top);
+      g.lineTo(x + W * 0.5, top);
+      g.lineTo(x + W * 0.36, top + W * 0.18);
+      g.lineTo(x + W * 0.14, top + W * 0.42);
+      g.lineTo(x + W * 0.03, top + W * 0.62);
+      g.lineTo(x - W * 0.1, top + W * 0.38);
+      g.lineTo(x - W * 0.32, top + W * 0.22);
+      g.closePath();
+      const rg = g.createLinearGradient(0, top, 0, top + W * 0.62);
+      rg.addColorStop(0, `rgba(${46 + 60 * flash},${42 + 60 * flash},${74 + 80 * flash},${0.97 * a})`);
+      rg.addColorStop(1, `rgba(10,8,22,${0.97 * a})`);
+      g.fillStyle = rg;
+      g.fill();
+      // a rim of storm light along the top
+      g.strokeStyle = `rgba(${150 + 80 * flash},${140 + 90 * flash},255,${(0.35 + 0.5 * flash) * a})`;
+      g.lineWidth = Math.max(1, W * 0.012);
+      g.beginPath();
+      g.moveTo(x - W * 0.5, top);
+      g.lineTo(x + W * 0.5, top);
+      g.stroke();
+      // the stonework on top
+      g.fillStyle = `rgba(${58 + 70 * flash},${54 + 70 * flash},${88 + 80 * flash},${0.97 * a})`;
+      if (kind === 0) {
+        const cols = 4;
+        for (let c = 0; c < cols; c++) {
+          const cx = x - W * 0.36 + (c / (cols - 1)) * W * 0.72;
+          const h = W * (0.25 + 0.3 * hash(i * 7 + c)) * (c === 2 ? 0.45 : 1);
+          g.fillRect(cx - W * 0.03, top - h, W * 0.06, h);
+          g.fillRect(cx - W * 0.045, top - h - W * 0.02, W * 0.09, W * 0.025);
+        }
+      } else if (kind === 1) {
+        const h = W * 0.45;
+        const th = W * 0.07;
+        g.fillRect(x - W * 0.3, top - h, th, h);
+        g.fillRect(x + W * 0.3 - th, top - h * 0.8, th, h * 0.8);
+        g.beginPath();
+        g.arc(x, top - h, W * 0.3, Math.PI, Math.PI * 1.78);
+        g.arc(x, top - h, W * 0.3 - th, Math.PI * 1.78, Math.PI, true);
+        g.closePath();
+        g.fill();
+      }
+      // a few glowing runes, faint violet
+      g.save();
+      g.globalCompositeOperation = 'lighter';
+      g.globalAlpha = a * (0.35 + 0.25 * Math.sin(t * 1.5 + i));
+      const r = W * 0.06;
+      g.drawImage(glowSprite('#a68cff'), x - r * 2 + W * 0.1, top + W * 0.12 - r * 2, r * 4, r * 4);
+      g.restore();
+    }
+    g.restore();
   }
 
   private drawPortal(g: CanvasRenderingContext2D, f: AwakenFrame, a: number, t: number) {
@@ -381,7 +462,7 @@ export class LightningScene implements AwakenScene {
     const { ctx, env, phase, pt } = f;
     const v = ctx.view;
     const t = ctx.t / 1000;
-    if (phase === 'surge') preloadPhoenixGL();
+    if (phase === 'surge') preloadBeastGL();
     if (phase !== 'emerge' && phase !== 'flight' && this.gl) {
       this.gl.dispose();
       this.gl = null;
@@ -405,9 +486,34 @@ export class LightningScene implements AwakenScene {
     }
     if ((phase === 'emerge' || phase === 'flight') && this.birdAlpha > 0.01) {
       const e = phase === 'emerge' ? pt : this.emergeS + pt;
-      this.gl ??= new PhoenixLink('storm');
+      this.gl ??= new BeastLink('griffin');
       if (this.gl.ready) {
-        this.gl.update({ x: this.pos.x, y: this.pos.y, heading: this.heading, size: this.size(f, e), e, t, dt: ctx.dt, alpha: this.birdAlpha, display: this.display });
+        // it faces the way it flies; rears up facing you to scream
+        const want = this.display > 0.3 ? -Math.PI / 2 + 0.55 : Math.cos(this.heading) >= 0 ? 0.2 : Math.PI - 0.2;
+        let d = want - this.yaw;
+        while (d > Math.PI) d -= TAU;
+        while (d < -Math.PI) d += TAU;
+        this.yaw += d * Math.min(1, ctx.dt * 5);
+        this.flap += ctx.dt * (this.display > 0.3 ? 4.5 : 6.5);
+        const S = this.size(f, e) * 1.3;
+        this.gl.update({
+          x: this.pos.x,
+          y: this.pos.y,
+          S,
+          yaw: this.yaw,
+          gait: 0,
+          run: 0,
+          leap: 0.7 * (1 - this.display),
+          rear: 0.45 * this.display,
+          head: this.howl > 0 ? this.howl : this.breath > 0 ? -0.2 : 0,
+          jaw: Math.max(this.howl, this.breath * 0.8),
+          flap: this.flap,
+          wings: 1,
+          glow: 0.4 + 0.6 * Math.max(this.howl, this.breath),
+          t,
+          dt: ctx.dt,
+          alpha: this.birdAlpha,
+        });
       } else {
         // without WebGL: a bolt of living light where the bird would be
         const S = this.size(f, e);
@@ -423,7 +529,7 @@ export class LightningScene implements AwakenScene {
       }
       // the scream: rings of sound rolling out of its beak
       if (this.howl > 0.3) {
-        const m = this.gl?.beakTip() ?? { x: this.pos.x, y: this.pos.y - this.size(f, e) * 0.6 };
+        const m = this.gl?.mouth() ?? { x: this.pos.x, y: this.pos.y - this.size(f, e) * 0.6 };
         const S = this.size(f, e);
         g.save();
         g.globalCompositeOperation = 'lighter';

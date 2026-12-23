@@ -100,7 +100,7 @@ const AWAKEN_LINES: Record<AwakenElement, Partial<Record<AwakenBeat, string>>> =
   },
   lightning: {
     surge: 'Feel that? The air is humming. Something is coming through the storm.',
-    emerge: 'Kaelum. The Thunderbird. Every storm in the world is born under its wings.',
+    emerge: 'Kaelum. The Storm Griffin. Half eagle, half lion, all thunder. Every storm is born under its wings.',
     after: 'It tested you and you are still standing. My wings are still buzzing.',
   },
 };
