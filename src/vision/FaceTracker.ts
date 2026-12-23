@@ -1,6 +1,7 @@
 import type { Vec2 } from '../core/math';
 import { clamp } from '../core/math';
-import { FACE_BLENDS, type FaceBlend, type FaceFrame, type FaceModelState } from './VisionEngine';
+import type { FaceFrame, FaceModelState } from './VisionEngine';
+import { FACE_BLENDS, type FaceBlend } from './faceBlends';
 
 /** Landmark indices of MediaPipe's 478-point face mesh that the filters use. */
 export const FACE = {

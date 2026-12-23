@@ -1,4 +1,4 @@
-import { VisionEngine, type FrameRequest, type LoadStep, type VisionCapabilities, type VisionOptions, type VisionResult } from './VisionEngine';
+import type { VisionEngine, FrameRequest, LoadStep, VisionCapabilities, VisionOptions, VisionResult } from './VisionEngine';
 
 /** width of the frames sent to the vision models */
 const VISION_W = 640;
@@ -56,6 +56,9 @@ export class VisionClient {
     }
     if (this.disposed) throw new Error('disposed');
     this.mode = 'main';
+    // the main-thread fallback (no Web Workers) loads MediaPipe only when needed
+    const { VisionEngine } = await import('./VisionEngine');
+    if (this.disposed) throw new Error('disposed');
     this.engine = new VisionEngine({ ...this.opts, useModule: false });
     this.caps = await this.engine.load(onStep);
     return this.caps;

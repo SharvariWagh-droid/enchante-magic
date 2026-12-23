@@ -16,7 +16,7 @@ import { GestureEngine, describeShape, type GestureEvent } from '../gestures/Ges
 import { DEFAULT_GESTURE_SETTINGS, THRESHOLDS, type GestureSettings, type TrickId } from '../gestures/gestureConfig';
 import { HandTracker, type RawHand } from '../vision/HandTracker';
 import { PoseTracker } from '../vision/PoseTracker';
-import { type LoadStep, type SegmentationFrame, type VisionCapabilities } from '../vision/VisionEngine';
+import type { LoadStep, SegmentationFrame, VisionCapabilities } from '../vision/VisionEngine';
 import { VisionClient } from '../vision/VisionClient';
 import { attachGLStage, disposeGL, glCompositing, glFrame, loadGL } from '../gl/glHost';
 import { KINGDOMS_3D, kingdomReady, kingdomStatus, requestKingdom, type KingdomFrame } from '../world/worldHost';
@@ -402,6 +402,9 @@ export class ShowEngine {
     this.resizeObs.observe(canvas);
     document.removeEventListener('visibilitychange', this.onVisibility);
     document.addEventListener('visibilitychange', this.onVisibility);
+    // leaving the page (closing the tab, navigating away): the camera is released at once
+    window.removeEventListener('pagehide', this.onPageHide);
+    window.addEventListener('pagehide', this.onPageHide);
     this.store.set({ phase: 'running' });
     if (this.store.get().cinematic) this.warmCinematic();
     // paint the realistic fire textures in idle moments, before any spell needs them
@@ -430,6 +433,11 @@ export class ShowEngine {
     this.lastVideoTime = -1;
     this.store.set({ camera: 'live', cameraMessage: null });
   }
+
+  private onPageHide = () => {
+    this.stopCamera();
+    this.mic.stop();
+  };
 
   private stopCamera() {
     stopStream(this.stream);
@@ -483,6 +491,7 @@ export class ShowEngine {
     this.resizeObs?.disconnect();
     this.resizeObs = null;
     document.removeEventListener('visibilitychange', this.onVisibility);
+    window.removeEventListener('pagehide', this.onPageHide);
     this.stopCamera();
     this.tricks.elements.releaseGL();
     disposeGL();

@@ -29,9 +29,8 @@ const MODELS = {
   },
 };
 
-/** Blendshapes the face filters react to (a small subset of MediaPipe's 52). */
-export const FACE_BLENDS = ['eyeBlinkLeft', 'eyeBlinkRight', 'jawOpen', 'mouthSmileLeft', 'mouthSmileRight', 'browInnerUp', 'mouthPucker'] as const;
-export type FaceBlend = (typeof FACE_BLENDS)[number];
+import { FACE_BLENDS, type FaceBlend } from './faceBlends';
+export { FACE_BLENDS, type FaceBlend };
 
 /** off = never requested · loading = lazily loading on first request · ready · failed */
 export type FaceModelState = 'off' | 'loading' | 'ready' | 'failed';
