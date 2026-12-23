@@ -14,7 +14,26 @@ import { Tutorial } from './Tutorial';
 import { useShow } from './useShow';
 
 const TUTORIAL_KEY = 'enchante.tutorial.seen';
-const RAIL_KEY = 'enchante.rail.slim';
+const BOOK_KEY = 'enchante.drawer.book';
+const GUIDE_KEY = 'enchante.drawer.guide';
+
+const narrowish = () => window.innerWidth <= 900;
+function readFlag(key: string, fallback: boolean) {
+  try {
+    const v = localStorage.getItem(key);
+    return v === null ? fallback : v === '1';
+  } catch {
+    return fallback;
+  }
+}
+function writeFlag(key: string, v: boolean) {
+  try {
+    localStorage.setItem(key, v ? '1' : '0');
+  } catch {
+    /* ignore */
+  }
+  return v;
+}
 
 export function ShowScreen({ engine, onExit }: { engine: ShowEngine; onExit: () => void }) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -22,22 +41,20 @@ export function ShowScreen({ engine, onExit }: { engine: ShowEngine; onExit: () 
   const stageRef = useRef<HTMLDivElement>(null);
   const [tutorial, setTutorial] = useState(false);
   const [settings, setSettings] = useState(false);
-  const [panelOpen, setPanelOpen] = useState(() => window.innerWidth > 900 || (window.innerHeight > window.innerWidth && window.innerWidth >= 600));
-  const [railSlim, setRailSlim] = useState(() => {
-    try {
-      return localStorage.getItem(RAIL_KEY) === '1';
-    } catch {
-      return false;
-    }
-  });
-  const toggleRail = useCallback(() => {
-    setRailSlim((v) => {
-      try {
-        localStorage.setItem(RAIL_KEY, v ? '0' : '1');
-      } catch {
-        /* ignore */
-      }
-      return !v;
+  // the two drawers: the spellbook (left) and the guide (right); each folds on its own
+  const [panelOpen, setPanelOpen] = useState(() => !narrowish() && readFlag(GUIDE_KEY, true));
+  const [bookOpen, setBookOpen] = useState(() => !narrowish() && readFlag(BOOK_KEY, window.innerWidth >= 1180));
+  // on phones the drawers float over the stage, so opening one folds the other
+  const toggleBook = useCallback(() => {
+    setBookOpen((v) => {
+      if (!v && narrowish()) setPanelOpen(false);
+      return writeFlag(BOOK_KEY, !v);
+    });
+  }, []);
+  const togglePanel = useCallback(() => {
+    setPanelOpen((v) => {
+      if (!v && narrowish()) setBookOpen(false);
+      return writeFlag(GUIDE_KEY, !v);
     });
   }, []);
   const phase = useShow(engine, (s) => s.phase);
@@ -92,6 +109,8 @@ export function ShowScreen({ engine, onExit }: { engine: ShowEngine; onExit: () 
       } else if (k === 'R') engine.resetScene();
       else if (k === 'M') engine.setSound(!s.soundOn);
       else if (k === 'H') setTutorial(true);
+      else if (k === 'B') toggleBook();
+      else if (k === 'J') togglePanel();
       else if (k === 'D') engine.setDebug(!s.debug);
       else if (k === 'P') engine.setPerfHud(!s.perfHud);
       else if (k === 'G') engine.toggleFairyMode();
@@ -106,10 +125,10 @@ export function ShowScreen({ engine, onExit }: { engine: ShowEngine; onExit: () 
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [engine, showTutorial, settings]);
+  }, [engine, showTutorial, settings, toggleBook, togglePanel]);
 
   return (
-    <div className={`realm ${panelOpen ? 'panel-open' : ''} ${railSlim ? 'dock-slim' : ''}`}>
+    <div className={`realm ${panelOpen ? 'guide-open' : 'guide-closed'} ${bookOpen ? 'book-open' : 'book-closed'}`}>
       <TopBar
         engine={engine}
         onHelp={() => setTutorial(true)}
@@ -117,9 +136,9 @@ export function ShowScreen({ engine, onExit }: { engine: ShowEngine; onExit: () 
         onExit={onExit}
         onFullscreen={fullscreen}
         panelOpen={panelOpen}
-        onTogglePanel={() => setPanelOpen((p) => !p)}
-        railSlim={railSlim}
-        onToggleRail={toggleRail}
+        onTogglePanel={togglePanel}
+        bookOpen={bookOpen}
+        onToggleBook={toggleBook}
       />
       <div className="stage" ref={stageRef}>
         <video ref={videoRef} className="stage-video" playsInline muted aria-hidden />
@@ -147,9 +166,25 @@ export function ShowScreen({ engine, onExit }: { engine: ShowEngine; onExit: () 
         <ShowHost engine={engine} />
         <FairyBar engine={engine} />
         <PipDemo engine={engine} />
+        {!panelOpen && (
+          <button className="guide-tab" onClick={togglePanel} aria-controls="guide" title="Open the spell guide (J)">
+            Spell guide
+          </button>
+        )}
       </div>
-      {panelOpen && <InstructionPanel engine={engine} />}
-      <TrickRail engine={engine} />
+      <TrickRail engine={engine} open={bookOpen} onToggle={toggleBook} onPicked={() => narrowish() && setBookOpen(false)} />
+      <InstructionPanel engine={engine} open={panelOpen} onToggle={togglePanel} />
+      {/* phones: an open drawer floats over the stage; tapping the shade folds it */}
+      {(bookOpen || panelOpen) && (
+        <div
+          className="drawer-shade"
+          aria-hidden
+          onClick={() => {
+            if (bookOpen) toggleBook();
+            if (panelOpen) togglePanel();
+          }}
+        />
+      )}
       {showTutorial && <Tutorial onClose={closeTutorial} />}
       {settings && <SettingsDrawer engine={engine} onClose={() => setSettings(false)} />}
     </div>

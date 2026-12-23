@@ -222,6 +222,18 @@ export function UiIcon({ name, size = 18 }: { name: string; size?: number }) {
           <path {...P} d="M8 12V5.5a1.5 1.5 0 0 1 3 0V11M11 10.5v-6a1.5 1.5 0 0 1 3 0v6M14 10.5V6a1.5 1.5 0 0 1 3 0v8c0 4-2.5 7-6 7-2.6 0-4.3-1.3-5.6-3.6L3.6 14a1.5 1.5 0 0 1 2.6-1.5L8 15" />
         </svg>
       );
+    case 'chevron-left':
+      return (
+        <svg {...s}>
+          <path {...P} d="M14.5 6 8.5 12l6 6" />
+        </svg>
+      );
+    case 'chevron-right':
+      return (
+        <svg {...s}>
+          <path {...P} d="M9.5 6l6 6-6 6" />
+        </svg>
+      );
     case 'book':
       return (
         <svg {...s}>

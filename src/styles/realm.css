@@ -40,25 +40,21 @@ body,
   position: relative;
   display: grid;
   height: 100%;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: var(--top-h) minmax(0, 1fr) auto;
+  --book-w: 248px;
+  --book-closed-w: 70px;
+  --guide-w: 330px;
+  grid-template-columns: var(--book-w) minmax(0, 1fr) var(--guide-w);
+  grid-template-rows: var(--top-h) minmax(0, 1fr);
   grid-template-areas:
-    'top'
-    'stage'
-    'dock';
+    'top top top'
+    'book stage guide';
+  transition: grid-template-columns 0.38s var(--ease-out);
   background:
     radial-gradient(80% 55% at 50% 108%, rgba(212, 176, 106, 0.13), transparent 70%),
     radial-gradient(60% 50% at 12% -10%, rgba(79, 142, 163, 0.22), transparent 70%),
     radial-gradient(50% 45% at 92% 0%, rgba(120, 170, 150, 0.12), transparent 70%),
     linear-gradient(180deg, #0c1b28 0%, var(--midnight) 45%, var(--obsidian) 100%);
   animation: fade-in 0.8s ease both;
-}
-.realm.panel-open {
-  grid-template-columns: minmax(0, 1fr) var(--panel-w);
-  grid-template-areas:
-    'top top'
-    'stage panel'
-    'dock dock';
 }
 /* far-off stars, painted once */
 .realm::before {
@@ -273,172 +269,9 @@ body,
     0 0 40px rgba(79, 142, 163, 0.18),
     inset 0 0 70px rgba(0, 0, 0, 0.55);
 }
-.realm:not(.panel-open) .stage {
-  margin-right: 12px;
-}
 
 /* ------------------------------------------------------------------ spellbook dock */
-.dock {
-  grid-area: dock;
-  position: relative;
-  display: flex;
-  justify-content: safe center;
-  align-items: flex-end;
-  gap: 6px;
-  padding: 8px 14px 10px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(212, 176, 106, 0.3) transparent;
-  scroll-snap-type: x proximity;
-  z-index: 4;
-}
-.dock-group {
-  --accent: var(--gold);
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 3px;
-  padding: 0 8px;
-  flex: none;
-}
-.dock-group + .dock-group::before {
-  /* a slim filigree divider between chapters */
-  content: '';
-  position: absolute;
-  left: -3px;
-  top: 14px;
-  bottom: 18px;
-  width: 1px;
-  background: linear-gradient(180deg, transparent, rgba(212, 176, 106, 0.35), transparent);
-}
-.dock-group-name {
-  margin: 0;
-  text-align: center;
-  font: 600 0.6rem var(--display);
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--accent) 85%, white);
-  opacity: 0.85;
-  white-space: nowrap;
-}
-.dock-row {
-  display: flex;
-  gap: 2px;
-}
-.dock-btn {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  width: 78px;
-  padding: 4px 2px 6px;
-  border: 0;
-  border-radius: 14px;
-  background: transparent;
-  color: var(--muted);
-  scroll-snap-align: center;
-  transition:
-    color 0.25s,
-    background 0.25s;
-}
-.dock-orb {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  color: color-mix(in srgb, var(--accent) 80%, white);
-  background:
-    radial-gradient(circle at 35% 28%, color-mix(in srgb, var(--accent) 38%, transparent), transparent 62%),
-    radial-gradient(circle at 50% 60%, rgba(10, 22, 32, 0.95), rgba(5, 11, 16, 0.98));
-  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    inset 0 -6px 12px rgba(0, 0, 0, 0.45),
-    0 4px 12px rgba(0, 0, 0, 0.4);
-  transition:
-    transform 0.35s var(--ease-spring),
-    box-shadow 0.35s,
-    border-color 0.3s;
-}
-.dock-name {
-  font-size: 0.78rem;
-  line-height: 1.12;
-  text-align: center;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  min-height: 2.24em;
-}
-.dock-btn:hover {
-  color: var(--ink);
-}
-.dock-btn:hover .dock-orb {
-  transform: translateY(-3px) scale(1.07);
-  border-color: color-mix(in srgb, var(--accent) 80%, transparent);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    0 8px 18px rgba(0, 0, 0, 0.45),
-    0 0 18px color-mix(in srgb, var(--accent) 40%, transparent);
-}
-.dock-btn:active .dock-orb {
-  transform: scale(0.94);
-}
-.dock-btn.active {
-  color: #fff6df;
-}
-.dock-btn.active .dock-orb {
-  transform: translateY(-4px) scale(1.1);
-  color: #fffaf0;
-  border: 1.5px solid var(--gold-bright);
-  background:
-    radial-gradient(circle at 35% 28%, color-mix(in srgb, var(--accent) 75%, white 10%), transparent 70%),
-    radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--accent) 35%, #0a1620), #060d13);
-  box-shadow:
-    0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent),
-    0 0 26px color-mix(in srgb, var(--accent) 60%, transparent),
-    0 10px 20px rgba(0, 0, 0, 0.5);
-}
-.dock-btn.active::after {
-  /* the chosen spell's little star */
-  content: '';
-  position: absolute;
-  bottom: 0;
-  width: 18px;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--gold-bright);
-  box-shadow: 0 0 8px var(--gold-bright);
-}
-.dock-btn.active svg [stroke]:not([stroke-dasharray]) {
-  stroke-dasharray: 1;
-  animation: icon-draw 1s cubic-bezier(0.4, 0, 0.2, 1) both;
-}
-.dock-btn.unavailable {
-  opacity: 0.45;
-}
-.dock-btn:focus-visible {
-  outline: none;
-}
-.dock-btn:focus-visible .dock-orb {
-  outline: 2px solid var(--gold-bright);
-  outline-offset: 3px;
-}
 /* icons only (chosen in the top bar) */
-.dock-slim .dock-name,
-.dock-slim .dock-group-name {
-  display: none;
-}
-.dock-slim .dock-btn {
-  width: 56px;
-}
 
 /* ------------------------------------------------------------------ guide panel */
 .realm .panel {
@@ -601,16 +434,6 @@ body,
   .realm .brand-sub {
     display: none;
   }
-  .dock-btn {
-    width: 70px;
-  }
-  .dock-orb {
-    width: 44px;
-    height: 44px;
-  }
-  .dock-name {
-    font-size: 0.74rem;
-  }
 }
 @media (max-width: 1100px) {
   .realm .ctl-select > span {
@@ -623,41 +446,6 @@ body,
   }
   .sense::before {
     margin-right: 6px;
-  }
-}
-/* portrait tablets and phones: the guide sits under the stage */
-@media (max-width: 900px), (orientation: portrait) and (max-width: 1100px) {
-  .realm.panel-open {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: var(--top-h) minmax(0, 1fr) auto min(34vh, 360px);
-    grid-template-areas:
-      'top'
-      'stage'
-      'dock'
-      'panel';
-  }
-  .realm .stage {
-    margin: 8px 10px 2px;
-  }
-  .realm .panel {
-    padding: 4px 10px 10px;
-  }
-  .realm .panel-trick {
-    display: grid;
-    grid-template-columns: minmax(110px, 32%) minmax(0, 1fr);
-    column-gap: 14px;
-    align-items: start;
-  }
-  .realm .panel-trick > * {
-    grid-column: 2;
-  }
-  .realm .panel-trick > .panel-head {
-    grid-column: 1 / -1;
-  }
-  .realm .panel-trick > .illustration {
-    grid-column: 1;
-    grid-row: 2 / span 4;
-    margin-top: 10px;
   }
 }
 @media (max-width: 640px) {
@@ -694,39 +482,10 @@ body,
     margin: 6px 6px 2px;
     border-radius: 18px;
   }
-  .dock {
-    justify-content: flex-start;
-    padding: 6px 6px 8px;
-    gap: 2px;
-  }
-  .dock-group {
-    padding: 0 4px;
-  }
-  .dock-group-name {
-    font-size: 0.54rem;
-    letter-spacing: 0.14em;
-  }
-  .dock-btn {
-    width: 62px;
-  }
-  .dock-orb {
-    width: 40px;
-    height: 40px;
-  }
-  .dock-name {
-    font-size: 0.68rem;
-  }
-  .realm.panel-open {
-    grid-template-rows: var(--top-h) minmax(0, 1fr) auto min(32vh, 320px);
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .sense.wait {
     animation: none;
-  }
-  .dock-btn.active .dock-orb,
-  .dock-btn:hover .dock-orb {
-    transform: none;
   }
 }
 .realm .panel-group {
@@ -1111,18 +870,6 @@ body,
     display: none;
   }
 }
-@media (max-width: 1440px) {
-  .dock-btn {
-    width: 70px;
-  }
-  .dock-orb {
-    width: 44px;
-    height: 44px;
-  }
-  .dock-name {
-    font-size: 0.74rem;
-  }
-}
 /* small screens: Home comes first; the rest of the controls scroll, with a fade to say so */
 @media (max-width: 900px) {
   .realm .ctl-exit {
@@ -1134,5 +881,369 @@ body,
     -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
     mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
     padding-right: 24px;
+  }
+}
+
+/* ==================================================================
+   Drawers: the spellbook (left) and the spell guide (right).
+   Each folds on its own; the stage takes whatever room is left.
+   ================================================================== */
+.realm.book-closed {
+  --book-w: var(--book-closed-w);
+}
+.realm.guide-closed {
+  --guide-w: 0px;
+}
+.realm .stage {
+  margin: 10px 8px 12px;
+}
+.drawer-shade {
+  display: none;
+}
+.book-head,
+.guide-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 4px 6px;
+}
+.book-head {
+  justify-content: space-between;
+}
+.book-title {
+  font: 600 0.66rem var(--display);
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--gold-bright);
+  white-space: nowrap;
+  transition: opacity 0.25s;
+}
+.book-toggle {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: var(--gold-bright);
+  background: rgba(212, 176, 106, 0.08);
+  border: 1px solid rgba(212, 176, 106, 0.35);
+  transition:
+    background 0.2s,
+    transform 0.25s var(--ease-spring);
+}
+.book-toggle:hover {
+  background: rgba(212, 176, 106, 0.18);
+  transform: scale(1.06);
+}
+
+/* ---- the spellbook */
+.spellbook {
+  grid-area: book;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 10px 0 12px 10px;
+  padding: 10px 8px 8px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, rgba(12, 27, 38, 0.86), rgba(6, 13, 20, 0.9));
+  border: 1px solid var(--line);
+  box-shadow:
+    0 16px 40px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+  z-index: 4;
+}
+.book-pages {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(212, 176, 106, 0.28) transparent;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 6px;
+}
+.book-group {
+  --accent: var(--gold);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.book-group-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 6px 3px;
+  font: 600 0.6rem var(--display);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--accent) 85%, white);
+  opacity: 0.9;
+}
+.book-group-name::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 55%, transparent), transparent);
+}
+.book-btn {
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px 4px 4px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--muted);
+  text-align: left;
+  font-size: 0.98rem;
+  line-height: 1.15;
+  transition:
+    color 0.2s,
+    background 0.25s,
+    border-color 0.25s;
+}
+.book-orb {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: color-mix(in srgb, var(--accent) 80%, white);
+  background:
+    radial-gradient(circle at 35% 28%, color-mix(in srgb, var(--accent) 38%, transparent), transparent 62%),
+    radial-gradient(circle at 50% 60%, rgba(10, 22, 32, 0.95), rgba(5, 11, 16, 0.98));
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -5px 10px rgba(0, 0, 0, 0.45);
+  transition:
+    transform 0.3s var(--ease-spring),
+    box-shadow 0.3s,
+    border-color 0.3s;
+}
+.book-name {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.book-btn kbd {
+  font-size: 0.7rem;
+  opacity: 0.7;
+}
+.book-btn:hover {
+  color: var(--ink);
+  background: rgba(212, 176, 106, 0.06);
+}
+.book-btn:hover .book-orb {
+  transform: scale(1.08) rotate(-4deg);
+  border-color: color-mix(in srgb, var(--accent) 80%, transparent);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.book-btn.active {
+  color: #fff6df;
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  background:
+    radial-gradient(120% 140% at 0% 50%, color-mix(in srgb, var(--accent) 24%, transparent), transparent 70%),
+    rgba(212, 176, 106, 0.05);
+}
+.book-btn.active .book-orb {
+  color: #fffaf0;
+  border: 1.5px solid var(--gold-bright);
+  background:
+    radial-gradient(circle at 35% 28%, color-mix(in srgb, var(--accent) 75%, white 10%), transparent 70%),
+    radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--accent) 35%, #0a1620), #060d13);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent),
+    0 0 20px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.book-btn.active svg [stroke]:not([stroke-dasharray]) {
+  stroke-dasharray: 1;
+  animation: icon-draw 1s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+.book-btn.unavailable {
+  opacity: 0.45;
+}
+.book-btn:focus-visible {
+  outline: 2px solid var(--gold-bright);
+  outline-offset: 1px;
+}
+/* folded: a slim strip of medallions */
+.spellbook.closed {
+  padding: 10px 6px 8px;
+}
+.spellbook.closed .book-head {
+  justify-content: center;
+}
+.spellbook.closed .book-title,
+.spellbook.closed .book-name,
+.spellbook.closed .book-btn kbd {
+  display: none;
+}
+.spellbook.closed .book-btn {
+  grid-template-columns: 1fr;
+  justify-items: center;
+  padding: 3px 0;
+}
+.spellbook.closed .book-group-name {
+  font-size: 0;
+  margin: 2px 8px 4px;
+}
+.spellbook.closed .book-group-name::after {
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 75%, transparent), transparent);
+}
+.spellbook.closed .book-pages {
+  scrollbar-width: none;
+}
+
+/* ---- the guide */
+.realm .panel.guide {
+  grid-area: guide;
+  min-width: 0;
+  overflow-x: hidden;
+  padding: 10px 12px 12px 0;
+  transition: opacity 0.25s;
+}
+.realm .panel.guide.closed {
+  opacity: 0;
+  padding: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.realm .panel.guide > * {
+  min-width: 290px;
+}
+.guide-head {
+  padding: 0 0 2px;
+}
+.guide-tab {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 8px 12px 10px;
+  border-radius: 14px 0 0 14px;
+  writing-mode: vertical-rl;
+  transform: translateY(-50%) rotate(180deg);
+  font: 600 0.66rem var(--display);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #2a1c06;
+  background: linear-gradient(90deg, #fbeabb, var(--gold));
+  border: 1px solid rgba(255, 240, 200, 0.8);
+  box-shadow: 0 0 18px rgba(212, 176, 106, 0.35);
+  animation: fade-in 0.4s ease both;
+}
+.guide-tab:hover {
+  background: linear-gradient(90deg, #fff3cf, #e2c07a);
+}
+.guide-tab {
+  border-radius: 0 14px 14px 0;
+}
+
+/* ---- laptops: a narrower guide */
+@media (max-width: 1280px) {
+  .realm {
+    --book-w: 220px;
+    --guide-w: 300px;
+  }
+  .realm .panel.guide > * {
+    min-width: 280px;
+  }
+}
+
+/* ---- tablets and phones: the drawers float over the stage and slide away */
+@media (max-width: 900px) {
+  .realm,
+  .realm.book-closed,
+  .realm.guide-closed {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'top'
+      'stage';
+  }
+  .realm .stage {
+    margin: 6px 6px 8px;
+  }
+  .spellbook,
+  .realm .panel.guide {
+    position: fixed;
+    top: calc(var(--top-h) + 6px);
+    bottom: 8px;
+    width: min(86vw, 320px);
+    margin: 0;
+    z-index: 30;
+    transition:
+      transform 0.38s var(--ease-out),
+      opacity 0.3s;
+  }
+  .spellbook {
+    left: 8px;
+  }
+  .spellbook.closed {
+    transform: translateX(calc(-100% - 16px));
+    pointer-events: none;
+  }
+  /* the folded strip is never shown on small screens: the drawer opens with names */
+  .spellbook.closed .book-name {
+    display: block;
+  }
+  .realm .panel.guide {
+    right: 8px;
+    padding: 10px;
+    border-radius: 22px;
+    background: linear-gradient(180deg, rgba(12, 27, 38, 0.96), rgba(6, 13, 20, 0.97));
+    border: 1px solid var(--line);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    overflow-y: auto;
+  }
+  .realm .panel.guide.closed {
+    transform: translateX(calc(100% + 16px));
+    opacity: 1;
+    padding: 10px;
+  }
+  .realm .panel.guide > * {
+    min-width: 0;
+  }
+  .drawer-shade {
+    display: block;
+    position: fixed;
+    inset: var(--top-h) 0 0 0;
+    z-index: 29;
+    background: rgba(2, 6, 10, 0.5);
+    animation: fade-in 0.3s ease both;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .realm,
+  .spellbook,
+  .realm .panel.guide {
+    transition: none;
+  }
+}
+@media (max-width: 900px) {
+  .realm .panel-trick {
+    display: block;
+  }
+  .realm .panel-trick > .illustration {
+    margin: 12px auto 10px;
+  }
+  .guide-tab {
+    top: auto;
+    bottom: 70px;
+    transform: rotate(180deg);
   }
 }

@@ -19,7 +19,7 @@ function Status({ label, value, tone }: { label: string; value: string; tone: 'o
   );
 }
 
-export function InstructionPanel({ engine }: { engine: ShowEngine }) {
+export function InstructionPanel({ engine, open, onToggle }: { engine: ShowEngine; open: boolean; onToggle: () => void }) {
   const trick = useShow(engine, (s) => s.trick);
   const status = useShow(engine, (s) => s.trickStatus);
   const camera = useShow(engine, (s) => s.camera);
@@ -41,7 +41,13 @@ export function InstructionPanel({ engine }: { engine: ShowEngine }) {
   const group = TRICK_GROUPS.find((g) => g.id === info.group);
 
   return (
-    <aside className="panel" aria-label="Instructions">
+    <aside className={`panel guide ${open ? 'open' : 'closed'}`} aria-label="Instructions" id="guide" inert={!open} aria-hidden={!open}>
+      <div className="guide-head">
+        <button className="book-toggle" onClick={onToggle} aria-expanded={open} aria-controls="guide" title="Fold the guide (J)">
+          <UiIcon name="chevron-right" size={18} />
+        </button>
+        <span className="book-title">Spell guide</span>
+      </div>
       <section className="panel-trick ornate" key={trick} style={{ '--accent': group?.accent } as CSSProperties}>
         <div className="panel-head">
           <span className="panel-icon">

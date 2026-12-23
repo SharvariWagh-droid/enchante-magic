@@ -10,11 +10,11 @@ interface Props {
   onFullscreen: () => void;
   panelOpen: boolean;
   onTogglePanel: () => void;
-  railSlim: boolean;
-  onToggleRail: () => void;
+  bookOpen: boolean;
+  onToggleBook: () => void;
 }
 
-export function TopBar({ engine, onHelp, onSettings, onExit, onFullscreen, panelOpen, onTogglePanel, railSlim, onToggleRail }: Props) {
+export function TopBar({ engine, onHelp, onSettings, onExit, onFullscreen, panelOpen, onTogglePanel, bookOpen, onToggleBook }: Props) {
   const paused = useShow(engine, (s) => s.paused);
   const soundOn = useShow(engine, (s) => s.soundOn);
   const camera = useShow(engine, (s) => s.camera);
@@ -27,7 +27,7 @@ export function TopBar({ engine, onHelp, onSettings, onExit, onFullscreen, panel
   return (
     <header className="topbar">
       <div className="brand">
-        <button className={`ctl ctl-rail ${railSlim ? '' : 'ctl-on'}`} onClick={onToggleRail} title="Spellbook: show or hide spell names" aria-pressed={!railSlim} aria-label="Show spell names">
+        <button className={`ctl ctl-rail ${bookOpen ? 'ctl-on' : ''}`} onClick={onToggleBook} title="Open or fold the spellbook (B)" aria-pressed={bookOpen} aria-controls="spellbook" aria-label="Spellbook">
           <UiIcon name="book" />
         </button>
         <span className="brand-mark" aria-hidden>
@@ -102,7 +102,7 @@ export function TopBar({ engine, onHelp, onSettings, onExit, onFullscreen, panel
         <button className="ctl" onClick={onSettings} title="Gesture settings">
           <UiIcon name="settings" />
         </button>
-        <button className={`ctl ${panelOpen ? 'ctl-on' : ''}`} onClick={onTogglePanel} title="Show / hide instructions">
+        <button className={`ctl ctl-guide ${panelOpen ? 'ctl-on' : ''}`} onClick={onTogglePanel} title="Show / hide instructions (J)" aria-pressed={panelOpen} aria-controls="guide">
           <UiIcon name="panel" />
         </button>
         <button className="ctl ctl-exit" onClick={onExit} title="Back to the welcome screen (turns the camera off)">
