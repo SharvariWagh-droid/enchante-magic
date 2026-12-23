@@ -1,3 +1,4 @@
+import { glStats, recentLoads, timeLoad } from '../core/perfMarks';
 import { Store } from '../core/store';
 import { clamp, easeInOutCubic, rand, pick } from '../core/math';
 import type { Vec2 } from '../core/math';
@@ -379,7 +380,7 @@ export class ShowEngine {
         baseUrl: new URL(import.meta.env.BASE_URL, location.href).href,
         forceCpu: new URLSearchParams(location.search).has('cpu'),
       });
-      const caps = await vision.load((step) => !stale() && this.store.set({ initStep: step }));
+      const caps = await timeLoad('vision models (hands, pose, segmentation)', vision.load((step) => !stale() && this.store.set({ initStep: step })));
       if (stale()) return vision.dispose();
       this.vision = vision;
       this.tricks.vanish.available = caps.segmentation;
@@ -516,8 +517,11 @@ export class ShowEngine {
       // one spell's sparks, petals and snow never drift into the next
       this.particles.clear();
       this.gestures.reset();
+      const tIn = performance.now();
       this.trick(id).enter(ctx);
       this.trickSwitchAt = performance.now();
+      // the meter's "transition": the switch itself, then the first full frame of the new spell
+      this.transition = { to: id, startAt: ctx.t, enterMs: this.trickSwitchAt - tIn, totalMs: -1, firstFrameMs: -1 };
       this.liveStatus = null;
       this.fairy.reset();
       this.voice.stop(); // the old spell's line ends with the spell
@@ -740,6 +744,9 @@ export class ShowEngine {
     return this.tricks.shadows.signs(performance.now());
   }
 
+  /** the last spell change, measured (performance meter) */
+  private transition: { to: TrickId; startAt: number; enterMs: number; firstFrameMs: number; totalMs: number } | null = null;
+
   perfSnapshot() {
     const n = Math.min(this.perf.frames, this.frameTimes.length);
     const ft = Array.from(this.frameTimes.subarray(0, n)).sort((a, b) => a - b);
@@ -768,6 +775,13 @@ export class ShowEngine {
       pacing: this.perfVerdict,
       particles: this.particles.count,
       heapMB: mem ? Math.round(mem.usedJSHeapSize / 1048576) : null,
+      /** frames in the last ~2 s that took more than 50 ms (a visible hitch), and the worst one */
+      spikes: ft.filter((x) => x > 50).length,
+      worstMs: r1(ft[n - 1] ?? 0),
+      /** the WebGL layer's last frame (all passes), null while it is not loaded */
+      gl: glStats(),
+      loads: recentLoads(4),
+      transition: this.transition && this.transition.totalMs >= 0 ? { to: this.transition.to, enterMs: r1(this.transition.enterMs), firstFrameMs: r1(this.transition.firstFrameMs), totalMs: r1(this.transition.totalMs) } : null,
     };
   }
 
@@ -1279,6 +1293,11 @@ export class ShowEngine {
     this.ema('render', tEnd - tr0);
     this.ema('frame', tEnd - now);
     this.perf.frames++;
+    const tr = this.transition;
+    if (tr && tr.totalMs < 0 && tr.startAt < now) {
+      tr.firstFrameMs = tEnd - now;
+      tr.totalMs = tEnd - tr.startAt;
+    }
 
     // ---- throttled UI state
     this.frameCount++;

@@ -2073,3 +2073,6 @@ kbd {
 
 /* the spell list as icons only, chosen in the top bar (wide screens; below
    1280 px it is icons only anyway) */
+.perf-meter dd.perf-warn {
+  color: #ffb37a;
+}

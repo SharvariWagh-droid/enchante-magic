@@ -10,6 +10,7 @@
  * it by the compositor. Until a kingdom is ready, or when WebGL is missing, the old
  * painted 2D world is used: nothing breaks while assets stream in.
  */
+import { recordLoad } from '../core/perfMarks';
 export type KingdomId = 'fire' | 'ice' | 'water' | 'nature' | 'lightning';
 
 /** the kingdoms that have a 3D world (the rest keep the 2D painted world for now) */
@@ -37,7 +38,14 @@ const pending = new Set<KingdomId>();
 export function kingdomStatus(id: KingdomId): KingdomStatus {
   return status.get(id) ?? 'none';
 }
+const loadingSince = new Map<KingdomId, number>();
 export function setKingdomStatus(id: KingdomId, s: KingdomStatus) {
+  // (the performance meter shows how long each kingdom took to load)
+  if (s === 'loading') loadingSince.set(id, performance.now());
+  if (s === 'ready' && loadingSince.has(id)) {
+    recordLoad(`${id} kingdom (3D world)`, performance.now() - loadingSince.get(id)!);
+    loadingSince.delete(id);
+  }
   status.set(id, s);
 }
 /** the kingdom is drawn by the GPU this frame (the 2D stage may leave its background clear) */

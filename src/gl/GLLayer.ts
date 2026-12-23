@@ -12,6 +12,7 @@
  */
 import * as THREE from 'three';
 import { glStageCanvas, setGLCompositing, setGLFrame, type GLFrameInfo } from './glHost';
+import { setGLStats } from '../core/perfMarks';
 import { Compositor } from './Compositor';
 import { ATMOSPHERES } from './atmosphere';
 import { setKingdomLoader, setKingdomStatus, KINGDOMS_3D, type KingdomId } from '../world/worldHost';
@@ -56,6 +57,8 @@ export class GLLayer {
     // instead, which smooths edges well enough at a fraction of the cost
     this.renderer = new THREE.WebGLRenderer({ canvas: c, antialias: false, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance', stencil: false });
     this.renderer.setClearColor(0x000000, 0);
+    // the meter counts a whole frame (every pass), so the counters are reset per frame, not per render()
+    this.renderer.info.autoReset = false;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 0.95;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -114,6 +117,13 @@ export class GLLayer {
   }
 
   frame(info: GLFrameInfo) {
+    const inf = this.renderer.info;
+    inf.reset();
+    this.drawFrame(info);
+    setGLStats({ calls: inf.render.calls, triangles: inf.render.triangles, programs: inf.programs?.length ?? 0, geometries: inf.memory.geometries, textures: inf.memory.textures });
+  }
+
+  private drawFrame(info: GLFrameInfo) {
     // keep the size current even while idle, so the first frame of a new 3D object
     // is already placed on the right stage coordinates
     this.resize(info);

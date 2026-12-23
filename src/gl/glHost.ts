@@ -5,6 +5,7 @@
  * function here.
  */
 import type { KingdomFrame } from '../world/worldHost';
+import { setGLStats, timeLoad } from '../core/perfMarks';
 
 export interface GLFrameInfo {
   /** stage size in CSS px (= world units of the GL layer) */
@@ -57,10 +58,11 @@ export function glFrame(info: GLFrameInfo) {
 }
 /** loads three.js and the layer (once); resolves to the module */
 export function loadGL() {
-  loading ??= import('./GLLayer');
+  loading ??= timeLoad('3D layer (three.js)', import('./GLLayer'));
   return loading;
 }
 /** frees the WebGL context (leaving the show) */
 export function disposeGL() {
   disposeFn?.();
+  setGLStats(null);
 }
