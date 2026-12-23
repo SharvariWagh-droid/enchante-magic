@@ -250,6 +250,44 @@ export const MAGIC_LINES = {
     { text: 'Pop! Again, again!', mood: 'laughing', action: 'laugh', hold: 2.4 },
     { text: 'Ooh, a surprise! Pop another one!', mood: 'excited', hold: 2.4 },
   ],
+  'fireflies:follow': [
+    { text: 'Ooh, they like you! The fireflies are following your hands. Turn both palms up, hands apart, and see what they do.', mood: 'excited', action: 'point', hold: 4.8 },
+  ],
+  'fireflies:great': [
+    { text: 'Whoa! They all joined together into one giant bubble! Touch it with one finger, gently…', mood: 'excited', action: 'celebrate', hold: 4.4 },
+  ],
+  'fireflies:great-again': [
+    { text: 'Another giant bubble! I wonder what’s hiding inside this one.', mood: 'sly', hold: 3.4 },
+    { text: 'So shiny! Go on, give it a poke.', mood: 'excited', action: 'point', hold: 3 },
+  ],
+  'fireflies:surprise-flowers': [
+    { text: 'Surprise! I filled that one with flowers.', mood: 'happy', action: 'celebrate', hold: 3 },
+    { text: 'Flowers everywhere! You’re welcome.', mood: 'sly', hold: 2.8 },
+  ],
+  'fireflies:surprise-hearts': [
+    { text: 'Hearts! That bubble was full of love.', mood: 'happy', action: 'celebrate', hold: 3 },
+    { text: 'A heart explosion! Just for you.', mood: 'excited', hold: 2.8 },
+  ],
+  'fireflies:surprise-party': [
+    { text: 'Party popper! Hooray for you!', mood: 'excited', action: 'celebrate', hold: 2.8 },
+    { text: 'Pop! Let’s have a party!', mood: 'laughing', action: 'laugh', hold: 2.6 },
+  ],
+  'fireflies:surprise-confetti': [
+    { text: 'Confetti! Who popped the party bubble? You did!', mood: 'laughing', action: 'laugh', hold: 3 },
+    { text: 'It’s raining confetti!', mood: 'excited', hold: 2.6 },
+  ],
+  'fireflies:surprise-butterflies': [
+    { text: 'Butterflies were hiding in there! Fly, little ones!', mood: 'excited', action: 'celebrate', hold: 3.2 },
+    { text: 'Look, butterflies! I tucked them in this morning.', mood: 'happy', hold: 3 },
+  ],
+  'fireflies:surprise-stars': [
+    { text: 'A shower of shooting stars! Make a wish, quick!', mood: 'excited', action: 'celebrate', hold: 3.2 },
+    { text: 'Stars! Hundreds of them!', mood: 'happy', hold: 2.6 },
+  ],
+  'fireflies:surprise-prank': [
+    { text: 'Hee hee! That one was a trick bubble! Catch the babies!', mood: 'laughing', action: 'laugh', hold: 3.2 },
+    { text: 'Gotcha! It split into baby bubbles. Can you pop them all?', mood: 'sly', action: 'laugh', hold: 3.4 },
+  ],
   'fireflies:blow': [
     { text: 'Push your open hand forward to blow more bubbles. Like blowing out candles!', mood: 'helpful', action: 'point', hold: 4 },
     { text: 'Bubbles, bubbles everywhere! Look at the rainbows on them!', mood: 'excited', action: 'celebrate', hold: 3.4 },
