@@ -10,6 +10,7 @@
  * cut is done for you after a while, and putting your hand down during the
  * tease just quietly cancels it.
  */
+import { KINGDOMS_3D, kingdomStatus } from '../../world/worldHost';
 import { clamp } from '../../core/math';
 import type { AwakenElement } from '../fairy/personality';
 import type { FrameContext, TrickStatus } from '../types';
@@ -64,6 +65,9 @@ export class Awakening {
   /** the element whose kingdom may be needed soon (preload while you cast or are dared) */
   get kingdomWanted(): AwakenElement | null {
     if (this.scene && this.phase !== 'idle') return this.scene.element;
+    // a 3D kingdom (large) starts loading as soon as its element is chosen,
+    // so it is ready by the time its creature appears
+    if (this.lastElement && KINGDOMS_3D.has(this.lastElement)) return this.lastElement;
     return this.castTime > 1 ? this.lastElement : null;
   }
 
@@ -214,6 +218,10 @@ export class Awakening {
         break;
       }
       case 'surge':
+        // a 3D kingdom still loading: the surge holds (the scene shows that the
+        // world is on its way) rather than showing the creature's 2D stand-in;
+        // after 15 s, or when it failed / there is no WebGL, it goes on anyway
+        if (sc && pt > sc.surgeS && KINGDOMS_3D.has(sc.element) && kingdomStatus(sc.element) === 'loading' && pt < sc.surgeS + 15) break;
         if (sc && pt > sc.surgeS) {
           if (sc.needsCut) {
             this.go('cut', t);

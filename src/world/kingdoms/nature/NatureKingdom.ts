@@ -366,7 +366,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.92, 0.95, 0.85), mossCol * (0.6
     s.add(g.object);
     if (g.particles) s.add(g.particles);
     this.guardian = g;
-    if (g.kind === 'aurelia' || g.kind === 'sylvan') {
+    {
+      // butterflies keep every guardian company
       this.butterflies = new GuardianButterflies(Math.round(10 + 8 * Math.min(1, q.density)));
       s.add(this.butterflies.mesh);
     }
@@ -624,7 +625,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.92, 0.95, 0.85), mossCol * (0.6
     const burst = Math.exp(-(((e - 6.6) / 0.7) ** 2));
     c.glow = Math.max(1 - sm((e - 0.6) / 1.6) * 0.75, 0.25 + 0.9 * burst, 0.25 + 0.6 * open);
     c.reveal = sm(e / 1.4) * (1 - sm((e - 12.4) / 1.8));
-    if (a.kind === 'aurelia' || a.kind === 'sylvan') {
+    if (a.kind !== 'reindeer') {
       // her wings: open as she appears, folded over her back while she walks,
       // spread wide in the light of her bow and when you open your palm to her
       const appearW = 1 - sm((e - 1.2) / 1.6);

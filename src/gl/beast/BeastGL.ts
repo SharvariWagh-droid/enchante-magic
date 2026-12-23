@@ -185,9 +185,24 @@ void main() {
   emit = uGlow * (fres * 0.42 + smoothstep(0.55, 0.95, n) * 0.08) + uTip * sap * 0.35;
 #endif
   emit *= 0.75 + 0.4 * uGlowK;
+#ifdef SOLID
+  // a living animal, not a spirit: an opaque body of fur (fine grain, darker
+  // roots), lit by a key light wrapped round the form, a sky fill from above
+  // and a cool rim; the magic (frost glints, lightning in the feathers) stays
+  // as accents on the surface
+  float grain = fb3(vObj * vec3(70.0, 14.0, 70.0));
+  float clump = fb3(vObj * 18.0);
+  vec3 alb = uBase * (0.5 + 0.9 * grain) * (0.75 + 0.5 * clump);
+  float wrap = max(0.0, (dot(N, L) + 0.4) / 1.4);
+  float occl = 0.55 + 0.45 * smoothstep(-0.6, 0.6, N.y);
+  vec3 body = alb * (0.18 + 1.05 * wrap) * occl + alb * 0.3 * (0.5 + 0.5 * N.y) + uGlow * fres * 0.22;
+  emit *= 0.22;
+  float a = 1.0;
+#else
   // the core, softly lit so the volume reads
   vec3 body = uBase * (0.35 + 0.65 * max(0.0, dot(N, L))) + uBase * 0.4 * (0.5 + 0.5 * N.y);
   float a = core * (0.55 + 0.45 * fres);
+#endif
   // tails and mane dissolve into wisps toward their ends, glowing at the frayed edge
   if (uPart > 0.5) {
     float edge = vUv.x + (n - 0.5) * 0.45;
@@ -197,8 +212,14 @@ void main() {
     emit = emit * keep + uTip * band * 0.3;
   }
 #ifdef SHELL
+#ifdef SOLID
+  // fur shells: strands thinning out toward the tips
+  a *= step(0.35 + 0.6 * uShell, grain + 0.25) * (1.0 - uShell) * 0.9;
+  emit *= (1.0 - uShell) * 0.3;
+#else
   a *= (1.0 - uShell) * 0.4;
   emit *= (1.0 - uShell) * 0.5;
+#endif
 #endif
   gl_FragColor = vec4((toSRGB(body) * a + toSRGB(emit)) * uAlpha, a * uAlpha);
 }
@@ -421,8 +442,10 @@ export class BeastGL {
     const frost = fox || ice;
     this.shellCount = 0;
     const define: Record<string, string> = storm ? { WOLF: '1' } : frost ? { FOX: '1' } : { UNI: '1' };
+    // the ice wolf and the storm griffin are living animals (opaque fur and feathers), not spirits
+    if (ice || grif) define.SOLID = '1';
     // the core (dark, seen through), the main light and the second light of each spirit
-    const base = grif ? lin(0.03, 0.018, 0.08) : ice ? lin(0.05, 0.1, 0.22) : storm ? lin(0.012, 0.018, 0.05) : frost ? lin(0.1, 0.16, 0.26) : lin(0.12, 0.1, 0.05);
+    const base = grif ? lin(0.2, 0.19, 0.28) : ice ? lin(0.3, 0.35, 0.44) : storm ? lin(0.012, 0.018, 0.05) : frost ? lin(0.1, 0.16, 0.26) : lin(0.12, 0.1, 0.05);
     const tip = grif ? lin(0.75, 0.85, 2.0) : ice ? lin(0.8, 0.95, 1.45) : storm ? lin(0.85, 0.92, 1.8) : frost ? lin(0.85, 0.97, 1.3) : lin(0.35, 1.25, 0.5);
     const glow = grif ? lin(0.62, 0.42, 2.2) : ice ? lin(0.42, 0.78, 1.9) : storm ? lin(0.35, 0.62, 2.4) : frost ? lin(0.5, 0.88, 1.8) : lin(1.45, 1.1, 0.45);
     const core = grif ? 0.75 : ice ? 0.66 : storm ? 0.72 : frost ? 0.5 : 0.5;
@@ -477,7 +500,8 @@ export class BeastGL {
       }),
     );
     this.mats.push(moteMat);
-    const auraK = layer.tier >= 1 ? [0.022, 0.055] : [0.04];
+    // the solid animals keep only a faint halo (their magic, not a blur)
+    const auraK = ice || grif ? (layer.tier >= 1 ? [0.02] : []) : layer.tier >= 1 ? [0.022, 0.055] : [0.04];
     const auraMats = auraK.map((k) => hide(0, -1, k));
     const motes = (t: Tube) => {
       const g = new THREE.BufferGeometry();

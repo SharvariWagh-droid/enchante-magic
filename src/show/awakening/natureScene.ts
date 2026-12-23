@@ -14,6 +14,7 @@
  * The reindeer lives in the 3D Nature kingdom (NatureKingdom); without WebGL
  * a painted forest stag plays the part here.
  */
+import { kingdomStatus } from '../../world/worldHost';
 import { clamp, easeInOutCubic, easeOutCubic, lerp, rand, type Vec2 } from '../../core/math';
 import { glowSprite, leafSprite, petalSprite } from '../../effects/sprites';
 import { riseAmount, type PalmTrail } from './motion';
@@ -248,6 +249,33 @@ export class NatureScene implements AwakenScene {
     const { ctx, env, phase, pt } = f;
     const v = ctx.view;
     const t = ctx.t / 1000;
+    if (phase === 'surge' && pt > this.surgeS && kingdomStatus('nature') === 'loading') {
+      // the 3D forest is still on its way: a ring of light gathering, and a word
+      const k = clamp((pt - this.surgeS) / 0.6);
+      const cx = v.w / 2;
+      const cy = v.h * 0.46;
+      const r = v.unit * 0.09;
+      g.save();
+      g.globalAlpha = k;
+      g.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 12; i++) {
+        const a = t * 2.2 + (i / 12) * Math.PI * 2;
+        const s = v.unit * (0.006 + 0.008 * ((Math.sin(t * 4 - i * 0.6) + 1) / 2));
+        g.fillStyle = i % 3 === 0 ? 'rgba(255,226,150,0.9)' : 'rgba(170,240,170,0.85)';
+        g.beginPath();
+        g.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, s, 0, Math.PI * 2);
+        g.fill();
+      }
+      g.globalCompositeOperation = 'source-over';
+      g.font = `italic ${Math.round(v.unit * 0.032)}px "Cormorant Garamond", Georgia, serif`;
+      g.textAlign = 'center';
+      g.fillStyle = 'rgba(240,250,230,0.92)';
+      g.shadowColor = 'rgba(0,0,0,0.6)';
+      g.shadowBlur = 8;
+      g.fillText('The ancient forest is waking…', cx, cy + r + v.unit * 0.07);
+      g.restore();
+      return;
+    }
     if ((phase === 'emerge' || phase === 'flight') && f.kingdom <= 0.02) {
       // no 3D kingdom (no WebGL): the painted forest stag walks out and bows
       const e = phase === 'emerge' ? pt : this.emergeS + pt;
