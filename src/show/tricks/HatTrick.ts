@@ -54,7 +54,26 @@ interface Animal {
   noticed: boolean;
   /** a squash on landing, 0..1 */
   squash: number;
+  /** 0..1: how frightened it is (the phoenix or the dragon is out) */
+  fear: number;
+  /** where it was before it ran off to hide (it comes back here when it is safe) */
+  home: Vec2 | null;
 }
+
+/**
+ * The rescue story: the phoenix (or, later, the dragon) bursts out of the hat
+ * and frightens the animals; Pip plays a trick on it and it melts into distant
+ * lights; Pip comforts the animals and they come out to play again.
+ */
+interface Story {
+  kind: 'phoenix' | 'dragon';
+  /** Pip has cast her trick */
+  charmed: boolean;
+  /** when it was gone and Pip began to comfort them (s), or −1 */
+  calmAt: number;
+}
+/** when Pip casts her trick, in seconds after the creature came out (after its dive / its fire) */
+const CHARM_AT = { phoenix: 4.6, dragon: 5.5 };
 
 type CuteKind = 'tilt' | 'bounce' | 'wiggle' | 'peek' | 'spin';
 const CUTE_DUR: Record<CuteKind, number> = { tilt: 1.3, bounce: 0.9, wiggle: 0.8, peek: 1.2, spin: 0.9 };
@@ -86,6 +105,9 @@ const halfWidth = (def: AnimalDef, S: number) => (S * def.w) / def.h / 2;
 const SWING_SPEED = 1.5; // × view unit per second: a quick flick of the wand
 const MAX_ANIMALS = 5;
 const FAIL_AFTER = 3;
+/** animals after the dragon before the story starts over (fail, phoenix, dragon …) */
+const AFTER_DRAGON = 3;
+const CYCLE = FAIL_AFTER + 3 + AFTER_DRAGON;
 
 /**
  * Draw an animal photo as a living body: the photo is cut into thin slices,
@@ -177,6 +199,7 @@ export class HatTrick implements Trick {
   private phoenix: Phoenix | null = null;
   private dragon: Dragon | null = null;
   private now = 0;
+  private story: Story | null = null;
 
   get animalNames() {
     return this.animals.map((a) => a.def.id);
@@ -202,6 +225,15 @@ export class HatTrick implements Trick {
       this.dragon = null;
       if (this.phase === 'dragon') this.phase = 'ready';
     }
+    // (and the animals that were hiding come home)
+    if (this.story) {
+      for (const a of this.animals) {
+        if (a.home) a.to = { ...a.home };
+        a.home = null;
+        a.fear = 0;
+      }
+      this.story = null;
+    }
   }
   reset() {
     this.phase = 'none';
@@ -216,6 +248,7 @@ export class HatTrick implements Trick {
     this.phoenix = null;
     this.dragon?.dispose();
     this.dragon = null;
+    this.story = null;
     this.posF.reset();
     this.handLen = 0;
   }
@@ -261,7 +294,8 @@ export class HatTrick implements Trick {
 
   private swing(ctx: FrameContext) {
     this.lastSwingAt = this.now;
-    const n = this.swings++;
+    // the story repeats: animals, the misfire, the phoenix, the dragon, more animals, and round again
+    const n = this.swings++ % CYCLE;
     ctx.sfx('whoosh', 0.8);
     if (n < FAIL_AFTER || n > FAIL_AFTER + 2) this.spawnAnimal(ctx, this.nextAnimal());
     else if (n === FAIL_AFTER) this.startFail();
@@ -299,6 +333,8 @@ export class HatTrick implements Trick {
       nextCute: this.now + rand(2.5, 4.5),
       noticed: false,
       squash: 0,
+      fear: 0,
+      home: null,
     };
     this.animals.push(a);
     this.glow = 1;
@@ -354,6 +390,7 @@ export class HatTrick implements Trick {
     this.phoenix = new Phoenix(this.hatPos, ctx.t, ctx.view.unit);
     ctx.fairy({ kind: 'legend', creature: 'phoenix' });
     ctx.gestures.note('Wand swing ✦ the hat is repaired — a PHOENIX!', ctx.t);
+    this.frighten(ctx, 'phoenix');
   }
 
   private startDragon(ctx: FrameContext) {
@@ -364,6 +401,121 @@ export class HatTrick implements Trick {
     this.dragon = new Dragon(this.hatPos, ctx.t, ctx.view.unit);
     ctx.fairy({ kind: 'legend', creature: 'dragon' });
     ctx.gestures.note('Wand swing ✦ a DRAGON!', ctx.t);
+    this.frighten(ctx, 'dragon');
+  }
+
+  /**
+   * The animals see it. For the phoenix they jump with fright and huddle
+   * together, crouching and trembling, watching the fire-bird; for the dragon
+   * they scamper off to hide at the edges of the picture and peek out.
+   */
+  private frighten(ctx: FrameContext, kind: 'phoenix' | 'dragon') {
+    this.story = { kind, charmed: false, calmAt: -1 };
+    const here = this.animals.filter((a) => a.state === 'idle' || a.state === 'jump');
+    if (!here.length) return;
+    const { w } = ctx.view;
+    const cx = here.reduce((s, a) => s + a.to.x, 0) / here.length;
+    here.forEach((a, i) => {
+      a.cute = null;
+      a.home = { ...a.to };
+      if (a.state === 'idle' && a.hopT <= 0 && a.def.motion !== 'float' && a.def.motion !== 'flutter') this.hop(a, kind === 'dragon' ? 1.5 : 1.2);
+      const half = halfWidth(a.def, a.S);
+      if (kind === 'phoenix') {
+        // huddle: everyone a step toward the others
+        a.to = { x: clamp(lerp(a.to.x, cx, 0.45) + (i - (here.length - 1) / 2) * a.S * 0.55, half + 8, w - half - 8), y: a.to.y };
+      } else {
+        // hide: off to the nearest edge, half out of the picture, peeking back in
+        const left = a.to.x < w / 2;
+        a.to = { x: left ? half * 0.25 : w - half * 0.25, y: a.to.y };
+        a.facing = left ? 1 : -1;
+      }
+    });
+    ctx.fairy({ kind: 'magic', key: kind === 'phoenix' ? 'hat:scared-phoenix' : 'hat:scared-dragon' });
+  }
+
+  /** the story, frame by frame: Pip's trick at the right moment, then comfort and play */
+  private storyStep(ctx: FrameContext) {
+    const st = this.story;
+    if (!st) return;
+    const now = this.now;
+    const c = st.kind === 'phoenix' ? this.phoenix : this.dragon;
+    if (c && !st.charmed && c.age(ctx.t) > CHARM_AT[st.kind]) {
+      // Pip's trick: a spiral of her sparkles closes round it, and it melts into
+      // lights that drift away into the distance
+      st.charmed = true;
+      c.charm(ctx.t);
+      ctx.sfx('transform', 0.9);
+      ctx.fairy({ kind: 'magic', key: st.kind === 'phoenix' ? 'hat:trick-phoenix' : 'hat:trick-dragon' });
+    }
+    if (c && st.charmed && c.fade > 0) {
+      const at = c.pos;
+      const k = ctx.intensity;
+      const u = ctx.view.unit;
+      // the spiral (pink and gold: Pip's colours), tightening as it works
+      const r = u * 0.22 * (0.35 + 0.65 * c.fade);
+      for (let i = 0; i < 3; i++) {
+        const a = now * 9 + i * ((Math.PI * 2) / 3);
+        ctx.particles.spawn({ sprite: starSprite(i ? '#ffc8f0' : '#ffe08a'), x: at.x + Math.cos(a) * r, y: at.y + Math.sin(a) * r * 0.7, vx: -Math.sin(a) * 60, vy: Math.cos(a) * 40, size: rand(6, 11), max: rand(0.4, 0.7), twinkle: 12 });
+      }
+      // and the creature itself becoming lights, which rise and drift far away
+      for (let i = 0; i < Math.round(3 * k + 1) * (1 - c.fade + 0.3); i++)
+        ctx.particles.spawn({
+          sprite: starSprite(st.kind === 'phoenix' ? pick(['#ffd36b', '#ffb05a', '#fff4d6']) : pick(['#ffe8a0', '#bfe8ff', '#ffc8f0'])),
+          x: at.x + rand(-1, 1) * u * 0.12,
+          y: at.y + rand(-1, 1) * u * 0.1,
+          vx: rand(-30, 30) + (at.x < ctx.view.w / 2 ? -25 : 25),
+          vy: rand(-110, -50),
+          size: rand(3, 7),
+          max: rand(2.2, 3.6),
+          drag: 0.4,
+          twinkle: 6,
+        });
+    }
+    // it is gone: Pip comforts them, they come back and play
+    if (!c && st.calmAt < 0) {
+      st.calmAt = now;
+      ctx.sfx('chime', 0.8);
+      ctx.fairy({ kind: 'magic', key: 'hat:reassure' });
+      this.animals.forEach((a, i) => {
+        if (a.home) {
+          a.to = { ...a.home };
+          a.home = null;
+        }
+        // a little while later, each in turn, a happy hop and a heart
+        a.nextCute = now + 0.7 + i * 0.35;
+        a.nextMove = now + 1.5 + i * 0.3;
+      });
+    }
+    if (st.calmAt >= 0 && now - st.calmAt > 3) this.story = null;
+  }
+
+  /** an animal while the story frightens it: watching the creature, crouched and trembling */
+  private afraid(a: Animal, dt: number) {
+    const c = this.phoenix ?? this.dragon;
+    if (c) {
+      const p = c.pos;
+      const lx = clamp((p.x - a.pos.x) / (a.S * 2), -1, 1);
+      const ly = clamp((p.y - (a.pos.y - a.S * 0.7)) / (a.S * 2), -1, 1);
+      a.look = { x: lerp(a.look.x, lx, clamp(dt * 8)), y: lerp(a.look.y, ly, clamp(dt * 8)) };
+      // the huddlers face the danger; the hiders keep facing in, peeking
+      if (this.story?.kind === 'phoenix' && Math.abs(lx) > 0.2) a.facing = Math.sign(lx);
+    }
+    a.joy = 0;
+    a.cute = null;
+    // a crouch (a held squash) instead of the usual landing squish
+    a.squash = Math.max(a.squash - dt * 4, 0.55 * a.fear);
+    if (a.hopT > 0) {
+      const k = 1 - a.hopT / 0.5;
+      a.hopT -= dt;
+      a.pos.y = a.to.y - Math.sin(clamp(k) * Math.PI) * a.hopH;
+      if (a.hopT <= 0) a.pos.y = a.to.y;
+    }
+    // scampering to its spot (quick, for a frightened animal)
+    const nx = lerp(a.pos.x, a.to.x, clamp(dt * 3.5));
+    a.walk = Math.abs(nx - a.pos.x) / Math.max(dt, 1e-3) / a.S;
+    if (a.walk > 0.3) a.facing = Math.sign(nx - a.pos.x) || a.facing;
+    a.pos.x = nx;
+    if (a.def.motion === 'float' || a.def.motion === 'flutter') a.pos.y = lerp(a.pos.y, a.to.y, clamp(dt * 2));
   }
 
   update(ctx: FrameContext, active: boolean) {
@@ -469,11 +621,16 @@ export class HatTrick implements Trick {
       if (this.dragon?.done) {
         this.dragon = null;
         this.phase = 'ready';
-        ctx.fairy({ kind: 'success' });
+        // (Pip's own comforting line follows in the story, unless there was no story to tell)
+        if (!this.story) ctx.fairy({ kind: 'success' });
       }
     }
 
+    this.storyStep(ctx);
+
     // ---- the animals
+    const scared = !!this.story && this.story.calmAt < 0;
+    for (const a of this.animals) a.fear = clamp(a.fear + (scared ? dt * 3 : -dt * 1.2));
     for (const a of this.animals) this.updateAnimal(ctx, a);
     this.animals = this.animals.filter((a) => !(a.state === 'leave' && now - a.t0 > 1.1));
   }
@@ -519,7 +676,8 @@ export class HatTrick implements Trick {
         break;
       }
       case 'idle':
-        this.idle(ctx, a, now, dt, w);
+        if (a.fear > 0.05 && this.story && this.story.calmAt < 0) this.afraid(a, dt);
+        else this.idle(ctx, a, now, dt, w);
         break;
       case 'leave': {
         const k = clamp(e / 1.0);
@@ -784,6 +942,8 @@ export class HatTrick implements Trick {
           break;
       }
     }
+    // trembling with fright
+    if (a.fear > 0.05 && !ctx.reducedMotion) tilt += Math.sin(t * 46) * 0.035 * a.fear;
     if (a.squash > 0 && !ctx.reducedMotion) {
       breathe *= 1 - a.squash * 0.07;
       sx *= 1 + a.squash * 0.05;
@@ -836,6 +996,20 @@ export class HatTrick implements Trick {
       }
     }
     g.restore();
+    // a little "!" over a frightened animal's head
+    if (a.fear > 0.3 && a.state === 'idle') {
+      g.save();
+      g.globalAlpha = clamp((a.fear - 0.3) / 0.3) * fade;
+      g.fillStyle = '#fff6e0';
+      g.strokeStyle = 'rgba(40,20,10,0.8)';
+      g.lineWidth = Math.max(2, H * 0.025);
+      g.font = `700 ${Math.round(Math.max(16, H * 0.28))}px Georgia, serif`;
+      g.textAlign = 'center';
+      const y = a.pos.y - H * 1.08 + Math.sin(now * 12 + a.seed) * H * 0.02;
+      g.strokeText('!', a.pos.x, y);
+      g.fillText('!', a.pos.x, y);
+      g.restore();
+    }
   }
 
   status(ctx: FrameContext): TrickStatus {
@@ -859,12 +1033,15 @@ export class HatTrick implements Trick {
       case 'broken':
         return { ...base, step: 3, text: 'The hat is broken! Swing the wand once more to fix it…', progress: null };
       case 'phoenix':
-        return { ...base, step: 3, text: 'A PHOENIX rises from the hat!', progress: null };
+        return { ...base, step: 3, text: this.story?.charmed ? 'Pip plays a trick: the phoenix becomes a far-away star…' : 'A PHOENIX rises from the hat! The animals are frightened…', progress: null };
       case 'dragon':
-        return { ...base, step: 3, text: 'Here be a DRAGON!', progress: null };
+        return { ...base, step: 3, text: this.story?.charmed ? 'Pip plays a trick: the dragon melts into distant lights…' : 'Here be a DRAGON! The animals run and hide!', progress: null };
     }
-    if (this.swings > FAIL_AFTER + 2) return { ...base, step: 3, done: true, text: 'Bravo! Swing again for more animals — or Reset (R) to replay the whole show', progress: null };
-    if (this.swings === FAIL_AFTER + 2) return { ...base, step: 3, text: 'The hat is rumbling… swing the wand one more time!', progress: null };
+    if (this.story && this.story.calmAt >= 0) return { ...base, step: 3, text: 'Safe again! The animals come out to play', progress: null };
+    const k = this.swings % CYCLE;
+    if (this.swings >= CYCLE && k < FAIL_AFTER) return { ...base, step: 3, done: true, text: 'Keep swinging! The hat’s story starts over in a few swings', progress: null };
+    if (k > FAIL_AFTER + 2) return { ...base, step: 3, done: true, text: 'Bravo! Swing again for more animals — or Reset (R) to replay the whole show', progress: null };
+    if (k === FAIL_AFTER + 2) return { ...base, step: 3, text: 'The hat is rumbling… swing the wand one more time!', progress: null };
     return { ...base, step: 2, text: `Swing the wand quickly to pull an animal out of the hat (${this.animals.length} on stage)`, progress: null };
   }
 }

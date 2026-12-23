@@ -193,6 +193,26 @@ export const MAGIC_LINES = {
     { text: 'A wolf! Listen to it howl at the moon! I am a little scared. Just a little.', mood: 'worried', action: 'surprise', hold: 3.8 },
   ],
   'shadows:butterfly': [{ text: 'Two hands, one butterfly! Look at it flutter across the wall!', mood: 'excited', action: 'celebrate', hold: 3.4 }],
+  'hat:scared-phoenix': [
+    { text: 'Oh no, the little ones are frightened! Huddle up, everyone, stay close to me.', mood: 'worried', action: 'surprise', hold: 3.2 },
+    { text: 'Shh, shh. It is only a very big, very hot bird. Stay together, babies!', mood: 'worried', action: 'surprise', hold: 3.2 },
+  ],
+  'hat:scared-dragon': [
+    { text: 'A DRAGON! Everybody hide! Quick, behind the edges, nobody move!', mood: 'surprised', action: 'surprise', hold: 3 },
+    { text: 'Hide, hide, hide! Dragons cannot see you if you are very, very still.', mood: 'worried', action: 'surprise', hold: 3.2 },
+  ],
+  'hat:trick-phoenix': [
+    { text: 'Time for a little trick of my own. Fly up, fire-bird, and become a star!', mood: 'excited', action: 'point', hold: 3.2 },
+    { text: 'Watch this! Abra-ca-sparkle… go and be the sunset somewhere else!', mood: 'excited', action: 'point', hold: 3.2 },
+  ],
+  'hat:trick-dragon': [
+    { text: 'Hey, big scaly! Look, a shiny light, over there… and POOF! Off you go.', mood: 'sly', action: 'point', hold: 3.2 },
+    { text: 'My best trick: I turn dragons into fireflies. Far, far away fireflies.', mood: 'sly', action: 'point', hold: 3.2 },
+  ],
+  'hat:reassure': [
+    { text: 'All gone! You were so brave. Come out, little ones, it is safe to play now.', mood: 'happy', action: 'celebrate', hold: 3.4 },
+    { text: 'There, there. Nothing scary left, only stars. Who wants to play?', mood: 'happy', action: 'celebrate', hold: 3.2 },
+  ],
   'hat:phoenix-dive': [
     { text: 'IT’S COMING STRAIGHT AT US! GET DOWN!', mood: 'surprised', action: 'surprise', hold: 2.8 },
     { text: 'AAAH! Hot hot hot! Is my hair on fire? Tell me honestly!', mood: 'surprised', action: 'surprise', hold: 3.2 },

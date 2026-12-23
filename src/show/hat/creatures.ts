@@ -148,8 +148,14 @@ const PHOENIX_S = 7.2;
 const DIVE_AT = 2.6;
 const DIVE_S = 1.3;
 
+/** how long Pip's trick takes to turn a creature into distant lights (s) */
+export const CHARM_S = 1.4;
+
 export class Phoenix {
   done = false;
+  /** 1 … 0 while Pip's trick turns it into distant lights (its look is unchanged) */
+  fade = 1;
+  private charmT = -1;
   private t0: number;
   private trail: Vec2[] = [];
   pos: Vec2;
@@ -174,6 +180,16 @@ export class Phoenix {
   /** frees the 3D phoenix (spell change, reset, or when it has flown away) */
   dispose() {
     this.gl.dispose();
+  }
+
+  /** seconds since it came out of the hat */
+  age(now: number) {
+    return (now - this.t0) / 1000;
+  }
+
+  /** Pip's trick: it dissolves into lights over CHARM_S, and is gone */
+  charm(now: number) {
+    if (this.charmT < 0) this.charmT = now;
   }
 
   private path(e: number, w: number, h: number): Vec2 {
@@ -203,7 +219,8 @@ export class Phoenix {
 
   update(ctx: FrameContext) {
     const e = (ctx.t - this.t0) / 1000;
-    if (e > PHOENIX_S) {
+    if (this.charmT >= 0) this.fade = 1 - clamp((ctx.t - this.charmT) / 1000 / CHARM_S);
+    if (e > PHOENIX_S || this.fade <= 0) {
       this.done = true;
       this.dispose();
       return;
@@ -240,7 +257,7 @@ export class Phoenix {
     if (this.trail.length > 34) this.trail.pop();
     if (this.gl.ready) {
       // coming at the camera: it grows huge
-      this.gl.update({ x: p.x, y: p.y, heading: this.heading, size: this.size * 1.6 * (1 + 1.6 * dive), e, t: ctx.t / 1000, dt: ctx.dt, alpha: 1 - clamp((e - (PHOENIX_S - 0.9)) / 0.9) });
+      this.gl.update({ x: p.x, y: p.y, heading: this.heading, size: this.size * 1.6 * (1 + 1.6 * dive), e, t: ctx.t / 1000, dt: ctx.dt, alpha: (1 - clamp((e - (PHOENIX_S - 0.9)) / 0.9)) * this.fade });
       return;
     }
     // fire: from the tail and the wing tips
@@ -271,7 +288,7 @@ export class Phoenix {
       // the 3D bird is on the WebGL layer. Here the room reacts: it dims like a
       // theatre so the fire reads, and the bird's warm light falls around it
       const e = (ctx.t - this.t0) / 1000;
-      const k = clamp(e / 0.8) * (1 - clamp((e - (PHOENIX_S - 1.2)) / 1.2));
+      const k = clamp(e / 0.8) * (1 - clamp((e - (PHOENIX_S - 1.2)) / 1.2)) * this.fade;
       const { w, h } = ctx.view;
       g.save();
       g.globalAlpha = 0.46 * k;
@@ -321,6 +338,9 @@ const SEGS = 26;
 
 export class Dragon {
   done = false;
+  /** 1 … 0 while Pip's trick turns it into distant lights (its look is unchanged) */
+  fade = 1;
+  private charmT = -1;
   private t0: number;
   private hist: Vec2[] = [];
   private head: Vec2;
@@ -346,6 +366,21 @@ export class Dragon {
     this.gl.dispose();
   }
 
+  /** seconds since it came out of the hat */
+  age(now: number) {
+    return (now - this.t0) / 1000;
+  }
+
+  /** where its head is (stage px) */
+  get pos(): Vec2 {
+    return this.head;
+  }
+
+  /** Pip's trick: it dissolves into lights over CHARM_S, and is gone */
+  charm(now: number) {
+    if (this.charmT < 0) this.charmT = now;
+  }
+
   /** is it breathing fire now? */
   private breathing(e: number) {
     return e > 3.6 && e < 5.0;
@@ -367,7 +402,8 @@ export class Dragon {
 
   update(ctx: FrameContext) {
     const e = (ctx.t - this.t0) / 1000;
-    if (e > DRAGON_S) {
+    if (this.charmT >= 0) this.fade = 1 - clamp((ctx.t - this.charmT) / 1000 / CHARM_S);
+    if (e > DRAGON_S || this.fade <= 0) {
       this.done = true;
       this.dispose();
       return;
@@ -481,7 +517,7 @@ export class Dragon {
         jaw: fire ? 0.8 + 0.12 * Math.sin(t * 14) : 0.12 + 0.08 * Math.sin(t * 3),
         t,
         dt: ctx.dt,
-        alpha: clamp(e / 0.35),
+        alpha: clamp(e / 0.35) * this.fade,
       });
       return;
     }
