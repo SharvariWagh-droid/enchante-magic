@@ -891,7 +891,7 @@ export class FairyCompanion {
     g.setLineDash([]);
     g.font = `600 ${this.fontSize(ctx)}px "Cormorant Garamond", Georgia, serif`;
     g.textAlign = 'center';
-    g.fillStyle = 'rgba(16,8,34,0.7)';
+    g.fillStyle = 'rgba(7,16,24,0.72)';
     const tw = g.measureText(m.label).width + 18;
     g.fillRect(m.x - tw / 2, m.y + r + 8, tw, this.fontSize(ctx) + 10);
     g.fillStyle = '#c9fff6';
@@ -949,7 +949,7 @@ export class FairyCompanion {
     g.save();
     g.globalAlpha = fade;
     g.translate(0, (1 - fade) * 6);
-    g.fillStyle = 'rgba(17,8,30,0.88)';
+    g.fillStyle = 'rgba(8,19,28,0.9)';
     g.strokeStyle = 'rgba(201,166,92,0.85)';
     g.lineWidth = 1.5;
     g.beginPath();
@@ -972,7 +972,7 @@ export class FairyCompanion {
     }
     g.fill();
     g.stroke();
-    g.fillStyle = '#ece3cc';
+    g.fillStyle = '#f6eedb';
     g.font = `600 ${fs}px "Cormorant Garamond", Georgia, serif`;
     g.textAlign = 'center';
     g.textBaseline = 'alphabetic';
