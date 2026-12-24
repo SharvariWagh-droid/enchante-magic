@@ -61,7 +61,8 @@ export class Awakening {
         ? new PhoenixFireScene()
         : new Guardian3DScene(new PhoenixFireScene(), { title: 'PYRATHOS', subtitle: 'The Eternal Fire Dragon · awakened', color: '#ffb35a', emergeS: 2.6, holdS: GUARDIAN_HOLD_S }),
     ice: new Guardian3DScene(new IceScene(), { title: 'NIVARA', subtitle: 'The Celestial Ice Guardian · awakened', color: '#9fe6ff', emergeS: 2.2, holdS: GUARDIAN_HOLD_S }),
-    water: new WaterScene(),
+    // NERATHYS in the sunken temple (the painted deep is the fallback without WebGL)
+    water: new Guardian3DScene(new WaterScene(), { title: 'NERATHYS', subtitle: 'The Storm-Tide Dragon · awakened', color: '#7fe0ff', emergeS: 2.4, holdS: GUARDIAN_HOLD_S }),
     nature: new NatureScene(),
     lightning: new Guardian3DScene(new LightningScene(), { title: 'KAELUM', subtitle: 'The Thunderstorm Griffin · awakened', color: '#b9b2ff', emergeS: 1.9, holdS: GUARDIAN_HOLD_S }),
   };

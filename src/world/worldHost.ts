@@ -16,7 +16,7 @@ export type KingdomId = 'fire' | 'ice' | 'water' | 'nature' | 'lightning';
 
 /** the kingdoms that have a 3D world (the rest keep the 2D painted world for now) */
 // (fire is 3D only for PYRATHOS; ?phoenix and ?vorkhal keep their painted scenes)
-export const KINGDOMS_3D: ReadonlySet<KingdomId> = new Set<KingdomId>(fireMode() === 'pyrathos' ? ['nature', 'ice', 'lightning', 'fire'] : ['nature', 'ice', 'lightning']);
+export const KINGDOMS_3D: ReadonlySet<KingdomId> = new Set<KingdomId>(fireMode() === 'pyrathos' ? ['nature', 'ice', 'lightning', 'water', 'fire'] : ['nature', 'ice', 'lightning', 'water']);
 
 export type KingdomPhase = 'idle' | 'tease' | 'surge' | 'cut' | 'split' | 'emerge' | 'flight' | 'after';
 

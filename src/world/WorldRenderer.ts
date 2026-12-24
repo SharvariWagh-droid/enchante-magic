@@ -20,6 +20,7 @@ const LOADERS: Partial<Record<KingdomId, () => Promise<Kingdom>>> = {
   ice: async () => new (await import('./kingdoms/ice/IceKingdom')).IceKingdom(),
   fire: async () => new (await import('./kingdoms/fire/FireKingdom')).FireKingdom(),
   lightning: async () => new (await import('./kingdoms/storm/StormKingdom')).StormKingdom(),
+  water: async () => new (await import('./kingdoms/water/WaterKingdom')).WaterKingdom(),
 };
 
 export class WorldRenderer {

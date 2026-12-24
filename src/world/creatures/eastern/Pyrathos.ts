@@ -36,7 +36,27 @@ export const dragonControl = (): DragonControl => ({ reveal: 0, glow: 0, rear: 0
 
 const REVEAL_AT: [number, number, number] = [0, AXIS_Y, 0.4];
 
+/**
+ * The same Eastern dragon, two guardians: PYRATHOS of the volcano ('fire'), and
+ * NERATHYS of the deep ('sea'): pearl-silver scales with a mother-of-pearl
+ * sheen, translucent aqua fins along her back that glow at their tips, a
+ * silver-white beard, ice-blue slit eyes and a cold sea-light inside her.
+ */
+export type DragonStyle = 'fire' | 'sea';
+
+/** NERATHYS' colours per material channel (linear) */
+const SEA_COLORS: [number, number, number][] = [
+  [0.62, 0.68, 0.74], // pearl-silver scales
+  [0.36, 0.48, 0.58], // brows and spikes: blue-grey horn
+  [0.4, 0.62, 0.72], // tail plates: sea-glass
+  [0.5, 0.56, 0.62], // claws
+  [0.05, 0.08, 0.1], // eye rims
+  [0.25, 0.55, 0.7], // aquamarine
+  [0.86, 0.88, 0.9], // pale horn and teeth
+];
+
 export class Pyrathos {
+  constructor(readonly style: DragonStyle = 'fire') {}
   readonly object = new THREE.Group();
   private body = new THREE.Group();
   private rig: Rig | null = null;
@@ -58,36 +78,53 @@ export class Pyrathos {
   async build(q: KingdomQuality) {
     const defs = dragonBones();
     const B = Object.fromEntries(defs.map((d, i) => [d.name, i])) as Record<string, number>;
-    const coat = new THREE.MeshPhysicalMaterial({
-      vertexColors: true,
-      roughness: 0.38,
-      metalness: 0.45,
-      clearcoat: 0.35,
-      clearcoatRoughness: 0.3,
-      envMapIntensity: 0.55,
-      sheen: 0.1,
-      sheenColor: new THREE.Color(0.8, 0.3, 0.1),
-    });
-    patchCreature(coat, this.u, { key: 'pyrathos-coat', ao: true, breath: true, scales: { axisY: AXIS_Y, size: 0.115 }, tint: [1.4, 0.38, 0.08], revealAt: REVEAL_AT, revealSpan: 7.5 });
+    const sea = this.style === 'sea';
+    const COLORS = sea ? SEA_COLORS : DRAGON_COLORS;
+    const coat = sea
+      ? new THREE.MeshPhysicalMaterial({
+          vertexColors: true,
+          roughness: 0.22,
+          metalness: 0.35,
+          clearcoat: 0.8,
+          clearcoatRoughness: 0.12,
+          envMapIntensity: 1.1,
+          iridescence: 0.75,
+          iridescenceIOR: 1.35,
+          iridescenceThicknessRange: [220, 520],
+          sheen: 0.4,
+          sheenColor: new THREE.Color(0.6, 0.85, 1.0),
+        })
+      : new THREE.MeshPhysicalMaterial({
+          vertexColors: true,
+          roughness: 0.38,
+          metalness: 0.45,
+          clearcoat: 0.35,
+          clearcoatRoughness: 0.3,
+          envMapIntensity: 0.55,
+          sheen: 0.1,
+          sheenColor: new THREE.Color(0.8, 0.3, 0.1),
+        });
+    patchCreature(coat, this.u, { key: sea ? 'nerathys-coat' : 'pyrathos-coat', ao: true, breath: true, scales: { axisY: AXIS_Y, size: 0.115 }, tint: sea ? [0.3, 0.9, 1.4] : [1.4, 0.38, 0.08], revealAt: REVEAL_AT, revealSpan: 7.5 });
     const cell = q.tier >= 2 ? 0.0145 : q.tier === 1 ? 0.018 : 0.023;
-    const rig = await buildRig(defs, dragonPrims(B), DRAGON_LO, DRAGON_HI, cell, DRAGON_COLORS, coat, q.shadows);
+    const rig = await buildRig(defs, dragonPrims(B), DRAGON_LO, DRAGON_HI, cell, COLORS, coat, q.shadows);
     this.rig = rig;
     this.body.add(rig.skin);
     this.disposables.push(rig.skin.geometry, coat);
 
     // ---- the mane of flame: strands that rise like fire and burn toward their tips
     const shells = q.tier >= 2 ? 7 : q.tier === 1 ? 5 : 3;
-    const maneBase = await coarseSkin(rig, DRAGON_LO, DRAGON_HI, cell * 1.8, DRAGON_COLORS, coat, dragonMane);
+    const maneBase = await coarseSkin(rig, DRAGON_LO, DRAGON_HI, cell * 1.8, COLORS, coat, dragonMane);
+    // (NERATHYS: translucent aqua fins that glow toward their tips, like light in deep water)
     const mats = furMaterials(this.u, {
-      key: 'pyrathos-mane',
+      key: sea ? 'nerathys-fins' : 'pyrathos-mane',
       shells,
-      density: 170,
-      root: new THREE.Color(0.015, 0.012, 0.012),
-      tip: new THREE.Color(0.2, 0.025, 0.02),
-      sheen: new THREE.Color(0.5, 0.12, 0.05),
-      droop: 0.35,
-      rim: new THREE.Color(0.12, 0.03, 0.01),
-      emitTip: new THREE.Color(0.12, 0.02, 0.006),
+      density: sea ? 130 : 170,
+      root: sea ? new THREE.Color(0.5, 0.65, 0.75) : new THREE.Color(0.015, 0.012, 0.012),
+      tip: sea ? new THREE.Color(0.75, 1.0, 1.1) : new THREE.Color(0.2, 0.025, 0.02),
+      sheen: sea ? new THREE.Color(0.6, 0.9, 1.0) : new THREE.Color(0.5, 0.12, 0.05),
+      droop: sea ? 0.15 : 0.35,
+      rim: sea ? new THREE.Color(0.3, 0.7, 0.9) : new THREE.Color(0.12, 0.03, 0.01),
+      emitTip: sea ? new THREE.Color(0.08, 0.3, 0.4) : new THREE.Color(0.12, 0.02, 0.006),
       revealAt: REVEAL_AT,
       revealSpan: 7.5,
       wind: this.wind,
@@ -96,16 +133,16 @@ export class Pyrathos {
     this.disposables.push(maneBase.geometry, ...mats);
 
     // ---- the beard: long and white under the chin
-    const beardBase = await coarseSkin(rig, DRAGON_LO, DRAGON_HI, cell * 1.4, DRAGON_COLORS, coat, dragonBeard);
+    const beardBase = await coarseSkin(rig, DRAGON_LO, DRAGON_HI, cell * 1.4, COLORS, coat, dragonBeard);
     const bmats = furMaterials(this.u, {
-      key: 'pyrathos-beard',
+      key: sea ? 'nerathys-beard' : 'pyrathos-beard',
       shells,
       density: 140,
       root: new THREE.Color(0.35, 0.32, 0.3),
       tip: new THREE.Color(0.85, 0.82, 0.78),
       sheen: new THREE.Color(0.9, 0.8, 0.7),
       droop: 1.2,
-      rim: new THREE.Color(0.6, 0.3, 0.15),
+      rim: sea ? new THREE.Color(0.3, 0.6, 0.8) : new THREE.Color(0.6, 0.3, 0.15),
       revealAt: REVEAL_AT,
       revealSpan: 7.5,
       wind: this.wind,
@@ -120,21 +157,33 @@ export class Pyrathos {
       {
         r: 0.05,
         inset: 0.2,
-        iris: {
-          inner: 'rgb(255,245,170)',
-          mid: 'rgb(255,175,30)',
-          outer: 'rgb(210,80,10)',
-          fibre: 'rgba(255,235,150,1)',
-          limbal: 'rgb(60,10,0)',
-          sclera: 'rgb(40,10,5)',
-          pupil: { kind: 'slit', w: 0.12, h: 0.7 },
-          size: 0.5,
-          seed: 51,
-        },
-        glow: new THREE.Color(3, 1.1, 0.15),
-        glowK: 2,
+        iris: sea
+          ? {
+              inner: 'rgb(220,250,255)',
+              mid: 'rgb(90,200,240)',
+              outer: 'rgb(20,90,160)',
+              fibre: 'rgba(200,245,255,1)',
+              limbal: 'rgb(4,20,40)',
+              sclera: 'rgb(10,25,35)',
+              pupil: { kind: 'slit', w: 0.1, h: 0.7 },
+              size: 0.5,
+              seed: 53,
+            }
+          : {
+              inner: 'rgb(255,245,170)',
+              mid: 'rgb(255,175,30)',
+              outer: 'rgb(210,80,10)',
+              fibre: 'rgba(255,235,150,1)',
+              limbal: 'rgb(60,10,0)',
+              sclera: 'rgb(40,10,5)',
+              pupil: { kind: 'slit', w: 0.12, h: 0.7 },
+              size: 0.5,
+              seed: 51,
+            },
+        glow: sea ? new THREE.Color(0.4, 1.6, 2.6) : new THREE.Color(3, 1.1, 0.15),
+        glowK: sea ? 1.4 : 2,
         shape: [1.35, 0.8],
-        lid: new THREE.Color(0.12, 0.02, 0.015),
+        lid: sea ? new THREE.Color(0.25, 0.3, 0.35) : new THREE.Color(0.12, 0.02, 0.015),
         open: 0.85,
       },
       [1, -1].map((sx) => ({
@@ -147,7 +196,7 @@ export class Pyrathos {
     this.disposables.push(this.eyes);
 
     // ---- whiskers: two long barbels from the snout and two from the chin
-    const wMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.6, 0.55, 0.48), roughness: 0.5, metalness: 0.1 });
+    const wMat = new THREE.MeshStandardMaterial({ color: sea ? new THREE.Color(0.75, 0.85, 0.9) : new THREE.Color(0.6, 0.55, 0.48), roughness: 0.5, metalness: 0.1 });
     for (const [x, y, z, dx, dy, len, r] of [
       [0.08, 0.08, 0.72, 1, 0.1, 1.5, 0.008],
       [-0.08, 0.08, 0.72, -1, 0.1, 1.5, 0.008],
@@ -177,7 +226,7 @@ export class Pyrathos {
     this.disposables.push(wMat);
 
     // the fire inside the mouth (seen between the teeth)
-    const mouthMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 0.9, 0.15), toneMapped: false });
+    const mouthMat = new THREE.MeshBasicMaterial({ color: sea ? new THREE.Color(0.3, 1.6, 2.4) : new THREE.Color(3, 0.9, 0.15), toneMapped: false });
     const mouthGeo = new THREE.SphereGeometry(1, 12, 8);
     const glowIn = new THREE.Mesh(mouthGeo, mouthMat);
     glowIn.scale.set(0.06, 0.035, 0.22);
@@ -185,6 +234,7 @@ export class Pyrathos {
     head.add(glowIn);
     this.disposables.push(mouthGeo, mouthMat);
 
+    if (sea) this.light.color.setRGB(0.45, 0.85, 1);
     this.light.position.set(0, AXIS_Y + 0.3, -0.6);
     this.body.add(this.light);
     this.object.add(this.body);
