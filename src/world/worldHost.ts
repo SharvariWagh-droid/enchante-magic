@@ -93,7 +93,8 @@ export function guardianKind(): 'alicorn' | 'reindeer' | 'aurelia' | 'sylvan' {
   if (alicornEnabled()) return 'alicorn';
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
   if (q?.has('reindeer')) return 'reindeer';
-  // the earlier guardian (white deer, golden antlers, fairy wings) is still here with ?aurelia
-  if (q?.has('aurelia')) return 'aurelia';
-  return 'sylvan';
+  // AURELIA (white deer, golden antlers hung with blossoms and crystals, fairy wings)
+  // is the forest's guardian; SYLVARA, the moss-crowned red deer, with ?sylvara
+  if (q?.has('sylvara') || q?.has('sylvan')) return 'sylvan';
+  return 'aurelia';
 }

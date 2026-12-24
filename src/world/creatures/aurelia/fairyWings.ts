@@ -45,9 +45,9 @@ void main() {
   // golden veins radiating from the root, gently curving
   float a = atan(p.y, p.x) + 0.18 * sin(r * 5.5 + uSeed);
   float rad = abs(fract(a * 3.4) - 0.5) * r;
-  float veins = 1. - smoothstep(0.004, 0.011, rad);
+  float veins = 1. - smoothstep(0.002, 0.007, rad);
   // a lace of small cells between them (voronoi edges)
-  vec2 q = p * 13.;
+  vec2 q = p * 17.;
   vec2 iq = floor(q);
   float f1 = 9., f2 = 9.;
   vec2 cell = vec2(0.);
@@ -57,18 +57,21 @@ void main() {
     float d = length(g + o - fract(q));
     if (d < f1) { f2 = f1; f1 = d; cell = iq + g; } else if (d < f2) f2 = d;
   }
-  float lace = 1. - smoothstep(0.03, 0.08, f2 - f1);
+  float lace = 1. - smoothstep(0.012, 0.04, f2 - f1);
   lace *= smoothstep(0.12, 0.3, r);
-  float v = max(veins, lace * 0.6);
+  // (fine, faint lace: a film with a whisper of veining, not a net)
+  float v = max(veins, lace * 0.32);
   // the film: iridescent, clearer face-on, brighter at grazing angles
   float fres = pow(1. - abs(dot(normalize(vN), normalize(vV))), 2.);
   float h = fres * 1.4 + r * 0.9 + uTime * 0.04 + uSeed;
   vec3 film = 0.62 + 0.38 * cos(6.2832 * (h + vec3(0.0, 0.33, 0.67)));
-  film = mix(film, vec3(1.0, 0.93, 0.85), 0.45);
+  film = mix(film, vec3(1.0, 0.93, 0.88), 0.3);
   float tw = step(0.93, h2(cell + floor(uTime * 2.)).x) * (1. - smoothstep(0., 0.2, f1));
   vec3 gold = vec3(1.0, 0.78, 0.38);
-  vec3 col = film * (0.5 + 0.7 * fres) + gold * v * (1.2 + 2.2 * uGlow) + vec3(1.0, 0.95, 0.85) * tw * 1.5;
-  float alpha = 0.1 + 0.3 * fres + v * 0.75 + tw * 0.6;
+  // a soft light held in the film, brightest near the body
+  vec3 col = film * (0.55 + 0.8 * fres) + vec3(1.0, 0.86, 0.95) * 0.22 * (1. - r) * (0.6 + uGlow)
+    + gold * v * (1.0 + 1.8 * uGlow) + vec3(1.0, 0.95, 0.85) * tw * 1.5;
+  float alpha = 0.2 + 0.38 * fres + v * 0.5 + tw * 0.6;
   // fades in with her (the dissolve), and softly toward the root
   alpha *= smoothstep(0.0, 0.08, r) * clamp(uReveal * 1.6 - 0.4, 0., 1.);
   gl_FragColor = vec4(col, clamp(alpha, 0., 1.));

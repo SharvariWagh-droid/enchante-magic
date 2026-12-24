@@ -51,11 +51,13 @@ const hollow = (a: V3, r: number, bone: BoneName, k = 0.015): Prim => ({
 const mirror = (p: V3): V3 => [-p[0], p[1], p[2]];
 
 /** a cloven hoof: two broad toes and a dewclaw behind */
-function hoof(x: number, fet: V3, cor: V3, ground: V3, bone: BoneName): Prim[] {
-  const toe = (dx: number): Prim[] => [rc([cor[0] + dx, cor[1], cor[2]], [ground[0] + dx * 1.5, ground[1], ground[2]], 0.026, 0.034, bone, 0.01, { mat: 1, soft: 0.03 })];
+function hoof(x: number, fet: V3, cor: V3, ground: V3, bone: BoneName, slim = false): Prim[] {
+  // (a doe's hooves are small and neat; her fetlock no wider than the leg above it)
+  const t = slim ? 0.78 : 1;
+  const toe = (dx: number): Prim[] => [rc([cor[0] + dx * t, cor[1], cor[2]], [ground[0] + dx * 1.5 * t, ground[1], ground[2]], 0.026 * t, 0.034 * t, bone, 0.01, { mat: 1, soft: 0.03 })];
   return [
-    sph(fet, 0.032, bone, 0.03, { soft: 0.05, mat: 5 }),
-    rc(fet, cor, 0.028, 0.032, bone, 0.03, { soft: 0.05, mat: 5 }),
+    sph(fet, slim ? 0.023 : 0.032, bone, slim ? 0.02 : 0.03, { soft: 0.05, mat: 5 }),
+    rc(fet, cor, slim ? 0.021 : 0.028, slim ? 0.025 : 0.032, bone, slim ? 0.02 : 0.03, { soft: 0.05, mat: 5 }),
     ...toe(0.019 * Math.sign(x || 1)),
     ...toe(-0.019 * Math.sign(x || 1)),
     sph([fet[0], fet[1] - 0.03, fet[2] - 0.045 * Math.sign(cor[2] - fet[2] || 1)], 0.014, bone, 0.01, { mat: 1 }),
@@ -69,7 +71,8 @@ function frontLeg(s: 1 | -1, slim = false): Prim[] {
   const fa = `forearm${L}` as BoneName;
   const cn = `cannonF${L}` as BoneName;
   const pa = `pasternF${L}` as BoneName;
-  const elbow: V3 = [x(0.17), 0.95, 0.42];
+  // (a doe's elbow tucks in against her ribs)
+  const elbow: V3 = slim ? [x(0.15), 0.99, 0.43] : [x(0.17), 0.95, 0.42];
   const knee: V3 = [x(0.16), 0.53, 0.47];
   const fet: V3 = [x(0.16), 0.18, 0.48];
   const cor: V3 = [x(0.16), 0.07, 0.53];
@@ -78,15 +81,16 @@ function frontLeg(s: 1 | -1, slim = false): Prim[] {
     el([x(slim ? 0.16 : 0.18), 1.08, 0.5], slim ? [0.058, 0.095, 0.09] : [0.075, 0.115, 0.105], [0, -0.7, -0.7], sh, slim ? 0.06 : 0.08, {
       soft: 0.1,
     }),
-    rc(elbow, knee, slim ? 0.062 : 0.07, slim ? 0.026 : 0.035, fa, slim ? 0.035 : 0.05, { soft: 0.07 }),
-    el([x(0.172), 0.84, 0.455], slim ? [0.048, 0.12, 0.052] : [0.06, 0.12, 0.065], [0, -1, 0.1], fa, slim ? 0.04 : 0.05, {
+    rc(elbow, knee, slim ? 0.052 : 0.07, slim ? 0.026 : 0.035, fa, slim ? 0.035 : 0.05, { soft: 0.07 }),
+    // (slim: muscles stay within their own bone, or a bent leg tears them apart)
+    el([x(0.172), 0.84, 0.455], slim ? [0.044, 0.12, 0.05] : [0.06, 0.12, 0.065], [0, -1, 0.1], fa, slim ? 0.04 : 0.05, {
       soft: 0.07,
     }),
     // (a smooth union adds volume where it blends: slim joints keep a tight blend)
     sph(knee, slim ? 0.025 : 0.034, cn, slim ? 0.02 : 0.03, { soft: 0.05, mat: 5 }),
-    rc(knee, fet, slim ? 0.024 : 0.026, slim ? 0.019 : 0.024, cn, slim ? 0.02 : 0.03, { soft: 0.05, mat: 5 }),
+    rc(knee, fet, slim ? 0.025 : 0.026, slim ? 0.02 : 0.024, cn, slim ? 0.02 : 0.03, { soft: 0.05, mat: 5 }),
     rc([x(0.16), 0.49, 0.445], [x(0.16), 0.22, 0.455], 0.016, 0.018, cn, 0.025, { soft: 0.05, mat: 5 }),
-    ...hoof(x(1), fet, cor, [x(0.16), 0.008, 0.575], pa),
+    ...hoof(x(1), fet, cor, [x(0.16), 0.008, 0.575], pa, slim),
   ];
 }
 
@@ -102,15 +106,16 @@ function hindLeg(s: 1 | -1, slim = false): Prim[] {
   const fet: V3 = [x(0.16), 0.19, -0.72];
   const cor: V3 = [x(0.16), 0.07, -0.67];
   return [
-    el([x(0.165), 1.15, -0.6], slim ? [0.08, 0.22, 0.2] : [0.092, 0.24, 0.215], [0, -0.9, 0.2], th, slim ? 0.08 : 0.1, {
+    // (slim: the haunch melts into the rump instead of standing out as a ball)
+    el([x(slim ? 0.15 : 0.165), slim ? 1.17 : 1.15, -0.6], slim ? [0.075, 0.21, 0.17] : [0.092, 0.24, 0.215], [0, -0.9, 0.2], th, slim ? 0.14 : 0.1, {
       soft: 0.14,
     }),
     rc(stifle, hock, slim ? 0.064 : 0.07, slim ? 0.028 : 0.036, tb, slim ? 0.045 : 0.06, { soft: 0.08 }),
-    el([x(0.19), 0.82, -0.6], slim ? [0.044, 0.13, 0.064] : [0.05, 0.13, 0.075], norm([0, -0.42, -0.4]), tb, slim ? 0.045 : 0.05, { soft: 0.07 }),
+    el([x(0.19), 0.82, -0.6], slim ? [0.04, 0.13, 0.058] : [0.05, 0.13, 0.075], norm([0, -0.42, -0.4]), tb, slim ? 0.045 : 0.05, { soft: 0.07 }),
     sph(hock, slim ? 0.027 : 0.036, cn, slim ? 0.02 : 0.03, { soft: 0.05, mat: 5 }),
-    rc(hock, fet, slim ? 0.025 : 0.03, slim ? 0.02 : 0.025, cn, slim ? 0.02 : 0.03, { soft: 0.05, mat: 5 }),
+    rc(hock, fet, slim ? 0.026 : 0.03, slim ? 0.021 : 0.025, cn, slim ? 0.02 : 0.03, { soft: 0.05, mat: 5 }),
     rc([x(0.16), 0.52, -0.83], [x(0.16), 0.23, -0.75], 0.017, 0.018, cn, 0.025, { soft: 0.05, mat: 5 }),
-    ...hoof(x(1), fet, cor, [x(0.16), 0.008, -0.63], pa),
+    ...hoof(x(1), fet, cor, [x(0.16), 0.008, -0.63], pa, slim),
   ];
 }
 
@@ -200,7 +205,7 @@ export function reindeerPrims(style: 'reindeer' | 'aurelia' = 'reindeer'): Prim[
 
     // ---- head: a broad brow tapering to a soft, hairy muzzle
     el(hp(0.07, 0.0), aur ? [0.112, 0.1, 0.118] : [0.105, 0.095, 0.11], H, 'head', 0.05, { soft: 0.08 }),
-    el(hp(0.14, -0.06), aur ? [0.078, 0.074, 0.1] : [0.07, 0.07, 0.095], H, 'head', 0.06, { soft: 0.08 }),
+    el(hp(0.14, -0.06), aur ? [0.07, 0.062, 0.09] : [0.07, 0.07, 0.095], H, 'head', 0.06, { soft: 0.08 }),
     el(hp(0.27 * m, -0.025), aur ? [0.046, 0.054, 0.15] : [0.062, 0.066, 0.14], H, 'head', 0.06, { soft: 0.07 }),
     el(hp(0.39 * m, -0.035), aur ? [0.035, 0.043, 0.062] : [0.054, 0.06, 0.07], H, 'head', 0.05, {
       mat: 2,
@@ -214,7 +219,7 @@ export function reindeerPrims(style: 'reindeer' | 'aurelia' = 'reindeer'): Prim[
       mat: 2,
       soft: 0.05,
     }),
-    rc(hp(aur ? 0.13 : 0.1, aur ? -0.11 : -0.15), hp(0.36 * m, aur ? -0.075 : -0.08), aur ? 0.03 : 0.034, aur ? 0.017 : 0.024, 'head', 0.05, {
+    rc(hp(aur ? 0.13 : 0.1, aur ? -0.11 : -0.15), hp(0.36 * m, aur ? -0.075 : -0.08), aur ? 0.024 : 0.034, aur ? 0.014 : 0.024, 'head', 0.05, {
       soft: 0.06,
     }),
     // brows over the big eyes

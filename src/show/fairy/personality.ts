@@ -56,7 +56,7 @@ export type AwakenElement = 'fire' | 'ice' | 'water' | 'nature' | 'lightning';
 /** the moments of the Pocket-Sized Universe */
 export type UniverseBeat = 'galaxy' | 'chant' | 'scene' | 'home' | 'dropped';
 import { fireMode } from '../awakening/fireChoice';
-import { kingdomStatus } from '../../world/worldHost';
+import { guardianKind, kingdomStatus } from '../../world/worldHost';
 import type { PrankBeat } from './PipPrank';
 
 /** the moments of the Magical Mirror */
@@ -87,6 +87,12 @@ const PYRATHOS_LINES: Partial<Record<AwakenBeat, string>> = {
   surge: 'The ground is shaking… that is not a good sign.',
   emerge: 'Pyrathos. The eternal fire dragon. It is older than the mountains.',
   after: 'Pyrathos is guarding you now. Just, please, never make it angry.',
+};
+
+/** AURELIA, the golden-crowned guardian (the default forest guardian) */
+const AURELIA_LINES: Partial<Record<AwakenBeat, string>> = {
+  emerge: 'Aurelia. The golden-crowned guardian. Flowers grow wherever she steps.',
+  after: 'Aurelia bowed to you. The forest only bows to friends. Wear it well.',
 };
 
 const AWAKEN_LINES: Record<AwakenElement, Partial<Record<AwakenBeat, string>>> = {
@@ -635,7 +641,7 @@ export const POOLS: Record<FairyCueKind, Pool> = {
     if (a.beat === 'hint') return [{ text: `Go on! ${AWAKEN_HINT[a.element]}. I promise nothing terrible will happen!`, mood: 'sly', action: 'point', hold: 5.5 }];
     const fs3 = kingdomStatus('fire');
     const fm = fireMode() === 'pyrathos' && fs3 !== 'ready' && fs3 !== 'loading' ? 'phoenix' : fireMode();
-    const text = (a.element === 'fire' && fm === 'pyrathos' && PYRATHOS_LINES[a.beat]) || (a.element === 'fire' && fm !== 'vorkhal' && PHOENIX_LINES[a.beat]) || AWAKEN_LINES[a.element][a.beat];
+    const text = (a.element === 'fire' && fm === 'pyrathos' && PYRATHOS_LINES[a.beat]) || (a.element === 'fire' && fm !== 'vorkhal' && PHOENIX_LINES[a.beat]) || (a.element === 'nature' && guardianKind() === 'aurelia' && AURELIA_LINES[a.beat]) || AWAKEN_LINES[a.element][a.beat];
     if (!text) return [];
     const mood: FairyMood = a.beat === 'after' ? 'excited' : a.beat === 'surge' ? 'worried' : 'surprised';
     const action = a.beat === 'after' ? 'celebrate' : a.beat === 'surge' ? undefined : 'surprise';

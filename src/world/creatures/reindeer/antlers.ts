@@ -93,7 +93,7 @@ export function antlerGeometry(s: 1 | -1, style: 'reindeer' | 'aurelia' | 'sylva
   const tips = [beam[beam.length - 1], X(0.03, 0.14, 0.25), X(0.21, 0.39, 0.17), X(0.37, 0.7, -0.26), X(0.45, 0.9, -0.05), X(0.41, 1.02, 0.1), X(0.31, 1.05, 0.24)].map((p) => new THREE.Vector3(...p));
   for (const e of extra) tips.push(new THREE.Vector3(...e[e.length - 1]));
   /** where crystals hang from (AURELIA) */
-  const pendants = aur ? [X(0.17, 0.28, -0.15), X(0.28, 0.6, -0.08), X(0.36, 0.62, -0.3), X(0.4, 0.78, 0.04), X(0.29, 0.86, 0.13), X(0.21, 0.39, 0.17)].map((p) => new THREE.Vector3(...p)) : [];
+  const pendants = aur ? [X(0.17, 0.28, -0.15), X(0.28, 0.6, -0.08), X(0.36, 0.62, -0.3), X(0.4, 0.78, 0.04), X(0.29, 0.86, 0.13), X(0.21, 0.39, 0.17), X(0.45, 0.9, -0.05), X(0.5, 0.86, 0.06), X(0.26, 0.5, -0.12), X(0.38, 0.8, -0.04)].map((p) => new THREE.Vector3(...p)) : [];
   if (aur) {
     // a little larger, in proportion to her long neck
     const k = 1.22;
@@ -135,9 +135,9 @@ function foliageGeometry(branches: [number, number, number][][], s: number, aur 
   branches.forEach((pts, bi) => {
     const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
     const main = bi === branches.length - 4; // the beam
-    const n = syl ? (main ? 9 : 4) : aur ? (main ? 4 : 1) : bi === 0 ? 9 : 4;
+    const n = syl ? (main ? 9 : 4) : aur ? (main ? 7 : 3) : bi === 0 ? 9 : 4;
     for (let i = 0; i < n; i++) {
-      const u = main || !aur || syl ? (bi === 0 || main ? 0.12 + (i / n) * 0.8 : 0.15 + (i / n) * 0.7) : 0.4;
+      const u = main || !aur || syl ? (bi === 0 || main ? 0.12 + (i / n) * 0.8 : 0.15 + (i / n) * 0.7) : 0.25 + (i / n) * 0.6;
       const p = curve.getPointAt(u);
       // a leaf: a pointed oval on a short stalk, tilted out from the antler
       const leaf = new THREE.SphereGeometry(1, 8, 5);
@@ -150,7 +150,8 @@ function foliageGeometry(branches: [number, number, number][][], s: number, aur 
       parts.push(colour(leaf.toNonIndexed(), leafCols[Math.floor(rnd() * 3)]));
     }
     // blossoms: clusters of five petals around a gold heart, near the end of each branch
-    const blooms = aur ? (main ? 6 : 3) : bi === 0 ? 3 : 1;
+    // AURELIA's antlers are laden with blossom, like a fruit tree in spring
+    const blooms = aur ? (main ? 11 : 6) : bi === 0 ? 3 : 1;
     for (let k = 0; k < blooms; k++) {
       const u = aur ? 0.25 + (k / blooms) * 0.7 + rnd() * 0.05 : bi === 0 ? 0.35 + k * 0.25 : 0.55 + rnd() * 0.2;
       const p = curve.getPointAt(u);
