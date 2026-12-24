@@ -281,7 +281,7 @@ export class Alicorn {
     this.skeleton = new THREE.Skeleton(this.bones);
     skin.bind(this.skeleton, new THREE.Matrix4());
     this.body.add(skin);
-    if (syl && q.tier >= 1) await this.buildFur(field, q, cell, coat, skin);
+    if ((syl || aur) && q.tier >= 1) await this.buildFur(field, q, cell, coat, skin);
     this.disposables.push(geo, coat);
 
     const head = this.bones[B.head];
@@ -292,28 +292,41 @@ export class Alicorn {
     else this.buildHairAndHorn(field, q, head, headAt);
 
     // ---- eyes and lids
-    if (syl) {
-      // the forest god's eyes: emerald irises flecked with gold round a real
-      // pupil, a wet cornea with a catchlight, dark lashes and blinking lids
+    if (syl || aur) {
+      // the forest god's eyes: a real iris round a pupil, a wet cornea with a
+      // catchlight, dark lashes and blinking lids. SYLVARA's are emerald flecked
+      // with gold; AURELIA's warm amber, lit from within by soft gold.
       this.living = new LivingEyes(
         {
           r: 0.02,
           inset: 0.6,
-          iris: {
-            inner: 'rgb(235,200,90)',
-            mid: 'rgb(70,170,80)',
-            outer: 'rgb(20,95,55)',
-            fibre: 'rgba(250,225,130,1)',
-            limbal: 'rgb(8,30,18)',
-            sclera: 'rgb(40,28,20)',
-            pupil: { kind: 'round', r: 0.34 },
-            size: 0.47,
-            seed: 7,
-          },
-          glow: new THREE.Color(0.55, 1.1, 0.35),
-          glowK: 0.6,
+          iris: aur
+            ? {
+                inner: 'rgb(250,215,120)',
+                mid: 'rgb(214,128,40)',
+                outer: 'rgb(120,58,18)',
+                fibre: 'rgba(255,230,150,1)',
+                limbal: 'rgb(40,18,6)',
+                sclera: 'rgb(48,32,22)',
+                pupil: { kind: 'round', r: 0.36 },
+                size: 0.5,
+                seed: 11,
+              }
+            : {
+                inner: 'rgb(235,200,90)',
+                mid: 'rgb(70,170,80)',
+                outer: 'rgb(20,95,55)',
+                fibre: 'rgba(250,225,130,1)',
+                limbal: 'rgb(8,30,18)',
+                sclera: 'rgb(40,28,20)',
+                pupil: { kind: 'round', r: 0.34 },
+                size: 0.47,
+                seed: 7,
+              },
+          glow: aur ? new THREE.Color(1.1, 0.7, 0.25) : new THREE.Color(0.55, 1.1, 0.35),
+          glowK: aur ? 0.45 : 0.6,
           shape: [1.2, 0.86],
-          lid: new THREE.Color(0.11, 0.065, 0.035),
+          lid: aur ? new THREE.Color(0.3, 0.22, 0.16) : new THREE.Color(0.11, 0.065, 0.035),
           open: 0.95,
         },
         [1, -1].map((sx) => {
@@ -359,7 +372,7 @@ export class Alicorn {
           sheen: 0.6,
           sheenColor: new THREE.Color(0.7, 0.7, 0.95),
         });
-    for (const sx of syl ? [] : [1, -1]) {
+    for (const sx of syl || aur ? [] : [1, -1]) {
       const g = new THREE.Group();
       const at = v3(deer ? R_EYE : EYE);
       at.x *= sx;
@@ -497,7 +510,8 @@ export class Alicorn {
           metalness: 0.9,
           roughness: 0.22,
           emissive: new THREE.Color(1.0, 0.55, 0.12),
-          emissiveIntensity: 0.45,
+          // a warm inner light, not a glare: the gold keeps its polish up close
+          emissiveIntensity: 0.2,
           clearcoat: 0.6,
           clearcoatRoughness: 0.2,
         })
@@ -520,7 +534,7 @@ export class Alicorn {
       patchCreature(mk, this.u, {
         key: `antler${sx}`,
         revealOff: base,
-        inner: syl ? 0.08 : aur ? 0.2 : 0.25,
+        inner: syl ? 0.08 : aur ? 0.1 : 0.25,
         tint: syl ? SUN : SPRING,
         veins: aur || syl ? undefined : 0.9,
         moss: syl,
@@ -608,7 +622,8 @@ export class Alicorn {
    * Medium and High quality; Low keeps the painted grain of the smooth coat.
    */
   private async buildFur(field: BodyField, q: KingdomQuality, cell: number, coat: THREE.Material, base: THREE.SkinnedMesh) {
-    const m = await meshBody(field, R_LO, R_HI, cell * 1.7, S_COLORS);
+    const aur = this.kind === 'aurelia';
+    const m = await meshBody(field, R_LO, R_HI, cell * 1.7, aur ? A_COLORS : S_COLORS);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(m.position, 3));
     geo.setAttribute('normal', new THREE.BufferAttribute(m.normal, 3));
@@ -623,7 +638,10 @@ export class Alicorn {
       const z = m.position[i * 3 + 2];
       // throat ruff, body, legs, hooves (none), face
       const throat = Math.exp(-(((y - 1.45) / 0.25) ** 2) - (((z - 0.75) / 0.2) ** 2));
-      fur[i] = y < 0.1 ? 0 : y < 0.75 ? 0.004 : z > 0.95 && y > 1.6 ? 0.0035 : 0.008 + 0.012 * throat;
+      fur[i] = aur
+        ? // AURELIA: a soft long coat, a flowing ruff down the throat and breast
+          y < 0.1 ? 0 : y < 0.75 ? 0.005 : z > 0.95 && y > 1.6 ? 0.004 : 0.011 + 0.026 * throat
+        : y < 0.1 ? 0 : y < 0.75 ? 0.004 : z > 0.95 && y > 1.6 ? 0.0035 : 0.008 + 0.012 * throat;
     }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     geo.setAttribute('aFur', new THREE.BufferAttribute(fur, 1));
@@ -633,14 +651,15 @@ export class Alicorn {
     const furBase = new THREE.SkinnedMesh(geo, coat);
     furBase.bind(base.skeleton, base.bindMatrix);
     const mats = furMaterials(this.u, {
-      key: 'sylvara',
-      shells: q.tier >= 2 ? 5 : 3,
-      density: 420,
-      root: new THREE.Color(0.62, 0.55, 0.5),
-      tip: new THREE.Color(1.12, 1.05, 0.92),
-      sheen: new THREE.Color(1.0, 0.7, 0.35),
-      droop: 0.5,
-      rim: new THREE.Color(0.7, 0.9, 0.35),
+      key: aur ? 'aurelia' : 'sylvara',
+      shells: q.tier >= 2 ? (aur ? 6 : 5) : 3,
+      density: aur ? 480 : 420,
+      // AURELIA: ivory fur with cool roots and sun-gold tips, a warm golden rim
+      root: aur ? new THREE.Color(0.7, 0.66, 0.66) : new THREE.Color(0.62, 0.55, 0.5),
+      tip: aur ? new THREE.Color(1.1, 1.06, 0.98) : new THREE.Color(1.12, 1.05, 0.92),
+      sheen: aur ? new THREE.Color(1.0, 0.8, 0.45) : new THREE.Color(1.0, 0.7, 0.35),
+      droop: aur ? 0.6 : 0.5,
+      rim: aur ? new THREE.Color(1.0, 0.82, 0.45) : new THREE.Color(0.7, 0.9, 0.35),
       revealAt: [0, 2.05, 1.2],
       revealSpan: 3.1,
     });

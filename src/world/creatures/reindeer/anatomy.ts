@@ -78,12 +78,13 @@ function frontLeg(s: 1 | -1, slim = false): Prim[] {
     el([x(slim ? 0.16 : 0.18), 1.08, 0.5], slim ? [0.058, 0.095, 0.09] : [0.075, 0.115, 0.105], [0, -0.7, -0.7], sh, slim ? 0.06 : 0.08, {
       soft: 0.1,
     }),
-    rc(elbow, knee, 0.07, 0.035, fa, 0.05, { soft: 0.07 }),
-    el([x(0.172), 0.84, 0.455], [0.06, 0.12, 0.065], [0, -1, 0.1], fa, 0.05, {
+    rc(elbow, knee, slim ? 0.062 : 0.07, slim ? 0.026 : 0.035, fa, slim ? 0.035 : 0.05, { soft: 0.07 }),
+    el([x(0.172), 0.84, 0.455], slim ? [0.048, 0.12, 0.052] : [0.06, 0.12, 0.065], [0, -1, 0.1], fa, slim ? 0.04 : 0.05, {
       soft: 0.07,
     }),
-    sph(knee, 0.034, cn, 0.03, { soft: 0.05, mat: 5 }),
-    rc(knee, fet, 0.026, 0.024, cn, 0.03, { soft: 0.05, mat: 5 }),
+    // (a smooth union adds volume where it blends: slim joints keep a tight blend)
+    sph(knee, slim ? 0.025 : 0.034, cn, slim ? 0.02 : 0.03, { soft: 0.05, mat: 5 }),
+    rc(knee, fet, slim ? 0.024 : 0.026, slim ? 0.019 : 0.024, cn, slim ? 0.02 : 0.03, { soft: 0.05, mat: 5 }),
     rc([x(0.16), 0.49, 0.445], [x(0.16), 0.22, 0.455], 0.016, 0.018, cn, 0.025, { soft: 0.05, mat: 5 }),
     ...hoof(x(1), fet, cor, [x(0.16), 0.008, 0.575], pa),
   ];
@@ -104,10 +105,10 @@ function hindLeg(s: 1 | -1, slim = false): Prim[] {
     el([x(0.165), 1.15, -0.6], slim ? [0.08, 0.22, 0.2] : [0.092, 0.24, 0.215], [0, -0.9, 0.2], th, slim ? 0.08 : 0.1, {
       soft: 0.14,
     }),
-    rc(stifle, hock, 0.07, 0.036, tb, 0.06, { soft: 0.08 }),
-    el([x(0.19), 0.82, -0.6], [0.05, 0.13, 0.075], norm([0, -0.42, -0.4]), tb, 0.05, { soft: 0.07 }),
-    sph(hock, 0.036, cn, 0.03, { soft: 0.05, mat: 5 }),
-    rc(hock, fet, 0.03, 0.025, cn, 0.03, { soft: 0.05, mat: 5 }),
+    rc(stifle, hock, slim ? 0.064 : 0.07, slim ? 0.028 : 0.036, tb, slim ? 0.045 : 0.06, { soft: 0.08 }),
+    el([x(0.19), 0.82, -0.6], slim ? [0.044, 0.13, 0.064] : [0.05, 0.13, 0.075], norm([0, -0.42, -0.4]), tb, slim ? 0.045 : 0.05, { soft: 0.07 }),
+    sph(hock, slim ? 0.027 : 0.036, cn, slim ? 0.02 : 0.03, { soft: 0.05, mat: 5 }),
+    rc(hock, fet, slim ? 0.025 : 0.03, slim ? 0.02 : 0.025, cn, slim ? 0.02 : 0.03, { soft: 0.05, mat: 5 }),
     rc([x(0.16), 0.52, -0.83], [x(0.16), 0.23, -0.75], 0.017, 0.018, cn, 0.025, { soft: 0.05, mat: 5 }),
     ...hoof(x(1), fet, cor, [x(0.16), 0.008, -0.63], pa),
   ];
@@ -118,7 +119,7 @@ export function reindeerPrims(style: 'reindeer' | 'aurelia' = 'reindeer'): Prim[
   /** AURELIA: no hanging ruff (a smooth, slender neck), bigger ears, a finer muzzle, deeper-set eyes */
   const ruff = (p: Prim): Prim[] => (aur ? [] : [p]);
   /** AURELIA's face is shorter: a doe's fine, pointed muzzle */
-  const m = aur ? 0.86 : 1;
+  const m = aur ? 0.74 : 1;
   const H = norm([0, -0.6, 0.8]);
   const EYE = R_EYE;
   return [
@@ -167,16 +168,16 @@ export function reindeerPrims(style: 'reindeer' | 'aurelia' = 'reindeer'): Prim[
     }),
 
     // ---- neck: thick and muscular, carried high (AURELIA's: long and slender)
-    el([0, 1.46, 0.62], aur ? [0.088, 0.15, 0.17] : [0.145, 0.26, 0.16], [0, 0.62, 0.78], 'neck1', aur ? 0.11 : 0.1, {
+    el([0, 1.46, 0.62], aur ? [0.118, 0.19, 0.18] : [0.145, 0.26, 0.16], [0, 0.62, 0.78], 'neck1', aur ? 0.13 : 0.1, {
       soft: 0.14,
     }),
-    el([0, 1.67, 0.77], aur ? [0.066, 0.115, 0.14] : [0.105, 0.22, 0.125], [0, 0.8, 0.6], 'neck1', aur ? 0.1 : 0.09, {
+    el([0, 1.67, 0.77], aur ? [0.09, 0.15, 0.15] : [0.105, 0.22, 0.125], [0, 0.8, 0.6], 'neck1', aur ? 0.12 : 0.09, {
       soft: 0.12,
     }),
-    el([0, 1.88, 0.92], aur ? [0.058, 0.095, 0.11] : [0.088, 0.18, 0.1], [0, 0.82, 0.57], 'neck2', aur ? 0.09 : 0.08, {
+    el([0, 1.88, 0.92], aur ? [0.074, 0.12, 0.12] : [0.088, 0.18, 0.1], [0, 0.82, 0.57], 'neck2', aur ? 0.1 : 0.08, {
       soft: 0.12,
     }),
-    rc([0, 1.58, 0.56], [0, 2.06, 0.99], aur ? 0.055 : 0.07, aur ? 0.042 : 0.05, 'neck2', aur ? 0.09 : 0.08, {
+    rc([0, 1.58, 0.56], [0, 2.06, 0.99], aur ? 0.072 : 0.07, aur ? 0.052 : 0.05, 'neck2', aur ? 0.09 : 0.08, {
       soft: 0.1,
     }),
     // the ruff: long cream hair hanging under the throat and down the chest
@@ -198,27 +199,27 @@ export function reindeerPrims(style: 'reindeer' | 'aurelia' = 'reindeer'): Prim[
     })),
 
     // ---- head: a broad brow tapering to a soft, hairy muzzle
-    el(hp(0.07, 0.0), [0.105, 0.095, 0.11], H, 'head', 0.05, { soft: 0.08 }),
-    el(hp(0.14, -0.06), [0.07, 0.07, 0.095], H, 'head', 0.06, { soft: 0.08 }),
-    el(hp(0.27 * m, -0.025), aur ? [0.054, 0.06, 0.14] : [0.062, 0.066, 0.14], H, 'head', 0.06, { soft: 0.07 }),
-    el(hp(0.39 * m, -0.035), aur ? [0.044, 0.05, 0.075] : [0.054, 0.06, 0.07], H, 'head', 0.05, {
+    el(hp(0.07, 0.0), aur ? [0.112, 0.1, 0.118] : [0.105, 0.095, 0.11], H, 'head', 0.05, { soft: 0.08 }),
+    el(hp(0.14, -0.06), aur ? [0.078, 0.074, 0.1] : [0.07, 0.07, 0.095], H, 'head', 0.06, { soft: 0.08 }),
+    el(hp(0.27 * m, -0.025), aur ? [0.046, 0.054, 0.15] : [0.062, 0.066, 0.14], H, 'head', 0.06, { soft: 0.07 }),
+    el(hp(0.39 * m, -0.035), aur ? [0.035, 0.043, 0.062] : [0.054, 0.06, 0.07], H, 'head', 0.05, {
       mat: 2,
       soft: 0.06,
     }),
-    el(hp(0.43 * m, -0.02), aur ? [0.036, 0.03, 0.03] : [0.045, 0.035, 0.03], H, 'head', 0.03, {
+    el(hp(0.43 * m, -0.02), aur ? [0.029, 0.025, 0.026] : [0.045, 0.035, 0.03], H, 'head', 0.03, {
       mat: 2,
       soft: 0.05,
     }),
-    el(hp(0.38 * m, -0.1), [0.045 * m, 0.028, 0.05], H, 'head', 0.03, {
+    el(hp(0.38 * m, -0.1), aur ? [0.032, 0.022, 0.045] : [0.045 * m, 0.028, 0.05], H, 'head', 0.03, {
       mat: 2,
       soft: 0.05,
     }),
-    rc(hp(aur ? 0.13 : 0.1, aur ? -0.11 : -0.15), hp(0.36 * m, aur ? -0.07 : -0.08), aur ? 0.026 : 0.034, aur ? 0.02 : 0.024, 'head', 0.05, {
+    rc(hp(aur ? 0.13 : 0.1, aur ? -0.11 : -0.15), hp(0.36 * m, aur ? -0.075 : -0.08), aur ? 0.03 : 0.034, aur ? 0.017 : 0.024, 'head', 0.05, {
       soft: 0.06,
     }),
     // brows over the big eyes
-    el(hp(0.15, 0.05, 0.062), [0.014, 0.008, 0.03], H, 'head', 0.02),
-    el(hp(0.15, 0.05, -0.062), [0.014, 0.008, 0.03], H, 'head', 0.02),
+    el(hp(0.15, 0.05, 0.062), aur ? [0.012, 0.006, 0.026] : [0.014, 0.008, 0.03], H, 'head', aur ? 0.035 : 0.02),
+    el(hp(0.15, 0.05, -0.062), aur ? [0.012, 0.006, 0.026] : [0.014, 0.008, 0.03], H, 'head', aur ? 0.035 : 0.02),
     // ears: broad ovals held out to the side (AURELIA's are separate cupped meshes,
     // built in Alicorn.ts on the ear bones: here only their bases)
     ...(aur

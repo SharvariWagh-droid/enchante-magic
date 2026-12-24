@@ -14,7 +14,7 @@
  * The reindeer lives in the 3D Nature kingdom (NatureKingdom); without WebGL
  * a painted forest stag plays the part here.
  */
-import { kingdomStatus } from '../../world/worldHost';
+import { guardianKind, kingdomStatus } from '../../world/worldHost';
 import { clamp, easeInOutCubic, easeOutCubic, lerp, rand, type Vec2 } from '../../core/math';
 import { glowSprite, leafSprite, petalSprite } from '../../effects/sprites';
 import { riseAmount, type PalmTrail } from './motion';
@@ -33,8 +33,9 @@ const BOW_S = 2.4;
 
 export class NatureScene implements AwakenScene {
   readonly element = 'nature' as const;
-  readonly title = 'SYLVARA';
-  readonly subtitle = 'The Moss-Crowned Guardian · awakened';
+  // the guardian on stage names the awakening (AURELIA with ?aurelia)
+  readonly title = guardianKind() === 'aurelia' ? 'AURELIA' : 'SYLVARA';
+  readonly subtitle = guardianKind() === 'aurelia' ? 'The Golden-Crowned Guardian · awakened' : 'The Moss-Crowned Guardian · awakened';
   readonly color = '#b8f5a0';
   readonly surgeS = 3.6;
   readonly needsCut = false;

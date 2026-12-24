@@ -558,7 +558,9 @@ export class Compositor {
 
   /** the kingdom's own HDR target: below stage resolution on the lower tiers, multisampled */
   private ensureWorldRT(tier: number) {
-    const sc = tier >= 2 ? 1 : tier === 1 ? 0.8 : 0.62;
+    // (measured on an Intel Iris Xe: below ~0.8 the kingdoms turn to visible stair-steps
+    // while frames barely get faster, so the low tier keeps 80 % and some antialiasing)
+    const sc = tier >= 2 ? 1 : tier === 1 ? 0.9 : 0.8;
     const w = Math.max(2, Math.round(this.size.x * sc));
     const h = Math.max(2, Math.round(this.size.y * sc));
     const key = `${w}x${h}/${tier}`;
@@ -569,7 +571,7 @@ export class Compositor {
         type: this.rtType,
         depthBuffer: true,
         stencilBuffer: false,
-        samples: tier >= 2 ? 4 : tier === 1 ? 2 : 0,
+        samples: tier >= 1 ? 4 : 2,
         minFilter: THREE.LinearFilter,
         magFilter: THREE.LinearFilter,
         generateMipmaps: false,
