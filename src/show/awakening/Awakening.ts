@@ -16,6 +16,8 @@ import type { AwakenElement } from '../fairy/personality';
 import type { FrameContext, TrickStatus } from '../types';
 import type { TrackedHand } from '../../vision/types';
 import { FireScene } from './fireScene';
+import { PhoenixFireScene } from './phoenixFireScene';
+import { fireDragon } from './fireChoice';
 import { IceScene } from './iceScene';
 import { LightningScene } from './lightningScene';
 import { NatureScene } from './natureScene';
@@ -41,7 +43,7 @@ const SURGE_TEXT: Record<AwakenElement, string> = {
 };
 
 export class Awakening {
-  private scenes: Partial<Record<AwakenElement, AwakenScene>> = { fire: new FireScene(), ice: new IceScene(), water: new WaterScene(), nature: new NatureScene(), lightning: new LightningScene() };
+  private scenes: Partial<Record<AwakenElement, AwakenScene>> = { fire: fireDragon() ? new FireScene() : new PhoenixFireScene(), ice: new IceScene(), water: new WaterScene(), nature: new NatureScene(), lightning: new LightningScene() };
   phase: AwakenPhase = 'idle';
   /** inspection only (reached through ?debug): the flight phase does not end */
   debugHold = false;
@@ -268,7 +270,7 @@ export class Awakening {
     this.go('emerge', ctx.t);
     this.titleAt = ctx.t;
     ctx.sfx('awaken', 1);
-    if (sc.element === 'fire') ctx.sfx('dragon', 1.1);
+    if (sc.element === 'fire') ctx.sfx(fireDragon() ? 'dragon' : 'phoenix', 1.1);
     if (sc.element === 'water') ctx.sfx('serpent', 1);
     if (sc.element === 'nature') ctx.sfx('guardian', 1);
     ctx.fairy({ kind: 'awaken', element: sc.element, beat: 'emerge' });

@@ -266,6 +266,13 @@
   "from": "src/show/tricks/MirrorTrick.ts"
  },
  {
+  "key": "014wict",
+  "text": "Ignara.",
+  "tts": "Ignara.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "017bgtb",
   "text": "Ladies and gentlemen... welcome to ENCHANTÉ! Act one: the Butterflies. Open both palms toward me, and hold them very still!",
   "tts": "Ladies and gentlemen... welcome to enchantÉ! Act one: the Butterflies. Open both palms toward me, and hold them very still!",
@@ -712,6 +719,13 @@
   "tts": "Almost! Try making a closed fist.",
   "style": "guide",
   "from": "pool"
+ },
+ {
+  "key": "03fz0xd",
+  "text": "She is born again every time the mountain wakes.",
+  "tts": "She is born again every time the mountain wakes.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "03hhw5f",
@@ -4214,6 +4228,13 @@
   "from": "pool"
  },
  {
+  "key": "0gsfdho",
+  "text": "She left a little of her fire in you. Phoenixes only do that for brave hearts.",
+  "tts": "She left a little of her fire in you. Phoenixes only do that for brave hearts.",
+  "style": "excited",
+  "from": "pool"
+ },
+ {
   "key": "0gsyp3o",
   "text": "How did a snowy owl even fit in there?",
   "tts": "How did a snowy owl even fit in there?",
@@ -5274,6 +5295,13 @@
   "key": "0kwv4wv",
   "text": "Everybody stay calm!...",
   "tts": "Everybody stay calm!...",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0kxt5jv",
+  "text": "She left a little of her fire in you.",
+  "tts": "She left a little of her fire in you.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
@@ -10454,8 +10482,8 @@
   "key": "1613dac",
   "text": "It let you live. Dragons almost never do that. I think it respects you.",
   "tts": "It let you live. Dragons almost never do that. I think it respects you.",
-  "style": "excited",
-  "from": "pool"
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "161fpmz",
@@ -11205,6 +11233,13 @@
   "tts": "A highland calf? A real one!",
   "style": "surprised",
   "from": "pool"
+ },
+ {
+  "key": "18p93lp",
+  "text": "The phoenix of the volcano.",
+  "tts": "The phoenix of the volcano.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "18pjxg8",
@@ -14301,6 +14336,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "1k9o5al",
+  "text": "Ignara. The phoenix of the volcano. She is born again every time the mountain wakes.",
+  "tts": "Ignara. The phoenix of the volcano. She is born again every time the mountain wakes.",
+  "style": "surprised",
+  "from": "pool"
+ },
+ {
   "key": "1ka96iy",
   "text": "You're a bit far away. Step closer, so I can see your fingers clearly.",
   "tts": "You're a bit far away. Step closer, so I can see your fingers clearly.",
@@ -14417,7 +14459,7 @@
   "text": "Secret level: move your casting hand in a big circle!",
   "tts": "Secret level: move your casting hand in a big circle!",
   "style": "whisper",
-  "from": "src/show/awakening/fireScene.ts"
+  "from": "src/show/awakening/phoenixFireScene.ts"
  },
  {
   "key": "1ku95gh",
@@ -14542,8 +14584,8 @@
   "key": "1lej6zf",
   "text": "Vorkhal. The ember dragon of the volcano. Look at those wings!",
   "tts": "Vorkhal. The ember dragon of the volcano. Look at those wings!",
-  "style": "surprised",
-  "from": "pool"
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1lepxhe",
@@ -16791,6 +16833,13 @@
   "tts": "That's a galaxy.",
   "style": "guide",
   "from": "src/show/universe/photos.ts"
+ },
+ {
+  "key": "1u7l83k",
+  "text": "Phoenixes only do that for brave hearts.",
+  "tts": "Phoenixes only do that for brave hearts.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1u86y2n",

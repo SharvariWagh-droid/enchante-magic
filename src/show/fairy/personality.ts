@@ -55,6 +55,7 @@ export type AwakenBeat = 'tease' | 'hint' | 'surge' | 'cut' | 'split' | 'emerge'
 export type AwakenElement = 'fire' | 'ice' | 'water' | 'nature' | 'lightning';
 /** the moments of the Pocket-Sized Universe */
 export type UniverseBeat = 'galaxy' | 'chant' | 'scene' | 'home' | 'dropped';
+import { fireDragon } from '../awakening/fireChoice';
 import type { PrankBeat } from './PipPrank';
 
 /** the moments of the Magical Mirror */
@@ -72,6 +73,12 @@ const AWAKEN_HINT: Record<AwakenElement, string> = {
   water: 'Wave your hand side to side, like the sea',
   nature: 'Lift your palm from low to high, like a growing tree',
   lightning: 'Raise BOTH open palms and hold them up',
+};
+
+/** the Fire kingdom's lines when its creature is IGNARA, the phoenix (the default) */
+const PHOENIX_LINES: Partial<Record<AwakenBeat, string>> = {
+  emerge: 'Ignara. The phoenix of the volcano. She is born again every time the mountain wakes.',
+  after: 'She left a little of her fire in you. Phoenixes only do that for brave hearts.',
 };
 
 const AWAKEN_LINES: Record<AwakenElement, Partial<Record<AwakenBeat, string>>> = {
@@ -618,7 +625,7 @@ export const POOLS: Record<FairyCueKind, Pool> = {
         { text: "Should we try something a LITTLE dangerous? I know a secret about this magic.", mood: 'sly', action: 'poke', hold: 4.5 },
       ];
     if (a.beat === 'hint') return [{ text: `Go on! ${AWAKEN_HINT[a.element]}. I promise nothing terrible will happen!`, mood: 'sly', action: 'point', hold: 5.5 }];
-    const text = AWAKEN_LINES[a.element][a.beat];
+    const text = (a.element === 'fire' && !fireDragon() && PHOENIX_LINES[a.beat]) || AWAKEN_LINES[a.element][a.beat];
     if (!text) return [];
     const mood: FairyMood = a.beat === 'after' ? 'excited' : a.beat === 'surge' ? 'worried' : 'surprised';
     const action = a.beat === 'after' ? 'celebrate' : a.beat === 'surge' ? undefined : 'surprise';
