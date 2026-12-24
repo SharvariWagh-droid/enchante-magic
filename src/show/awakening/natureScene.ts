@@ -39,7 +39,12 @@ export class NatureScene implements AwakenScene {
   readonly surgeS = 3.6;
   readonly needsCut = false;
   readonly emergeS = 1.6;
-  readonly flightS = 11;
+  /** in the 3D forest SYLVARA stays with you (about 40 s) before the forest fades;
+   *  the painted fallback walks off after 11 s */
+  get flightS() {
+    const s = kingdomStatus('nature');
+    return s === 'ready' || s === 'loading' ? 40 : 11;
+  }
   readonly hint = 'Secret level: lift your casting palm from low to high, like a growing tree!';
 
   private bloomed = false;

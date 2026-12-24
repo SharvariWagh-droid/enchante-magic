@@ -65,6 +65,19 @@ export interface PatchOptions {
   moss?: boolean;
   /** pale vertex colours glow (antler tips, blossoms) */
   veins?: number;
+  /** where the materialising light starts (body space) and how far it has to travel (m) */
+  revealAt?: [number, number, number];
+  revealSpan?: number;
+  /** NIVARA: fine crystalline frost tracery on the brow, chest and legs, lit by her glow */
+  frost?: boolean;
+  /**
+   * PYRATHOS: overlapping scales in rows along the body (the rest pose lies along
+   * the z axis, so (angle around it, z) are the scale grid's coordinates); the
+   * gaps between scales glow with molten light, belly plates underneath
+   */
+  scales?: { axisY: number; size: number };
+  /** KAELUM: thin branching lightning veins that crawl over the body with its glow */
+  storm?: boolean;
 }
 
 /** the magic light's colour as a GLSL vec3, scaled */
@@ -122,7 +135,7 @@ ${NOISE}`,
     fs = fs.replace(
       '#include <clipping_planes_fragment>',
       `#include <clipping_planes_fragment>
-float crV = length(vRP - vec3(0., 2.05, 1.2)) / 3.1 + (crN(vRP * 9.) * 0.6 + crN(vRP * 23.) * 0.4 - 0.5) * 0.3;
+float crV = length(vRP - ${o.revealAt ? `vec3(${o.revealAt.map((v) => v.toFixed(3)).join(', ')})` : 'vec3(0., 2.05, 1.2)'}) / ${(o.revealSpan ?? 3.1).toFixed(3)} + (crN(vRP * 9.) * 0.6 + crN(vRP * 23.) * 0.4 - 0.5) * 0.3;
 float crEdge = uReveal * 1.32 - crV;
 if (crEdge < 0.) discard;`,
     );
@@ -196,6 +209,87 @@ float crFil = 0.;
 }`,
       );
     }
+    if (o.frost) {
+      fs = fs.replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+float crFrost = 0.;
+{
+  // frost tracery: crisp branching lines (ridges of a stretched noise), only on the
+  // brow, the chest and down the legs, fading into the white fur elsewhere
+  float n = crN(vRP * vec3(26., 34., 26.)) * 0.6 + crN(vRP * vec3(61., 80., 61.)) * 0.4;
+  float line = 1. - smoothstep(0.015, 0.05, abs(n - 0.5));
+  float brow = smoothstep(0.09, 0.0, length((vRP - vec3(0., 1.11, 0.73)) * vec3(1.2, 1.6, 0.8)));
+  float legs = 1. - smoothstep(0.25, 0.39, vRP.y);
+  float chest = smoothstep(0.16, 0.0, length((vRP - vec3(0., 0.77, 0.5)) * vec3(1.2, 0.8, 1.)));
+  crFrost = line * max(max(brow, legs * 0.8), chest * 0.7);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.8, 1.0), crFrost * 0.7);
+}`,
+      );
+    }
+    if (o.scales) {
+      fs = fs.replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+float crSeam = 0.;
+float crBelly = 0.;
+float crH = 0.;
+{
+  // scales in staggered rows along the serpent body; belly plates underneath
+  // (not on bone: antlers, talons and teeth keep their own colour)
+  vec3 crBase = diffuseColor.rgb;
+  float crBone = smoothstep(0.4, 0.5, vColor.r);
+  float ang = atan(vRP.x, vRP.y - ${o.scales.axisY.toFixed(3)});
+  float rr = length(vec2(vRP.x, vRP.y - ${o.scales.axisY.toFixed(3)}));
+  vec2 q = vec2(ang * max(rr, 0.05) / ${o.scales.size.toFixed(4)}, vRP.z / (${o.scales.size.toFixed(4)} * 0.8));
+  q.x += step(1., mod(floor(q.y), 2.)) * 0.5;
+  vec2 c = fract(q) - 0.5;
+  // each scale: a rounded shield, its free edge toward the tail (overlapping the next)
+  float sh = length(c * vec2(1.0, 1.25));
+  crSeam = smoothstep(0.54, 0.62, sh) * smoothstep(0.08, -0.12, vRP.z);
+  // each scale a raised shield, thickest at its free edge (for the relief below)
+  crH = ${(o.scales.size * 0.18).toFixed(4)} * (1. - smoothstep(0.35, 0.6, sh)) * (0.6 + 0.4 * (0.5 - c.y));
+  crBelly = smoothstep(0.55, 0.85, abs(ang) / 3.14159);
+  float plate = 1. - smoothstep(0.06, 0.16, abs(fract(vRP.z / (${o.scales.size.toFixed(4)} * 1.3)) - 0.5) * 2. - 0.75);
+  vec3 scaleCol = diffuseColor.rgb * (0.75 + 0.5 * (1. - sh)) * (0.9 + 0.2 * crN(floor(q).xyy));
+  diffuseColor.rgb = mix(scaleCol, diffuseColor.rgb * (0.85 + 0.25 * plate), crBelly);
+  diffuseColor.rgb *= 1. - 0.6 * crSeam * (1. - crBelly);
+  // obsidian along the back, molten-gold plates under the belly
+  float dors = smoothstep(0.1, 0.85, cos(ang));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.035, 0.022, 0.025) * (0.8 + 0.4 * (1. - sh)), dors * 0.8 * (1. - crBelly));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.22, 0.06, 0.03) * (0.85 + 0.25 * plate), crBelly * 0.85);
+  diffuseColor.rgb = mix(diffuseColor.rgb, crBase * (0.85 + 0.3 * crN(vRP * 60.)), crBone);
+  crSeam *= 1. - crBone;
+  crBelly *= 1. - crBone;
+  crH *= 1. - crBone;
+}`,
+      );
+      // relief: every scale catches the light on its own (screen-space bump, as three's bumpMap)
+      fs = fs.replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+{
+  vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition);
+  vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx);
+  float det = dot(dpx, r1);
+  vec3 g = sign(det) * (dFdx(crH) * r1 + dFdy(crH) * r2);
+  normal = normalize(abs(det) * normal - g);
+}`,
+      );
+    }
+    if (o.storm) {
+      fs = fs.replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+float crBolt = 0.;
+{
+  // branching veins: ridges of two crossing noises, thin and crawling
+  float n1 = crN(vRP * 7. + vec3(0., uTime * 0.6, 0.));
+  float n2 = crN(vRP * 15. - vec3(uTime * 0.4, 0., 0.));
+  crBolt = (1. - smoothstep(0.0, 0.035, abs(n1 - 0.5))) * smoothstep(0.35, 0.65, n2);
+}`,
+      );
+    }
     if (o.stockings) {
       fs = fs.replace(
         '#include <color_fragment>',
@@ -221,6 +315,9 @@ ${
 }`
     : ''
 }
+${o.frost ? `totalEmissiveRadiance += ${tint(o, 1, 'vec3(0.5, 0.8, 1.4)')} * crFrost * (0.15 + 1.6 * uGlow);` : ''}
+${o.scales ? `totalEmissiveRadiance += vec3(2.4, 0.38, 0.05) * crSeam * (1. - crBelly) * (1. - 0.85 * smoothstep(0.2, 0.8, cos(atan(vRP.x, vRP.y - ${o.scales.axisY.toFixed(3)})))) * (0.015 + 0.22 * uGlow) * (0.7 + 0.3 * sin(uTime * 3. - vRP.z * 2.)) + vec3(0.9, 0.18, 0.03) * crBelly * crSeam * uGlow * 0.25;` : ''}
+${o.storm ? `totalEmissiveRadiance += vec3(0.55, 0.7, 1.9) * crBolt * (0.05 + 2.4 * uGlow);` : ''}
 ${o.filigree ? 'totalEmissiveRadiance += vec3(1.0, 0.7, 0.28) * crFil * (0.4 + 1.6 * uGlow) * (0.8 + 0.2 * sin(uTime * 2. - vRP.y * 5.));' : ''}
 ${o.veins ? `totalEmissiveRadiance += ${tint(o, 1, 'vec3(1.)')} * pow(max(vColor.r, 0.), 3.) * (0.35 + 1.4 * uGlow) * ${o.veins.toFixed(3)};` : ''}
 ${o.rim ? `{ float fr = pow(1. - abs(dot(normalize(vViewPosition), normal)), 3.); totalEmissiveRadiance += ${tint(o, 0.95, 'vec3(0.5, 0.56, 1.0)')} * fr * (${o.rim.toFixed(3)} + uGlow * 0.35); }` : ''}

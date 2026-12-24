@@ -17,7 +17,8 @@ import type { FrameContext, TrickStatus } from '../types';
 import type { TrackedHand } from '../../vision/types';
 import { FireScene } from './fireScene';
 import { PhoenixFireScene } from './phoenixFireScene';
-import { fireDragon } from './fireChoice';
+import { fireMode } from './fireChoice';
+import { Guardian3DScene } from './guardian3d';
 import { IceScene } from './iceScene';
 import { LightningScene } from './lightningScene';
 import { NatureScene } from './natureScene';
@@ -42,8 +43,28 @@ const SURGE_TEXT: Record<AwakenElement, string> = {
   lightning: 'A storm is gathering…',
 };
 
+const LOADING_WORDS: Partial<Record<AwakenElement, string>> = {
+  fire: 'The volcano is waking',
+  ice: 'The frozen north is waking',
+  lightning: 'The storm is gathering',
+};
+
+/** how long a 3D guardian stays in its guardian pose after it has emerged (s) */
+const GUARDIAN_HOLD_S = 40;
+
 export class Awakening {
-  private scenes: Partial<Record<AwakenElement, AwakenScene>> = { fire: fireDragon() ? new FireScene() : new PhoenixFireScene(), ice: new IceScene(), water: new WaterScene(), nature: new NatureScene(), lightning: new LightningScene() };
+  private scenes: Partial<Record<AwakenElement, AwakenScene>> = {
+    fire:
+      fireMode() === 'vorkhal'
+        ? new FireScene()
+        : fireMode() === 'phoenix'
+        ? new PhoenixFireScene()
+        : new Guardian3DScene(new PhoenixFireScene(), { title: 'PYRATHOS', subtitle: 'The Eternal Fire Dragon · awakened', color: '#ffb35a', emergeS: 2.6, holdS: GUARDIAN_HOLD_S }),
+    ice: new Guardian3DScene(new IceScene(), { title: 'NIVARA', subtitle: 'The Celestial Ice Guardian · awakened', color: '#9fe6ff', emergeS: 2.2, holdS: GUARDIAN_HOLD_S }),
+    water: new WaterScene(),
+    nature: new NatureScene(),
+    lightning: new Guardian3DScene(new LightningScene(), { title: 'KAELUM', subtitle: 'The Thunderstorm Griffin · awakened', color: '#b9b2ff', emergeS: 1.9, holdS: GUARDIAN_HOLD_S }),
+  };
   phase: AwakenPhase = 'idle';
   /** inspection only (reached through ?debug): the flight phase does not end */
   debugHold = false;
@@ -77,6 +98,8 @@ export class Awakening {
   kingdomFrame(t: number): KingdomFrame | null {
     const sc = this.scene;
     if (!sc || this.phase === 'tease' || (this.phase === 'idle' && this.env <= 0.001)) return null;
+    // a guardian that settled on its painted scene: no 3D world behind it
+    if (sc instanceof Guardian3DScene && !sc.in3D) return null;
     return { id: sc.element, k: this.env, phase: this.phase, pt: (t - this.phaseAt) / 1000, palm: this.palmN };
   }
 
@@ -113,6 +136,8 @@ export class Awakening {
   }
 
   private go(p: AwakenPhase, t: number) {
+    // past the surge a 3D guardian settles for good on 3D or on its painted scene
+    if (p !== 'idle' && p !== 'tease' && p !== 'surge' && this.scene instanceof Guardian3DScene) this.scene.commit();
     this.phase = p;
     this.phaseAt = t;
   }
@@ -222,8 +247,8 @@ export class Awakening {
       case 'surge':
         // a 3D kingdom still loading: the surge holds (the scene shows that the
         // world is on its way) rather than showing the creature's 2D stand-in;
-        // after 15 s, or when it failed / there is no WebGL, it goes on anyway
-        if (sc && pt > sc.surgeS && KINGDOMS_3D.has(sc.element) && kingdomStatus(sc.element) === 'loading' && pt < sc.surgeS + 15) break;
+        // after 30 s, or when it failed / there is no WebGL, it goes on anyway
+        if (sc && pt > sc.surgeS && KINGDOMS_3D.has(sc.element) && kingdomStatus(sc.element) === 'loading' && pt < sc.surgeS + 30) break;
         if (sc && pt > sc.surgeS) {
           if (sc.needsCut) {
             this.go('cut', t);
@@ -270,7 +295,7 @@ export class Awakening {
     this.go('emerge', ctx.t);
     this.titleAt = ctx.t;
     ctx.sfx('awaken', 1);
-    if (sc.element === 'fire') ctx.sfx(fireDragon() ? 'dragon' : 'phoenix', 1.1);
+    if (sc.element === 'fire') ctx.sfx(fireMode() === 'phoenix' || (sc instanceof Guardian3DScene && !sc.in3D) ? 'phoenix' : 'dragon', 1.1);
     if (sc.element === 'water') ctx.sfx('serpent', 1);
     if (sc.element === 'nature') ctx.sfx('guardian', 1);
     ctx.fairy({ kind: 'awaken', element: sc.element, beat: 'emerge' });
@@ -291,7 +316,39 @@ export class Awakening {
     const sc = this.scene;
     if (!sc || this.phase === 'idle' || this.phase === 'tease') return;
     sc.renderFront(g, this.frame(ctx, null));
+    if (sc instanceof Guardian3DScene) this.renderLoading(g, ctx, sc);
     this.renderTitle(g, ctx, sc);
+  }
+
+  /** a 3D kingdom still on its way while the surge waits for it: a ring of light and a word */
+  private renderLoading(g: CanvasRenderingContext2D, ctx: FrameContext, sc: Guardian3DScene) {
+    const pt = (ctx.t - this.phaseAt) / 1000;
+    if (this.phase !== 'surge' || pt < sc.surgeS || kingdomStatus(sc.element) !== 'loading') return;
+    const v = ctx.view;
+    const t = ctx.t / 1000;
+    const k = clamp((pt - sc.surgeS) / 0.6);
+    const cx = v.w / 2;
+    const cy = v.h * 0.46;
+    const r = v.unit * 0.09;
+    g.save();
+    g.globalAlpha = k;
+    g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 12; i++) {
+      const a = t * 2.2 + (i / 12) * Math.PI * 2;
+      const s = v.unit * (0.006 + 0.008 * ((Math.sin(t * 4 - i * 0.6) + 1) / 2));
+      g.fillStyle = sc.color;
+      g.beginPath();
+      g.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, s, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.globalCompositeOperation = 'source-over';
+    g.font = `italic ${Math.round(v.unit * 0.032)}px "Cormorant Garamond", Georgia, serif`;
+    g.textAlign = 'center';
+    g.fillStyle = 'rgba(245,248,255,0.92)';
+    g.shadowColor = 'rgba(0,0,0,0.6)';
+    g.shadowBlur = 8;
+    g.fillText(`${LOADING_WORDS[sc.element] ?? 'The kingdom is waking'}…`, cx, cy + r + v.unit * 0.07);
+    g.restore();
   }
 
   /** the legend's name, like a film title card */

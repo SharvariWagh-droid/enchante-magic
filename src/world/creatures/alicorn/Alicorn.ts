@@ -27,6 +27,8 @@ import { Wings } from './wings';
 import { A_COLORS, ANTLER_BASE, R_COLORS, R_EYE, R_HI, R_LO, reindeerPrims, S_COLORS } from '../reindeer/anatomy';
 import { FairyWings } from '../aurelia/fairyWings';
 import { antlerGeometry } from '../reindeer/antlers';
+import { LivingEyes } from '../guardian/eyes';
+import { furMaterials, furShells } from '../guardian/fur';
 
 /**
  * which creature the rig wears: the winged alicorn, the great forest reindeer
@@ -106,6 +108,8 @@ export class Alicorn {
   /** AURELIA's crystals hanging from her antlers: they swing, and always hang down */
   private pendants: { holder: THREE.Object3D; phase: number; len: number }[] = [];
   private lids: THREE.Object3D[] = [];
+  /** SYLVARA's living eyes (emerald and gold irises, real pupils, blinking lids) */
+  private living: LivingEyes | null = null;
   private horn: THREE.Mesh | null = null;
   private hornTipLocal = new THREE.Vector3();
   private light = new THREE.PointLight(0xc8d8ff, 0, 7, 1.6);
@@ -277,6 +281,7 @@ export class Alicorn {
     this.skeleton = new THREE.Skeleton(this.bones);
     skin.bind(this.skeleton, new THREE.Matrix4());
     this.body.add(skin);
+    if (syl && q.tier >= 1) await this.buildFur(field, q, cell, coat, skin);
     this.disposables.push(geo, coat);
 
     const head = this.bones[B.head];
@@ -287,6 +292,39 @@ export class Alicorn {
     else this.buildHairAndHorn(field, q, head, headAt);
 
     // ---- eyes and lids
+    if (syl) {
+      // the forest god's eyes: emerald irises flecked with gold round a real
+      // pupil, a wet cornea with a catchlight, dark lashes and blinking lids
+      this.living = new LivingEyes(
+        {
+          r: 0.02,
+          inset: 0.6,
+          iris: {
+            inner: 'rgb(235,200,90)',
+            mid: 'rgb(70,170,80)',
+            outer: 'rgb(20,95,55)',
+            fibre: 'rgba(250,225,130,1)',
+            limbal: 'rgb(8,30,18)',
+            sclera: 'rgb(40,28,20)',
+            pupil: { kind: 'round', r: 0.34 },
+            size: 0.47,
+            seed: 7,
+          },
+          glow: new THREE.Color(0.55, 1.1, 0.35),
+          glowK: 0.6,
+          shape: [1.2, 0.86],
+          lid: new THREE.Color(0.11, 0.065, 0.035),
+          open: 0.95,
+        },
+        [1, -1].map((sx) => {
+          const at = v3(R_EYE);
+          at.x *= sx;
+          return { at: at.sub(headAt), gaze: new THREE.Vector3(0.84 * sx, 0.06, 0.54) };
+        }),
+      );
+      head.add(this.living.group);
+      this.disposables.push(this.living);
+    }
     const eyeTex = eyeTexture();
     // (a deer's eyes: large, dark and gentle)
     const eyeMat = deer
@@ -321,7 +359,7 @@ export class Alicorn {
           sheen: 0.6,
           sheenColor: new THREE.Color(0.7, 0.7, 0.95),
         });
-    for (const sx of [1, -1]) {
+    for (const sx of syl ? [] : [1, -1]) {
       const g = new THREE.Group();
       const at = v3(deer ? R_EYE : EYE);
       at.x *= sx;
@@ -564,6 +602,52 @@ export class Alicorn {
     }
     return v;
   }
+  /**
+   * SYLVARA's coat: short, dense summer fur as shells over a coarser copy of
+   * her body (longer at the throat and chest, shortest on the face and legs).
+   * Medium and High quality; Low keeps the painted grain of the smooth coat.
+   */
+  private async buildFur(field: BodyField, q: KingdomQuality, cell: number, coat: THREE.Material, base: THREE.SkinnedMesh) {
+    const m = await meshBody(field, R_LO, R_HI, cell * 1.7, S_COLORS);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(m.position, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(m.normal, 3));
+    const n = m.position.length / 3;
+    const col = new Float32Array(n * 3);
+    const fur = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      col[i * 3] = m.color[i * 4];
+      col[i * 3 + 1] = m.color[i * 4 + 1];
+      col[i * 3 + 2] = m.color[i * 4 + 2];
+      const y = m.position[i * 3 + 1];
+      const z = m.position[i * 3 + 2];
+      // throat ruff, body, legs, hooves (none), face
+      const throat = Math.exp(-(((y - 1.45) / 0.25) ** 2) - (((z - 0.75) / 0.2) ** 2));
+      fur[i] = y < 0.1 ? 0 : y < 0.75 ? 0.004 : z > 0.95 && y > 1.6 ? 0.0035 : 0.008 + 0.012 * throat;
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    geo.setAttribute('aFur', new THREE.BufferAttribute(fur, 1));
+    geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(m.skinIndex, 4));
+    geo.setAttribute('skinWeight', new THREE.BufferAttribute(m.skinWeight, 4));
+    geo.setIndex(new THREE.BufferAttribute(m.index, 1));
+    const furBase = new THREE.SkinnedMesh(geo, coat);
+    furBase.bind(base.skeleton, base.bindMatrix);
+    const mats = furMaterials(this.u, {
+      key: 'sylvara',
+      shells: q.tier >= 2 ? 5 : 3,
+      density: 420,
+      root: new THREE.Color(0.62, 0.55, 0.5),
+      tip: new THREE.Color(1.12, 1.05, 0.92),
+      sheen: new THREE.Color(1.0, 0.7, 0.35),
+      droop: 0.5,
+      rim: new THREE.Color(0.7, 0.9, 0.35),
+      revealAt: [0, 2.05, 1.2],
+      revealSpan: 3.1,
+    });
+    for (const sh of furShells(furBase, mats, false)) this.body.add(sh);
+    this.disposables.push(geo, ...mats);
+  }
+
   private eyeRimGeo = (er: number) => this.once('eyeRim', () => new THREE.TorusGeometry(er * 1.02, er * 0.2, 8, 32));
   private eyeRimMat = () => this.once('eyeRimMat', () => new THREE.MeshStandardMaterial({ color: new THREE.Color(0.035, 0.028, 0.028), roughness: 0.6 }));
   private glintGeo = (er: number) => this.once('glint', () => new THREE.SphereGeometry(er * 0.2, 10, 6));
@@ -923,6 +1007,7 @@ export class Alicorn {
     const blink = bk < 0 || bk > 1 ? 0 : bk < 0.35 ? bk / 0.35 : 1 - (bk - 0.35) / 0.65;
     // (the reindeer's eyes are wide open and bright; the alicorn's softly hooded)
     const [lidOpen, lidClose] = deer ? [-0.9, 1.6] : [-0.62, 1.32];
+    this.living?.update(t, c.glow, null, (1 - c.reveal) * 0.5);
     for (const lid of this.lids) {
       lid.rotation.x = lidOpen + blink * lidClose;
       // (the reindeer's eyes are wide open: its lids only show when it blinks)

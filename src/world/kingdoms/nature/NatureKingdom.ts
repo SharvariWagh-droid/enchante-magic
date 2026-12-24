@@ -569,7 +569,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.92, 0.95, 0.85), mossCol * (0.6
     }
     const dbg = this.debug;
     const e = dbg?.e ?? (this.guardianAt >= 0 ? time - this.guardianAt : -1);
-    a.object.visible = e >= 0 && e < 14.5;
+    // (she never walks away now: she stays in her guardian pose until the forest fades)
+    a.object.visible = e >= 0;
     if (!a.object.visible) {
       this.grow.uGuard.value.w = 0;
       this.butterflies?.update(time, this.gPos, 0);
@@ -580,7 +581,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.92, 0.95, 0.85), mossCol * (0.6
       return t * t * (3 - 2 * t);
     };
     const c = this.ctl;
-    const LEAVE = 10;
+    const LEAVE = Infinity;
     // walking in, and later away
     const w = sm((e - 0.9) / 3.4);
     const w2 = sm((e - LEAVE - 0.6) / 4);
@@ -624,7 +625,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.92, 0.95, 0.85), mossCol * (0.6
     }
     const burst = Math.exp(-(((e - 6.6) / 0.7) ** 2));
     c.glow = Math.max(1 - sm((e - 0.6) / 1.6) * 0.75, 0.25 + 0.9 * burst, 0.25 + 0.6 * open);
-    c.reveal = sm(e / 1.4) * (1 - sm((e - 12.4) / 1.8));
+    c.reveal = sm(e / 1.4);
     if (a.kind !== 'reindeer') {
       // her wings: open as she appears, folded over her back while she walks,
       // spread wide in the light of her bow and when you open your palm to her

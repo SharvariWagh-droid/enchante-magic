@@ -123,6 +123,21 @@ export interface WingPose {
 
 const lerpA = (a: number, b: number, t: number) => a + (b - a) * t;
 
+/** another creature's wings: where they root, their feathers' colours, their size */
+export interface WingOptions {
+  /** the shoulder joint (body space) */
+  root?: [number, number, number];
+  /** colour of a feather by its layer (0 flight feathers … 3 lesser coverts) */
+  color?: (layer: number, r: () => number) => THREE.Color;
+  /** uniform size */
+  scale?: number;
+  /** shader key and creature patch extras (e.g. lightning veins) */
+  key?: string;
+  storm?: boolean;
+  iridescence?: number;
+  sheen?: THREE.Color;
+}
+
 export class Wings {
   readonly group = new THREE.Group();
   readonly tips = [new THREE.Vector3(), new THREE.Vector3()];
@@ -141,6 +156,7 @@ export class Wings {
     coat: THREE.Material,
     shadows: boolean,
     private field: BodyField,
+    private o: WingOptions = {},
   ) {
     const mat = new THREE.MeshPhysicalMaterial({
       map: this.tex,
@@ -149,15 +165,16 @@ export class Wings {
       roughness: 0.5,
       sheen: 0.7,
       sheenRoughness: 0.4,
-      sheenColor: new THREE.Color(0.78, 0.8, 1.0),
-      iridescence: 0.55,
+      sheenColor: o.sheen ?? new THREE.Color(0.78, 0.8, 1.0),
+      iridescence: o.iridescence ?? 0.55,
       iridescenceIOR: 1.35,
       iridescenceThicknessRange: [220, 520],
       envMapIntensity: 1,
     });
-    patchCreature(mat, u, { key: 'feather', instanced: true, inner: 0.1, rim: 0.12 });
+    patchCreature(mat, u, { key: o.key ?? 'feather', instanced: true, inner: 0.1, rim: 0.12, storm: o.storm });
     const r = rng(9);
     const colors = this.feathers.map((f) => {
+      if (o.color) return o.color(f.layer, r);
       // flight feathers carry the iridescent blue-lavender of the tips; coverts are pearl
       const tint = f.layer < 1 ? 0.2 + 0.12 * r() : f.layer < 2 ? 0.1 + 0.06 * r() : 0.04 * r();
       const lav = r() < 0.5;
@@ -211,16 +228,18 @@ export class Wings {
 
     for (const side of [0, 1]) {
       const sx = side === 0 ? 1 : -1;
-      const R = new THREE.Vector3((WING_ROOT[0] + 0.06 * (1 - sp)) * sx, WING_ROOT[1] - 0.03 * (1 - sp), WING_ROOT[2]);
+      const root = this.o.root ?? WING_ROOT;
+      const R = new THREE.Vector3((root[0] + 0.06 * (1 - sp)) * sx, root[1] - 0.03 * (1 - sp), root[2]);
       const Us = U.clone().setX(U.x * sx);
       const Vs = V.clone().setX(V.x * sx);
       const Ns = N.clone().setX(N.x * sx);
+      const k = this.o.scale ?? 1;
       const map = (u: number, v: number, off: number, out: THREE.Vector3) =>
         out
           .copy(R)
-          .addScaledVector(Us, u)
-          .addScaledVector(Vs, v)
-          .addScaledVector(Ns, bend * u * u + off + lift);
+          .addScaledVector(Us, u * k)
+          .addScaledVector(Vs, v * k)
+          .addScaledVector(Ns, (bend * u * u + off + lift) * k);
       const im = this.meshes[side];
       const [B, Tp, X, Y] = this.v;
       this.feathers.forEach((f, i) => {
@@ -242,8 +261,8 @@ export class Wings {
           this.rest(Tp, gap + 0.01);
         }
         Y.subVectors(Tp, B);
-        X.crossVectors(Y, Ns).normalize().multiplyScalar(f.wid);
-        const Z = this.v[4].copy(Ns).multiplyScalar(f.len * 0.5);
+        X.crossVectors(Y, Ns).normalize().multiplyScalar(f.wid * k);
+        const Z = this.v[4].copy(Ns).multiplyScalar(f.len * 0.5 * k);
         this.m.makeBasis(X, Y, Z).setPosition(B);
         im.setMatrixAt(i, this.m);
         if (i === 9) this.tips[side].copy(Tp);
@@ -255,7 +274,7 @@ export class Wings {
         const b3d = map(joints[s + 1].x, joints[s + 1].y, 0.004, this.v[1].clone());
         const dir = b3d.clone().sub(a3d);
         const len = dir.length();
-        const rad = [0.05, 0.036, 0.024][s];
+        const rad = [0.05, 0.036, 0.024][s] * k;
         const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
         this.m.compose(a3d, q, new THREE.Vector3(rad, len, rad));
         this.arms.setMatrixAt(side * 3 + s, this.m);

@@ -147,13 +147,62 @@ export class BodyField {
     return len(sub(p, c.p.a)) - c.p.r;
   }
 
+  /** a coarse grid of which primitives reach each cell, so a lookup tests only a handful */
+  private grid = new Map<number, { adds: Compiled[]; subs: Compiled[] }>();
+  private static readonly G = 0.12;
+  private gridBuilt = false;
+
+  private buildGrid() {
+    const G = BodyField.G;
+    for (const c of this.prims) {
+      const i0 = Math.floor(c.min[0] / G), i1 = Math.floor(c.max[0] / G);
+      const j0 = Math.floor(c.min[1] / G), j1 = Math.floor(c.max[1] / G);
+      const k0 = Math.floor(c.min[2] / G), k1 = Math.floor(c.max[2] / G);
+      for (let k = k0; k <= k1; k++)
+        for (let j = j0; j <= j1; j++)
+          for (let i = i0; i <= i1; i++) {
+            const key = BodyField.key(i, j, k);
+            let b = this.grid.get(key);
+            if (!b) this.grid.set(key, (b = { adds: [], subs: [] }));
+            (c.p.kind === 'sub' ? b.subs : b.adds).push(c);
+          }
+    }
+    this.gridBuilt = true;
+  }
+
+  private static key(i: number, j: number, k: number) {
+    return ((i + 512) * 1024 + (j + 512)) * 1024 + (k + 512);
+  }
+
   dist(p: V3): number {
+    if (!this.gridBuilt) this.buildGrid();
+    const G = BodyField.G;
+    const b = this.grid.get(BodyField.key(Math.floor(p[0] / G), Math.floor(p[1] / G), Math.floor(p[2] / G)));
+    return b ? this.distIn(b.adds, b.subs, p) : 1;
+  }
+
+  /** the exhaustive version (kept for reference / tests) */
+  distAll(p: V3): number {
     let d = 1;
     for (const c of this.adds) {
       const di = this.primDist(c, p);
       if (di < 0.999) d = smin(d, di, c.p.k);
     }
     for (const c of this.subs) {
+      const di = this.primDist(c, p);
+      if (di < 0.999) d = smax(d, -di, c.p.k);
+    }
+    return d;
+  }
+
+  /** dist() over a pre-culled subset (identical result: the others are out of range) */
+  distIn(adds: Compiled[], subs: Compiled[], p: V3): number {
+    let d = 1;
+    for (const c of adds) {
+      const di = this.primDist(c, p);
+      if (di < 0.999) d = smin(d, di, c.p.k);
+    }
+    for (const c of subs) {
       const di = this.primDist(c, p);
       if (di < 0.999) d = smax(d, -di, c.p.k);
     }
@@ -193,11 +242,16 @@ export async function meshBody(field: BodyField, lo: V3, hi: V3, cell: number, m
   const F = new Float32Array(nx * ny * nz);
   const at = (i: number, j: number, k: number) => i + nx * (j + ny * k);
   let budget = performance.now();
+  const p: V3 = [0, 0, 0];
   for (let k = 0; k < nz; k++) {
-    const z = lo[2] + k * cell;
+    p[2] = lo[2] + k * cell;
     for (let j = 0; j < ny; j++) {
-      const y = lo[1] + j * cell;
-      for (let i = 0; i < nx; i++) F[at(i, j, k)] = field.dist([lo[0] + i * cell, y, z]);
+      p[1] = lo[1] + j * cell;
+      const o = at(0, j, k);
+      for (let i = 0; i < nx; i++) {
+        p[0] = lo[0] + i * cell;
+        F[o + i] = field.dist(p);
+      }
     }
     if (performance.now() - budget > 12) {
       await yieldFrame();

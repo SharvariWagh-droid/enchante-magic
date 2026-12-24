@@ -1,0 +1,480 @@
+/**
+ * THE STORM PEAKS: the Lightning kingdom, painted in code.
+ *
+ *   - far:  a sky of churning storm clouds (layers of noise drifting at different
+ *           speeds, darker underneath) whose undersides light up from inside when
+ *           lightning runs through them; jagged peaks in silhouette;
+ *   - mid:  a high plateau of dark wet rock, standing stones and broken slabs;
+ *   - near: rock with rain puddles that mirror the flashes;
+ *   - air:  slanting rain, driven spray and a low cloud scud.
+ *
+ * Choreography (KAELUM): the clouds gather and the wind rises; lightning flickers
+ * far off; a strike lands on the plateau and KAELUM is there in its light, crouched,
+ * wings folded; the wings open with lightning running through the feathers; it
+ * rears and lifts its head, gives one great wingbeat, and calls a strike down in
+ * front of you; then it stands guard, wings half-open, watching you, while the storm
+ * goes on around it. It stays.
+ */
+import * as THREE from 'three';
+import type { AssetManager } from '../../../gl/assets/AssetManager';
+import { disposeObject3D } from '../../../gl/assets/AssetManager';
+import { rng, type Kingdom, type KingdomQuality } from '../../Kingdom';
+import type { KingdomFrame } from '../../worldHost';
+import { Griffin, griffinControl } from '../../creatures/griffin/Griffin';
+import { frameCamera, GuardianClock, heightHit, mistSheet, NOISE_GLSL, skyDome, skyEnvironment, skyMaterial, sm } from '../elemental';
+import { Bolt } from './lightning';
+
+/** the lightning scene's emerge phase (lightningScene.emergeS) */
+const EMERGE_S = 1.9;
+const SURGE_S = 3.6;
+const SCALE = 1.5;
+const AT = new THREE.Vector2(0, -4.4);
+const HAZE = new THREE.Color(0.05, 0.06, 0.09);
+
+export function rockHeight(x: number, z: number) {
+  const sides = Math.max(0, Math.abs(x) - 6) ** 1.3 * 0.12;
+  const back = Math.max(0, -z - 14) * 0.08;
+  const rough = Math.sin(x * 0.7 + 0.3) * Math.cos(z * 0.5) * 0.12 + Math.sin(x * 1.9 - z * 1.3) * 0.04;
+  return sides + back + rough;
+}
+
+const SKY = /* glsl */ `
+float h = d.y;
+float az = atan(d.x, -d.z);
+// churning cloud deck: two layers drifting at different speeds, darker underneath
+vec2 cp = vec2(az * 2.2, 1. / max(h + 0.12, 0.06));
+float n1 = eFbm(cp * vec2(1., 0.55) + vec2(uTime * 0.025, uTime * 0.01));
+float n2 = eFbm(cp * vec2(2.3, 1.2) - vec2(uTime * 0.05, 0.));
+float cl = smoothstep(0.3, 0.8, n1 * 0.7 + n2 * 0.4);
+vec3 base = mix(vec3(0.05, 0.06, 0.09), vec3(0.02, 0.025, 0.04), smoothstep(0., 0.6, h));
+col = base + vec3(0.05, 0.055, 0.075) * cl * uStorm;
+// the horizon glow behind the far peaks
+col += vec3(0.08, 0.08, 0.14) * exp(-pow(h / 0.07, 2.));
+// lightning lighting the clouds from within, strongest round the strike
+float fl = uFlash.w * (0.25 + 0.75 * pow(max(dot(d, normalize(uFlash.xyz)), 0.), 6.));
+col += vec3(0.55, 0.6, 1.0) * fl * (0.25 + cl * 1.3) * smoothstep(-0.05, 0.1, h);
+`;
+
+const RAIN_VS = /* glsl */ `
+uniform float uTime;
+uniform float uK;
+uniform vec3 uWind;
+attribute vec4 aRnd;
+attribute float aEnd;
+varying float vA;
+void main() {
+  vec3 p = position;
+  float fall = 14. + aRnd.y * 6.;
+  float y = mod(p.y - uTime * fall, 18.) - 2.;
+  vec3 q = vec3(p.x + uWind.x * (16. - y) * 0.25, y, p.z + uWind.z * (16. - y) * 0.25);
+  // each drop is a short streak along its motion
+  q += normalize(vec3(uWind.x * 0.25, 1., uWind.z * 0.25)) * aEnd * (0.35 + 0.25 * aRnd.z);
+  vA = uK * (0.15 + 0.2 * aRnd.w) * (1. - aEnd * 0.6);
+  gl_Position = projectionMatrix * viewMatrix * vec4(q, 1.0);
+}`;
+const RAIN_FS = /* glsl */ `
+uniform float uFlashK;
+varying float vA;
+void main() { gl_FragColor = vec4(vec3(0.55, 0.6, 0.75) * vA * (1. + 4. * uFlashK), 1.); }`;
+
+export class StormKingdom implements Kingdom {
+  readonly id = 'lightning' as const;
+  readonly scene = new THREE.Scene();
+  readonly camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.1, 400);
+  private sky = skyMaterial(SKY, { uStorm: { value: 0.3 }, uFlash: { value: new THREE.Vector4(0, 0.5, -1, 0) } });
+  private moonish = new THREE.DirectionalLight(0x8090c0, 0.5);
+  private key = new THREE.DirectionalLight(0xc8d2ff, 1.1);
+  private hemi = new THREE.HemisphereLight(0x5a6688, 0x141620, 0.35);
+  private flash = new THREE.PointLight(0xb8c4ff, 0, 60, 1.2);
+  private clawLight = new THREE.PointLight(0x9fb0ff, 0, 5, 1.8);
+  private handLight = new THREE.PointLight(0xb8c4ff, 0, 8, 1.6);
+  private rain: THREE.LineSegments | null = null;
+  private rainU = { uTime: { value: 0 }, uK: { value: 0 }, uWind: { value: new THREE.Vector3(0.6, 0, 0.15) }, uFlashK: { value: 0 } };
+  private groundU = { uFlashK: { value: 0 }, uT: { value: 0 } };
+  private mists: THREE.Mesh[] = [];
+  private bolts: Bolt[] = [];
+  private arcs: Bolt[] = [];
+  private nextFar = 2;
+  private nextArc = 0;
+  private struck = { appear: false, call: false };
+  private griffin: Griffin | null = null;
+  private ctl = griffinControl();
+  private clock = new GuardianClock();
+  private pos = new THREE.Vector3();
+  private surgeAt = -1;
+  private wasIdle = true;
+  private growK = 0;
+  private yaw = 0;
+  private handPoint: THREE.Vector3 | null = null;
+  private readonly ray = new THREE.Raycaster();
+  private readonly ndc = new THREE.Vector2();
+  private readonly tmp = new THREE.Vector3();
+  private env: THREE.Texture | null = null;
+  debug: { e?: number; orbit?: number; dist?: number; height?: number; head?: boolean } | null = null;
+
+  async load(assets: AssetManager, q: KingdomQuality) {
+    const s = this.scene;
+    s.fog = new THREE.FogExp2(HAZE.clone(), 0.03);
+    s.background = HAZE.clone();
+    this.camera.rotation.order = 'YXZ';
+    const R = rng(41);
+    const d = q.density;
+
+    // ---- sky and its light
+    s.add(skyDome(this.sky));
+    this.env = skyEnvironment(assets, this.sky);
+    s.environment = this.env;
+    s.environmentIntensity = 0.6;
+    s.add(this.hemi);
+    this.moonish.position.set(-10, 14, -20);
+    this.moonish.target.position.set(0, 0, -5);
+    s.add(this.moonish, this.moonish.target);
+    if (q.shadows) {
+      this.moonish.castShadow = true;
+      this.moonish.shadow.mapSize.set(q.shadowSize, q.shadowSize);
+      const sc = this.moonish.shadow.camera;
+      sc.left = -8;
+      sc.right = 8;
+      sc.top = 8;
+      sc.bottom = -8;
+      sc.near = 1;
+      sc.far = 60;
+      this.moonish.shadow.bias = -0.0005;
+    }
+    this.key.position.set(4, 6, 4);
+    this.key.target.position.set(AT.x, 1, AT.y);
+    s.add(this.key, this.key.target);
+    s.add(this.flash, this.clawLight, this.handLight);
+
+    // ---- the plateau: dark wet rock, rain puddles that mirror the flashes
+    const gGeo = new THREE.PlaneGeometry(80, 80, 200, 200);
+    gGeo.rotateX(-Math.PI / 2);
+    const gp = gGeo.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < gp.count; i++) gp.setY(i, rockHeight(gp.getX(i), gp.getZ(i)));
+    gGeo.computeVertexNormals();
+    const gMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.16, 0.17, 0.2), roughness: 0.75, metalness: 0 });
+    gMat.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, this.groundU);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', `#include <common>\nvarying vec3 vWp;\nuniform float uFlashK; uniform float uT;\n${NOISE_GLSL}`)
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+float strata = eFbm(vWp.xz * 0.35);
+float crack = 1. - smoothstep(0.0, 0.04, abs(eN(vWp.xz * 2.1) - 0.5));
+diffuseColor.rgb *= 0.65 + 0.7 * strata;
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.05, 0.06), crack * 0.7);
+float puddle = smoothstep(0.58, 0.64, eFbm(vWp.xz * 0.22 + 3.1));`,
+        )
+        .replace(
+          '#include <roughnessmap_fragment>',
+          `#include <roughnessmap_fragment>
+roughnessFactor = mix(0.55, 0.06, puddle);`,
+        )
+        .replace(
+          '#include <emissivemap_fragment>',
+          `#include <emissivemap_fragment>
+// rain rings in the puddles and the sky's flashes mirrored in them
+vec2 rc = floor(vWp.xz * 3.);
+float ph = fract(uT * 1.3 + eH(rc) * 7.);
+float ring = smoothstep(0.06, 0., abs(length(fract(vWp.xz * 3.) - 0.5) - ph * 0.45)) * (1. - ph);
+totalEmissiveRadiance += vec3(0.4, 0.45, 0.6) * ring * puddle * 0.25 + vec3(0.6, 0.65, 1.1) * puddle * uFlashK * 0.8;`,
+        );
+    };
+    gMat.customProgramCacheKey = () => 'storm-rock';
+    const ground = new THREE.Mesh(gGeo, gMat);
+    ground.receiveShadow = q.shadows;
+    s.add(ground);
+
+    // ---- far peaks: jagged silhouettes in three layers
+    const peakMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.08, 0.09, 0.12), roughness: 0.9 });
+    for (const [z, hgt, seed, w] of [
+      [-60, 30, 1, 240],
+      [-85, 48, 2, 300],
+      [-120, 64, 3, 400],
+    ] as const) {
+      const g = new THREE.PlaneGeometry(w, hgt * 2, 200, 16);
+      const p = g.attributes.position as THREE.BufferAttribute;
+      const Rr = rng(seed * 77);
+      const ph = [Rr() * 6, Rr() * 6, Rr() * 6];
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i);
+        const yy = p.getY(i);
+        const saw = Math.abs(((x * 0.045 + ph[2]) % 2) - 1);
+        const top = hgt * (0.35 + 0.35 * saw + 0.2 * Math.sin(x * 0.02 + ph[0]) + 0.1 * Math.abs(Math.sin(x * 0.17 + ph[1])));
+        const k = (yy + hgt) / (2 * hgt);
+        p.setY(i, k * top - 2);
+      }
+      g.computeVertexNormals();
+      const m = new THREE.Mesh(g, peakMat);
+      m.position.set(0, 0, z);
+      s.add(m);
+    }
+
+    // ---- standing stones and broken slabs round the plateau (instanced, deformed)
+    const stoneGeo = new THREE.IcosahedronGeometry(1, 2);
+    {
+      const p = stoneGeo.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i < p.count; i++) {
+        const v = new THREE.Vector3().fromBufferAttribute(p, i);
+        const n = 1 + 0.18 * Math.sin(v.x * 5.1) * Math.cos(v.y * 4.3 + v.z * 3.7) + 0.08 * Math.sin(v.z * 11.0);
+        p.setXYZ(i, v.x * n, v.y * n * 1.0, v.z * n);
+      }
+      stoneGeo.computeVertexNormals();
+    }
+    const stoneMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.15, 0.16, 0.19), roughness: 0.6, flatShading: true });
+    const stones: THREE.Matrix4[] = [];
+    const m4 = (x: number, z: number, sx: number, sy: number, sz: number, ry: number, tilt: number) =>
+      new THREE.Matrix4().compose(new THREE.Vector3(x, rockHeight(x, z) + sy * 0.35, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(tilt, ry, tilt * 0.5)), new THREE.Vector3(sx, sy, sz));
+    // the tall stones framing the clearing
+    for (const [x, z, hh] of [
+      [-4.6, -6.5, 3.6],
+      [4.2, -7.5, 4.4],
+      [-6.8, -11, 5.2],
+      [6.5, -12.5, 3.8],
+      [-2.8, -14, 2.8],
+    ] as const)
+      stones.push(m4(x, z, 0.6 + R() * 0.3, hh, 0.5 + R() * 0.3, R() * 3, (R() - 0.5) * 0.15));
+    for (let i = 0; i < Math.round(70 * d); i++) {
+      const x = (R() - 0.5) * 26;
+      const z = -1 - R() * 22;
+      if (Math.hypot(x - AT.x, z - AT.y) < 2.6 || Math.abs(x) < 1.4) continue;
+      const sc = 0.15 + R() ** 2 * 0.9;
+      stones.push(m4(x, z, sc * (1 + R()), sc * (0.4 + R() * 0.5), sc * (1 + R()), R() * 6, (R() - 0.5) * 0.4));
+    }
+    // KAELUM's perch: a low flat slab
+    stones.push(new THREE.Matrix4().compose(new THREE.Vector3(AT.x, rockHeight(AT.x, AT.y) - 0.42, AT.y), new THREE.Quaternion(), new THREE.Vector3(2.2, 0.5, 1.8)));
+    const st = new THREE.InstancedMesh(stoneGeo, stoneMat, stones.length);
+    stones.forEach((mm, i) => st.setMatrixAt(i, mm));
+    st.castShadow = q.shadows;
+    st.receiveShadow = q.shadows;
+    s.add(st);
+
+    // ---- rain: short streaks falling on the slant of the wind
+    const N = Math.round(2600 * d);
+    const pos = new Float32Array(N * 2 * 3);
+    const rnd = new Float32Array(N * 2 * 4);
+    const end = new Float32Array(N * 2);
+    for (let i = 0; i < N; i++) {
+      const x = (R() - 0.5) * 22;
+      const y = R() * 18;
+      const z = 3 - R() * 20;
+      const r4 = [R(), R(), R(), R()];
+      for (let k = 0; k < 2; k++) {
+        pos.set([x, y, z], (i * 2 + k) * 3);
+        rnd.set(r4, (i * 2 + k) * 4);
+        end[i * 2 + k] = k;
+      }
+    }
+    const rg = new THREE.BufferGeometry();
+    rg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    rg.setAttribute('aRnd', new THREE.BufferAttribute(rnd, 4));
+    rg.setAttribute('aEnd', new THREE.BufferAttribute(end, 1));
+    this.rain = new THREE.LineSegments(
+      rg,
+      new THREE.ShaderMaterial({ vertexShader: RAIN_VS, fragmentShader: RAIN_FS, uniforms: this.rainU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }),
+    );
+    this.rain.frustumCulled = false;
+    s.add(this.rain);
+    for (const [y, z, w, dd] of [
+      [0.4, -8, 40, 24],
+      [1.4, -20, 80, 28],
+    ] as const) {
+      const m = mistSheet(w, dd, y, z, new THREE.Color(0.12, 0.13, 0.18));
+      this.mists.push(m);
+      s.add(m);
+    }
+
+    // ---- lightning: a few bolts for the sky, small arcs for the wings
+    for (let i = 0; i < 3; i++) {
+      const b = new Bolt(new THREE.Color(0.55, 0.5, 1.2));
+      this.bolts.push(b);
+      s.add(b.mesh);
+    }
+    for (let i = 0; i < 3; i++) {
+      const b = new Bolt(new THREE.Color(0.45, 0.6, 1.3));
+      this.arcs.push(b);
+      s.add(b.mesh);
+    }
+
+    // ---- KAELUM
+    const gr = new Griffin();
+    await gr.build(q);
+    gr.object.visible = false;
+    gr.object.scale.setScalar(SCALE);
+    s.add(gr.object);
+    this.griffin = gr;
+  }
+
+  /** a strike from the clouds to `to` */
+  private strike(to: THREE.Vector3, time: number, width = 0.05, life = 0.6) {
+    const b = this.bolts.find((x) => x.k === 0) ?? this.bolts[0];
+    const from = to.clone().add(new THREE.Vector3((Math.random() - 0.5) * 8, 26 + Math.random() * 6, -6 - Math.random() * 6));
+    b.strike(from, to, width, time, life, 6);
+  }
+
+  update(f: KingdomFrame, dt: number, time: number, aspect: number) {
+    const active = f.phase !== 'idle' && f.phase !== 'tease';
+    if (f.phase === 'surge' && (this.surgeAt < 0 || this.wasIdle)) this.surgeAt = time;
+    this.wasIdle = !active;
+    const want = !active ? 0 : f.phase === 'surge' ? Math.min(1, (time - this.surgeAt) / (SURGE_S * 0.95)) : 1;
+    this.growK = !active && f.k < 0.01 ? 0 : Math.max(this.growK, want);
+    const g = sm(this.growK);
+    (this.scene.fog as THREE.FogExp2).density = 0.1 + (0.028 - 0.1) * g;
+    this.sky.uniforms.uTime.value = time;
+    this.sky.uniforms.uStorm.value = 0.3 + 0.7 * g;
+    this.groundU.uT.value = this.rainU.uTime.value = time;
+
+    // ---- the camera: low, looking up a little at the perch; your hand turns it
+    const cam = this.camera;
+    frameCamera(cam, aspect);
+    const wantYaw = f.palm ? -(f.palm.x - 0.5) * 0.14 : 0;
+    this.yaw += (wantYaw - this.yaw) * (1 - Math.exp(-dt * 1.2));
+    const z = 5.4 - 2.0 * g;
+    cam.position.set(Math.sin(time * 0.17) * 0.12, 1.45 + Math.sin(time * 0.39) * 0.03, z);
+    cam.rotation.set(0.04 + Math.sin(time * 0.31) * 0.006, this.yaw + Math.sin(time * 0.13) * 0.01, 0);
+    cam.updateMatrixWorld();
+
+    // ---- distant lightning while the storm builds and goes on
+    if (active && time > this.nextFar) {
+      this.nextFar = time + 2.5 + Math.random() * 4.5;
+      const a = (Math.random() - 0.5) * 1.6;
+      this.strike(new THREE.Vector3(Math.sin(a) * 40, -1, -50 - Math.random() * 30), time, 0.25, 0.5);
+    }
+
+    this.griffinStep(f, dt, time, active);
+
+    // ---- flashes: the brightest bolt lights the sky, the rock, the puddles and the rain
+    let fk = 0;
+    let fb: Bolt | null = null;
+    for (const b of this.bolts) {
+      b.update(time, cam);
+      if (b.k > fk) {
+        fk = b.k;
+        fb = b;
+      }
+    }
+    for (const b of this.arcs) b.update(time, cam);
+    const near = fb ? Math.max(0.15, 1 - fb.hit.distanceTo(this.pos) / 60) : 0;
+    const flashK = fk * near;
+    this.flash.intensity = flashK * 900;
+    if (fb) this.flash.position.copy(fb.hit).add(this.tmp.set(0, 6, 0));
+    const fu = this.sky.uniforms.uFlash.value as THREE.Vector4;
+    if (fb) fu.set(fb.hit.x - cam.position.x, 20, fb.hit.z - cam.position.z, fk);
+    else fu.w = 0;
+    this.groundU.uFlashK.value = this.rainU.uFlashK.value = flashK;
+    this.rainU.uK.value = 0.2 + 0.8 * g;
+
+    // ---- your hand: a cold blue light over the rock
+    if (f.palm) {
+      this.ndc.set(f.palm.x * 2 - 1, -(f.palm.y * 2 - 1));
+      this.ray.setFromCamera(this.ndc, cam);
+      this.handPoint = heightHit(this.ray.ray, rockHeight, new THREE.Vector3());
+      if (this.handPoint) this.handLight.position.copy(this.handPoint).add(this.tmp.set(0, 0.6, 0));
+    } else this.handPoint = null;
+    this.handLight.intensity += ((f.palm && active ? 10 : 0) - this.handLight.intensity) * Math.min(1, dt * 4);
+    for (const m of this.mists) {
+      const u = (m.material as THREE.ShaderMaterial).uniforms;
+      u.uTime.value = time;
+      u.uK.value = 0.4 + 0.6 * g;
+    }
+  }
+
+  /**
+   * KAELUM, timed from the start of the emerge phase (e, s):
+   *   0       a strike lands on the perch: it is there in the flash, crouched
+   *   0–1.8   forms out of the storm light, wings folded
+   *   2.0–3.2 the wings open, lightning running through the feathers
+   *   3.2–4.2 rears and lifts its head
+   *   4.4–5.5 one great wingbeat
+   *   5.4     calls a strike down in front of you
+   *   6.0–    stands guard, wings half-open, watching you; an open palm and it
+   *           spreads its wings and the storm answers; a closed hand and it crouches
+   */
+  private griffinStep(f: KingdomFrame, dt: number, time: number, active: boolean) {
+    const a = this.griffin;
+    if (!a) return;
+    const dbg = this.debug;
+    const e = dbg?.e ?? this.clock.step(f.phase, f.pt, time, EMERGE_S);
+    a.object.visible = active && e >= 0;
+    if (!active || e < 0) {
+      this.struck.appear = this.struck.call = false;
+      this.clawLight.intensity = 0;
+      return;
+    }
+    if (!a.object.visible) return;
+    this.pos.set(AT.x, rockHeight(AT.x, AT.y) + 0.06, AT.y);
+    a.object.position.copy(this.pos);
+    a.object.rotation.y = Math.atan2(this.camera.position.x - AT.x, this.camera.position.z - AT.y) + 0.75;
+
+    if (!this.struck.appear && dbg?.e === undefined) {
+      this.struck.appear = true;
+      this.strike(this.pos.clone().add(this.tmp.set(0, 1.6, 0)), time, 0.08, 0.7);
+    }
+    if (!this.struck.call && e > 5.4 && dbg?.e === undefined) {
+      this.struck.call = true;
+      const front = this.pos.clone().add(new THREE.Vector3(Math.sin(a.object.rotation.y) * 2.4, 0, Math.cos(a.object.rotation.y) * 2.4));
+      front.y = rockHeight(front.x, front.z);
+      this.strike(front, time, 0.09, 0.8);
+    }
+
+    const c = this.ctl;
+    const palm = dbg ? null : f.palm;
+    const near = e > 6 && palm ? 1 : 0;
+    const open = near && palm?.open ? 1 : 0;
+    const closed = near && !palm?.open ? 1 : 0;
+    const wingsOpen = sm((e - 2.0) / 1.2);
+    const rearK = sm((e - 3.2) / 1.0) * (1 - sm((e - 5.6) / 1.2));
+    const beat = e > 4.4 && e < 5.5 ? Math.sin(((e - 4.4) / 1.1) * Math.PI) : 0;
+    const settle = sm((e - 5.8) / 1.4);
+    c.reveal = sm(e / 1.8);
+    c.crouch = Math.max((1 - sm((e - 1.6) / 1.2)) * 0.8, closed * 0.7);
+    c.spread = Math.max(wingsOpen * (1 - settle * 0.45), open, 0.12);
+    c.flap = Math.max(beat, open * 0.25, 0.04 * Math.max(0, Math.sin(time * 0.4)) ** 8);
+    c.rear = rearK;
+    const burst = Math.exp(-(((e - 2.6) / 0.6) ** 2)) + Math.exp(-(((e - 5.4) / 0.5) ** 2));
+    c.glow = Math.max(1 - sm((e - 0.3) / 1.4) * 0.8, 0.3 + 0.8 * burst, 0.35 + 0.5 * open);
+    c.look = palm && this.handPoint && e > 6 ? this.tmp.copy(this.handPoint).add(new THREE.Vector3(0, 1.2, 0)) : e > 3.6 ? this.camera.position : null;
+    a.update(dbg?.e !== undefined ? 1 / 30 : dt, time, c);
+
+    // lightning running through the feathers and crackling at the claws
+    if (time > this.nextArc && c.glow > 0.45 && c.spread > 0.4 && dbg?.e === undefined) {
+      this.nextArc = time + 0.15 + Math.random() * (0.9 - c.glow * 0.6);
+      const b = this.arcs.find((x) => x.k === 0) ?? this.arcs[0];
+      const side = Math.random() < 0.5 ? 0 : 1;
+      const tip = a.tips[side];
+      const root = a.headPoint(new THREE.Vector3()).lerp(this.pos, 0.45);
+      b.strike(tip.clone(), root.lerp(tip, 0.15 + Math.random() * 0.3), 0.012, time, 0.22, 2);
+    }
+    this.clawLight.position.copy(this.pos).add(this.tmp.set(0, 0.25, 0.5));
+    this.clawLight.intensity = 8 * Math.max(0, c.glow - 0.3);
+
+    if (dbg?.orbit !== undefined) {
+      const dd = dbg.dist ?? 6;
+      const cam = this.camera;
+      if (dbg.head) {
+        const h = a.headPoint(new THREE.Vector3());
+        cam.position.set(h.x + Math.sin(dbg.orbit) * dd, h.y + (dbg.height ?? 0.1), h.z + Math.cos(dbg.orbit) * dd);
+        cam.lookAt(h);
+      } else {
+        cam.position.set(this.pos.x + Math.sin(dbg.orbit) * dd, this.pos.y + (dbg.height ?? 1.5), this.pos.z + Math.cos(dbg.orbit) * dd);
+        cam.lookAt(this.pos.x, this.pos.y + 1.4, this.pos.z);
+      }
+      cam.updateMatrixWorld();
+    }
+  }
+
+  dispose(assets: AssetManager) {
+    this.griffin?.dispose();
+    this.griffin = null;
+    for (const b of [...this.bolts, ...this.arcs]) b.dispose();
+    this.bolts = [];
+    this.arcs = [];
+    this.scene.environment = null;
+    this.env?.dispose();
+    this.env = null;
+    disposeObject3D(this.scene);
+    void assets;
+  }
+}

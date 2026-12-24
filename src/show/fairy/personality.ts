@@ -55,7 +55,8 @@ export type AwakenBeat = 'tease' | 'hint' | 'surge' | 'cut' | 'split' | 'emerge'
 export type AwakenElement = 'fire' | 'ice' | 'water' | 'nature' | 'lightning';
 /** the moments of the Pocket-Sized Universe */
 export type UniverseBeat = 'galaxy' | 'chant' | 'scene' | 'home' | 'dropped';
-import { fireDragon } from '../awakening/fireChoice';
+import { fireMode } from '../awakening/fireChoice';
+import { kingdomStatus } from '../../world/worldHost';
 import type { PrankBeat } from './PipPrank';
 
 /** the moments of the Magical Mirror */
@@ -81,6 +82,13 @@ const PHOENIX_LINES: Partial<Record<AwakenBeat, string>> = {
   after: 'She left a little of her fire in you. Phoenixes only do that for brave hearts.',
 };
 
+/** PYRATHOS, the eternal fire dragon (the 3D volcano): it rises without the cut */
+const PYRATHOS_LINES: Partial<Record<AwakenBeat, string>> = {
+  surge: 'The ground is shaking… that is not a good sign.',
+  emerge: 'Pyrathos. The eternal fire dragon. It is older than the mountains.',
+  after: 'Pyrathos is guarding you now. Just, please, never make it angry.',
+};
+
 const AWAKEN_LINES: Record<AwakenElement, Partial<Record<AwakenBeat, string>>> = {
   fire: {
     surge: 'The ground is shaking… that is not a good sign.',
@@ -92,8 +100,8 @@ const AWAKEN_LINES: Record<AwakenElement, Partial<Record<AwakenBeat, string>>> =
   },
   ice: {
     surge: 'The air is freezing… every breath you take is turning to ice.',
-    emerge: 'Nivara. The ice wolf of the frozen north. Frost blooms wherever she walks.',
-    after: 'She howled for you. Wolves only sing to their own pack. You are one of them now.',
+    emerge: 'Nivara. The celestial fox of the frozen north. Seven tails, and frost wherever she steps.',
+    after: 'She bowed her head to you. Foxes trust no one. Nivara trusts you.',
   },
   water: {
     surge: 'Listen… that is a storm, and it is coming from inside the sea.',
@@ -625,7 +633,9 @@ export const POOLS: Record<FairyCueKind, Pool> = {
         { text: "Should we try something a LITTLE dangerous? I know a secret about this magic.", mood: 'sly', action: 'poke', hold: 4.5 },
       ];
     if (a.beat === 'hint') return [{ text: `Go on! ${AWAKEN_HINT[a.element]}. I promise nothing terrible will happen!`, mood: 'sly', action: 'point', hold: 5.5 }];
-    const text = (a.element === 'fire' && !fireDragon() && PHOENIX_LINES[a.beat]) || AWAKEN_LINES[a.element][a.beat];
+    const fs3 = kingdomStatus('fire');
+    const fm = fireMode() === 'pyrathos' && fs3 !== 'ready' && fs3 !== 'loading' ? 'phoenix' : fireMode();
+    const text = (a.element === 'fire' && fm === 'pyrathos' && PYRATHOS_LINES[a.beat]) || (a.element === 'fire' && fm !== 'vorkhal' && PHOENIX_LINES[a.beat]) || AWAKEN_LINES[a.element][a.beat];
     if (!text) return [];
     const mood: FairyMood = a.beat === 'after' ? 'excited' : a.beat === 'surge' ? 'worried' : 'surprised';
     const action = a.beat === 'after' ? 'celebrate' : a.beat === 'surge' ? undefined : 'surprise';

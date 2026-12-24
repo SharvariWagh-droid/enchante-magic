@@ -12,9 +12,14 @@ import { setKingdomStatus, type KingdomFrame, type KingdomId } from './worldHost
 
 /** seconds a kingdom stays loaded after it was last drawn */
 const KEEP_S = 90;
+/** at most this many kingdoms stay built (the one on screen + the last one, for a quick return) */
+const MAX_LOADED = 2;
 
 const LOADERS: Partial<Record<KingdomId, () => Promise<Kingdom>>> = {
   nature: async () => new (await import('./kingdoms/nature/NatureKingdom')).NatureKingdom(),
+  ice: async () => new (await import('./kingdoms/ice/IceKingdom')).IceKingdom(),
+  fire: async () => new (await import('./kingdoms/fire/FireKingdom')).FireKingdom(),
+  lightning: async () => new (await import('./kingdoms/storm/StormKingdom')).StormKingdom(),
 };
 
 export class WorldRenderer {
@@ -94,6 +99,19 @@ export class WorldRenderer {
         this.kingdoms.delete(id);
         setKingdomStatus(id, 'none');
       }
+    }
+    // never more than MAX_LOADED kingdoms in GPU memory at once: drop the least recently drawn
+    while (this.kingdoms.size > MAX_LOADED) {
+      let oldest: KingdomId | null = null;
+      let at = Infinity;
+      for (const id of this.kingdoms.keys()) {
+        const t = this.lastDrawn.get(id) ?? 0;
+        if (t < at) { at = t; oldest = id; }
+      }
+      if (!oldest) break;
+      this.kingdoms.get(oldest)!.dispose(this.assets);
+      this.kingdoms.delete(oldest);
+      setKingdomStatus(oldest, 'none');
     }
   }
 

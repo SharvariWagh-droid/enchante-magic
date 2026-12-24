@@ -102,6 +102,15 @@ export class AssetManager {
     ) as Promise<THREE.Texture>;
   }
 
+  /**
+   * image-based lighting painted in code: a small scene (a sky dome, glowing
+   * shapes) prefiltered like an HDR sky. Not cached: the caller disposes it.
+   */
+  environmentFromScene(scene: THREE.Scene): THREE.Texture {
+    this.pmrem ??= new THREE.PMREMGenerator(this.renderer);
+    return this.pmrem.fromScene(scene, 0.02).texture;
+  }
+
   /** `key` is the url given to gltf(), or `${url}#s` / `#l` / `#env` */
   release(urlOrKey: string) {
     for (const k of [urlOrKey, `${urlOrKey}#s`, `${urlOrKey}#l`, `${urlOrKey}#env`]) {
