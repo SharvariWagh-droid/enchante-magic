@@ -11,8 +11,9 @@
  *   - air:  falling snow, fine frost motes and a low frozen mist.
  *
  * NIVARA walks in out of a swirl of snow; frost spreads under every paw; when she
- * awakens her seven tails fan wide, a ring of frost runs out over the snow and
- * every crystal answers with light. Then she stays, watching you.
+ * awakens her three great tails fan wide, a ring of frost runs out over the snow and
+ * every crystal answers with light; she howls at the aurora, and when her time is up
+ * she bounds away into the snow, fading as she goes.
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -37,9 +38,12 @@ const PIP_BEATS: [number, GuardianBeat][] = [
 /** the ice scene's emerge phase (iceScene.emergeS) */
 const EMERGE_S = 2.2;
 const SURGE_S = 3.4;
-const SCALE = 1.55;
+const SCALE = 2.0;
 const FROM = new THREE.Vector2(1.6, -10.5);
-const TO = new THREE.Vector2(-0.2, -4.6);
+/** where she stops (close and large in front of you: a guardian, not a pet) */
+const TO = new THREE.Vector2(-0.2, -3.6);
+/** the crystal flowers bloom round where she awakens (kept where they were) */
+const BLOOM_AT = new THREE.Vector2(-0.2, -4.6);
 // (a deep polar blue: crisp air under the aurora, not a milky haze)
 const HAZE = new THREE.Color(0.075, 0.11, 0.21);
 const PRINTS = 24;
@@ -134,7 +138,8 @@ export class IceKingdom implements Kingdom {
   private readonly tmp = new THREE.Vector3();
   private env: THREE.Texture | null = null;
   /** inspection (?debug): pin the timeline and orbit the camera round her */
-  debug: { e?: number; orbit?: number; dist?: number; height?: number; head?: boolean } | null = null;
+  /** (inspection) `leave`: the moment (e, s) she is sent home, for a still frame of her going */
+  debug: { e?: number; orbit?: number; dist?: number; height?: number; head?: boolean; leave?: number } | null = null;
 
   async load(assets: AssetManager, q: KingdomQuality) {
     const s = this.scene;
@@ -416,8 +421,8 @@ transformed *= mix(0.0, 1.0, smoothstep(aDelay - 0.05, aDelay + 0.1, uBloom));`,
     for (let i = 0; i < fn; i++) {
       const a = R() * Math.PI * 2;
       const rr = 0.9 + R() * 3.6;
-      const x = TO.x + Math.cos(a) * rr;
-      const z = TO.y + Math.sin(a) * rr * 0.8 + 1;
+      const x = BLOOM_AT.x + Math.cos(a) * rr;
+      const z = BLOOM_AT.y + Math.sin(a) * rr * 0.8 + 1;
       const sc = 1.6 + R() * 1.8;
       mtx.compose(new THREE.Vector3(x, snowHeight(x, z) - 0.01, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, R() * 6.28, 0)), new THREE.Vector3(sc, sc, sc));
       flowers.setMatrixAt(i, mtx);
@@ -468,13 +473,14 @@ transformed *= mix(0.0, 1.0, smoothstep(aDelay - 0.05, aDelay + 0.1, uBloom));`,
     const wantYaw = f.palm ? -(f.palm.x - 0.5) * 0.14 : 0;
     this.yaw += (wantYaw - this.yaw) * (1 - Math.exp(-dt * 1.2));
     const z = 6.2 - 3.4 * g;
-    cam.position.set(Math.sin(time * 0.19) * 0.12, 1.5 + Math.sin(time * 0.41) * 0.03, z);
+    // (low, so you look up at her)
+    cam.position.set(Math.sin(time * 0.19) * 0.12, 1.2 + Math.sin(time * 0.41) * 0.03, z);
     // the lens keeps her in frame as she prances and pounces (gently: the world stays still)
     let yaw = this.yaw;
     let pitch = -0.02;
     if (this.fox?.object.visible && this.debug?.orbit === undefined) {
       const ty = THREE.MathUtils.clamp(Math.atan2(-(this.pos.x - cam.position.x), -(this.pos.z - cam.position.z)), -0.5, 0.5);
-      const tp = THREE.MathUtils.clamp(Math.atan2(this.pos.y + 1.0 - cam.position.y, Math.hypot(this.pos.x - cam.position.x, this.pos.z - cam.position.z)), -0.12, 0.2);
+      const tp = THREE.MathUtils.clamp(Math.atan2(this.pos.y + 1.4 - cam.position.y, Math.hypot(this.pos.x - cam.position.x, this.pos.z - cam.position.z)), -0.12, 0.28);
       const k = 1 - Math.exp(-dt * 1.3);
       this.aim.x += (ty - this.aim.x) * k;
       this.aim.y += (tp - this.aim.y) * k;
@@ -515,12 +521,17 @@ transformed *= mix(0.0, 1.0, smoothstep(aDelay - 0.05, aDelay + 0.1, uBloom));`,
    *   0–1.6   she forms out of a swirl of snow, far off between the crystals
    *   1.2–5.6 trots toward you, frost blooming under every paw
    *   5.6–6.4 stops and turns three-quarters to you
-   *   6.4–8.4 AWAKENS: her seven tails fan wide, her crystals and eyes light, a ring
+   *   6.4–8.4 AWAKENS: her three tails fan wide, her crystals and eyes light, a ring
    *           of frost runs out over the snow, every crystal answers, flowers bloom
-   *   8.4–    stays: watches you (or your hand), tails swaying; an open palm raises
-   *           her light, a closed hand and she bows her head to you
+   *   8.9–11.8 sits back and howls at the aurora, every tail fanned
+   *   after   her time is up: she turns and bounds away into the snow, fading as she
+   *           goes (your hand still comes first: an open palm raises her light, a
+   *           closed hand and she bows her head to you)
    */
   private free = 1;
+  /** when (e) she was sent home, or -1 */
+  private leaveE = -1;
+  private leaveFrom = new THREE.Vector2();
   private aim = new THREE.Vector2();
   private followK = 0;
   private lastCyc = -1;
@@ -543,11 +554,25 @@ transformed *= mix(0.0, 1.0, smoothstep(aDelay - 0.05, aDelay + 0.1, uBloom));`,
     // ---- after her awakening NIVARA performs, in a 30-second cycle (your hand comes first):
     //   0–4 looks about her      4.5–10.5 prances a circle through the snow, tails streaming
     //   11–11.6 crouches, 11.6–12.6 POUNCES, diving nose-first into the snow: a burst of frost
-    //   14.5–19 sits back and howls at the aurora, every tail fanned, the crystals answering
+    //   14.5–17.4 sits back and howls at the aurora, every tail fanned, the crystals answering
     //   20–24 her tails dance      25–28.5 bows to you
-    const PERF = 9.6;
-    const cyc = e > PERF ? (e - PERF) % 30 : -1;
-    const lap = e > PERF ? Math.floor((e - PERF) / 30) : 0;
+    // It opens with the howl (straight after her awakening, within her ten seconds on stage);
+    // the rest plays only while the stage is held for inspection.
+    const PERF = 8.6;
+    const OPEN = 14.2;
+    const cyc = e > PERF ? (e - PERF + OPEN) % 30 : -1;
+    const lap = e > PERF ? Math.floor((e - PERF + OPEN) / 30) : 0;
+    // (a beat is crossed once, never on the cycle's first frame)
+    const crossed = (at: number) => this.lastCyc >= 0 && this.lastCyc < at && cyc >= at;
+    // ---- her time is up: she goes home
+    if (e < 0 || (this.leaveE >= 0 && e < this.leaveE - 0.5)) this.leaveE = -1;
+    if (f.phase === 'after' && this.leaveE < 0 && dbg?.e === undefined) {
+      this.leaveE = e;
+      this.leaveFrom.set(this.pos.x, this.pos.z);
+      // a swirl of frost as she turns to go
+      this.groundU.uWave.value.set(this.pos.x, this.pos.z, time, 1);
+    }
+    const LEAVE = dbg?.leave ?? (this.leaveE >= 0 ? this.leaveE : Infinity);
     this.free += ((palm ? 0 : 1) - this.free) * Math.min(1, dt * 2);
     const fk = dbg?.e !== undefined ? 1 : this.free;
     const span = (a0: number, b0: number, ease = 0.6) => (cyc < 0 ? 0 : sm((cyc - a0) / ease) * (1 - sm((cyc - b0) / ease)));
@@ -576,8 +601,17 @@ transformed *= mix(0.0, 1.0, smoothstep(aDelay - 0.05, aDelay + 0.1, uBloom));`,
     p2.x += Math.sin(jumpDir) * hop;
     p2.y += Math.cos(jumpDir) * hop;
     if (back > 0 && back < 1) speed += (1.2 / 1.2 / SCALE) * 1.5 * fk;
+    // going home: she turns away and bounds off toward where she came from, into the snow
+    const leaving = e >= LEAVE;
+    if (leaving) {
+      const from = this.leaveE >= 0 ? this.leaveFrom : TO;
+      const lt = sm((e - LEAVE - 0.35) / 2.0);
+      p2.copy(from).addScaledVector(new THREE.Vector2(FROM.x - from.x, FROM.y - from.y).normalize(), 3.2 * lt);
+      speed = 0.3 + (e > LEAVE + 0.35 ? (3.2 / 2.0 / SCALE) * 6 * lt * (1 - lt) : 0);
+    }
     const toYou = Math.atan2(this.camera.position.x - p2.x, this.camera.position.z - p2.y) - 0.5;
-    const wantH = e < 5.6 ? along : pu >= 0 && pu < 1 ? ringDir : jt >= 0 || (cyc >= 11 && cyc < 13) ? jumpDir : toYou;
+    const awayH = Math.atan2(FROM.x - p2.x, FROM.y - p2.y);
+    const wantH = leaving ? awayH : e < 5.6 ? along : pu >= 0 && pu < 1 ? ringDir : jt >= 0 || (cyc >= 11 && cyc < 13) ? jumpDir : toYou;
     let dh = wantH - this.heading;
     dh = Math.atan2(Math.sin(dh), Math.cos(dh));
     this.heading = dbg?.e !== undefined ? wantH : this.heading + dh * Math.min(1, dt * (e < 1 ? 50 : 3));
@@ -586,20 +620,20 @@ transformed *= mix(0.0, 1.0, smoothstep(aDelay - 0.05, aDelay + 0.1, uBloom));`,
     a.object.position.copy(this.pos);
     // nose up as she springs, nose down as she dives
     a.object.rotation.set(jt >= 0 ? (-0.45 + 1.1 * jt) * fk : 0, this.heading, 0, 'YXZ');
-    if (cyc >= 0 && this.lastCyc < 12.6 && cyc >= 12.6 && fk > 0.5) {
+    if (crossed(12.6) && fk > 0.5) {
       // the dive: frost bursts out over the snow and the crystals flare
       this.groundU.uWave.value.set(this.pos.x, this.pos.z, time, 1);
       this.flare = 1;
     }
     this.flare *= Math.exp(-dt * 1.8);
     const crouchK = fk * span(11.0, 11.6, 0.3);
-    const howlK = fk * span(14.5, 19.0, 0.8);
+    const howlK = fk * span(14.5, 17.4, 0.7);
     const danceK = fk * span(20, 24, 0.8);
     const bowK = fk * span(25, 28.5, 0.9);
-    if (cyc >= 0 && this.lastCyc < 15.2 && cyc >= 15.2 && fk > 0.5) this.groundU.uWave.value.set(this.pos.x, this.pos.z, time, 1);
+    if (crossed(15.2) && fk > 0.5) this.groundU.uWave.value.set(this.pos.x, this.pos.z, time, 1);
     // (Pip reacts to each part of her dance, a breath after it begins)
-    if (cyc >= 0 && fk > 0.5 && dbg?.e === undefined) {
-      for (const [at, beat] of PIP_BEATS) if (this.lastCyc < at && cyc >= at) guardianBeat('ice', beat);
+    if (cyc >= 0 && fk > 0.5 && dbg?.e === undefined && e < LEAVE) {
+      for (const [at, beat] of PIP_BEATS) if (crossed(at)) guardianBeat('ice', beat);
     }
     this.lastCyc = cyc;
 
@@ -609,7 +643,8 @@ transformed *= mix(0.0, 1.0, smoothstep(aDelay - 0.05, aDelay + 0.1, uBloom));`,
     const awaken = sm((e - 6.4) / 1.2);
     const burst = Math.exp(-(((e - 7.0) / 0.7) ** 2));
     c.speed = speed;
-    c.reveal = sm(e / 1.6);
+    c.reveal = sm(e / 1.6) * (1 - sm((e - LEAVE - 0.6) / 1.4));
+    c.leaving = leaving ? 1 : 0;
     c.fan = Math.max(0.15, awaken * 0.82, howlK, danceK * (0.75 + 0.25 * Math.sin(time * 2.4))) + burst * 0.1;
     c.glow = Math.max(1 - sm((e - 0.4) / 1.6) * 0.8, 0.3 + 0.55 * awaken + 0.6 * burst, 0.45 + 0.5 * open, 0.5 + 0.5 * howlK, 0.45 + 0.55 * this.flare);
     const k = Math.min(1, dt * 2.5);
@@ -623,6 +658,7 @@ transformed *= mix(0.0, 1.0, smoothstep(aDelay - 0.05, aDelay + 0.1, uBloom));`,
       } else if (howlK > 0.05) c.look = this.lookAt.set(this.pos.x + Math.sin(this.heading) * 1.5, 9, this.pos.z + Math.cos(this.heading) * 1.5);
       else if ((pu >= 0 && pu < 1) || jt >= 0) c.look = null;
     }
+    if (leaving) c.look = null;
     a.update(dbg?.e !== undefined ? 1 / 30 : dt, time, c);
 
     // frost under every paw

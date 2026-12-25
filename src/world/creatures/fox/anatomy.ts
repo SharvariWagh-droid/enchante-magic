@@ -4,12 +4,13 @@
  * z forward (the head at +z). Every primitive belongs to one bone.
  *
  * Fox features: a deep chest under a full ruff, a tucked waist, fine long legs on
- * small oval paws, a wedge head (flat brow, wide cheekbones, a long fine muzzle,
- * a small black nose), big pointed ears (separate geometry), and seven tails that
- * sweep up behind her in a fan, all part of the one body so they join it seamlessly.
+ * small oval paws, a wedge head (flat brow, wide cheekbones flaring into white cheek
+ * tufts, a long fine muzzle with whisker pads, a dark lip line, a small black nose),
+ * big pointed ears (separate geometry), and three great tails that sweep up behind
+ * her, each long and full as her body, part of the one body so they join it seamlessly.
  *
- * Materials: 0 white fur, 1 nose and pads, 2 inner ear, 3 icy silver (tail tips,
- * back of the legs), 4 dark rim round the eyes.
+ * Materials: 0 white fur, 1 nose, lips and pads, 2 inner ear, 3 icy silver-blue (tail
+ * tips, the backs of the legs), 4 dark rim round the eyes.
  */
 import { norm, type Prim, type V3 } from '../sdfMesh';
 import { primKit, type BoneDef } from '../guardian/rig';
@@ -22,15 +23,15 @@ import { primKit, type BoneDef } from '../guardian/rig';
 export const FY = (y: number) => (y <= 0.82 ? y * 0.78 : y - 0.18);
 export const P = (p: V3): V3 => [p[0], FY(p[1]), p[2]];
 
-export const TAILS = 7;
+export const TAILS = 3;
 export const TAIL_SEG = 4;
 export const TAIL_ROOT: V3 = P([0, 0.86, -0.64]);
 
 export const FOX_COLORS: V3[] = [
-  [0.84, 0.88, 0.95],
+  [0.74, 0.8, 0.92],
   [0.025, 0.028, 0.035],
   [0.55, 0.47, 0.55],
-  [0.58, 0.7, 0.88],
+  [0.46, 0.62, 0.86],
   [0.05, 0.06, 0.08],
 ];
 
@@ -49,19 +50,20 @@ const legs = (s: -1 | 1) => {
   ];
 };
 
-/** the fan of tails at rest: each a chain of TAIL_SEG joints curling up and back */
+/** the tails at rest: each a chain of TAIL_SEG joints sweeping up and back */
 export function tailChain(i: number): V3[] {
-  const k = i / (TAILS - 1) - 0.5;
-  // a kitsune's fan: long, slender tails spread wide, each rising and curling up at its tip
-  const side = k * 2.9;
-  const vary = 1 + 0.09 * Math.sin(i * 2.3 + 0.7);
+  const k = TAILS > 1 ? i / (TAILS - 1) - 0.5 : 0;
+  // a kitsune's three great tails: the middle one rising high behind her, the other two
+  // sweeping out to either side, each curling up toward its tip
+  const side = k * 1.75;
+  const vary = 1 + 0.06 * Math.sin(i * 2.3 + 0.7) + (k === 0 ? 0.08 : 0);
   const pts: V3[] = [];
   let p: V3 = [TAIL_ROOT[0] + Math.sin(side) * 0.04, TAIL_ROOT[1] + 0.02, TAIL_ROOT[2] - 0.03];
   pts.push(p);
   for (let s = 0; s < TAIL_SEG; s++) {
-    const up = 0.22 + s * 0.46 - Math.abs(k) * 0.3;
-    const d = norm([Math.sin(side) * (0.55 + s * 0.1), up, -Math.cos(side * 0.55) * (0.9 - s * 0.16)]);
-    const len = [0.26, 0.36, 0.38, 0.34][s] * vary;
+    const up = 0.2 + s * 0.42 - Math.abs(k) * 0.32;
+    const d = norm([Math.sin(side) * (0.6 + s * 0.12), up, -Math.cos(side * 0.55) * (0.92 - s * 0.16)]);
+    const len = [0.3, 0.42, 0.44, 0.38][s] * vary;
     p = [p[0] + d[0] * len, p[1] + d[1] * len, p[2] + d[2] * len];
     pts.push(p);
   }
@@ -89,8 +91,8 @@ export function foxBones(): BoneDef[] {
 }
 
 export const FOX_EYE: V3 = P([0.05, 1.232, 0.715]);
-export const FOX_LO: V3 = [-0.95, -0.03, -1.55];
-export const FOX_HI: V3 = [0.95, 1.95, 0.95];
+export const FOX_LO: V3 = [-1.05, -0.03, -1.85];
+export const FOX_HI: V3 = [1.05, 2.25, 0.95];
 /** her brow (for the frost tracery and the crystals) */
 export const FOX_BROW: V3 = P([0, 1.29, 0.73]);
 
@@ -116,7 +118,15 @@ export function foxPrims(B: Record<string, number>): Prim[] {
     el([0, 1.245, 0.655], [0.072, 0.028, 0.06], [0, 0, 1], 'head', 0.04),
     rc([0, 1.19, 0.67], [0, 1.152, 0.85], 0.052, 0.023, 'head', 0.05),
     rc([0, 1.135, 0.65], [0, 1.128, 0.81], 0.038, 0.016, 'head', 0.035),
-    sph([0, 1.157, 0.855], 0.019, 'head', 0.01, { mat: 1 }),
+    // a black nose at the tip of the muzzle (standing proud of it, so it shows)
+    el([0, 1.16, 0.866], [0.024, 0.018, 0.02], [0, 0.3, 1], 'head', 0.008, { mat: 1 }),
+    // whisker pads either side of the muzzle, and the dark line of her lips
+    sph([0.026, 1.148, 0.79], 0.022, 'head', 0.02),
+    sph([-0.026, 1.148, 0.79], 0.022, 'head', 0.02),
+    rc([0.044, 1.128, 0.67], [0.02, 1.13, 0.83], 0.008, 0.0055, 'head', 0.006, { mat: 1 }),
+    rc([-0.044, 1.128, 0.67], [-0.02, 1.13, 0.83], 0.008, 0.0055, 'head', 0.006, { mat: 1 }),
+    // the bridge of the nose, a fine ridge from the brow
+    rc([0, 1.235, 0.69], [0, 1.18, 0.82], 0.022, 0.012, 'head', 0.03),
     // dark rims round the eyes (her "eyeliner"), set into shallow sockets
     sph([0.05, 1.232, 0.712], 0.026, 'head', 0.012, { mat: 4 }),
     sph([-0.05, 1.232, 0.712], 0.026, 'head', 0.012, { mat: 4 }),
@@ -144,8 +154,8 @@ export function foxPrims(B: Record<string, number>): Prim[] {
       sph([x(0.115), 0.012, -0.53], 0.018, `hf${L}`, 0.01, { mat: 1 }),
     );
   }
-  // ---- seven tails: full and soft, swelling then tapering to a silver tip
-  const rad = [0.048, 0.072, 0.066, 0.042];
+  // ---- three great tails: full and soft, swelling then tapering to an icy tip
+  const rad = [0.072, 0.115, 0.11, 0.072];
   for (let i = 0; i < TAILS; i++) {
     const c = tailChain(i);
     for (let s = 0; s < TAIL_SEG; s++) {
@@ -164,12 +174,13 @@ export function foxPrims(B: Record<string, number>): Prim[] {
 /** fur length (m) by where on the body a point is */
 export function foxFur(p: V3): number {
   const [x, y, z] = p;
-  if (z < -0.6 && y > 0.57) return 0.058; // tails
+  if (z < -0.6 && y > 0.57) return 0.095; // tails: long, full fur
   if (z > 0.74) return 0.004; // muzzle
   if (y < 0.1) return 0.006; // paws
   if (y < 0.31) return 0.012; // lower legs
-  const ruff = Math.exp(-(((z - 0.42) / 0.14) ** 2) - (((y - 0.78) / 0.14) ** 2));
-  const cheek = Math.exp(-(((Math.abs(x) - 0.08) / 0.04) ** 2) - (((y - 0.98) / 0.05) ** 2) - (((z - 0.62) / 0.06) ** 2));
-  if (y > 0.92 && z > 0.5) return 0.012 + 0.03 * cheek; // head
-  return 0.032 + 0.035 * ruff;
+  // a great ruff round her neck and chest, and white tufts flaring from her cheeks
+  const ruff = Math.exp(-(((z - 0.42) / 0.15) ** 2) - (((y - 0.78) / 0.15) ** 2));
+  const cheek = Math.exp(-(((Math.abs(x) - 0.08) / 0.045) ** 2) - (((y - 0.98) / 0.055) ** 2) - (((z - 0.62) / 0.065) ** 2));
+  if (y > 0.92 && z > 0.5) return 0.012 + 0.045 * cheek; // head
+  return 0.032 + 0.05 * ruff;
 }

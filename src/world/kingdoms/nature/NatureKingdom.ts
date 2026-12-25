@@ -106,7 +106,8 @@ export class NatureKingdom implements Kingdom {
   private gPos = new THREE.Vector3();
   private handPoint: THREE.Vector3 | null = null;
   /** inspection (?debug): pin the guardian's timeline and orbit the camera around it */
-  debug: { e?: number; orbit?: number; dist?: number; height?: number; ty?: number; head?: boolean; palm?: { x: number; y: number; open: boolean } } | null = null;
+  /** (inspection) `leave`: the moment (e, s) she is sent home, for a still frame of her going */
+  debug: { e?: number; orbit?: number; dist?: number; height?: number; ty?: number; head?: boolean; palm?: { x: number; y: number; open: boolean }; leave?: number } | null = null;
 
   async load(assets: AssetManager, q: KingdomQuality) {
     const s = this.scene;
@@ -566,9 +567,12 @@ diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.92, 0.95, 0.85), mossCol * (0.6
    *            and a ring of flowers blooms around it
    *   8.2–10   rises and watches you; a closed hand makes it bow again, an open
    *            palm makes it glow
-   *   10–      turns and walks back into the forest, fading away
+   *   after    her time is up (the forest is fading): she turns and walks back into
+   *            the trees, fading away as she goes
    */
   private bowed = false;
+  /** when (e) she was sent home, or -1 */
+  private leaveE = -1;
   private free = 1;
   private lastCyc = -1;
   private strollOff = new THREE.Vector2();
@@ -577,13 +581,16 @@ diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.92, 0.95, 0.85), mossCol * (0.6
     if (!active) {
       this.guardianAt = -1;
       this.bowed = false;
+      this.leaveE = -1;
     }
     if (active && this.guardianAt < 0 && (f.phase === 'emerge' || f.phase === 'flight' || f.phase === 'after')) {
       this.guardianAt = time - (f.phase === 'emerge' ? f.pt : f.phase === 'flight' ? EMERGE_S + f.pt : 99);
     }
     const dbg = this.debug;
     const e = dbg?.e ?? (this.guardianAt >= 0 ? time - this.guardianAt : -1);
-    // (she never walks away now: she stays in her guardian pose until the forest fades)
+    // her time is up: she goes home into the forest
+    if (e < 0 || (this.leaveE >= 0 && e < this.leaveE - 0.5)) this.leaveE = -1;
+    if (f.phase === 'after' && this.leaveE < 0 && dbg?.e === undefined) this.leaveE = e;
     a.object.visible = e >= 0;
     if (!a.object.visible) {
       this.grow.uGuard.value.w = 0;
@@ -595,7 +602,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.92, 0.95, 0.85), mossCol * (0.6
       return t * t * (3 - 2 * t);
     };
     const c = this.ctl;
-    const LEAVE = Infinity;
+    const LEAVE = dbg?.leave ?? (this.leaveE >= 0 ? this.leaveE : Infinity);
     const palmNow = dbg ? (dbg.palm ?? null) : f.palm;
     // ---- after her first bow she performs, in a 32-second cycle of moves (your hand comes first):
     //   0–5    surveys her forest, ears turning      5–8.4  rears up, a burst of light, lands in flowers
@@ -619,12 +626,12 @@ diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.92, 0.95, 0.85), mossCol * (0.6
     const loop = (u: number, out: THREE.Vector2) => out.set(Math.sin(u * Math.PI * 2) * 1.25 * side, -(1 - Math.cos(u * Math.PI * 2)) * 0.75);
     const su = sp >= 0 ? sm(sp) : 0;
     const off = loop(su, this.strollOff);
-    // walking in, and later away
+    // walking in, and later away (a few unhurried strides toward the trees as she fades)
     const w = sm((e - 0.9) / 3.4);
-    const w2 = sm((e - LEAVE - 0.6) / 4);
-    const pos = new THREE.Vector2().lerpVectors(R_FROM, R_TO, w).lerp(G_AWAY, w2).addScaledVector(off, fk);
+    const w2 = sm((e - LEAVE - 0.45) / 2.6);
+    const pos = new THREE.Vector2().lerpVectors(R_FROM, R_TO, w).lerp(G_AWAY, w2 * 0.32).addScaledVector(off, fk);
     const inSpeed = e > 0.9 && e < 4.3 ? (R_TO.distanceTo(R_FROM) / 3.4) * 6 * w * (1 - w) : 0;
-    const outSpeed = e > LEAVE + 0.6 ? (G_AWAY.distanceTo(R_TO) / 4) * 6 * w2 * (1 - w2) : 0;
+    const outSpeed = e > LEAVE + 0.45 ? ((G_AWAY.distanceTo(R_TO) * 0.32) / 2.6) * 6 * w2 * (1 - w2) : 0;
     let strollSpeed = 0;
     let strollDir = 0;
     if (sp >= 0 && sp < 1) {
@@ -692,7 +699,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.92, 0.95, 0.85), mossCol * (0.6
       for (const [at, beat] of PIP_BEATS) if (this.lastCyc < at && cyc >= at) guardianBeat('nature', beat);
     }
     this.lastCyc = cyc;
-    c.reveal = sm(e / 1.4);
+    c.reveal = sm(e / 1.4) * (1 - sm((e - LEAVE - 0.7) / 1.5));
+    c.leaving = e > LEAVE ? 1 : 0;
     if (a.kind !== 'reindeer') {
       // her wings: open as she appears, folded over her back while she walks,
       // spread wide in the light of her bow and when you open your palm to her

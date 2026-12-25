@@ -1,11 +1,12 @@
 /**
  * NIVARA, the Celestial Ice Guardian: a white arctic fox of the frozen north with
- * seven tails, built in code like the forest's guardians (an SDF body meshed once,
- * skinned to its skeleton), wearing layered shell fur, a diadem of ice crystals,
- * a crystal at the tip of every tail, and living ice-blue eyes with slit pupils.
+ * three great tails, built in code like the forest's guardians (an SDF body meshed
+ * once, skinned to its skeleton), wearing layered shell fur (a full ruff, white
+ * cheek tufts, long fur on her tails), a diadem of ice crystals, a crystal at the
+ * tip of every tail, and living ice-blue eyes with slit pupils.
  *
  * She moves like a fox: a light, precise trot with her head carried level; at rest
- * her weight shifts, her ears swivel and flick, her seven tails sway each on its own,
+ * her weight shifts, her ears swivel and flick, her three tails flow each on its own,
  * and when she awakens they fan out wide behind her and her crystals light.
  */
 import * as THREE from 'three';
@@ -23,12 +24,14 @@ export interface FoxControl {
   glow: number;
   /** trot speed (body lengths per second-ish, 0 = standing) */
   speed: number;
-  /** her seven tails: 0 gathered behind her … 1 fanned out wide */
+  /** her three tails: 0 gathered behind her … 1 fanned out wide */
   fan: number;
   /** where she looks (world space) */
   look: THREE.Vector3 | null;
   /** a lowered head and a soft bow (0 … 1) */
   bow: number;
+  /** 0 … 1: going home (the dissolve burns softly instead of white-hot) */
+  leaving?: number;
 }
 
 export const foxControl = (): FoxControl => ({ reveal: 0, glow: 0, speed: 0, fan: 0, look: null, bow: 0 });
@@ -92,9 +95,11 @@ export class IceFox {
     const mats = furMaterials(this.u, {
       key: 'nivara',
       shells,
-      density: 230,
-      root: new THREE.Color(0.7, 0.71, 0.76),
-      tip: new THREE.Color(1.06, 1.06, 1.08),
+      // (silver-blue at the roots under white tips: depth in the coat instead of a flat,
+      // speckled white that disappeared into the snow)
+      density: 170,
+      root: new THREE.Color(0.52, 0.6, 0.78),
+      tip: new THREE.Color(0.98, 1.0, 1.04),
       sheen: new THREE.Color(0.6, 0.8, 1.0),
       droop: 0.35,
       rim: new THREE.Color(0.35, 0.6, 1.0),
@@ -150,29 +155,32 @@ export class IceFox {
 
   /** tall pointed ears: white backs, pale inner fur, dark-silver tips */
   private buildEars(rig: Rig, B: Record<string, number>, defs: ReturnType<typeof foxBones>) {
-    const outer = new THREE.ConeGeometry(0.05, 0.13, 24, 8, true);
-    outer.translate(0, 0.065, 0);
-    // flatten front to back and cup the front
+    // (a closed, thick ear with a rounded back, not a paper cone)
+    const outer = new THREE.ConeGeometry(0.054, 0.14, 24, 8, false);
+    outer.translate(0, 0.07, 0);
+    // flatten front to back, cup the front, round the back
     const p = outer.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < p.count; i++) {
       const z = p.getZ(i);
-      p.setZ(i, z * (z > 0 ? 0.42 : 0.72));
+      const y = p.getY(i);
+      p.setZ(i, z * (z > 0 ? 0.36 : 0.8) - 0.006 * Math.sin((y / 0.14) * Math.PI));
+      p.setX(i, p.getX(i) * (1 + 0.12 * Math.sin((y / 0.14) * Math.PI)));
     }
     outer.computeVertexNormals();
     const colors = new Float32Array(p.count * 3);
     for (let i = 0; i < p.count; i++) {
-      // an arctic fox's ear: white with a soft silver-grey tip
-      const t = THREE.MathUtils.smoothstep(p.getY(i), 0.07, 0.13);
-      colors.set([0.86 - 0.5 * t, 0.9 - 0.48 * t, 0.97 - 0.42 * t], i * 3);
+      // an arctic fox's ear: silver-white, darkening to slate at the tip
+      const t = THREE.MathUtils.smoothstep(p.getY(i), 0.07, 0.14);
+      colors.set([0.8 - 0.56 * t, 0.85 - 0.54 * t, 0.94 - 0.5 * t], i * 3);
     }
     outer.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    const inner = new THREE.ConeGeometry(0.034, 0.1, 16, 2, true);
-    inner.translate(0, 0.052, 0.012);
+    const inner = new THREE.ConeGeometry(0.038, 0.112, 16, 2, true);
+    inner.translate(0, 0.058, 0.012);
     const ip = inner.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < ip.count; i++) ip.setZ(i, ip.getZ(i) * 0.3 + 0.01);
     inner.computeVertexNormals();
-    const oMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.75, sheen: 1, sheenColor: new THREE.Color(0.7, 0.85, 1), side: THREE.DoubleSide });
-    const iMat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0.78, 0.66, 0.74), roughness: 0.85, sheen: 1, sheenColor: new THREE.Color(1, 0.9, 0.95), side: THREE.DoubleSide });
+    const oMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.82, sheen: 1, sheenRoughness: 0.45, sheenColor: new THREE.Color(0.7, 0.85, 1), side: THREE.DoubleSide });
+    const iMat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0.62, 0.52, 0.6), roughness: 0.9, sheen: 1, sheenColor: new THREE.Color(1, 0.92, 0.96), side: THREE.DoubleSide });
     patchCreature(oMat, this.u, { key: 'nivara-ear', revealAt: [0, 0.05, 0], revealSpan: 0.6, rim: 0.12, tint: [0.62, 0.82, 1.15] });
     for (const [n, sx] of [
       ['earL', -1],
@@ -226,7 +234,7 @@ export class IceFox {
       const at = v3(c[TAIL_SEG]).sub(v3(c[TAIL_SEG - 1]));
       const dir = at.clone().normalize();
       const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir));
-      put(tipBone, at.multiplyScalar(1.12), 0.04, e);
+      put(tipBone, at.multiplyScalar(1.12), 0.05, e);
     }
     // a few shards in the ruff, like frost caught in the fur
     const neck = rig.bones[B.neck];
@@ -253,6 +261,7 @@ export class IceFox {
     u.uTime.value = t;
     u.uReveal.value = c.reveal;
     u.uGlow.value = c.glow;
+    u.uEdge.value = 1 - 0.9 * (c.leaving ?? 0);
     u.uBreath.value = (0.004 + 0.004 * this.walkK) * Math.sin(t * ((Math.PI * 2) / (3.2 - 1.2 * this.walkK)));
     restPose(r);
     const B = r.B;
@@ -329,15 +338,16 @@ export class IceFox {
     rot('earL', -0.08 + flick(1) * 0.4, 0.15 + Math.sin(t * 0.5) * 0.18 + this.look.x * 0.3, -flick(1) * 0.3);
     rot('earR', -0.08 + flick(2) * 0.4, -0.15 + Math.sin(t * 0.5 + 1.7) * 0.18 + this.look.x * 0.3, flick(2) * 0.3);
 
-    // ---- seven tails: gathered or fanned, each swaying on its own
+    // ---- three tails: gathered or fanned, each flowing on its own (slow, heavy waves
+    // rolling out to the tips: great tails, not whips)
     const fan = smooth(c.fan);
     for (let i = 0; i < TAILS; i++) {
-      const k = i / (TAILS - 1) - 0.5;
-      const ph = i * 1.37;
+      const k = TAILS > 1 ? i / (TAILS - 1) - 0.5 : 0;
+      const ph = i * 2.1;
       const gather = (1 - fan) * k * 1.6;
       for (let s = 0; s < TAIL_SEG; s++) {
         const w = 0.5 + s * 0.35;
-        const sway = Math.sin(t * (0.9 + i * 0.07) - s * 0.7 + ph) * 0.14 * w * (1 + wk * 0.6);
+        const sway = Math.sin(t * (0.72 + i * 0.09) - s * 0.75 + ph) * 0.15 * w * (1 + wk * 0.6);
         const lift = Math.sin(t * 0.6 + ph - s * 0.5) * 0.06 * w;
         // fanned, they open like a peacock's train: the outer tails lean far out, every tip curls
         // (staggered front and back so the fan has depth; each tail curls toward its tip)

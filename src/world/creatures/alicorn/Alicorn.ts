@@ -20,7 +20,7 @@ import * as THREE from 'three';
 import type { KingdomQuality } from '../../Kingdom';
 import { BodyField, meshBody, type V3 } from '../sdfMesh';
 import { alicornPrims, B, BODY_HI, BODY_LO, BONES, EYE, HEAD_DIR, HEAD_UP, hp, HORN_BASE, HORN_DIR, JOINT, PARENT } from './anatomy';
-import { hairGeometry, maneLocks, tailLocks } from './hair';
+import { hairGeometry, maneLocks, sylvanTailLocks, tailLocks } from './hair';
 import { creatureUniforms, patchCreature } from './shaders';
 import { eyeTexture, hairTexture } from './textures';
 import { Wings } from './wings';
@@ -60,6 +60,8 @@ export interface AlicornControl {
   look: THREE.Vector3 | null;
   /** the head lowered to the ground to graze, legs set wide (0 … 1; deer only) */
   graze?: number;
+  /** 0 … 1: going home (the dissolve burns softly instead of white-hot) */
+  leaving?: number;
 }
 
 export const restControl = (): AlicornControl => ({
@@ -289,15 +291,19 @@ export class Alicorn {
     const head = this.bones[B.head];
     const headAt = v3(JOINT.head);
     if (deer) this.buildAntlers(head, headAt, q.shadows);
-    if (syl) this.buildSylvan(head, headAt);
-    else if (aur) this.buildAurelia(field, q, head, headAt);
+    if (syl) {
+      this.buildSylvan(head, headAt);
+      this.buildSylvanTail(field, q);
+    } else if (aur) this.buildAurelia(field, q, head, headAt);
     else this.buildHairAndHorn(field, q, head, headAt);
 
     // ---- eyes and lids
     if (syl || aur) {
       // the forest god's eyes: a real iris round a pupil, a wet cornea with a
-      // catchlight, dark lashes and blinking lids. SYLVARA's are emerald flecked
-      // with gold; AURELIA's warm amber, lit from within by soft gold.
+      // catchlight, dark lashes and blinking lids. SYLVARA's are a deer's deep, dark
+      // eyes in warm amber: dark amber-brown with a gleam of gold round a wide pupil
+      // (bright gold made them look like a cartoon's); AURELIA's warm amber, lit from
+      // within by soft gold.
       this.living = new LivingEyes(
         {
           r: 0.02,
@@ -315,18 +321,18 @@ export class Alicorn {
                 seed: 11,
               }
             : {
-                inner: 'rgb(214,178,82)',
-                mid: 'rgb(46,128,66)',
-                outer: 'rgb(14,62,36)',
-                fibre: 'rgba(250,225,130,1)',
-                limbal: 'rgb(8,30,18)',
-                sclera: 'rgb(40,28,20)',
-                pupil: { kind: 'round', r: 0.34 },
-                size: 0.47,
+                inner: 'rgb(222,150,58)',
+                mid: 'rgb(156,82,24)',
+                outer: 'rgb(72,32,10)',
+                fibre: 'rgba(246,188,96,1)',
+                limbal: 'rgb(18,8,2)',
+                sclera: 'rgb(26,16,9)',
+                pupil: { kind: 'round', r: 0.42 },
+                size: 0.56,
                 seed: 7,
               },
-          glow: aur ? new THREE.Color(1.1, 0.7, 0.25) : new THREE.Color(0.55, 1.1, 0.35),
-          glowK: aur ? 0.45 : 0.28,
+          glow: aur ? new THREE.Color(1.1, 0.7, 0.25) : new THREE.Color(1.05, 0.58, 0.18),
+          glowK: aur ? 0.45 : 0.22,
           shape: [1.2, 0.86],
           lid: aur ? new THREE.Color(0.3, 0.22, 0.16) : new THREE.Color(0.11, 0.065, 0.035),
           open: 0.95,
@@ -782,6 +788,29 @@ export class Alicorn {
     }
   }
 
+  /** SYLVARA's tail: a full plume of russet hair that warms to cream and gold at its tips */
+  private buildSylvanTail(field: BodyField, q: KingdomQuality) {
+    const hairTex = hairTexture();
+    const hairMat = new THREE.MeshPhysicalMaterial({
+      vertexColors: true,
+      map: hairTex,
+      alphaTest: 0.38,
+      side: THREE.DoubleSide,
+      roughness: 0.5,
+      sheen: 0.9,
+      sheenRoughness: 0.35,
+      sheenColor: new THREE.Color(1.0, 0.66, 0.34),
+      envMapIntensity: 0.5,
+    });
+    patchCreature(hairMat, this.u, { key: 'sylvan-tail', hair: true, inner: 0.06, rim: 0.22, tint: SUN });
+    const tailAxis = (p: THREE.Vector3) => new THREE.Vector3(p.x, 0, 0).normalize().add(new THREE.Vector3(0, 0.45, -0.5)).normalize();
+    const tail = new THREE.SkinnedMesh(hairGeometry(field, sylvanTailLocks(field, Math.max(0.6, q.density)), tailAxis), hairMat);
+    tail.frustumCulled = false;
+    tail.bind(this.skeleton!, new THREE.Matrix4());
+    this.body.add(tail);
+    this.disposables.push(tail.geometry, hairMat, hairTex);
+  }
+
   /** AURELIA: fairy wings, a flowing luminous tail, and jewels on her brow and breast */
   private buildAurelia(field: BodyField, q: KingdomQuality, head: THREE.Bone, headAt: THREE.Vector3) {
     this.buildEars();
@@ -864,6 +893,7 @@ export class Alicorn {
     const u = this.u;
     u.uTime.value = t;
     u.uReveal.value = c.reveal;
+    u.uEdge.value = 1 - 0.9 * (c.leaving ?? 0);
     u.uGlow.value = c.glow;
     const exert = Math.max(c.rear, c.fly, this.walkK * 0.4);
     u.uBreath.value = (0.007 + 0.01 * exert) * Math.sin(t * ((Math.PI * 2) / (3.6 - 1.6 * exert)));
@@ -1029,8 +1059,10 @@ export class Alicorn {
       this.tailFlickStart = t;
       this.tailFlickAt = t + 2 + Math.random() * 4;
     }
-    const tf = (t - this.tailFlickStart) / 0.45;
-    const tailFlick = deer && tf > 0 && tf < 1 ? Math.sin(tf * Math.PI) ** 2 : 0;
+    // (SYLVARA's long plume swings up slowly instead: a flick would whip it)
+    const syl = this.kind === 'sylvan';
+    const tf = (t - this.tailFlickStart) / (syl ? 1.1 : 0.45);
+    const tailFlick = deer && tf > 0 && tf < 1 ? Math.sin(tf * Math.PI) ** 2 * (syl ? 0.4 : 1) : 0;
     R('tail0').x = 0.12 + 0.18 * wk + 0.35 * c.rear + 1.2 * c.fly + Math.sin(t * 0.8) * 0.04 - tailFlick * 0.9;
     for (let k = 1; k < 6; k++) {
       const n = `tail${k}` as 'tail1';

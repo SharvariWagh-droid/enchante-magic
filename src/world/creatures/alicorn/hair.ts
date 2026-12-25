@@ -15,8 +15,12 @@ interface Lock {
   width: number;
   bones: (t: number, p: THREE.Vector3) => [number, number][];
   tint: THREE.Color;
+  /** the colour at the root (default a cool white), toward `tint` at the tip */
+  root?: THREE.Color;
   seed: number;
 }
+
+const WHITE_ROOT = new THREE.Color(0.97, 0.97, 1);
 
 const SEG = 12;
 
@@ -129,11 +133,10 @@ export function maneLocks(field: BodyField, density: number): Lock[] {
 }
 
 /** `plume`: AURELIA's tail: shorter, lifted and fanned out in a flowing plume, not a horse's fall */
-export function tailLocks(field: BodyField, density: number, plume = false): Lock[] {
-  const r = rng(4321);
+/** the tail's bone chain, and skinning by the nearest point on it */
+function tailChain() {
   const chain = ['tail0', 'tail1', 'tail2', 'tail3', 'tail4', 'tail5'].map((k) => new THREE.Vector3(...JOINT[k as 'tail0']));
   const bonesOf = ['tail0', 'tail1', 'tail2', 'tail3', 'tail4', 'tail5'].map((k) => B[k as 'tail0']);
-  // skin by the nearest point on the tail's chain
   const skin = (_t: number, p: THREE.Vector3): [number, number][] => {
     let best = 0;
     let bd = 1e9;
@@ -156,6 +159,12 @@ export function tailLocks(field: BodyField, density: number, plume = false): Loc
       [bonesOf[best + 1], bt],
     ];
   };
+  return { chain, skin };
+}
+
+export function tailLocks(field: BodyField, density: number, plume = false): Lock[] {
+  const r = rng(4321);
+  const { chain, skin } = tailChain();
   const locks: Lock[] = [];
   const n = Math.round(230 * density);
   for (let i = 0; i < n; i++) {
@@ -205,7 +214,7 @@ export function hairGeometry(field: BodyField, locks: Lock[], axisNormal?: (p: T
         nor.set([n.x, n.y, n.z], v * 3);
         uv.set([s + 0.5, t], v * 2);
         // roots shaded by the hair over them, each lock a little brighter or darker
-        const c = new THREE.Color(0.97, 0.97, 1).lerp(L.tint, Math.min(1, t * 1.3)).multiplyScalar((0.72 + 0.28 * Math.min(1, t * 2.5)) * (0.84 + 0.16 * L.seed));
+        const c = (L.root ?? WHITE_ROOT).clone().lerp(L.tint, Math.min(1, t * 1.3)).multiplyScalar((0.72 + 0.28 * Math.min(1, t * 2.5)) * (0.84 + 0.16 * L.seed));
         col.set([c.r, c.g, c.b], v * 3);
         hair.set([t, L.seed], v * 2);
         bones.forEach(([b, wt], j) => {
@@ -230,4 +239,38 @@ export function hairGeometry(field: BodyField, locks: Lock[], axisNormal?: (p: T
   geo.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
   geo.setIndex(idx);
   return geo;
+}
+
+/**
+ * SYLVARA's tail: a full, flowing plume carried out behind her and falling in a soft
+ * arc (a forest god's tail, not a horse's fall), russet-chestnut at the root like her
+ * coat, warming to cream and gold at the tips where the low sun catches it.
+ */
+export function sylvanTailLocks(field: BodyField, density: number): Lock[] {
+  const r = rng(8642);
+  const { chain, skin } = tailChain();
+  const locks: Lock[] = [];
+  const n = Math.round(210 * density);
+  // her own coat's russet at the root, warming to burnished gold at the tips (never
+  // cream-white: a pale tail read as a broom stuck on a red deer)
+  const rootA = new THREE.Color(0.3, 0.1, 0.035);
+  const rootB = new THREE.Color(0.22, 0.072, 0.025);
+  const tipA = new THREE.Color(0.58, 0.29, 0.085);
+  const tipB = new THREE.Color(0.74, 0.42, 0.14);
+  for (let i = 0; i < n; i++) {
+    const along = r() * 0.9;
+    const a = chain[0].clone().lerp(chain[1], along);
+    const ang = r() * Math.PI * 2;
+    const rad = 0.01 + r() * 0.032;
+    const root = a.add(new THREE.Vector3(Math.cos(ang) * rad, Math.sin(ang) * rad * 0.7, 0));
+    // carried out behind her, arching and falling in a soft plume (a round bundle, not a flat fan)
+    const dir = new THREE.Vector3(Math.cos(ang) * 0.42, 0.18 + r() * 0.32, -1);
+    const len = 0.46 + r() * 0.3;
+    const pts = grow(field, root, dir, len, 0.012, 0.5, r, 0.12);
+    // fuller toward the ends
+    const spread = new THREE.Vector3(Math.cos(ang), 0.1, Math.sin(ang) * 0.8).multiplyScalar(0.04 + r() * 0.08);
+    pts.forEach((p, k) => p.addScaledVector(spread, (k / SEG) ** 1.5));
+    locks.push({ pts, width: 0.026 + r() * 0.024, bones: skin, tint: tipA.clone().lerp(tipB, r()), root: rootA.clone().lerp(rootB, r()), seed: r() });
+  }
+  return locks;
 }
