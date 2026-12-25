@@ -2,31 +2,133 @@
 
 Branch `transformation` (safety tag before this work: `checkpoint-pre-transformation`).
 All numbers below were **measured** on the owner's laptop (Intel Iris Xe, 7.7 GB RAM,
-Chrome/Chromium on Direct3D 11) with a production build (`vite build` + `vite preview`),
-headless Chromium, a 1500×980 window and a synthetic camera (no person in view).
-Your real camera, a visible browser window and other open programs change the numbers.
+Chrome/Chromium on Direct3D 11) with a production build (`vite build` + `vite preview`)
+in headless Chromium with a synthetic or recorded camera, unless a line says otherwise.
+Your real camera, a visible browser window, battery mode and other open programs change
+the numbers. This laptop also slows itself down when it gets hot: numbers taken minutes
+apart can differ by 20–30 % with no code change (noted where it mattered).
+
+The work came in two passes: the first made the five elements load, stay and run; the
+second (sections marked **pass 2**) made the guardians perform, gave Pip a voice for
+what they do, and polished the casts, the worlds, the site and the memory use.
 
 ## The five elements
 
-The spellbook already had five separate elements (left hand: 1 Fire · 2 Ice · 3 Water ·
+The spellbook has five separate elements (left hand: 1 Fire · 2 Ice · 3 Water ·
 4 Nature · 5 Lightning; open the right palm to cast, then do the element's awakening
 movement). Water and Ice stay two distinct guardians.
 
 | Element | Guardian | World |
 |---|---|---|
-| Fire | **PYRATHOS**, obsidian-and-crimson Eastern dragon, molten-gold slit eyes, antler horns, whiskers, flame mane, fire breath | volcano, lava river, ember circle |
-| Ice | **NIVARA**, white celestial fox, seven tails, living blue eyes | crystal kingdom, aurora, snowfall |
-| Water | **NERATHYS**, pearl-silver sea dragon, aqua fins, ice-blue eyes (no fire colours) | sunken temple: light rays, moving caustics, kelp, glowing sea lilies, bubbles, plankton |
-| Lightning | **KAELUM**, storm griffin (the finished design) | storm, rain, branching lightning, ruins |
-| Nature | **SYLVARA**, brown-gold summer deer, emerald living eyes, antlers of living wood with leaves, vines and blossoms | the ancient forest (scanned trees, ferns, sunbeams, pollen, butterflies) |
+| Fire | **PYRATHOS**, obsidian-and-crimson Eastern dragon, molten-gold slit eyes, antler horns, whiskers, flame mane, fire breath | volcano, weathered basalt spires with glowing fissures, a crusted lava river, ember circle |
+| Ice | **NIVARA**, white celestial fox, seven long kitsune tails, living blue eyes | crystal kingdom, aurora, snowfall, clear polar air |
+| Water | **NERATHYS**, pearl sea dragon: deep sea-blue back, pearl flanks and belly plates, aqua fins, ice-blue eyes (no fire colours) | sunken temple: fluted columns, an arch of wedge stones, giant kelp, light rays, caustics, sea lilies, bubbles, plankton |
+| Lightning | **KAELUM**, storm griffin: white eagle head, storm-dark body and wings, lightning that flickers through its feathers | storm, rain, branching lightning, weathered standing stones |
+| Nature | **SYLVARA**, brown-gold red deer, emerald living eyes, a royal crown of living-wood antlers with leaves and blossoms | the ancient forest (scanned trees, ferns, sunbeams, pollen, butterflies) |
 
 Alternates kept behind URL flags: `?aurelia` (white deer with fairy wings),
 `?phoenix` / `?vorkhal` (earlier fire legends). The unfinished storm-wolf experiment was
 not merged (it stays on branch `xf/wolf`).
 
-## What changed
+## Pass 2: the guardians perform
 
-**Guardians stay.** A guardian now holds its idle pose (breathing, blinking, following
+After its awakening each guardian runs a performance of about 30 seconds and repeats
+it; your hand always takes over (it looks at your palm, comes toward it).
+
+- **PYRATHOS** and **NERATHYS** fly. The head draws a path and every joint of the
+  body passes exactly where the head has been, with S-curves rolling down the body.
+  Each rises in a spiral, rears and breathes at the sky (fire / a roaring column of
+  bubbles), then flies a figure-eight in front of you; every second lap it swoops in,
+  slows, turns its head to you and roars. The camera follows like a cinematographer.
+- **KAELUM** rears and calls three lightning strikes around itself, launches with
+  strong wingbeats, glides a banking loop through the storm (pitch from the climb, roll
+  from the turn) passing close by you, lands in a thunderclap, then spreads its wings.
+  The lightning in its feathers is now thin forking filaments that flicker in patches:
+  faint at rest, bright when it calls the storm, lands or spreads its wings (before:
+  even, curly loops lit all the time, which looked drawn on).
+- **NIVARA** looks about her, prances a circle with her tails streaming, crouches and
+  pounces nose-first into the snow (a burst of frost), sits and howls at the aurora with
+  every tail fanned, dances with her tails, then bows to you.
+- **SYLVARA** surveys the forest, rears up in a burst of light and lands in a ring of
+  flowers, strolls through the ferns, grazes (flowers open under her muzzle), lifts her
+  head to call, then bows to you. Her body was reshaped (a deep chest, a real deer head,
+  a red deer's antler crown).
+
+## Pass 2: Pip watches with you
+
+Every big moment of a performance tells Pip as it happens, and she reacts in her own
+recorded voice (two or three lines per moment, written for wonder, not jokes), e.g.
+"Look up! It is setting the whole sky on fire!", "Shh… she is hunting. Watch her…",
+"It is spreading its wings for you. That means you passed its test."
+
+It never becomes a running commentary: each moment gets its line the first time (once
+her previous line has had 4 s), then only now and then, further apart each time
+(20 s, 28 s, 36 s … and a coin toss). Measured in a live awakening of NIVARA: lines at
+11.8 s (prance), 18.5 s (hunt), 23.3 s (howl), 28.5 s (dance) and 33.0 s (bow) after she
+appeared; a unit test checks a 10-minute session stays between 5 and 16 remarks.
+
+All 140 new sentences were recorded offline with the same Kokoro voice already used
+for Pip (no online service, no key): 2,712 recordings now, and every guardian and
+awakening line plays a recording (checked: 84 of 84).
+
+## Pass 2: the casts
+
+- **Water**: the orb and its streams take water's colour (aquamarine deepening to
+  sea-blue at the rim), with a soft light at the heart, drifting caustic threads and
+  light caught along the rim. Before, over a pale wall it looked like a grey marble.
+- **Fire**: the flame hides the room only where it is bright; its dim top is light
+  alone, no longer a dark-red smudge over a bright wall.
+- Ice, Nature and Lightning casts are unchanged (they already read well); the gesture
+  mappings and the other spells were not touched.
+
+## Pass 2: the worlds
+
+- **Fire**: the seven-sided flat-shaded cones are now weathered basalt: each spire its
+  own leaning shape with lumps, ribs of columnar jointing and a broken tip, streaked by
+  weather, grey ash on its ledges, and glowing fissures at its warm foot (two draw
+  calls for all of them: the big spires in one mesh, the small crags in another). The
+  lava river shows drifting crust plates with white-hot cracks instead of one
+  over-bright strip.
+- **Water**: the temple is masonry now: fluted Doric shafts (twenty flutes) on moulded
+  bases, whole ones with capitals, broken ones splintered at a slant, and an arch of
+  thirteen wedge stones round a keystone (it was a tube). The kelp is giant kelp, a
+  stem with blades floating up from it, olive at the foot and golden-green where the
+  light comes through (it was flat green strips).
+- **Lightning**: the standing stones and KAELUM's perch were faceted, flat-shaded
+  shapes; they are weathered rock now (smooth lumpy stone, lichen-grey patches, darker
+  wet runnels where the rain runs down, knobs and hollows).
+- **KAELUM**: he read as one pale lavender-white tone. A pale-blue velvet sheen over
+  his coat and feathers and a strong blue rim glow on every fur strand washed out the
+  midnight and storm-grey colours of his design; both are toned down, the body is a
+  darker storm slate, the coverts storm-silver instead of near-white (folded, they
+  looked like white planks), the white eagle head is sleek instead of fluffy, and his
+  eyes glare level under the brow instead of staring wide.
+- **NERATHYS**: her body had been drawn with no scales at all. The scale shader keeps
+  any colour with red above 0.5 as bone (horns, teeth), and her pale coat colour (0.62)
+  crossed that line. Now she has scales: a deep sea-blue back, pearl flanks and pale
+  belly plates, with a wet sheen instead of a mirror clearcoat and velvet sheen (which
+  made her look like pale rubber).
+
+## Pass 2: the website
+
+Royal purple and antique gold throughout (an earlier redesign had turned it blue-teal):
+the last green and teal accents became orchid and violet, the welcome garden's corners
+fall away into the night (a vignette painted once with it, no per-frame cost), and the
+welcome cards and guide panels are dark glass with a lit top edge.
+
+## Pass 2: hand and head tracking
+
+One worker used to run hands, pose, segmentation and face one after another on every
+frame, so each slow pose or segmentation pass (100–1000 ms on this laptop on battery)
+delayed the next hand result. Now hands have a worker of their own (GPU) and pose,
+segmentation and face run beside them in a second worker (CPU, measured as fast as the
+GPU here). Measured with recorded hand and person videos as the camera: hands and head
+found in 100 % of samples; tracking 9.4–11.3 updates per second in the 2D spells
+(before: 4.4) and 6.7 per second with the water world on stage.
+
+## What changed in pass 1
+
+**Guardians stay.** A guardian holds its idle pose (breathing, blinking, following
 your hand) until you choose another element or reset; it no longer leaves after 40 s.
 Showing another element's finger count while a guardian is on stage sends it home and
 picks the new element (no 25 s wait). The awakening waits up to 90 s for its 3D world
@@ -59,12 +161,108 @@ whole awakening, which looked like the guardian had vanished.
   box the pose tracker already has.
 
 **Water:** NERATHYS had ember-red seams from the fire dragon's shader; the seam light
-is now configurable (aqua for her, molten for PYRATHOS, unchanged). Glowing six-petal
-sea lilies replace plain cones.
+is configurable (aqua for her, molten for PYRATHOS, unchanged). Glowing six-petal sea
+lilies replace plain cones.
 
-## Measured performance (production build)
+## Pass 2: memory and smoothness
 
-Frames per second with a guardian on stage, before (commit 212545a) and after:
+- **GPU memory leak fixed (two causes).** The switching soak test found GPU textures
+  creeping up by about one per world built. (1) A light that casts shadows keeps its
+  shadow map until the light is disposed, and disposing a world did not dispose its
+  lights. (2) A world's lighting (its prefiltered environment map, an HDR cube of about
+  6 MB) lives in a render target, and three.js frees a render target's texture only
+  when the target itself is disposed; the code disposed only the texture, which frees
+  nothing. Both are now freed with their world (unit tests for each).
+- **No pixel read-back when the pose tracker has no body.** The stage found where you
+  stand by reading the cut-out back from a GPU canvas every 2 s, which made the browser
+  wait for the GPU to finish everything queued, the 3D world included (47 ms per second
+  of `getImageData` in the nature world's profile). The person layer now measures the
+  centre while it builds the mask on the CPU (0 ms per second in the same profile).
+- **No stall as a world appears.** Profiling a fire cast on a return visit found a
+  1.4 s main-thread stall as the guardian appeared, 0.85 s of it waiting for the GPU
+  process to link shaders. There were two causes, both fixed (unit tests for each):
+  1. Whenever the 2D stage was shown on its own (for example while the next world
+     loaded), the GL layer threw the cinematic compositor away, and the new one compiled
+     its nine full-screen shaders on the world's first frame. The compositor now frees
+     only its render targets in between and keeps its compiled shaders.
+  2. Each guardian carries a light and stays hidden until it emerges. three.js keys
+     every shader by the number of lights in view, and the warm-up compiled each world
+     with the guardian shown only. So the frames drawn before the guardian emerged (the
+     start of every cast on a loaded world) compiled the world's shaders again. Measured
+     on fire: four shaders recompiled at the second cast, each differing from its
+     warm-up version only in the point-light count (4, then 3). The warm-up now compiles
+     both versions and waits until all of them are linked.
+  After both fixes, no shader is compiled after a world is ready, through a cast and a
+  second cast on the loaded world (checked by listing the GPU programs; before: the
+  compositor's eight at every cast, and four of the world's at a cast on a loaded
+  world). In the same nature-then-fire check (minified build, two casts), the longest
+  frame gaps fell from 5.3 s and 3.5 s to 1.1 s and 0.6 s. The world also loaded faster
+  in that run (9.6 s against 59.5 s for a first visit), which these fixes do not
+  explain, so the laptop's state accounts for part of the difference. The longest
+  remaining gap (about 1 s, on a first visit) was not traced; in the profile of a
+  return visit the longest task (0.69 s) came while the world was loading, not as the
+  guardian appeared.
+- **The volcano's rock spires build in about 0.3 s instead of about 3 s.** three.js's
+  vertex-welding helper builds a text key for every vertex; the spires are now built
+  as welded grids directly (same shapes, unit tests for the geometry).
+
+Switching soak tests (production build; fire → water → ice → lightning → nature, two
+cycles, 10 casts; two worlds are kept in memory, so each row holds the same pair of
+worlds in both cycles; GPU textures counted 9 s after each cast):
+
+| World on stage | Before the lighting-map fix: cycle 1 → 2 | After: cycle 1 → 2 | After the stall fixes: cycle 1 → 2 |
+|---|---|---|---|
+| Water | 23 → 28 | 23 → 23 | 24 → 25 |
+| Ice | 23 → 29 | 22 → 23 | 24 → 25 |
+| Lightning | 25 → 31 | 23 → 24 | 25 → 26 |
+| Nature | 70 → 75 | 67 → 67 | 69 → 69 |
+
+The creep of five or six textures per world per cycle (about 6 MB each) is gone; what
+is left is a difference of one texture, not a growth. Geometries and the JS heap
+return to the same levels every cycle (heap 46–68 MB). Every cast reached its guardian
+on stage; in the second run, fire in cycle 2 (37 s to load on a hot laptop) was still
+rising (phase "emerge") at the 9 s check. That run loaded about 50 % slower across the
+board than the first one an hour earlier (fire 46 s against 31 s, water 42 s against
+21 s for a first visit; return visits 5–14 s). Two things had changed: the laptop was
+hotter, and the second build included the new rocks and temple stones, which are built
+while a world loads. The volcano's spires were then built with a slow vertex-welding
+step (about 3 s of main-thread work, since cut to about 0.3 s, see below); the temple
+pieces are small. The rest of the slowdown is most likely thermal, but it was not
+measured separately.
+
+A third run after the stall fixes (compositor kept between worlds, two-pass shader
+warm-up) also took every cast to its guardian. Its one-texture differences fit a
+single texture made once during the first cycle, not a growth: the difference appears
+in every row measured after nature's first visit, and nature itself, measured after it
+in both cycles, shows none (geometries 59 → 59, 62 → 62, 58 → 57, 116 → 115; heap
+37–79 MB). Ready times in that run: first visits fire 11.0 s, water 7.8 s, ice 10.9 s,
+lightning 5.1 s, nature 12.6 s; return visits 2.4–3.3 s, nature 8.1 s. That is much
+faster than the second run, but first visits are mostly body meshing on the processor,
+which follows the laptop's temperature, so the difference is not credited to the code.
+
+Frame rate after pass 2 (Medium quality, a 1500×980 browser window, a guardian on
+stage, sampled for 6 s starting 6 s after it began to fly; the stage is drawn at
+904×896 pixels, or 768×762 when the adaptive render scale steps down):
+
+| World | Frames per second | Median frame | Slowest 5 % of frames | Stage pixels |
+|---|---|---|---|---|
+| Fire | **50.3** | 16.7 ms | from 33.4 ms | 768×762 |
+| Water | **45.5** | 16.9 ms | from 49.5 ms | 904×896 |
+| Ice | **55.2** | 16.7 ms | from 33.1 ms | 904×896 |
+| Lightning | **48.6** | 16.8 ms | from 33.6 ms | 904×896 |
+| Nature | **33.1** | 33.3 ms | from 50 ms | 768×762 |
+
+The first world shown after the page opens runs slower for about its first minute,
+while the hand, body and face trackers start beside it: fire measured first gave
+35.2 fps and ice measured first 35.7 fps (slowest 5 % from 66.7 ms in both), against
+50.3 and 55.2 when each came second. The fire row is from that second run. Nature's
+33 fps is at the lower render scale; pass 1 measured about 19 fps at a stage size that
+was not recorded, so the two are not directly comparable.
+
+## Measured performance in pass 1 (production build)
+
+Frames per second with a guardian on stage, before (commit 212545a) and after pass 1
+(stage size of these runs not recorded, so not directly comparable with pass 2):
 
 | World | High before → after | Medium before → after | Low after |
 |---|---|---|---|
@@ -91,20 +289,6 @@ Time from the cast until the 3D world is ready:
 Body meshing on a return visit: 0.4 s instead of 50 s; the rest of a return-visit load
 is shader compilation in the GPU process and asset decoding.
 
-Switching soak test (fire → water → ice → lightning → nature, three cycles, 15 casts,
-production build, a guardian checked on stage 9 s after every cast):
-
-| | Cycle 1 | Cycle 2 | Cycle 3 |
-|---|---|---|---|
-| Ready after the cast | 4.3–10.6 s | 0.3–5.7 s | 4.4–5.7 s |
-| JS heap (after GC) | 35–76 MB | 63–79 MB | 51–73 MB |
-| GPU geometries (2 worlds kept) | 31–123 | 55–124 | 55–123 |
-| GPU textures | 20–75 | 35–85 | 43–90 |
-
-Every cast ended with its guardian on stage (phase "flight"), no console errors. The
-heap and geometries return to the same levels each cycle (no growth); textures creep
-up slowly (75 → 85 → 90 at each nature visit): something to watch, not yet fixed.
-
 ## Camera privacy (checked in the code)
 
 - The camera is requested only after you press **Enter my world**.
@@ -113,22 +297,30 @@ up slowly (75 → 85 → 90 at each nature visit): something to watch, not yet f
   and when the page is hidden or closed.
 - Nothing is recorded or uploaded: there is no MediaRecorder, no analytics, and the only
   network requests are the app's own files (Pip's voice, MediaPipe models).
-- Hand, face and body tracking run locally (MediaPipe in a Web Worker).
+- Hand, face and body tracking run locally (MediaPipe in Web Workers).
 
 ## Known limitations (honest)
 
-- **Nature is the heaviest world**: ~19 fps on Medium and ~23 fps on Low on this laptop;
-  its first load takes ~40 s (the loading ring shows "The ancient forest is waking…").
-- Other worlds reach a steady ~30 fps on Medium (pacing), not 60, on this integrated GPU.
-- Hand tracking shares the GPU with the 3D world; while a world is on stage it updates
-  about 4–6 times a second here (2–4 before).
-- KAELUM's wings and NIVARA's face are still simpler than the rest of the cast.
-- The demo video was recorded with Chrome's screencast running, which costs CPU; the
-  quality setting fell to Low during part of it.
+- **Nature is the heaviest world**: about 33 fps on Medium on this laptop, and only by
+  drawing fewer pixels (the adaptive scale steps its stage down to 768×762); its first
+  load takes ~20–40 s (the loading ring shows "The ancient forest is waking…").
+- The other worlds run at about 45–55 fps on Medium at the stage size measured above;
+  with a bigger stage (panels closed, full screen) they drop toward the 30 fps pacing.
+- For about a minute after the page opens, while the trackers start, the first world
+  runs at about 35 fps with visible hitches (frames of 67 ms).
+- Hand tracking shares the GPU with the 3D world: about 6–7 updates per second while
+  a world is on stage (9–11 in the 2D spells).
+- KAELUM's wing feathers are flat cards (they read as planks seen edge-on when folded),
+  and NIVARA's face is simpler than the dragons'.
+- NERATHYS's back fins are fur shells: at a close distance they look like frosty fuzz.
+- MediaPipe prints two "INFO: Created TensorFlow Lite XNNPACK delegate for CPU" lines
+  as console errors when the trackers start; they are information, not failures.
+- The demo video was recorded in pass 1, with Chrome's screencast running (which costs
+  CPU; the quality setting fell to Low during part of it). It does not show pass 2.
 
 ## Demo video
 
-`ENCHANTE-Element-Magic-demo.webm` (3 min, 1280×720): the real production build,
-recorded in Chromium on this laptop. Each element: the awakening as it plays, a slow
-orbit round the guardian, a close look at its face and eyes, then the switch to the
-next element. Fire → Water → Ice → Lightning → Nature.
+`ENCHANTE-Element-Magic-demo.webm` (3 min, 1280×720, pass 1): the real production
+build, recorded in Chromium on this laptop. Each element: the awakening as it plays, a
+slow orbit round the guardian, a close look at its face and eyes, then the switch to
+the next element. Fire → Water → Ice → Lightning → Nature.

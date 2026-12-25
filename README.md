@@ -33,7 +33,7 @@ butterflies, a portal, a floral heart and a grand finale.
 | **Browser** | Latest **Google Chrome** or **Microsoft Edge** (recommended). Firefox works but is slower. |
 | **Webcam** | Built-in or USB. |
 | **Microphone** | Optional. Only used for snap/clap sounds, and only asked for when you pick *Vanishing Spell* or *Royal Tiara*. |
-| **Internet** | Needed the first time: `npm install` downloads the packages (~150 MB) and the first `npm run dev` downloads the three MediaPipe models (~15 MB). After that it runs offline. |
+| **Internet** | Needed the first time: `npm install` downloads the packages (~150 MB) and the first `npm run dev` downloads the four MediaPipe models (~17 MB: hands, body, face, and the person cut-out). After that it runs offline. |
 | **Environment variables / API keys** | **None.** The project needs no `.env` file and no keys, so there is no `.env.example`. |
 
 ---
