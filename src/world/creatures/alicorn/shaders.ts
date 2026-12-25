@@ -13,6 +13,8 @@ export interface CreatureUniforms {
   uBreath: { value: number };
   /** hair streaming (body space): flight, rearing, wind */
   uStream: { value: THREE.Vector3 };
+  /** how bright the dissolve's edge burns (1 = the materialisation's white-hot edge) */
+  uEdge: { value: number };
 }
 
 export const creatureUniforms = (): CreatureUniforms => ({
@@ -21,6 +23,7 @@ export const creatureUniforms = (): CreatureUniforms => ({
   uGlow: { value: 0 },
   uBreath: { value: 0 },
   uStream: { value: new THREE.Vector3() },
+  uEdge: { value: 1 },
 });
 
 const NOISE = /* glsl */ `
@@ -188,7 +191,7 @@ ${o.horn ? 'vHorn = uv;' : ''}`,
     fs = fs.replace(
       '#include <common>',
       `#include <common>
-uniform float uReveal; uniform float uGlow; uniform float uTime;
+uniform float uReveal; uniform float uGlow; uniform float uTime; uniform float uEdge;
 varying vec3 vRP;
 ${o.ao ? 'varying float vAO;' : ''}
 ${o.hair ? 'varying float vAlong;' : ''}
@@ -306,9 +309,15 @@ float crH = 0.;
   float rr = length(vec2(vRP.x, vRP.y - ${o.scales.axisY.toFixed(3)}));
   vec2 q = vec2(ang * max(rr, 0.05) / ${o.scales.size.toFixed(4)}, vRP.z / (${o.scales.size.toFixed(4)} * 0.8));
 ${o.scales.overlap ? overlapScales(o.scales.size * 0.12 * (o.scales.contrast ?? 1)) : shieldScales(o.scales.size * 0.18 * (o.scales.contrast ?? 1))}
+  // where a scale is only a few pixels across, the pattern settles into a smooth sheen
+  // instead of shimmering as the body moves (up close every scale is there)
+  float crAA = 1. - smoothstep(0.28, 0.7, max(fwidth(q.x), fwidth(q.y)));
+  crSeam *= crAA;
+  crH *= crAA;
+  sh = mix(0.45, sh, crAA);
   crBelly = smoothstep(0.55, 0.85, abs(ang) / 3.14159);
   float plate = 1. - smoothstep(0.06, 0.16, abs(fract(vRP.z / (${o.scales.size.toFixed(4)} * 1.3)) - 0.5) * 2. - 0.75);
-  vec3 scaleCol = diffuseColor.rgb * (${(1 - 0.25 * (o.scales.contrast ?? 1)).toFixed(3)} + ${(0.5 * (o.scales.contrast ?? 1)).toFixed(3)} * (1. - sh)) * (0.9 + 0.2 * crN(crId.xyy));
+  vec3 scaleCol = diffuseColor.rgb * (${(1 - 0.25 * (o.scales.contrast ?? 1)).toFixed(3)} + ${(0.5 * (o.scales.contrast ?? 1)).toFixed(3)} * (1. - sh)) * (1. + (0.2 * crN(crId.xyy) - 0.1) * crAA);
   diffuseColor.rgb = mix(scaleCol, diffuseColor.rgb * (0.85 + 0.25 * plate), crBelly);
   diffuseColor.rgb *= 1. - ${(0.6 * (o.scales.contrast ?? 1)).toFixed(3)} * crSeam * (1. - crBelly);
   // obsidian along the back, molten-gold plates under the belly (NERATHYS: deep sea-blue, pearl)
@@ -363,7 +372,7 @@ diffuseColor.rgb *= mix(vec3(0.79, 0.82, 1.0), vec3(1.), smoothstep(0.1, 0.8, vR
     fs = fs.replace(
       '#include <emissivemap_fragment>',
       `#include <emissivemap_fragment>
-totalEmissiveRadiance += ${tint(o, 2.6, 'vec3(0.65, 0.82, 1.7)')} * 7. * (1. - smoothstep(0., 0.07, crEdge)) * (1. - step(0.999, uReveal));
+totalEmissiveRadiance += ${tint(o, 2.6, 'vec3(0.65, 0.82, 1.7)')} * 7. * uEdge * (1. - smoothstep(0., 0.07, crEdge)) * (1. - step(0.999, uReveal));
 ${o.inner ? `totalEmissiveRadiance += ${tint(o, 1, 'vec3(0.62, 0.7, 1.0)')} * uGlow * ${o.inner.toFixed(3)};` : ''}
 ${
   o.markings

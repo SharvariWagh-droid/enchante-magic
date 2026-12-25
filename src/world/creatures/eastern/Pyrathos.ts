@@ -1,8 +1,8 @@
 /**
  * PYRATHOS, the Eternal Fire Dragon: an Eastern dragon built like the other
  * guardians (an SDF body meshed once and skinned to a chain of spine bones),
- * wearing overlapping crimson-and-obsidian scales whose seams glow with molten
- * light, a rising mane of flame (shell strands that burn toward their tips),
+ * wearing fine, smooth, overlapping crimson-and-obsidian scales whose free edges glow
+ * with molten light, a rising mane of flame (shell strands that burn toward their tips),
  * backswept golden horns, long whiskers that drift in its own heat, and molten
  * gold eyes with slit pupils.
  *
@@ -15,7 +15,7 @@ import { creatureUniforms, patchCreature } from '../alicorn/shaders';
 import { LivingEyes } from '../guardian/eyes';
 import { furMaterials, furShells } from '../guardian/fur';
 import { buildRig, coarseSkin, restPose, smooth, v3, type Rig } from '../guardian/rig';
-import { AXIS_Y, DRAGON_COLORS, DRAGON_EYE, DRAGON_HI, DRAGON_LO, dragonBeard, dragonBones, dragonMane, dragonPrims, FRONT_I, HIND_I, ROOT_I, SPINE_N, spineZ } from './anatomy';
+import { AXIS_Y, DRAGON_COLORS, DRAGON_EYE, DRAGON_HI, DRAGON_LO, dragonBeard, dragonBones, dragonMane, dragonPrims, ROOT_I, SPINE_N, spineR, spineZ } from './anatomy';
 import { aimChain, Trail, type FlightBeat } from './flight';
 
 export interface DragonControl {
@@ -35,11 +35,15 @@ export interface DragonControl {
   flight?: FlightBeat | null;
   /** the camera (world space): a flying dragon turns its back away from you and its face toward you */
   eye?: THREE.Vector3 | null;
+  /** 0 … 1: it is going home (the dissolve burns softly instead of white-hot) */
+  leaving?: number;
 }
 
 export const dragonControl = (): DragonControl => ({ reveal: 0, glow: 0, rear: 0, jaw: 0, bow: 0, look: null, flight: null, eye: null });
 
 const REVEAL_AT: [number, number, number] = [0, AXIS_Y, 0.4];
+/** the head, larger than the body it was modelled with */
+const HEAD_SCALE = 1.18;
 
 /**
  * The same Eastern dragon, two guardians: PYRATHOS of the volcano ('fire'), and
@@ -58,6 +62,7 @@ const SEA_COLORS: [number, number, number][] = [
   [0.05, 0.08, 0.1], // eye rims
   [0.25, 0.55, 0.7], // aquamarine
   [0.86, 0.88, 0.9], // pale horn and teeth
+  [0.8, 0.84, 0.88], // the antlers: pearl horn
 ];
 
 export class Pyrathos {
@@ -96,6 +101,13 @@ export class Pyrathos {
     headQ: THREE.Quaternion;
   } | null = null;
   private flying = false;
+  /** the head's flown point: the choreography's point followed by a critically damped
+   *  spring, so there is no kink where one move hands over to the next */
+  private lead = new THREE.Vector3();
+  private leadV = new THREE.Vector3();
+  private leadA = new THREE.Vector3();
+  /** the choreography's point last frame (a jump means a new flight) */
+  private lastTarget = new THREE.Vector3();
 
   get ready() {
     return !!this.rig;
@@ -130,7 +142,7 @@ export class Pyrathos {
           sheen: 0.1,
           sheenColor: new THREE.Color(0.8, 0.3, 0.1),
         });
-    patchCreature(coat, this.u, { key: sea ? 'nerathys-coat' : 'pyrathos-coat', ao: true, breath: true, scales: sea ? { axisY: AXIS_Y, size: 0.085, seam: [0.25, 1.1, 1.6], belly: [0.15, 0.55, 0.85], back: [0.016, 0.05, 0.075], plate: [0.46, 0.52, 0.55], contrast: 0.55, overlap: true } : { axisY: AXIS_Y, size: 0.115 }, tint: sea ? [0.3, 0.9, 1.4] : [1.4, 0.38, 0.08], revealAt: REVEAL_AT, revealSpan: 7.5 });
+    patchCreature(coat, this.u, { key: sea ? 'nerathys-coat' : 'pyrathos-coat', ao: true, breath: true, scales: sea ? { axisY: AXIS_Y, size: 0.068, seam: [0.25, 1.1, 1.6], belly: [0.15, 0.55, 0.85], back: [0.016, 0.05, 0.075], plate: [0.46, 0.52, 0.55], contrast: 0.55, overlap: true } : { axisY: AXIS_Y, size: 0.07, contrast: 0.8, overlap: true, seam: [1.3, 0.22, 0.03] }, tint: sea ? [0.3, 0.9, 1.4] : [1.4, 0.38, 0.08], revealAt: REVEAL_AT, revealSpan: 7.5 });
     const cell = q.tier >= 2 ? 0.0145 : q.tier === 1 ? 0.018 : 0.023;
     const rig = await buildRig(defs, dragonPrims(B), DRAGON_LO, DRAGON_HI, cell, COLORS, coat, q.shadows);
     this.rig = rig;
@@ -144,13 +156,16 @@ export class Pyrathos {
     const mats = furMaterials(this.u, {
       key: sea ? 'nerathys-fins' : 'pyrathos-mane',
       shells,
-      density: sea ? 130 : 170,
-      root: sea ? new THREE.Color(0.5, 0.65, 0.75) : new THREE.Color(0.015, 0.012, 0.012),
-      tip: sea ? new THREE.Color(0.75, 1.0, 1.1) : new THREE.Color(0.2, 0.025, 0.02),
-      sheen: sea ? new THREE.Color(0.6, 0.9, 1.0) : new THREE.Color(0.5, 0.12, 0.05),
-      droop: sea ? 0.15 : 0.35,
-      rim: sea ? new THREE.Color(0.3, 0.7, 0.9) : new THREE.Color(0.12, 0.03, 0.01),
-      emitTip: sea ? new THREE.Color(0.08, 0.3, 0.4) : new THREE.Color(0.12, 0.02, 0.006),
+      // (PYRATHOS: sparse tufts that rise like flames, not a fuzz)
+      density: sea ? 130 : 85,
+      // (PYRATHOS: a mane of living flame, dark crimson at the root, burning orange-gold
+      // toward the tips; a dark mane had disappeared against its own body)
+      root: sea ? new THREE.Color(0.5, 0.65, 0.75) : new THREE.Color(0.07, 0.012, 0.008),
+      tip: sea ? new THREE.Color(0.75, 1.0, 1.1) : new THREE.Color(0.62, 0.14, 0.025),
+      sheen: sea ? new THREE.Color(0.6, 0.9, 1.0) : new THREE.Color(0.9, 0.35, 0.08),
+      droop: sea ? 0.15 : -0.3,
+      rim: sea ? new THREE.Color(0.3, 0.7, 0.9) : new THREE.Color(0.55, 0.16, 0.03),
+      emitTip: sea ? new THREE.Color(0.08, 0.3, 0.4) : new THREE.Color(0.85, 0.24, 0.03),
       revealAt: REVEAL_AT,
       revealSpan: 7.5,
       wind: this.wind,
@@ -179,6 +194,8 @@ export class Pyrathos {
     // ---- eyes: molten gold, a black slit pupil, a burning inner light
     const head = rig.bones[B.head];
     const headAt = v3(defs[B.head].at);
+    // a great head on the slender body (it and everything on it: jaw, eyes, whiskers, mane)
+    head.scale.setScalar(HEAD_SCALE);
     this.eyes = new LivingEyes(
       {
         r: 0.05,
@@ -297,9 +314,8 @@ export class Pyrathos {
     const i = Math.floor(Math.random() ** 1.6 * (SPINE_N - 6));
     const b = r.bones[r.B[`s${i}`]];
     b.updateWorldMatrix(true, false);
-    const k = i / (SPINE_N - 1);
-    const rad = 0.2 * (1 - k) + 0.05;
-    out.set((Math.random() - 0.5) * rad * 0.4, rad * 1.25 + 0.04, (Math.random() - 0.5) * 0.3).applyMatrix4(b.matrixWorld);
+    const rad = spineR(i / (SPINE_N - 1));
+    out.set((Math.random() - 0.5) * rad * 0.4, rad * 1.1 + 0.04, (Math.random() - 0.5) * 0.3).applyMatrix4(b.matrixWorld);
     up.set(0, 1, 0).transformDirection(b.matrixWorld);
     return out;
   }
@@ -311,6 +327,7 @@ export class Pyrathos {
     u.uTime.value = t;
     u.uReveal.value = c.reveal;
     u.uGlow.value = c.glow;
+    u.uEdge.value = 1 - 0.93 * (c.leaving ?? 0);
     u.uBreath.value = 0.01 * Math.sin(t * ((Math.PI * 2) / 4.2));
     restPose(r);
     const B = r.B;
@@ -360,19 +377,6 @@ export class Pyrathos {
       const wave = Math.sin(t * 0.9 - i * 0.55) * (0.06 + 0.12 * k);
       rot(`s${i}`, Math.sin(t * 0.7 - i * 0.4) * 0.02 * k, 0.3 + wave, 0);
     }
-
-    // ---- legs: the hind pair planted in the coil, the front pair raised, claws ready
-    for (const L of ['L', 'R']) {
-      const s = L === 'L' ? 1 : -1;
-      rot(`f${L}a`, -0.7 - 0.2 * rear + Math.sin(t * 0.6 + s) * 0.05, 0, s * 0.15);
-      rot(`f${L}b`, 0.9, 0, 0);
-      rot(`f${L}c`, -0.3 + 0.2 * rear, 0, 0);
-      rot(`h${L}a`, 0.05, 0, 0);
-      rot(`h${L}b`, -0.1, 0, 0);
-      rot(`h${L}c`, 0.05, 0, 0);
-    }
-    void FRONT_I;
-    void HIND_I;
 
     // ---- whiskers drift in the heat
     this.whiskers.forEach((w, i) => {
@@ -430,19 +434,32 @@ export class Pyrathos {
    * Flying: the head is at the beat's lead point and every joint behind it lies on
    * the path the head has flown, with a slow ripple running down the body; the
    * back turns up (and away from you when it climbs), the head looks where it is
-   * going, or at you, or at the sky; the legs paddle the air, claws spread.
+   * going, or at you, or at the sky.
    */
   private flyPose(dt: number, t: number, c: DragonControl, b: FlightBeat) {
     const r = this.rig!;
     const F = this.flyRig()!;
     const bn = r.bones;
     const B = r.B;
-    if (!this.flying || this.trail.empty) {
-      // the body starts out straight below the head (it rises out of the ground)
+    // a new flight (or one far from where the last left off) starts afresh: the body
+    // straight below the head, as it rises out of the ground
+    if (!this.flying || this.trail.empty || this.lastTarget.distanceToSquared(b.lead) > 4) {
       this.trail.reset(b.lead, new THREE.Vector3(0, -1, 0));
+      this.lead.copy(b.lead);
+      this.leadV.set(0, 0, 0);
       this.flying = true;
     }
-    this.trail.push(b.lead);
+    // the spring (ω = 4.5/s, sub-stepped so a slow frame cannot make it overshoot)
+    const W = 4.5;
+    for (let left = Math.min(dt, 0.25); left > 1e-5; ) {
+      const h = Math.min(left, 1 / 120);
+      this.leadA.subVectors(b.lead, this.lead).multiplyScalar(W * W).addScaledVector(this.leadV, -2 * W);
+      this.leadV.addScaledVector(this.leadA, h);
+      this.lead.addScaledVector(this.leadV, h);
+      left -= h;
+    }
+    this.lastTarget.copy(b.lead);
+    this.trail.push(this.lead);
     this.trail.sample(F.ds, F.pts);
     // the ripple: lateral and vertical waves travelling from the neck to the tail
     const tan = this.tmp;
@@ -457,8 +474,9 @@ export class Pyrathos {
       side.crossVectors(tan, F.up).normalize();
       upv.crossVectors(side, tan);
       // the classic serpent: S-curves rolling down the body, side to side and up and down
-      const ph = t * 1.9 - d * 2.3;
-      F.pts[i].addScaledVector(side, Math.sin(ph) * 0.3 * k).addScaledVector(upv, Math.sin(ph * 0.85 + 1.4) * 0.22 * k);
+      // (slow and deep: power, not wriggling)
+      const ph = t * 1.5 - d * 2.0;
+      F.pts[i].addScaledVector(side, Math.sin(ph) * 0.21 * k).addScaledVector(upv, Math.sin(ph * 0.85 + 1.4) * 0.12 * k);
     }
     // targets per chain: pts[0] = head joint, pts[1 + i] = spine joint i
     for (let k = 0; k < F.head.length; k++) F.tHead[k].copy(k === F.head.length - 1 ? F.pts[0] : F.pts[1 + ROOT_I - k]);
@@ -517,21 +535,6 @@ export class Pyrathos {
     this.e.set(0.2 + 0.5 * smooth(c.jaw) + 0.03 * Math.max(0, Math.sin(t * 0.8)), 0, 0, 'YXZ');
     bn[B.jaw].quaternion.setFromEuler(this.e);
 
-    // ---- legs: the front pair reach and pull, the hind pair trail, claws spread
-    for (const L of ['L', 'R']) {
-      const s = L === 'L' ? 1 : -1;
-      const stroke = Math.sin(t * 2.3 + s * 1.3);
-      const set = (n: string, ex: number, ey = 0, ez = 0) => {
-        this.e.set(ex, ey, ez, 'YXZ');
-        bn[B[n]].quaternion.setFromEuler(this.e);
-      };
-      set(`f${L}a`, 0.55 + 0.4 * stroke, 0, s * 0.35);
-      set(`f${L}b`, -0.6 - 0.25 * stroke, 0, 0);
-      set(`f${L}c`, 0.5 + 0.3 * stroke, 0, 0);
-      set(`h${L}a`, 1.15 + 0.15 * Math.sin(t * 1.7 + s), 0, s * 0.25);
-      set(`h${L}b`, -0.35, 0, 0);
-      set(`h${L}c`, 0.55, 0, 0);
-    }
     this.whiskers.forEach((w, i) => {
       const s = i % 2 === 0 ? 1 : -1;
       // streaming back in the wind of its flight

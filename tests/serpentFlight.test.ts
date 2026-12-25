@@ -53,4 +53,42 @@ describe('a flying dragon follows the path its head has flown', () => {
     expect(roars).toBeGreaterThanOrEqual(2);
     expect(minDist).toBeGreaterThan(3.5);
   });
+
+  test('the first lap brings it in to you, before it is sent home', () => {
+    const eye = new THREE.Vector3(0, 1, 8);
+    const f = new SerpentFlight({ eye, from: new THREE.Vector3(0, 0, 0), centre: new THREE.Vector3(0, 3, -2), rx: 5, rz: 3, ry: 1, speed: 2.4, rise: 3.6 });
+    let firstSwoop = -1;
+    for (let e = 0; e < 30 && firstSwoop < 0; e += 1 / 30) if (f.step(e, 1 / 30).roarStart && e > 7.2) firstSwoop = e;
+    expect(firstSwoop).toBeGreaterThan(7.2);
+    expect(firstSwoop).toBeLessThan(11.5);
+  });
+
+  test('sent home, it climbs away from you, faster and faster, and a new flight forgets it', () => {
+    const eye = new THREE.Vector3(0, 1, 8);
+    const f = new SerpentFlight({ eye, from: new THREE.Vector3(0, 0, 0), centre: new THREE.Vector3(0, 3, -2), rx: 5, rz: 3, ry: 1, speed: 2.4, rise: 3.6 });
+    let e = 0;
+    for (; e < 11; e += 1 / 30) f.step(e, 1 / 30);
+    expect(f.leftFor(e)).toBe(-1);
+    const start = f.step(e, 1 / 30).lead.clone();
+    f.leave(e);
+    f.leave(e + 1); // (once: a second call changes nothing)
+    const t0 = e;
+    const d: number[] = [];
+    let last = start.clone();
+    for (; e < t0 + 2.2; e += 1 / 30) {
+      const p = f.step(e, 1 / 30).lead;
+      expect(p.y).toBeGreaterThanOrEqual(last.y - 1e-9);
+      d.push(p.distanceTo(last));
+      last = p.clone();
+    }
+    expect(f.leftFor(e)).toBeCloseTo(e - t0, 5);
+    expect(last.y - start.y).toBeGreaterThan(3);
+    // away from you: farther from the eye than where it began
+    expect(last.distanceTo(eye)).toBeGreaterThan(start.distanceTo(eye));
+    // gathering speed
+    expect(d[d.length - 1]).toBeGreaterThan(d[1] * 2);
+    // a new flight (the clock starts over) rises from the ground again
+    expect(f.step(0, 1 / 30).lead.y).toBeLessThan(0);
+    expect(f.leftFor(0)).toBe(-1);
+  });
 });

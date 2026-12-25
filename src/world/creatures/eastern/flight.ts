@@ -141,8 +141,9 @@ const sm = (x: number) => {
  *   0–3.2    rises out of the ground in a slow spiral
  *   3.2–7.2  rears: its head lifts to the sky; 4.9–6.8 breathes a column of its element
  *   7.2–     flies a figure-eight across the sky in front of you (crossing high
- *            and low, so it never meets itself); every second lap it swoops in,
- *            slows, turns its head to look at you and roars
+ *            and low, so it never meets itself); on the first lap (and every second
+ *            one after) it swoops in, slows, turns its head to look at you and roars
+ * and, once told to leave (`leave(e)`), climbs away into the sky, gathering speed.
  */
 export class SerpentFlight {
   private u = 0;
@@ -152,8 +153,28 @@ export class SerpentFlight {
   private p = new THREE.Vector3();
   private q = new THREE.Vector3();
   private cruiseStart = new THREE.Vector3();
+  /** the departure: when it began (e) and where the head was */
+  private leaveE = -1;
+  private leaveFrom = new THREE.Vector3();
+  private leaveDir = new THREE.Vector3();
 
   constructor(private stage: FlightStage) {}
+
+  /** from moment `e` on, the head climbs away into the sky (once; a new flight forgets it) */
+  leave(e: number) {
+    if (this.leaveE >= 0) return;
+    this.leaveE = e;
+    this.leaveFrom.copy(this.beat.lead);
+    // up, and away from you (never toward the camera)
+    this.leaveDir.subVectors(this.beat.lead, this.stage.eye).setY(0);
+    if (this.leaveDir.lengthSq() < 1e-6) this.leaveDir.set(0, 0, -1);
+    this.leaveDir.normalize().add(this.q.set(0, 0.7, 0)).normalize();
+  }
+
+  /** seconds since it began to leave (-1: it has not) */
+  leftFor(e: number) {
+    return this.leaveE < 0 ? -1 : Math.max(0, e - this.leaveE);
+  }
 
   /** the figure-eight (lemniscate of Gerono), crossing high one way and low the other */
   private loop(u: number, out: THREE.Vector3) {
@@ -176,12 +197,21 @@ export class SerpentFlight {
     if (e < this.lastE - 0.5) {
       this.u = 0;
       this.roared = -1;
+      this.leaveE = -1;
     }
     this.lastE = e;
     b.lookYou = 0;
     b.rear = 0;
     b.roar = 0;
     b.breath = 0;
+    if (this.leaveE >= 0) {
+      // the departure: it climbs away, slowly at first, then faster and faster
+      const t = Math.max(0, e - this.leaveE);
+      const d = s.speed * (0.6 * t + 0.9 * t * t);
+      b.lead.copy(this.leaveFrom).addScaledVector(this.leaveDir, d);
+      b.lookYou = Math.max(0, 0.6 - t) / 0.6;
+      return b;
+    }
     if (e < 3.2) {
       this.spiral(e / 3.2, b.lead);
       this.u = 0;
@@ -206,8 +236,9 @@ export class SerpentFlight {
     // ---- the cruise: speed along the curve is constant in space (du from its length)
     const lap = Math.floor(this.u / (Math.PI * 2));
     const lu = this.u - lap * Math.PI * 2;
-    // every second lap, the swoop: through the near half it comes in close and slow
-    const swoop = lap % 2 === 1 ? Math.exp(-(((lu - Math.PI * 0.5) / 0.6) ** 2)) : 0;
+    // the first lap and every second one after, the swoop: through the near half it
+    // comes in close and slow (the first lap's, so it comes to you before it leaves)
+    const swoop = lap % 2 === 0 ? Math.exp(-(((lu - Math.PI * 0.5) / 0.6) ** 2)) : 0;
     const speed = s.speed * (1 - 0.55 * swoop);
     const a = this.loop(this.u, this.p);
     const n = this.loop(this.u + 0.01, this.q);

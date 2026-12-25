@@ -86,6 +86,9 @@ float fN(vec3 p) {
   vec3 f = fract(q) - 0.5;
   float h = fH(cell);
   float thick = (0.44 + 0.2 * h) * (1. - uLayer * (0.5 + 0.3 * h));
+  // far off, a strand is smaller than a pixel: drawn thin it only speckles (white
+  // noise that crawls as the creature moves), so the strands widen into soft fur
+  thick += smoothstep(0.35, 1.2, length(fwidth(q))) * 0.3;
   // clumps: neighbouring strands gather into locks
   float clump = fN(vRP * ${(o.density * 0.12).toFixed(2)});
   if (length(f) > thick + clump * 0.1) discard;

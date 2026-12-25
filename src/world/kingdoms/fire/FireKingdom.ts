@@ -28,7 +28,9 @@ import { FireParticles } from './fireParticles';
 /** the fire scene's emerge phase (the 3D fire scene's emergeS) */
 const EMERGE_S = 2.6;
 const SURGE_S = 3.4;
-const SCALE = 2.0;
+const SCALE = 2.4;
+/** how long its fire takes to fade out of it as it leaves (s) */
+const LEAVE_S = 2.2;
 // (deep in the plain: it rises in the middle of the sky it will fly through)
 const AT = new THREE.Vector2(-0.8, -9.2);
 const RING_R = 3.0;
@@ -119,7 +121,8 @@ export class FireKingdom implements Kingdom {
     return this.flightStage;
   }
   private density = 1;
-  debug: { e?: number; orbit?: number; dist?: number; height?: number; head?: boolean } | null = null;
+  /** (inspection) `leave`: the moment (e, s) it is sent home, for a still frame of its departure */
+  debug: { e?: number; orbit?: number; dist?: number; height?: number; head?: boolean; leave?: number } | null = null;
 
   async load(assets: AssetManager, q: KingdomQuality) {
     const s = this.scene;
@@ -333,7 +336,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.18, 0.17), smoothstep(0.55,
     const wantYaw = f.palm ? -(f.palm.x - 0.5) * 0.14 : 0;
     this.yaw += (wantYaw - this.yaw) * (1 - Math.exp(-dt * 1.2));
     const z = 4.6 - 2.2 * g;
-    cam.position.set(Math.sin(time * 0.17) * 0.12, 1.6 + Math.sin(time * 0.37) * 0.03, z);
+    // low, close to the ground: you look up at it (it towers over you)
+    cam.position.set(Math.sin(time * 0.17) * 0.12, 1.15 + Math.sin(time * 0.37) * 0.03, z);
     // a cinematographer's camera: once PYRATHOS is in the sky the lens follows it,
     // leading toward its head, never so far that the world swings away
     const dr = this.dragon;
@@ -346,7 +350,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.18, 0.17), smoothstep(0.55,
       const fy = m.y + (h.y - m.y) * 0.65 - cam.position.y;
       const fz = m.z + (h.z - m.z) * 0.65 - cam.position.z;
       const ty = THREE.MathUtils.clamp(Math.atan2(-fx, -fz), -0.55, 0.55);
-      const tp = THREE.MathUtils.clamp(Math.atan2(fy, Math.hypot(fx, fz)) - 0.05, 0.04, 0.42);
+      const tp = THREE.MathUtils.clamp(Math.atan2(fy, Math.hypot(fx, fz)) - 0.05, 0.04, 0.55);
       const k = 1 - Math.exp(-dt * 1.4);
       this.aim.x += (ty - this.aim.x) * k;
       this.aim.y += (tp - this.aim.y) * k;
@@ -394,8 +398,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.18, 0.17), smoothstep(0.55,
    *   2.8–4.2 the light runs down its scales
    *   4.2–5.0 lifts its head to the sky
    *   5.0–6.8 breathes a column of fire
-   *   7.2–    its guardian pose: it stays, watching you; an open palm and its fire
-   *           rises; a closed hand and it lowers its head to you
+   *   7.2–    a slow figure-eight across the sky, swooping in to roar at you
+   *   after   its time is up: it climbs away into the sky, gathering speed, and its
+   *           fire fades out of it as it goes (2.2 s)
    */
   private dragonStep(f: KingdomFrame, dt: number, time: number, active: boolean, g: number) {
     const a = this.dragon;
@@ -429,14 +434,18 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.18, 0.17), smoothstep(0.55,
     const steer = (beat: FlightBeat, de: number) => {
       c.flight = beat;
       c.eye = this.camera.position;
-      c.reveal = sm((de + 0.8 - 0.6) / 3.0);
+      // it materialises as it rises, and fades as it climbs away
+      c.reveal = sm((de + 0.8 - 0.6) / 3.0) * (1 - sm(this.flight.leftFor(de) / LEAVE_S));
       c.jaw = Math.max(beat.roar, beat.breath);
+      c.leaving = this.flight.leftFor(de) < 0 ? 0 : 1;
     };
+    const leaveAt = dbg?.leave !== undefined ? Math.max(0, dbg.leave - 0.8) : -1;
     if (dbg?.e !== undefined) {
       // a still frame: fly the whole path up to it (the body follows the path behind it)
       if (Math.abs(this.flownTo - fe) > 0.01) {
         this.flight = new SerpentFlight(st);
         for (let k = 0, n = Math.ceil(fe * 30); k <= n; k++) {
+          if (leaveAt >= 0 && k / 30 >= leaveAt) this.flight.leave(k / 30);
           steer(this.flight.step(k / 30, 1 / 30), k / 30);
           c.glow = 0.6;
           a.update(1 / 30, time - (n - k) / 30, c);
@@ -448,11 +457,13 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.18, 0.17), smoothstep(0.55,
     if (dbg?.e === undefined) {
       if (fe < this.flownTo - 0.5) this.flight = new SerpentFlight(st);
       this.flownTo = fe;
+      // its time is up: it goes home, up into the sky
+      if (f.phase === 'after') this.flight.leave(fe);
     }
     const beat = this.flight.step(fe, dbg?.e !== undefined ? 0 : dt);
     steer(beat, fe);
     // (Pip reacts: its fire at the sky, its first lap, each swoop and roar at you)
-    if (dbg?.e === undefined) {
+    if (dbg?.e === undefined && this.flight.leftFor(fe) < 0) {
       if (beat.roarStart) guardianBeat('fire', fe < 7.2 ? 'breath' : 'swoop');
       if (prevFe < 9.5 && fe >= 9.5) guardianBeat('fire', 'cruise');
     }

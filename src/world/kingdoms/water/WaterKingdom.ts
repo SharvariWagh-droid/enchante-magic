@@ -29,7 +29,9 @@ import { boulderGeometry } from '../rocks';
 /** the 3D water scene's emerge phase (the Guardian3DScene spec's emergeS) */
 const EMERGE_S = 2.4;
 const SURGE_S = 3.6;
-const SCALE = 1.35;
+const SCALE = 1.6;
+/** how long her light takes to fade out of her as she leaves (s) */
+const LEAVE_S = 2.2;
 const AT = new THREE.Vector2(-0.6, -6.2);
 const TRENCH_R = 2.6;
 const WATER = new THREE.Color(0.012, 0.075, 0.105);
@@ -136,7 +138,8 @@ export class WaterKingdom implements Kingdom {
   private readonly tmp = new THREE.Vector3();
   private readonly tmp2 = new THREE.Vector3();
   private env: THREE.Texture | null = null;
-  debug: { e?: number; orbit?: number; dist?: number; height?: number; head?: boolean } | null = null;
+  /** (inspection) `leave`: the moment (e, s) she is sent home, for a still frame of her departure */
+  debug: { e?: number; orbit?: number; dist?: number; height?: number; head?: boolean; leave?: number } | null = null;
 
   async load(assets: AssetManager, q: KingdomQuality) {
     const s = this.scene;
@@ -464,19 +467,21 @@ void main() { vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.); vN = nor
     this.yaw += (wantYaw - this.yaw) * (1 - Math.exp(-dt * 1.2));
     // underwater the camera drifts gently in the swell
     const z = 5 - 2.2 * g;
-    cam.position.set(Math.sin(time * 0.23) * 0.18, 1.7 + Math.sin(time * 0.41) * 0.07, z);
-    // the lens follows her as she swims, leading toward her head
+    // low on the temple floor: you look up at her
+    cam.position.set(Math.sin(time * 0.23) * 0.18, 1.25 + Math.sin(time * 0.41) * 0.07, z);
+    // the lens follows her as she swims, leading toward her head (and tilts right up
+    // to her when she rears to roar at the light: you look up at something enormous)
     const dr = this.dragon;
     let pitch = 0.04 + 0.06 * g;
     let yaw = this.yaw;
     if (dr && dr.object.visible && this.debug?.orbit === undefined) {
       const h = dr.headPoint(this.tmp);
       const m = dr.centrePoint(this.tmp3);
-      const fx = m.x + (h.x - m.x) * 0.65 - cam.position.x;
-      const fy = m.y + (h.y - m.y) * 0.65 - cam.position.y;
-      const fz = m.z + (h.z - m.z) * 0.65 - cam.position.z;
+      const fx = m.x + (h.x - m.x) * 0.75 - cam.position.x;
+      const fy = m.y + (h.y - m.y) * 0.75 - cam.position.y;
+      const fz = m.z + (h.z - m.z) * 0.75 - cam.position.z;
       const ty = THREE.MathUtils.clamp(Math.atan2(-fx, -fz), -0.55, 0.55);
-      const tp = THREE.MathUtils.clamp(Math.atan2(fy, Math.hypot(fx, fz)) - 0.05, 0.0, 0.4);
+      const tp = THREE.MathUtils.clamp(Math.atan2(fy, Math.hypot(fx, fz)) - 0.05, 0.0, 0.85);
       const k = 1 - Math.exp(-dt * 1.2);
       this.aim.x += (ty - this.aim.x) * k;
       this.aim.y += (tp - this.aim.y) * k;
@@ -512,8 +517,9 @@ void main() { vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.); vN = nor
    *   2.4     her eyes light
    *   4.0–5.0 lifts her head toward the surface
    *   4.6–6.6 roars a column of bubbles up to the light
-   *   7.0–    her guardian pose: she stays, watching you; an open palm and her
-   *           light rises; a closed hand and she lowers her head to you
+   *   7.0–    slow figure-eights through the temple, gliding in close to you
+   *   after   her time is up: she rises away toward the light, gathering speed,
+   *           fading as she goes (2.2 s)
    */
   private dragonStep(f: KingdomFrame, dt: number, time: number, active: boolean, g: number) {
     const a = this.dragon;
@@ -543,13 +549,17 @@ void main() { vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.); vN = nor
     const steer = (beat: FlightBeat, de: number) => {
       c.flight = beat;
       c.eye = this.camera.position;
-      c.reveal = sm((de + 0.6 - 0.4) / 3.0);
+      // she materialises as she rises, and fades as she swims away
+      c.reveal = sm((de + 0.6 - 0.4) / 3.0) * (1 - sm(this.flight.leftFor(de) / LEAVE_S));
       c.jaw = Math.max(beat.roar, beat.breath);
+      c.leaving = this.flight.leftFor(de) < 0 ? 0 : 1;
     };
+    const leaveAt = dbg?.leave !== undefined ? Math.max(0, dbg.leave - 0.6) : -1;
     if (dbg?.e !== undefined) {
       if (Math.abs(this.flownTo - fe) > 0.01) {
         this.flight = new SerpentFlight(st);
         for (let k = 0, n = Math.ceil(fe * 30); k <= n; k++) {
+          if (leaveAt >= 0 && k / 30 >= leaveAt) this.flight.leave(k / 30);
           steer(this.flight.step(k / 30, 1 / 30), k / 30);
           c.glow = 0.6;
           a.update(1 / 30, time - (n - k) / 30, c);
@@ -561,11 +571,13 @@ void main() { vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.); vN = nor
     if (dbg?.e === undefined) {
       if (fe < this.flownTo - 0.5) this.flight = new SerpentFlight(st);
       this.flownTo = fe;
+      // her time is up: she goes home, up toward the light
+      if (f.phase === 'after') this.flight.leave(fe);
     }
     const beat = this.flight.step(fe, dbg?.e !== undefined ? 0 : dt);
     steer(beat, fe);
     // (Pip reacts: her roar at the light, her first lap, each time she glides in to you)
-    if (dbg?.e === undefined) {
+    if (dbg?.e === undefined && this.flight.leftFor(fe) < 0) {
       if (beat.roarStart) guardianBeat('water', fe < 7.2 ? 'breath' : 'swoop');
       if (prevFe < 9.5 && fe >= 9.5) guardianBeat('water', 'cruise');
     }
