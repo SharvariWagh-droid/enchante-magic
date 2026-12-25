@@ -136,6 +136,8 @@ export interface WingOptions {
   storm?: boolean;
   iridescence?: number;
   sheen?: THREE.Color;
+  /** strength of the sheen (default 0.7); a strong pale sheen washes dark feathers out */
+  sheenK?: number;
 }
 
 export class Wings {
@@ -163,7 +165,7 @@ export class Wings {
       alphaTest: 0.42,
       side: THREE.DoubleSide,
       roughness: 0.5,
-      sheen: 0.7,
+      sheen: o.sheenK ?? 0.7,
       sheenRoughness: 0.4,
       sheenColor: o.sheen ?? new THREE.Color(0.78, 0.8, 1.0),
       iridescence: o.iridescence ?? 0.55,

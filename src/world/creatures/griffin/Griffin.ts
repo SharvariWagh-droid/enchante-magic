@@ -67,13 +67,14 @@ export class Griffin {
 
   async build(q: KingdomQuality) {
     const defs = griffinBones();
+    // (a light sheen only: at 0.8 the pale blue velvet washed the whole griffin out to lavender-white)
     const coat = new THREE.MeshPhysicalMaterial({
       vertexColors: true,
       roughness: 0.7,
-      sheen: 0.8,
-      sheenRoughness: 0.4,
+      sheen: 0.3,
+      sheenRoughness: 0.45,
       sheenColor: new THREE.Color(0.55, 0.6, 0.85),
-      envMapIntensity: 0.9,
+      envMapIntensity: 0.8,
     });
     patchCreature(coat, this.u, { key: 'kaelum-coat', ao: true, breath: true, grain: true, storm: true, rim: 0.12, inner: 0.05, revealAt: REVEAL_AT, revealSpan: 2.6 });
     const cell = q.tier >= 2 ? 0.0105 : q.tier === 1 ? 0.0125 : 0.016;
@@ -89,11 +90,12 @@ export class Griffin {
       key: 'kaelum',
       shells,
       density: 300,
-      root: new THREE.Color(0.5, 0.52, 0.6),
-      tip: new THREE.Color(0.95, 0.96, 1.0),
+      root: new THREE.Color(0.34, 0.36, 0.44),
+      tip: new THREE.Color(0.86, 0.88, 0.94),
       sheen: new THREE.Color(0.55, 0.6, 1.0),
       droop: 0.7,
-      rim: new THREE.Color(0.16, 0.2, 0.55),
+      // (a faint rim: at full glow a strong blue rim lit every strand edge, the whole griffin lavender)
+      rim: new THREE.Color(0.07, 0.09, 0.26),
       revealAt: REVEAL_AT,
       revealSpan: 2.6,
       wind: this.wind,
@@ -123,7 +125,8 @@ export class Griffin {
         glowK: 0.8,
         shape: [1.1, 0.92],
         lid: new THREE.Color(0.55, 0.57, 0.62),
-        open: 0.95,
+        // (the lid low under the brow: a raptor's level glare, not a wide round stare)
+        open: 0.78,
       },
       [1, -1].map((sx) => ({
         at: v3([GRIFFIN_EYE[0] * sx, GRIFFIN_EYE[1], GRIFFIN_EYE[2]]).sub(headAt),
@@ -146,11 +149,12 @@ export class Griffin {
       storm: true,
       iridescence: 0.25,
       sheen: new THREE.Color(0.55, 0.6, 1.0),
+      sheenK: 0.22,
       color: (layer, r) => {
         const v = r();
         if (layer < 1) return new THREE.Color().setRGB(0.16 + 0.08 * v, 0.19 + 0.08 * v, 0.34 + 0.1 * v); // midnight flight feathers
-        if (layer < 2) return new THREE.Color().setRGB(0.36 + 0.08 * v, 0.38 + 0.08 * v, 0.48 + 0.08 * v); // storm grey
-        return new THREE.Color().setRGB(0.62 + 0.1 * v, 0.64 + 0.1 * v, 0.72 + 0.1 * v); // silver coverts
+        if (layer < 2) return new THREE.Color().setRGB(0.26 + 0.07 * v, 0.28 + 0.07 * v, 0.37 + 0.07 * v); // storm grey
+        return new THREE.Color().setRGB(0.4 + 0.08 * v, 0.42 + 0.08 * v, 0.5 + 0.08 * v); // storm-silver coverts (white ones covered the folded wing)
       },
     });
     this.wings.group.position.copy(chestAt).multiplyScalar(-1);

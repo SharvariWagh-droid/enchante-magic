@@ -10,7 +10,7 @@ import { primKit, type BoneDef } from '../guardian/rig';
 
 /** 0 storm-grey coat, 1 beak, 2 claws, 3 eye rims, 4 midnight blue, 5 silver head feathers */
 export const GRIFFIN_COLORS: V3[] = [
-  [0.2, 0.215, 0.26],
+  [0.13, 0.14, 0.18], // the storm-dark body (the head's white mantle is channel 5)
   [0.5, 0.36, 0.08],
   [0.04, 0.04, 0.05],
   [0.03, 0.03, 0.04],
@@ -128,6 +128,8 @@ export function griffinFur(p: V3): number {
   if (y < 0.1) return 0.002; // paws
   if (y < 0.5) return 0.005; // lower legs
   if (z < -0.86) return z < -1.4 ? 0.04 : 0.004; // tail, tuft
-  if (z > 0.3 && y > 1.02) return y > 1.42 ? 0.012 : 0.03; // feathered head and neck (a mantle)
+  // feathered head and neck (a mantle); the head itself sleek like a raptor's (longer
+  // shells there made it a fluffy, plush-toy bird up close)
+  if (z > 0.3 && y > 1.02) return y > 1.42 ? 0.005 : 0.022;
   return 0.007; // the lion's short coat
 }
