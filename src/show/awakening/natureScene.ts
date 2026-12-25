@@ -44,7 +44,8 @@ export class NatureScene implements AwakenScene {
    *  the painted fallback walks off after 11 s */
   get flightS() {
     const s = kingdomStatus('nature');
-    return s === 'ready' || s === 'loading' ? 40 : 11;
+    // (in 3D she stays in her guardian pose until another element is chosen)
+    return s === 'ready' || s === 'loading' ? 600 : 11;
   }
   readonly hint = 'Secret level: lift your casting palm from low to high, like a growing tree!';
 

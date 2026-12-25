@@ -104,7 +104,7 @@ export class Pyrathos {
           sheen: 0.1,
           sheenColor: new THREE.Color(0.8, 0.3, 0.1),
         });
-    patchCreature(coat, this.u, { key: sea ? 'nerathys-coat' : 'pyrathos-coat', ao: true, breath: true, scales: { axisY: AXIS_Y, size: 0.115 }, tint: sea ? [0.3, 0.9, 1.4] : [1.4, 0.38, 0.08], revealAt: REVEAL_AT, revealSpan: 7.5 });
+    patchCreature(coat, this.u, { key: sea ? 'nerathys-coat' : 'pyrathos-coat', ao: true, breath: true, scales: sea ? { axisY: AXIS_Y, size: 0.115, seam: [0.25, 1.1, 1.6], belly: [0.15, 0.55, 0.85] } : { axisY: AXIS_Y, size: 0.115 }, tint: sea ? [0.3, 0.9, 1.4] : [1.4, 0.38, 0.08], revealAt: REVEAL_AT, revealSpan: 7.5 });
     const cell = q.tier >= 2 ? 0.0145 : q.tier === 1 ? 0.018 : 0.023;
     const rig = await buildRig(defs, dragonPrims(B), DRAGON_LO, DRAGON_HI, cell, COLORS, coat, q.shadows);
     this.rig = rig;

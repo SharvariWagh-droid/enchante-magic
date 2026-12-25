@@ -153,6 +153,11 @@ export class ElementsTrick implements Trick {
       return;
     }
     for (const e of ctx.events) {
+      // while a guardian stands in its world, showing ANOTHER element's finger count
+      // sends it home (its world fades) and chooses that element
+      if (e.type === 'fingers' && e.count >= 1 && e.count <= 5 && this.awakening.engaged && ELEMENTS[e.count - 1].id !== this.element) {
+        this.awakening.release(t);
+      }
       // the element is locked while its legend is awake
       if (e.type === 'fingers' && e.count >= 1 && e.count <= 5 && !this.awakening.engaged) {
         const el = ELEMENTS[e.count - 1].id;

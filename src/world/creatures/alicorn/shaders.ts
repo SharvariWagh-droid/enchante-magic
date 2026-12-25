@@ -75,7 +75,7 @@ export interface PatchOptions {
    * the z axis, so (angle around it, z) are the scale grid's coordinates); the
    * gaps between scales glow with molten light, belly plates underneath
    */
-  scales?: { axisY: number; size: number };
+  scales?: { axisY: number; size: number; /** light in the seams and belly (linear); default molten ember */ seam?: [number, number, number]; belly?: [number, number, number] };
   /** KAELUM: thin branching lightning veins that crawl over the body with its glow */
   storm?: boolean;
 }
@@ -316,7 +316,7 @@ ${
     : ''
 }
 ${o.frost ? `totalEmissiveRadiance += ${tint(o, 1, 'vec3(0.5, 0.8, 1.4)')} * crFrost * (0.15 + 1.6 * uGlow);` : ''}
-${o.scales ? `totalEmissiveRadiance += vec3(2.4, 0.38, 0.05) * crSeam * (1. - crBelly) * (1. - 0.85 * smoothstep(0.2, 0.8, cos(atan(vRP.x, vRP.y - ${o.scales.axisY.toFixed(3)})))) * (0.015 + 0.22 * uGlow) * (0.7 + 0.3 * sin(uTime * 3. - vRP.z * 2.)) + vec3(0.9, 0.18, 0.03) * crBelly * crSeam * uGlow * 0.25;` : ''}
+${o.scales ? `totalEmissiveRadiance += vec3(${(o.scales.seam ?? [2.4, 0.38, 0.05]).map((v) => v.toFixed(3)).join(', ')}) * crSeam * (1. - crBelly) * (1. - 0.85 * smoothstep(0.2, 0.8, cos(atan(vRP.x, vRP.y - ${o.scales.axisY.toFixed(3)})))) * (0.015 + 0.22 * uGlow) * (0.7 + 0.3 * sin(uTime * 3. - vRP.z * 2.)) + vec3(${(o.scales.belly ?? [0.9, 0.18, 0.03]).map((v) => v.toFixed(3)).join(', ')}) * crBelly * crSeam * uGlow * 0.25;` : ''}
 ${o.storm ? `totalEmissiveRadiance += vec3(0.55, 0.7, 1.9) * crBolt * (0.05 + 2.4 * uGlow);` : ''}
 ${o.filigree ? 'totalEmissiveRadiance += vec3(1.0, 0.7, 0.28) * crFil * (0.4 + 1.6 * uGlow) * (0.8 + 0.2 * sin(uTime * 2. - vRP.y * 5.));' : ''}
 ${o.veins ? `totalEmissiveRadiance += ${tint(o, 1, 'vec3(1.)')} * pow(max(vColor.r, 0.), 3.) * (0.35 + 1.4 * uGlow) * ${o.veins.toFixed(3)};` : ''}

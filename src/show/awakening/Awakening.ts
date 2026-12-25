@@ -50,7 +50,9 @@ const LOADING_WORDS: Partial<Record<AwakenElement, string>> = {
 };
 
 /** how long a 3D guardian stays in its guardian pose after it has emerged (s) */
-const GUARDIAN_HOLD_S = 40;
+/** a 3D guardian stays on stage in its idle pose until you choose another element
+ *  (or reset): ten minutes is the safety limit, not a timeout anyone should meet */
+const GUARDIAN_HOLD_S = 600;
 
 export class Awakening {
   private scenes: Partial<Record<AwakenElement, AwakenScene>> = {
@@ -74,6 +76,8 @@ export class Awakening {
   private castTime = 0;
   private lostFor = 0;
   private readyAt = 0;
+  /** the guardian was sent home to switch elements: the next dare may come at once */
+  private released = false;
   private env = 0;
   private trail = new PalmTrail(3200);
   private cutTrail = new PalmTrail(600);
@@ -153,6 +157,14 @@ export class Awakening {
     this.scene = sc;
     sc.reset();
     this.go('surge', t);
+    return true;
+  }
+
+  /** the guardian on stage goes home (its world fades) so another element can be chosen */
+  release(t: number): boolean {
+    if (this.phase !== 'flight' && this.phase !== 'emerge') return false;
+    this.go('after', t);
+    this.released = true;
     return true;
   }
 
@@ -283,7 +295,8 @@ export class Awakening {
         break;
       case 'after':
         if (pt > AFTER_S) {
-          this.readyAt = t + COOLDOWN * 1000;
+          this.readyAt = t + (this.released ? 2000 : COOLDOWN * 1000);
+          this.released = false;
           this.castTime = 0;
           this.go('idle', t);
         }

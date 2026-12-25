@@ -21,6 +21,7 @@ import type { KingdomFrame } from '../../worldHost';
 import { Pyrathos, dragonControl } from '../../creatures/eastern/Pyrathos';
 import { frameCamera, GuardianClock, heightHit, NOISE_GLSL, skyDome, skyEnvironment, skyMaterial, sm } from '../elemental';
 import { motes } from '../shared';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /** the 3D water scene's emerge phase (the Guardian3DScene spec's emergeS) */
 const EMERGE_S = 2.4;
@@ -313,9 +314,27 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.12, 0.3, 0.22), grow * 0.7);`,
     s.add(kelp);
 
     // ---- anemones and sea-flowers: soft glowing tufts in violet, rose and aqua
-    const anGeo = new THREE.ConeGeometry(0.12, 0.35, 8, 1, true);
-    anGeo.translate(0, 0.17, 0);
-    const anMat = new THREE.MeshStandardMaterial({ vertexColors: false, color: 0xffffff, roughness: 0.5, emissive: new THREE.Color(0.35, 0.18, 0.5), side: THREE.DoubleSide });
+    // a sea-lily: six petals opening from a glowing heart on a short stem (one merged geometry)
+    const parts: THREE.BufferGeometry[] = [];
+    const stem = new THREE.CylinderGeometry(0.012, 0.018, 0.3, 5);
+    stem.translate(0, 0.15, 0);
+    parts.push(stem.toNonIndexed());
+    for (let i = 0; i < 6; i++) {
+      const petal = new THREE.SphereGeometry(1, 8, 5);
+      petal.scale(0.045, 0.012, 0.13);
+      petal.translate(0, 0, 0.11);
+      petal.rotateX(-0.75 - (i % 2) * 0.25);
+      petal.rotateY((i / 6) * Math.PI * 2 + (i % 2) * 0.3);
+      petal.translate(0, 0.3, 0);
+      parts.push(petal.toNonIndexed());
+    }
+    const heart = new THREE.SphereGeometry(0.03, 8, 6);
+    heart.translate(0, 0.32, 0);
+    parts.push(heart.toNonIndexed());
+    const anGeo = mergeGeometries(parts.map((g) => { g.deleteAttribute('uv'); return g; }))!;
+    for (const g of parts) g.dispose();
+    anGeo.computeVertexNormals();
+    const anMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, emissive: new THREE.Color(0.32, 0.2, 0.5), transparent: true, opacity: 0.9, side: THREE.DoubleSide });
     const anCount = Math.round(90 * Math.max(0.5, d));
     const anem = new THREE.InstancedMesh(anGeo, anMat, anCount);
     const palette = [new THREE.Color(0.75, 0.45, 1.0), new THREE.Color(1.0, 0.5, 0.75), new THREE.Color(0.4, 0.95, 1.0)];
