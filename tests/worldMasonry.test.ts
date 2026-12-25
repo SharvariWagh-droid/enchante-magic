@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { basaltCluster, basaltField, basaltSpire } from '../src/world/kingdoms/fire/basalt';
 import { columnBase, columnCapital, columnShaft, kelpGeometry, voussoirArch } from '../src/world/kingdoms/water/temple';
+import { boulderGeometry } from '../src/world/kingdoms/rocks';
 
 const finite = (g: THREE.BufferGeometry) => {
   const a = g.attributes.position.array as ArrayLike<number>;
@@ -110,5 +111,20 @@ describe('the drowned temple', () => {
     // blades reach out from the stem
     expect(b.max.x - b.min.x).toBeGreaterThan(0.1);
     expect(g.attributes.uv).toBeTruthy();
+  });
+});
+
+describe('rocks', () => {
+  it('a boulder is one smooth welded surface of about unit radius, flattened as asked', () => {
+    const flat = boulderGeometry(2);
+    const tall = boulderGeometry(7, 1);
+    expect(finite(flat) && finite(tall)).toBe(true);
+    // an icosahedron of detail 3 welded: 10 × 4² + 2 vertices
+    expect(tall.attributes.position.count).toBe(162);
+    const bf = box(flat);
+    const bt = box(tall);
+    expect(bt.max.x).toBeGreaterThan(0.6);
+    expect(bt.max.x).toBeLessThan(1.5);
+    expect(bf.max.y - bf.min.y).toBeLessThan((bt.max.y - bt.min.y) * 0.85);
   });
 });

@@ -23,7 +23,8 @@ import { frameCamera, GuardianClock, heightHit, NOISE_GLSL, skyDome, skyEnvironm
 import { SerpentFlight, type FlightBeat, type FlightStage } from '../../creatures/eastern/flight';
 import { motes } from '../shared';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { boulderGeometry, CAPITAL_H, columnBase, columnCapital, columnShaft, kelpGeometry, voussoirArch } from './temple';
+import { CAPITAL_H, columnBase, columnCapital, columnShaft, kelpGeometry, voussoirArch } from './temple';
+import { boulderGeometry } from '../rocks';
 
 /** the 3D water scene's emerge phase (the Guardian3DScene spec's emergeS) */
 const EMERGE_S = 2.4;

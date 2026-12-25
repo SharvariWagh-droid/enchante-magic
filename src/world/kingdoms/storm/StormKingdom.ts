@@ -22,6 +22,7 @@ import { rng, type Kingdom, type KingdomQuality } from '../../Kingdom';
 import { guardianBeat, type GuardianBeat, type KingdomFrame } from '../../worldHost';
 import { Griffin, griffinControl } from '../../creatures/griffin/Griffin';
 import { frameCamera, GuardianClock, heightHit, mistSheet, NOISE_GLSL, skyDome, skyEnvironment, skyMaterial, sm } from '../elemental';
+import { boulderGeometry } from '../rocks';
 import { Bolt } from './lightning';
 
 /** when (s into its 30-second cycle) Pip remarks on what KAELUM is doing */
@@ -221,17 +222,41 @@ totalEmissiveRadiance += vec3(0.4, 0.45, 0.6) * ring * puddle * 0.25 + vec3(0.6,
     }
 
     // ---- standing stones and broken slabs round the plateau (instanced, deformed)
-    const stoneGeo = new THREE.IcosahedronGeometry(1, 2);
-    {
-      const p = stoneGeo.attributes.position as THREE.BufferAttribute;
-      for (let i = 0; i < p.count; i++) {
-        const v = new THREE.Vector3().fromBufferAttribute(p, i);
-        const n = 1 + 0.18 * Math.sin(v.x * 5.1) * Math.cos(v.y * 4.3 + v.z * 3.7) + 0.08 * Math.sin(v.z * 11.0);
-        p.setXYZ(i, v.x * n, v.y * n * 1.0, v.z * n);
-      }
-      stoneGeo.computeVertexNormals();
-    }
-    const stoneMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.15, 0.16, 0.19), roughness: 0.6, flatShading: true });
+    // (smooth weathered stone: they were faceted, flat-shaded icosahedra)
+    const stoneGeo = boulderGeometry(7, 1);
+    const stoneMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.13, 0.14, 0.17), roughness: 0.55 });
+    stoneMat.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vWp;')
+        .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', `#include <common>\nvarying vec3 vWp;\n${NOISE_GLSL}`)
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+// lichen-grey patches, darker streaks where the rain runs down
+diffuseColor.rgb *= 0.65 + 0.6 * eFbm(vWp.xz * 1.7 + vWp.y * 0.6);
+diffuseColor.rgb *= 0.8 + 0.25 * eN(vec2(vWp.x * 3. + vWp.z * 2., vWp.y * 0.4));`,
+        )
+        .replace(
+          '#include <roughnessmap_fragment>',
+          // wet: glossier in the runnels
+          '#include <roughnessmap_fragment>\nroughnessFactor *= 0.7 + 0.5 * eN(vec2(vWp.x * 3. + vWp.z * 2., vWp.y * 0.4));',
+        )
+        .replace(
+          '#include <normal_fragment_maps>',
+          `#include <normal_fragment_maps>
+{
+  float rh = 0.05 * eFbm3(vWp * 2.1) + 0.014 * eN3(vWp * 9.);
+  vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition);
+  vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx);
+  float det = dot(dpx, r1);
+  vec3 grad = sign(det) * (dFdx(rh) * r1 + dFdy(rh) * r2);
+  normal = normalize(abs(det) * normal - grad);
+}`,
+        );
+    };
+    stoneMat.customProgramCacheKey = () => 'storm-stone';
     const stones: THREE.Matrix4[] = [];
     const m4 = (x: number, z: number, sx: number, sy: number, sz: number, ry: number, tilt: number) =>
       new THREE.Matrix4().compose(new THREE.Vector3(x, rockHeight(x, z) + sy * 0.35, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(tilt, ry, tilt * 0.5)), new THREE.Vector3(sx, sy, sz));
