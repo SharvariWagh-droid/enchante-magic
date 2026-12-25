@@ -739,6 +739,30 @@ export class Compositor {
     return k;
   }
 
+  /**
+   * frees the GPU memory (every render target, the frame copy, the stage upload)
+   * but keeps the compiled passes: rebuilding the compositor after the 2D stage had
+   * been shown alone meant compiling its nine shaders again, which on Direct3D froze
+   * the page for ~1 s at the moment a guardian appeared, on every cast
+   */
+  releaseTargets() {
+    this.atmosRT?.dispose();
+    this.raysRT?.dispose();
+    this.atmosRT = null;
+    this.raysRT = null;
+    for (const rt of [...this.down, ...this.up]) rt.dispose();
+    this.down = [];
+    this.up = [];
+    this.frameTex?.dispose();
+    this.frameTex = null;
+    this.worldRT?.dispose();
+    this.worldRT = null;
+    this.sizeKey = '';
+    this.worldKey = '';
+    // (three uploads the stage canvas again on its next use)
+    this.stageTex.dispose();
+  }
+
   dispose() {
     this.atmosRT?.dispose();
     this.raysRT?.dispose();

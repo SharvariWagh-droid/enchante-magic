@@ -74,6 +74,7 @@ export class GLLayer {
       this.disposeWorld();
       // the 2D stage shows again at once (see frame())
       this.setCompositing(false);
+      this.compositor?.dispose();
       this.compositor = null;
     });
     c.addEventListener('webglcontextrestored', () => {
@@ -222,10 +223,8 @@ export class GLLayer {
     setGLCompositing(on);
     // the 2D stage keeps drawing (it is the compositor's input) but is not shown
     this.stage.style.opacity = on ? '0' : '';
-    if (!on) {
-      this.compositor?.dispose();
-      this.compositor = null;
-    }
+    // (its render targets are freed; its compiled passes are kept for the next kingdom)
+    if (!on) this.compositor?.releaseTargets();
   }
 
   private resize(info: GLFrameInfo) {
@@ -278,6 +277,8 @@ export class GLLayer {
     this.disposeWorld();
     setKingdomLoader(null);
     this.setCompositing(false);
+    this.compositor?.dispose();
+    this.compositor = null;
     this.renderer.dispose();
     this.canvas.remove();
   }
