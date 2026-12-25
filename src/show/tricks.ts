@@ -42,12 +42,13 @@ export interface TrickInfo {
   needs?: ('pose' | 'segmentation' | 'mic')[];
 }
 
-/** The spell list's sections, in order, each with its own accent colour. */
+/** The spell list's sections, in order, each with its own accent colour (all within the
+ *  royal purple and antique gold theme: orchid, gold, copper, violet, pearl; no green or blue). */
 export const TRICK_GROUPS: { id: TrickGroupId; name: string; accent: string; tricks: TrickId[] }[] = [
-  { id: 'garden', name: 'Garden of Wonders', accent: '#6fc29a', tricks: ['ritual', 'living', 'rose', 'butterflies', 'fireflies'] },
+  { id: 'garden', name: 'Garden of Wonders', accent: '#cd90df', tricks: ['ritual', 'living', 'rose', 'butterflies', 'fireflies'] },
   { id: 'elements', name: 'Elements & Hearts', accent: '#d9a650', tricks: ['elements', 'heart'] },
   { id: 'creatures', name: 'Creatures', accent: '#c9806e', tricks: ['dragon', 'hat', 'ghost', 'shadows'] },
-  { id: 'worlds', name: 'Other Worlds', accent: '#7cc4d6', tricks: ['universe', 'snowglobe', 'mirror'] },
+  { id: 'worlds', name: 'Other Worlds', accent: '#b294e6', tricks: ['universe', 'snowglobe', 'mirror'] },
   { id: 'showtime', name: 'Showtime', accent: '#d6cee8', tricks: ['vanish', 'finale'] },
 ];
 

@@ -126,6 +126,13 @@ function paintGarden(w: number, h: number, dpr: number): HTMLCanvasElement {
       g.restore();
     }
   }
+  // a vignette: the corners fall away into the night, so the garden has depth
+  // (painted once with the garden, nothing per frame)
+  const vg = g.createRadialGradient(w * 0.5, h * 0.42, Math.min(w, h) * 0.38, w * 0.5, h * 0.42, Math.hypot(w, h) * 0.62);
+  vg.addColorStop(0, 'rgba(6, 2, 11, 0)');
+  vg.addColorStop(1, 'rgba(6, 2, 11, 0.5)');
+  g.fillStyle = vg;
+  g.fillRect(0, 0, w, h);
   return c;
 }
 
@@ -240,7 +247,7 @@ export function IntroCanvas({ reduced }: { reduced: boolean }) {
     const butterflies: Butterfly[] = [];
     const hues: [string, string][] = [
       ['#e8ddf3', '#b28ddf'],
-      ['#cfe8dc', '#3f9f7a'],
+      ['#f1def6', '#a866c4'],
       ['#fff1c4', '#f3c969'],
     ];
     for (let i = 0; i < (reduced ? 2 : 5); i++) butterflies.push({ x: rand(0, w), y: rand(h * 0.2, h * 0.9), vx: rand(-25, 25), vy: rand(-12, 8), p: rand(0, 10), s: rand(16, 26), hue: pick(hues) });
