@@ -151,9 +151,7 @@ export class ShowEngine {
   /** 0 = you as you are, 1 = small in the corner while a picture fills the room */
   private smallMe = 0;
   private smallAt = 0;
-  private centreAt = 0;
   private centreX = 0.5;
-  private centreProbe: CanvasRenderingContext2D | null = null;
   private readonly cueFairy = (c: FairyCue) => this.fairy.cue(c);
   private readonly mapView = (p: Vec2) => this.view.map(p);
   /** Pip's Revenge: her secret pranks */
@@ -1514,7 +1512,7 @@ export class ShowEngine {
       const cut = this.person.get(this.seg, this.segSource ?? this.video!, v.videoW, v.videoH);
       if (cut) {
         const t = easeInOutCubic(clamp(this.smallMe));
-        const fx = this.personCentre(cut, v);
+        const fx = this.personCentre(v);
         const k = 1 - 0.64 * t;
         const ax = fx + (Math.max(v.w * 0.14, 60) - fx) * t;
         g.save();
@@ -1566,7 +1564,7 @@ export class ShowEngine {
 
   /** where you stand across the stage (stage px), from the cut-out, a few times a second */
   private centreStage: number | null = null;
-  private personCentre(cut: CanvasImageSource, v: { w: number; ox: number; videoW: number; scale: number }) {
+  private personCentre(v: { w: number; ox: number; videoW: number; scale: number }) {
     // from the body the pose tracker already found (mirrored video px, like View.map):
     // no pixel read-back, which stalls the main thread until the GPU has caught up
     // (measured ~115 ms a call on an integrated GPU while a 3D kingdom is drawn)
@@ -1577,31 +1575,11 @@ export class ShowEngine {
       return this.centreStage;
     }
     this.centreStage = null;
-    const now = performance.now();
-    // no pose: fall back to measuring the cut-out, rarely
-    if (now - this.centreAt > 2000) {
-      this.centreAt = now;
-      if (!this.centreProbe) {
-        const c = document.createElement('canvas');
-        c.width = 32;
-        c.height = 18;
-        this.centreProbe = c.getContext('2d', { willReadFrequently: true });
-      }
-      const p = this.centreProbe;
-      if (p) {
-        p.clearRect(0, 0, 32, 18);
-        p.drawImage(cut, 0, 0, 32, 18);
-        const d = p.getImageData(0, 0, 32, 18).data;
-        let sum = 0;
-        let w = 0;
-        for (let i = 0; i < 32 * 18; i++) {
-          const a = d[i * 4 + 3];
-          sum += a * (i % 32);
-          w += a;
-        }
-        if (w > 255 * 8) this.centreX = sum / w / 31;
-      }
-    }
+    // no pose: where the cut-out's mask says you stand (measured while the mask is built,
+    // on the CPU; reading the cut-out back stalled ~100 ms every 2 s, the frame drawn
+    // on a GPU canvas having to finish first)
+    const cx = this.person.centreX;
+    if (cx !== null) this.centreX = cx;
     // the picture is mirrored on the stage
     return v.ox + v.videoW * v.scale * (1 - this.centreX);
   }

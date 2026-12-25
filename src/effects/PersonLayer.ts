@@ -24,6 +24,9 @@ export class PersonLayer {
   private fadeH = 0;
   /** fraction of the frame that is person, from the last mask (0..1) */
   coverage = 0;
+  /** where the person stands across the frame (0 left … 1 right, un-mirrored like the
+   *  video), from the last mask; null when too little of the frame is person */
+  centreX: number | null = null;
 
   /**
    * The cut-out at camera resolution (un-mirrored, like the video), or null
@@ -75,6 +78,8 @@ export class PersonLayer {
     const src = seg.mask;
     const inv = 1 / (f * f);
     let sum = 0;
+    let solid = 0;
+    let solidX = 0;
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
         let acc = 0;
@@ -87,12 +92,15 @@ export class PersonLayer {
         // confident pixels solid, a soft rim kept soft; the unsure fringe (where
         // the room behind shows through as a halo) is dropped
         const k = a < 0.38 ? 0 : a > 0.8 ? 1 : (a - 0.38) / 0.42;
+        solid += k;
+        solidX += k * x;
         const o = (y * w + x) * 4;
         px[o] = px[o + 1] = px[o + 2] = 255;
         px[o + 3] = Math.round(k * 255);
       }
     }
     this.coverage = sum / (w * h);
+    this.centreX = solid > w * h * 0.014 ? solidX / solid / Math.max(1, w - 1) : null;
     this.maskG.putImageData(this.data, 0, 0);
   }
 
@@ -100,5 +108,6 @@ export class PersonLayer {
     this.lastSeg = null;
     this.lastSrc = null;
     this.coverage = 0;
+    this.centreX = null;
   }
 }
