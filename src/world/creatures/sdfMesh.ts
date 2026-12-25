@@ -232,10 +232,188 @@ export interface BodyMesh {
 const yieldFrame = () => new Promise<void>((r) => setTimeout(r, 0));
 
 /**
- * Surface Nets over the field. `cell` = voxel size (m); `matColor` gives each
- * material channel its linear colour.
+ * Meshes a body: from a cache when the same body was built before (switching
+ * elements back and forth), otherwise in a Web Worker (meshing is ~10^7 field
+ * evaluations: off the main thread it neither stalls the show nor competes with
+ * hand tracking, and it runs on its own core), falling back to the main thread
+ * where workers are unavailable (unit tests). Callers get their own copy.
  */
 export async function meshBody(field: BodyField, lo: V3, hi: V3, cell: number, matColor: V3[]): Promise<BodyMesh> {
+  const prims = field.all.map((c) => c.p);
+  const key = meshKey(prims, lo, hi, cell, matColor);
+  let m = MESH_CACHE.get(key);
+  if (m) {
+    MESH_STATS.cached++;
+    // most recently used last
+    MESH_CACHE.delete(key);
+    MESH_CACHE.set(key, m);
+  } else {
+    const t0 = performance.now();
+    const stored = await idbGet(key);
+    if (stored) {
+      m = stored;
+      MESH_STATS.stored++;
+    } else {
+      const w = await meshInWorker(prims, lo, hi, cell, matColor);
+      m = w ?? (await meshBodyLocal(field, lo, hi, cell, matColor));
+      MESH_STATS[w ? 'worker' : 'local']++;
+      void idbPut(key, m);
+    }
+    MESH_STATS.ms += Math.round(performance.now() - t0);
+    MESH_CACHE.set(key, m);
+    while (MESH_CACHE.size > MESH_CACHE_MAX) MESH_CACHE.delete(MESH_CACHE.keys().next().value!);
+  }
+  return copyMesh(m);
+}
+
+/** how bodies were meshed (performance meter / ?debug inspection) */
+export const MESH_STATS = { worker: 0, local: 0, cached: 0, stored: 0, ms: 0 };
+
+/**
+ * Built bodies are also kept in the browser (IndexedDB), so a later visit does
+ * not mesh them again. The key is a hash of the exact anatomy, bounds, cell size
+ * and colours (and the mesher's version below): any change makes a new key, so a
+ * stale body is never used. Everything degrades to building when storage fails.
+ */
+const MESHER_VERSION = 1;
+const DB_NAME = 'enchante-bodies';
+const DB_KEEP = 24;
+let dbPromise: Promise<IDBDatabase | null> | null = null;
+function db(): Promise<IDBDatabase | null> {
+  if (dbPromise) return dbPromise;
+  dbPromise = new Promise((resolve) => {
+    try {
+      if (typeof indexedDB === 'undefined') return resolve(null);
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('bodies');
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+      req.onblocked = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+  return dbPromise;
+}
+async function idbGet(key: string): Promise<BodyMesh | null> {
+  const d = await db();
+  if (!d) return null;
+  return new Promise((resolve) => {
+    try {
+      const req = d.transaction('bodies').objectStore('bodies').get(`${MESHER_VERSION}/${key}`);
+      req.onsuccess = () => resolve((req.result as { mesh: BodyMesh } | undefined)?.mesh ?? null);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+async function idbPut(key: string, mesh: BodyMesh) {
+  const d = await db();
+  if (!d) return;
+  try {
+    const store = d.transaction('bodies', 'readwrite').objectStore('bodies');
+    store.put({ mesh, at: Date.now() }, `${MESHER_VERSION}/${key}`);
+    // keep the most recent few dozen bodies (a few MB each)
+    const all = store.getAllKeys();
+    all.onsuccess = () => {
+      const keys = all.result;
+      if (keys.length <= DB_KEEP) return;
+      const ages = store.getAll();
+      ages.onsuccess = () => {
+        const rows = (ages.result as { at: number }[]).map((r, i) => ({ k: keys[i], at: r.at })).sort((a, b) => a.at - b.at);
+        for (const r of rows.slice(0, rows.length - DB_KEEP)) store.delete(r.k);
+      };
+    };
+  } catch {
+    /* storage full or unavailable: the body is simply built again next time */
+  }
+}
+
+/** built bodies kept for a quick return (a creature is ~2-5 MB) */
+const MESH_CACHE_MAX = 8;
+const MESH_CACHE = new Map<string, BodyMesh>();
+
+export function meshKey(prims: Prim[], lo: V3, hi: V3, cell: number, matColor: V3[]) {
+  const s = JSON.stringify([prims, lo, hi, cell, matColor]);
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 16777619);
+    h2 = Math.imul(h2 + c, 2246822519);
+  }
+  return `${s.length}:${(h1 >>> 0).toString(36)}:${(h2 >>> 0).toString(36)}`;
+}
+
+function copyMesh(m: BodyMesh): BodyMesh {
+  return {
+    position: m.position.slice(),
+    normal: m.normal.slice(),
+    color: m.color.slice(),
+    skinIndex: m.skinIndex.slice(),
+    skinWeight: m.skinWeight.slice(),
+    breath: m.breath.slice(),
+    index: m.index.slice(),
+  };
+}
+
+/** two meshing workers: a kingdom's bodies (or two kingdoms) build side by side */
+const POOL = 2;
+const workers: (Worker | null | undefined)[] = [];
+const busy = [0, 0];
+let jobId = 0;
+const jobs = new Map<number, { done: (m: BodyMesh | null) => void; w: number }>();
+
+function getWorker(slot: number): Worker | null {
+  if (workers[slot] !== undefined) return workers[slot]!;
+  try {
+    if (typeof Worker === 'undefined') return (workers[slot] = null);
+    const w = new Worker(new URL('./sdfWorker.ts', import.meta.url), { type: 'module' });
+    w.onmessage = (e: MessageEvent<{ id: number; mesh?: BodyMesh; error?: string }>) => {
+      const job = jobs.get(e.data.id);
+      jobs.delete(e.data.id);
+      if (job) busy[job.w]--;
+      job?.done(e.data.mesh ?? null);
+    };
+    w.onerror = () => {
+      // the worker could not start or crashed: its waiting jobs fall back to the main thread
+      for (const [id, job] of jobs) {
+        if (job.w !== slot) continue;
+        jobs.delete(id);
+        job.done(null);
+      }
+      busy[slot] = 0;
+      w.terminate();
+      workers[slot] = null;
+    };
+    workers[slot] = w;
+  } catch {
+    workers[slot] = null;
+  }
+  return workers[slot]!;
+}
+
+function meshInWorker(prims: Prim[], lo: V3, hi: V3, cell: number, matColor: V3[]): Promise<BodyMesh | null> {
+  // the less busy worker
+  const slot = busy[0] <= busy[1] ? 0 : 1;
+  const w = getWorker(slot) ?? getWorker(1 - slot);
+  if (!w) return Promise.resolve(null);
+  const used = workers[slot] === w ? slot : 1 - slot;
+  return new Promise((resolve) => {
+    const id = ++jobId;
+    jobs.set(id, { done: resolve, w: used });
+    busy[used]++;
+    w.postMessage({ id, prims, lo, hi, cell, matColor });
+  });
+}
+void POOL;
+
+/**
+ * Surface Nets over the field. `cell` = voxel size (m); `matColor` gives each
+ * material channel its linear colour. (Runs where it is called: the worker uses it.)
+ */
+export async function meshBodyLocal(field: BodyField, lo: V3, hi: V3, cell: number, matColor: V3[], narrow = true): Promise<BodyMesh> {
   const nx = Math.ceil((hi[0] - lo[0]) / cell) + 1;
   const ny = Math.ceil((hi[1] - lo[1]) / cell) + 1;
   const nz = Math.ceil((hi[2] - lo[2]) / cell) + 1;
@@ -243,12 +421,54 @@ export async function meshBody(field: BodyField, lo: V3, hi: V3, cell: number, m
   const at = (i: number, j: number, k: number) => i + nx * (j + ny * k);
   let budget = performance.now();
   const p: V3 = [0, 0, 0];
+  // Narrow band: the field is first sampled on a coarse grid (every S cells); a
+  // coarse cell whose corners are all farther from the surface than BAND cannot
+  // hold the surface (the field is 1-Lipschitz), so its fine points only need the
+  // right sign, not an exact distance. Only the band round the surface (a small
+  // part of the box) is evaluated finely: the same mesh, several times faster.
+  const S = 4;
+  const cx = Math.ceil((nx - 1) / S) + 1;
+  const cy = Math.ceil((ny - 1) / S) + 1;
+  const cz = Math.ceil((nz - 1) / S) + 1;
+  const Cd = new Float32Array(cx * cy * cz);
+  for (let k = 0; k < cz; k++) {
+    p[2] = lo[2] + k * S * cell;
+    for (let j = 0; j < cy; j++) {
+      p[1] = lo[1] + j * S * cell;
+      for (let i = 0; i < cx; i++) {
+        p[0] = lo[0] + i * S * cell;
+        Cd[i + cx * (j + cy * k)] = field.dist(p);
+      }
+    }
+  }
+  const BAND = S * cell * Math.sqrt(3) * 1.5;
+  // per coarse cell: 1 all outside, -1 all inside, 0 near the surface
+  const flag = new Int8Array((cx - 1) * (cy - 1) * (cz - 1));
+  for (let k = 0; k < cz - 1; k++)
+    for (let j = 0; j < cy - 1; j++)
+      for (let i = 0; i < cx - 1; i++) {
+        let out = true;
+        let inn = true;
+        for (let c = 0; c < 8; c++) {
+          const d = Cd[i + (c & 1) + cx * (j + ((c >> 1) & 1) + cy * (k + (c >> 2)))];
+          if (d <= BAND) out = false;
+          if (d >= -BAND) inn = false;
+        }
+        flag[i + (cx - 1) * (j + (cy - 1) * k)] = out ? 1 : inn ? -1 : 0;
+      }
   for (let k = 0; k < nz; k++) {
     p[2] = lo[2] + k * cell;
+    const ck = Math.min(cz - 2, Math.floor(k / S));
     for (let j = 0; j < ny; j++) {
       p[1] = lo[1] + j * cell;
+      const cj = Math.min(cy - 2, Math.floor(j / S));
       const o = at(0, j, k);
       for (let i = 0; i < nx; i++) {
+        const f = flag[Math.min(cx - 2, Math.floor(i / S)) + (cx - 1) * (cj + (cy - 1) * ck)];
+        if (f !== 0 && narrow) {
+          F[o + i] = f * BAND;
+          continue;
+        }
         p[0] = lo[0] + i * cell;
         F[o + i] = field.dist(p);
       }

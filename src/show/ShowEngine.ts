@@ -19,7 +19,7 @@ import { PoseTracker } from '../vision/PoseTracker';
 import type { LoadStep, SegmentationFrame, VisionCapabilities } from '../vision/VisionEngine';
 import { VisionClient } from '../vision/VisionClient';
 import { attachGLStage, disposeGL, glCompositing, glFrame, loadGL } from '../gl/glHost';
-import { KINGDOMS_3D, kingdomReady, kingdomStatus, requestKingdom, type KingdomFrame } from '../world/worldHost';
+import { KINGDOMS_3D, kingdomReady, kingdomsSettling, kingdomStatus, requestKingdom, type KingdomFrame } from '../world/worldHost';
 import { MediaAccessError, attachStream, describeMediaError, openCamera, stopStream } from '../vision/camera';
 import { HAND_CONNECTIONS, type HeadState, type TrackedHand } from '../vision/types';
 import { trickInfo } from './tricks';
@@ -664,7 +664,7 @@ export class ShowEngine {
     if (this.store.get().intensity !== 'auto' || this.quality === 'low') this.adaptScale(now, frameMs);
     if (this.store.get().intensity !== 'auto') return;
     const a = this.autoQ;
-    if (!a.since || document.hidden || now - this.trickSwitchAt < 3000) {
+    if (!a.since || document.hidden || now - this.trickSwitchAt < 3000 || kingdomsSettling(now)) {
       a.since = now;
       a.iv.length = 0;
       return;
@@ -702,7 +702,7 @@ export class ShowEngine {
   private scaleQ = { since: 0, iv: [] as number[], slow: 0, goodFor: 0 };
   private adaptScale(now: number, frameMs: number) {
     const a = this.scaleQ;
-    if (!a.since || document.hidden || now - this.trickSwitchAt < 3000) {
+    if (!a.since || document.hidden || now - this.trickSwitchAt < 3000 || kingdomsSettling(now)) {
       a.since = now;
       a.iv.length = 0;
       return;

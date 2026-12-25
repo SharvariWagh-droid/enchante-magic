@@ -48,7 +48,19 @@ export function setKingdomStatus(id: KingdomId, s: KingdomStatus) {
     recordLoad(`${id} kingdom (3D world)`, performance.now() - loadingSince.get(id)!);
     loadingSince.delete(id);
   }
+  if (s === 'ready') lastReadyAt = performance.now();
   status.set(id, s);
+}
+let lastReadyAt = -1e9;
+/**
+ * A kingdom is being built, or became ready less than 4 s ago (its shaders are
+ * still compiling): frames are slow for reasons quality cannot fix, so the
+ * automatic quality must not judge them.
+ */
+export function kingdomsSettling(now = performance.now()): boolean {
+  if (now - lastReadyAt < 4000) return true;
+  for (const v of status.values()) if (v === 'loading') return true;
+  return false;
 }
 /** the kingdom is drawn by the GPU this frame (the 2D stage may leave its background clear) */
 export function kingdomReady(id: string | null | undefined): boolean {

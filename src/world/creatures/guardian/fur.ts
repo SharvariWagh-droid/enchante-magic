@@ -111,7 +111,10 @@ diffuseColor.rgb *= mix(vec3(${o.root.r.toFixed(3)}, ${o.root.g.toFixed(3)}, ${o
 }`,
         );
     };
-    m.customProgramCacheKey = () => `fur-${o.key}-${i}`;
+    // every shell of a coat runs the same shader (only the uLayer uniform differs, and
+    // three.js keeps uniforms per material): ONE program per coat instead of one per
+    // shell, so a dragon's mane and beard compile 2 programs instead of 14
+    m.customProgramCacheKey = () => `fur-${o.key}`;
     mats.push(m);
   }
   return mats;

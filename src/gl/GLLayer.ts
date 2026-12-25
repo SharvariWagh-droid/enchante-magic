@@ -57,6 +57,11 @@ export class GLLayer {
     // instead, which smooths edges well enough at a fraction of the cost
     this.renderer = new THREE.WebGLRenderer({ canvas: c, antialias: false, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance', stencil: false });
     this.renderer.setClearColor(0x000000, 0);
+    // Checking every shader for errors (three.js's default) asks the driver for the
+    // compile log, which makes the GPU process finish that compile there and then: on
+    // Direct3D that blocked the main thread for ~25 s while a kingdom loaded and undid
+    // parallel compilation. The production build skips the check (the dev server keeps it).
+    this.renderer.debug.checkShaderErrors = import.meta.env.DEV;
     // the meter counts a whole frame (every pass), so the counters are reset per frame, not per render()
     this.renderer.info.autoReset = false;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
