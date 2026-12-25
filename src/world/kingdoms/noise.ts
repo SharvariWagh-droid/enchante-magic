@@ -17,7 +17,19 @@ export function noise3(x: number, y: number, z: number) {
   const u = fx * fx * (3 - 2 * fx);
   const v = fy * fy * (3 - 2 * fy);
   const w = fz * fz * (3 - 2 * fz);
-  const h = (dx: number, dy: number, dz: number) => hash3(ix + dx, iy + dy, iz + dz);
-  const l = (a: number, b: number, t: number) => a + (b - a) * t;
-  return l(l(l(h(0, 0, 0), h(1, 0, 0), u), l(h(0, 1, 0), h(1, 1, 0), u), v), l(l(h(0, 0, 1), h(1, 0, 1), u), l(h(0, 1, 1), h(1, 1, 1), u), v), w);
+  const a = hash3(ix, iy, iz);
+  const b = hash3(ix + 1, iy, iz);
+  const c = hash3(ix, iy + 1, iz);
+  const d = hash3(ix + 1, iy + 1, iz);
+  const e = hash3(ix, iy, iz + 1);
+  const f = hash3(ix + 1, iy, iz + 1);
+  const g = hash3(ix, iy + 1, iz + 1);
+  const h = hash3(ix + 1, iy + 1, iz + 1);
+  const x0 = a + (b - a) * u;
+  const x1 = c + (d - c) * u;
+  const x2 = e + (f - e) * u;
+  const x3 = g + (h - g) * u;
+  const y0 = x0 + (x1 - x0) * v;
+  const y1 = x2 + (x3 - x2) * v;
+  return y0 + (y1 - y0) * w;
 }
