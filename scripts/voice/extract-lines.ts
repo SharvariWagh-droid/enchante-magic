@@ -15,6 +15,7 @@
  */
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { GUIDE_POOLS, MAGIC_LINES, POOLS, SHAPE_WORDS } from '../../src/show/fairy/personality';
 import type { FairyCue, FairyCueKind } from '../../src/show/fairy/personality';
@@ -24,7 +25,8 @@ import { FILTERS } from '../../src/show/ghost/faceFilters';
 import { SPECIES } from '../../src/effects/flowers/species';
 import { lineStyle, sentences, speakable, styleFor, ttsText, voiceKey, type LineMood, type VoiceStyle } from '../../src/audio/voiceText';
 
-const ROOT = new URL('../../', import.meta.url).pathname;
+// (fileURLToPath, not .pathname: on Windows that gives '/D:/…', which join() mangles)
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const out = new Map<string, { key: string; text: string; tts: string; style: VoiceStyle; from: string }>();
 
 function put(text: string, style: VoiceStyle, from: string) {
@@ -134,11 +136,11 @@ for (const f of files) {
   const src = ts.createSourceFile(f, readFileSync(f, 'utf8'), ts.ScriptTarget.Latest, true);
   const visit = (n: ts.Node) => {
     if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) {
-      if (looksSpoken(n.text)) add(n.text, undefined, f.slice(ROOT.length), true);
+      if (looksSpoken(n.text)) add(n.text, undefined, f.slice(ROOT.length).replace(/\\/g, '/'), true);
     } else if (ts.isTemplateExpression(n)) {
       // the fixed parts of a template, with holes where the values go
       const text = n.head.text + n.templateSpans.map((s) => '§' + s.literal.text).join('');
-      if (looksSpoken(text.replace(/§/g, 'X'))) add(text, undefined, f.slice(ROOT.length), true);
+      if (looksSpoken(text.replace(/§/g, 'X'))) add(text, undefined, f.slice(ROOT.length).replace(/\\/g, '/'), true);
     }
     ts.forEachChild(n, visit);
   };

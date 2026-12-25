@@ -19,10 +19,18 @@ import * as THREE from 'three';
 import type { AssetManager } from '../../../gl/assets/AssetManager';
 import { disposeObject3D } from '../../../gl/assets/AssetManager';
 import { rng, type Kingdom, type KingdomQuality } from '../../Kingdom';
-import type { KingdomFrame } from '../../worldHost';
+import { guardianBeat, type GuardianBeat, type KingdomFrame } from '../../worldHost';
 import { Griffin, griffinControl } from '../../creatures/griffin/Griffin';
 import { frameCamera, GuardianClock, heightHit, mistSheet, NOISE_GLSL, skyDome, skyEnvironment, skyMaterial, sm } from '../elemental';
 import { Bolt } from './lightning';
+
+/** when (s into its 30-second cycle) Pip remarks on what KAELUM is doing */
+const PIP_BEATS: [number, GuardianBeat][] = [
+  [0.6, 'call'],
+  [5.0, 'flight'],
+  [15.4, 'land'],
+  [23.8, 'display'],
+];
 
 /** the lightning scene's emerge phase (lightningScene.emergeS) */
 const EMERGE_S = 1.9;
@@ -509,6 +517,8 @@ totalEmissiveRadiance += vec3(0.4, 0.45, 0.6) * ring * puddle * 0.25 + vec3(0.6,
         }
       }
       if (cross(15.3)) this.strike(perch.clone(), time, 0.12, 0.8);
+      // (Pip reacts: the storm call, the launch, the thunderclap landing, the great wingbeats)
+      for (const [at, beat] of PIP_BEATS) if (cross(at)) guardianBeat('lightning', beat);
     }
     this.lastCyc = cyc;
 

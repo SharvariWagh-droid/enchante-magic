@@ -17,7 +17,7 @@ import * as THREE from 'three';
 import type { AssetManager } from '../../../gl/assets/AssetManager';
 import { disposeObject3D } from '../../../gl/assets/AssetManager';
 import { rng, type Kingdom, type KingdomQuality } from '../../Kingdom';
-import type { KingdomFrame } from '../../worldHost';
+import { guardianBeat, type KingdomFrame } from '../../worldHost';
 import { Pyrathos, dragonControl } from '../../creatures/eastern/Pyrathos';
 import { frameCamera, GuardianClock, heightHit, NOISE_GLSL, skyDome, skyEnvironment, skyMaterial, sm } from '../elemental';
 import { SerpentFlight, type FlightBeat, type FlightStage } from '../../creatures/eastern/flight';
@@ -536,12 +536,19 @@ void main() { vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.); vN = nor
         }
         this.flownTo = fe;
       }
-    } else {
+    }
+    const prevFe = this.flownTo;
+    if (dbg?.e === undefined) {
       if (fe < this.flownTo - 0.5) this.flight = new SerpentFlight(st);
       this.flownTo = fe;
     }
     const beat = this.flight.step(fe, dbg?.e !== undefined ? 0 : dt);
     steer(beat, fe);
+    // (Pip reacts: her roar at the light, her first lap, each time she glides in to you)
+    if (dbg?.e === undefined) {
+      if (beat.roarStart) guardianBeat('water', fe < 7.2 ? 'breath' : 'swoop');
+      if (prevFe < 9.5 && fe >= 9.5) guardianBeat('water', 'cruise');
+    }
     const roar2 = Math.max(roarK, beat.breath, beat.roar * (e > 8 ? 0.8 : 0));
     if (this.roar) (this.roar.material as THREE.ShaderMaterial).uniforms.uK.value = roar2;
     c.glow = Math.max(sm((e - 2.4) / 1.6) * 0.7, 0.3) * (e < 2.2 ? sm(e / 2.2) : 1) + 0.3 * roar2 + 0.35 * open;

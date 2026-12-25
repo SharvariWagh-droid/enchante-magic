@@ -18,7 +18,7 @@ import * as THREE from 'three';
 import type { AssetManager } from '../../../gl/assets/AssetManager';
 import { disposeObject3D } from '../../../gl/assets/AssetManager';
 import { rng, type Kingdom, type KingdomQuality } from '../../Kingdom';
-import type { KingdomFrame } from '../../worldHost';
+import { guardianBeat, type KingdomFrame } from '../../worldHost';
 import { Pyrathos, dragonControl } from '../../creatures/eastern/Pyrathos';
 import { frameCamera, GuardianClock, heightHit, NOISE_GLSL, skyDome, skyEnvironment, skyMaterial, sm } from '../elemental';
 import { SerpentFlight, type FlightBeat, type FlightStage } from '../../creatures/eastern/flight';
@@ -398,12 +398,19 @@ void main() {
         }
         this.flownTo = fe;
       }
-    } else {
+    }
+    const prevFe = this.flownTo;
+    if (dbg?.e === undefined) {
       if (fe < this.flownTo - 0.5) this.flight = new SerpentFlight(st);
       this.flownTo = fe;
     }
     const beat = this.flight.step(fe, dbg?.e !== undefined ? 0 : dt);
     steer(beat, fe);
+    // (Pip reacts: its fire at the sky, its first lap, each swoop and roar at you)
+    if (dbg?.e === undefined) {
+      if (beat.roarStart) guardianBeat('fire', fe < 7.2 ? 'breath' : 'swoop');
+      if (prevFe < 9.5 && fe >= 9.5) guardianBeat('fire', 'cruise');
+    }
     // the display's breath at the sky, and a burst of fire over your head when it roars at you
     const breath = Math.max(beat.breath, beat.roar * (e > 8 ? 0.7 : 0), open && Math.sin(time * 0.7) > 0.6 ? 0.45 : 0);
     c.glow = Math.max(sm((e - 2.6) / 1.6) * 0.75, 0.35) * (e < 2.4 ? sm(e / 2.4) : 1) + 0.35 * breath + 0.3 * open;

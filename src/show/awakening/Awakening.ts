@@ -10,15 +10,16 @@
  * cut is done for you after a while, and putting your hand down during the
  * tease just quietly cancels it.
  */
-import { KINGDOMS_3D, kingdomStatus } from '../../world/worldHost';
+import { KINGDOMS_3D, kingdomStatus, takeGuardianBeats } from '../../world/worldHost';
 import { clamp } from '../../core/math';
-import type { AwakenElement } from '../fairy/personality';
+import { MAGIC_LINES, type AwakenElement, type MagicKey } from '../fairy/personality';
 import type { FrameContext, TrickStatus } from '../types';
 import type { TrackedHand } from '../../vision/types';
 import { FireScene } from './fireScene';
 import { PhoenixFireScene } from './phoenixFireScene';
 import { fireMode } from './fireChoice';
 import { Guardian3DScene } from './guardian3d';
+import { GuardianChatter } from './guardianChatter';
 import { IceScene } from './iceScene';
 import { LightningScene } from './lightningScene';
 import { NatureScene } from './natureScene';
@@ -209,6 +210,7 @@ export class Awakening {
     }
     const pt = (t - this.phaseAt) / 1000;
     const sc = this.scene;
+    this.guardianTalk(ctx, sc);
     // the world fades in with the surge and out afterwards
     const wantEnv = this.phase === 'idle' || this.phase === 'tease' ? 0 : this.phase === 'after' ? 0 : 1;
     this.env = clamp(this.env + dt * (wantEnv > this.env ? 0.7 : -0.45));
@@ -307,7 +309,21 @@ export class Awakening {
     if (sc && this.phase !== 'idle') sc.update(this.frame(ctx, palm));
   }
 
+  /** what the 3D guardian's kingdom says it is doing, for Pip to react to */
+  private readonly chatter = new GuardianChatter();
+  private guardianTalk(ctx: FrameContext, sc: AwakenScene | null) {
+    const beats = takeGuardianBeats();
+    if (!sc || (this.phase !== 'emerge' && this.phase !== 'flight') || !(sc instanceof Guardian3DScene) || !sc.in3D) return;
+    for (const b of beats) {
+      const key = `guardian:${b.id}-${b.beat}`;
+      if (b.id !== sc.element || !(key in MAGIC_LINES) || !this.chatter.want(b.beat, ctx.t / 1000)) continue;
+      ctx.fairy({ kind: 'magic', key: key as MagicKey });
+      break;
+    }
+  }
+
   private emerge(ctx: FrameContext, sc: AwakenScene) {
+    this.chatter.reset();
     this.go('emerge', ctx.t);
     this.titleAt = ctx.t;
     ctx.sfx('awaken', 1);

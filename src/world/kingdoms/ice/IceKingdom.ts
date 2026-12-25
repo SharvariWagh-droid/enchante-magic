@@ -19,10 +19,20 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { AssetManager } from '../../../gl/assets/AssetManager';
 import { disposeObject3D } from '../../../gl/assets/AssetManager';
 import { rng, type Kingdom, type KingdomQuality } from '../../Kingdom';
-import type { KingdomFrame } from '../../worldHost';
+import { guardianBeat, type GuardianBeat, type KingdomFrame } from '../../worldHost';
 import { IceFox, foxControl } from '../../creatures/fox/IceFox';
 import { motes } from '../shared';
 import { frameCamera, GuardianClock, heightHit, mistSheet, NOISE_GLSL, skyDome, skyEnvironment, skyMaterial, sm } from '../elemental';
+
+/** when (s into her 30-second cycle) Pip remarks on what NIVARA is doing: the prance, the
+ *  crouch before her pounce, the howl, the dance of her tails, her bow */
+const PIP_BEATS: [number, GuardianBeat][] = [
+  [4.5, 'prance'],
+  [11.0, 'hunt'],
+  [16.0, 'howl'],
+  [21.0, 'dance'],
+  [25.5, 'bow'],
+];
 
 /** the ice scene's emerge phase (iceScene.emergeS) */
 const EMERGE_S = 2.2;
@@ -587,6 +597,10 @@ transformed *= mix(0.0, 1.0, smoothstep(aDelay - 0.05, aDelay + 0.1, uBloom));`,
     const danceK = fk * span(20, 24, 0.8);
     const bowK = fk * span(25, 28.5, 0.9);
     if (cyc >= 0 && this.lastCyc < 15.2 && cyc >= 15.2 && fk > 0.5) this.groundU.uWave.value.set(this.pos.x, this.pos.z, time, 1);
+    // (Pip reacts to each part of her dance, a breath after it begins)
+    if (cyc >= 0 && fk > 0.5 && dbg?.e === undefined) {
+      for (const [at, beat] of PIP_BEATS) if (this.lastCyc < at && cyc >= at) guardianBeat('ice', beat);
+    }
     this.lastCyc = cyc;
 
     const near = e > 8.4 && palm ? 1 : 0;

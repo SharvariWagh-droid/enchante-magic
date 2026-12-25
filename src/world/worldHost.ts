@@ -90,6 +90,36 @@ export function resetKingdoms() {
   status.clear();
   pending.clear();
   requestFn = null;
+  beats.length = 0;
+}
+
+/**
+ * A guardian's big moments (fire at the sky, a swoop past you, a pounce, a howl,
+ * a bow…), told by its kingdom as they happen so Pip can react to them.
+ */
+export type GuardianBeat =
+  | 'breath'
+  | 'cruise'
+  | 'swoop'
+  | 'call'
+  | 'flight'
+  | 'land'
+  | 'display'
+  | 'prance'
+  | 'hunt'
+  | 'howl'
+  | 'dance'
+  | 'bow'
+  | 'rear'
+  | 'stroll'
+  | 'graze';
+const beats: { id: KingdomId; beat: GuardianBeat }[] = [];
+export function guardianBeat(id: KingdomId, beat: GuardianBeat) {
+  if (beats.length < 6) beats.push({ id, beat });
+}
+/** the beats told since the last call, oldest first */
+export function takeGuardianBeats() {
+  return beats.splice(0, beats.length);
 }
 
 /**

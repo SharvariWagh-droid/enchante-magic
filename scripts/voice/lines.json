@@ -63,6 +63,13 @@
   "from": "pool"
  },
  {
+  "key": "006q6df",
+  "text": "Watch it ride the storm.",
+  "tts": "Watch it ride the storm.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "00727ov",
   "text": "Look at the white tiger! Can we keep it? Please?",
   "tts": "Look at the white tiger! Can we keep it? Please?",
@@ -89,6 +96,13 @@
   "tts": "Well done.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "00d51tq",
+  "text": "The kingdom is waking",
+  "tts": "The kingdom is waking",
+  "style": "guide",
+  "from": "src/show/awakening/Awakening.ts"
  },
  {
   "key": "00dngce",
@@ -136,6 +150,13 @@
   "key": "00izmki",
   "text": "A dragon is born.",
   "tts": "A dragon is born.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "00j0n71",
+  "text": "The golden-crowned guardian.",
+  "tts": "The golden-crowned guardian.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
@@ -252,6 +273,20 @@
   "from": "pool"
  },
  {
+  "key": "010sik3",
+  "text": "Every bolt in that storm comes when it calls.",
+  "tts": "Every bolt in that storm comes when it calls.",
+  "style": "surprised",
+  "from": "pool"
+ },
+ {
+  "key": "011cldv",
+  "text": "It is spreading its wings for you.",
+  "tts": "It is spreading its wings for you.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "013251j",
   "text": "The petals are running out!",
   "tts": "The petals are running out!",
@@ -271,6 +306,13 @@
   "tts": "Ignara.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "016005x",
+  "text": "Shh... see her crouch? Here it comes...",
+  "tts": "Shh... see her crouch? Here it comes...",
+  "style": "whisper",
+  "from": "pool"
  },
  {
   "key": "017bgtb",
@@ -1029,6 +1071,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "04n6bit",
+  "text": "and it let you live.",
+  "tts": "and it let you live.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "04nidpb",
   "text": "A Crystal Dragon. Amethyst scales, sharp as cut glass. Listen... it rings when it breathes.",
   "tts": "A Crystal Dragon. Amethyst scales, sharp as cut glass. Listen... it rings when it breathes.",
@@ -1253,6 +1302,13 @@
   "from": "pool"
  },
  {
+  "key": "05bcjtr",
+  "text": "Look, the whole sea is rushing up to the light!",
+  "tts": "Look, the whole sea is rushing up to the light!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "05bxnti",
   "text": "Violet fire. It does not burn, it ERASES. Stand very still.",
   "tts": "Violet fire. It does not burn, it erases. Stand very still.",
@@ -1414,6 +1470,13 @@
   "from": "pool"
  },
  {
+  "key": "05y5mbc",
+  "text": "It is taking off!",
+  "tts": "It is taking off!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "05z6acn",
   "text": "It takes BOTH hands! Open both palms toward me and hold them still.",
   "tts": "It takes both hands! Open both palms toward me and hold them still.",
@@ -1463,9 +1526,9 @@
   "from": "src/show/tricks/HatTrick.ts"
  },
  {
-  "key": "068j6jg",
-  "text": "The ice wolf of the frozen north.",
-  "tts": "The ice wolf of the frozen north.",
+  "key": "06b7486",
+  "text": "Tonight, it is flying for you.",
+  "tts": "Tonight, it is flying for you.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
@@ -1603,6 +1666,13 @@
   "from": "pool"
  },
  {
+  "key": "06tl0ib",
+  "text": "Each tail moves on its own. That is how you know she is very, very old.",
+  "tts": "Each tail moves on its own. That is how you know she is very, very old.",
+  "style": "warm",
+  "from": "pool"
+ },
+ {
   "key": "06udpee",
   "text": "The Snow Globe! Ooh, I've been waiting for this one.",
   "tts": "The Snow Globe! ooooh, I've been waiting for this one.",
@@ -1692,6 +1762,13 @@
   "tts": "A koala? A real one!",
   "style": "surprised",
   "from": "pool"
+ },
+ {
+  "key": "071rd13",
+  "text": "seven ribbons of moonlight.",
+  "tts": "seven ribbons of moonlight.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "071sta0",
@@ -2030,6 +2107,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "084pnzv",
+  "text": "Look at the light pouring from her antlers!",
+  "tts": "Look at the light pouring from her antlers!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "084s1cb",
   "text": "A bunny from a hat. Your magic is getting wild!",
   "tts": "A bunny from a hat. Your magic is getting wild!",
@@ -2135,6 +2219,13 @@
   "from": "src/show/ShowEngine.ts"
  },
  {
+  "key": "08gjc29",
+  "text": "Look at her walk, so proud. The trees are leaning in to see her.",
+  "tts": "Look at her walk, so proud. The trees are leaning in to see her.",
+  "style": "warm",
+  "from": "pool"
+ },
+ {
   "key": "08hxmhq",
   "text": "Wow.",
   "tts": "Wow.",
@@ -2226,6 +2317,13 @@
   "from": "pool"
  },
  {
+  "key": "08yrtet",
+  "text": "Fire, straight into the clouds!",
+  "tts": "Fire, straight into the clouds!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "08z1wkf",
   "text": "Shh, stay very still.",
   "tts": "Shh, stay very still.",
@@ -2301,6 +2399,13 @@
   "tts": "Let's do it.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "09a51kp",
+  "text": "Feel that heat? Do not move. Dragons respect the brave.",
+  "tts": "Feel that heat? Do not move. Dragons respect the brave.",
+  "style": "encourage",
+  "from": "pool"
  },
  {
   "key": "09amf0n",
@@ -2464,6 +2569,13 @@
   "from": "src/show/dragon/variants.ts"
  },
  {
+  "key": "09vowje",
+  "text": "She came close just to look at you. Sailors waited their whole lives for that.",
+  "tts": "She came close just to look at you. Sailors waited their whole lives for that.",
+  "style": "warm",
+  "from": "pool"
+ },
+ {
   "key": "09w55tu",
   "text": "Hellooo? Where did your hands go?",
   "tts": "hellooo? Where did your hands go?",
@@ -2476,6 +2588,13 @@
   "tts": "Let's try Pocket-Sized Universe together. Follow my lead.",
   "style": "guide",
   "from": "pool"
+ },
+ {
+  "key": "09xyas4",
+  "text": "Wear that like a crown.",
+  "tts": "Wear that like a crown.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "09yra64",
@@ -2524,6 +2643,13 @@
   "text": "Look at you, little magician!",
   "tts": "Look at you, little magician!",
   "style": "happy",
+  "from": "pool"
+ },
+ {
+  "key": "0a4cexo",
+  "text": "Look at it. Every feather is crackling with the storm.",
+  "tts": "Look at it. Every feather is crackling with the storm.",
+  "style": "warm",
   "from": "pool"
  },
  {
@@ -2618,6 +2744,20 @@
   "from": "pool"
  },
  {
+  "key": "0ak286w",
+  "text": "Thunder! It landed on a bolt of lightning!",
+  "tts": "Thunder! It landed on a bolt of lightning!",
+  "style": "surprised",
+  "from": "pool"
+ },
+ {
+  "key": "0akibze",
+  "text": "and every tail is a hundred years of magic.",
+  "tts": "and every tail is a hundred years of magic.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0al96ed",
   "text": "Hello, little baby elephant! Welcome to the show!",
   "tts": "Hello, little baby elephant! Welcome to the show!",
@@ -2665,6 +2805,13 @@
   "tts": "All the magic at once , the closing spectacle",
   "style": "guide",
   "from": "src/show/tricks.ts"
+ },
+ {
+  "key": "0anml9t",
+  "text": "Older than the mountains themselves.",
+  "tts": "Older than the mountains themselves.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0anp8l9",
@@ -2856,6 +3003,13 @@
   "from": "src/show/tricks/HeartTrick.ts"
  },
  {
+  "key": "0bdecet",
+  "text": "Look at her run...",
+  "tts": "Look at her run...",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0be7650",
   "text": "Boop its nose once it has hatched and it grows into a full-sized dragon that takes to the sky.",
   "tts": "Boop its nose once it has hatched and it grows into a full-sized dragon that takes to the sky.",
@@ -2894,6 +3048,13 @@
   "key": "0bfyru6",
   "text": "You're glowing a little.",
   "tts": "You're glowing a little.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0bh4o41",
+  "text": "Here it comes...",
+  "tts": "Here it comes...",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
@@ -3059,6 +3220,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0by5bca",
+  "text": "Not one of them did her justice.",
+  "tts": "Not one of them did her justice.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0bzxj5v",
   "text": "I can see your hand clearly now.",
   "tts": "I can see your hand clearly now.",
@@ -3071,6 +3239,13 @@
   "tts": "A Venom Dragon.",
   "style": "guide",
   "from": "src/show/dragon/variants.ts"
+ },
+ {
+  "key": "0c16eze",
+  "text": "The whole forest is glowing for her!",
+  "tts": "The whole forest is glowing for her!",
+  "style": "excited",
+  "from": "pool"
  },
  {
   "key": "0c2gdak",
@@ -3444,6 +3619,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0dgytsv",
+  "text": "That is how you know she is very, very old.",
+  "tts": "That is how you know she is very, very old.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0dhhw27",
   "text": "A dragon is born. Small now... but look at those eyes.",
   "tts": "A dragon is born. Small now... but look at those eyes.",
@@ -3500,6 +3682,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0doef99",
+  "text": "Shh... she is hunting. Watch her...",
+  "tts": "Shh... she is hunting. Watch her...",
+  "style": "whisper",
+  "from": "pool"
+ },
+ {
   "key": "0dokfxw",
   "text": "PUSH!",
   "tts": "push!",
@@ -3519,6 +3708,13 @@
   "tts": "Raise both hands above your head.",
   "style": "guide",
   "from": "src/show/tricks.ts"
+ },
+ {
+  "key": "0dppqux",
+  "text": "Shh... let her walk. Every step she takes, the forest grows a little greener.",
+  "tts": "Shh... let her walk. Every step she takes, the forest grows a little greener.",
+  "style": "whisper",
+  "from": "pool"
  },
  {
   "key": "0dpwit8",
@@ -3598,6 +3794,13 @@
   "from": "pool"
  },
  {
+  "key": "0e3lknw",
+  "text": "Sailors waited their whole lives for that.",
+  "tts": "Sailors waited their whole lives for that.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0e6q5bz",
   "text": "The enchanted rose...",
   "tts": "The enchanted rose...",
@@ -3645,6 +3848,13 @@
   "tts": "Stargazer Lily... smells like magic!",
   "style": "happy",
   "from": "pool"
+ },
+ {
+  "key": "0eclvm5",
+  "text": "She is giving you her trust.",
+  "tts": "She is giving you her trust.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0edb5yv",
@@ -3857,6 +4067,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0exxx36",
+  "text": "Those eyes... glowing like lanterns in the deep. She sees you.",
+  "tts": "Those eyes... glowing like lanterns in the deep. She sees you.",
+  "style": "surprised",
+  "from": "pool"
+ },
+ {
   "key": "0ey0wgx",
   "text": "How did a red panda even fit in there?",
   "tts": "How did a red panda even fit in there?",
@@ -3939,6 +4156,13 @@
   "tts": "Oh, dear. Don't worry... magic is wild, but it always returns to the hand that called it.",
   "style": "mischief",
   "from": "pool"
+ },
+ {
+  "key": "0fcn7v6",
+  "text": "The frozen north is waking",
+  "tts": "The frozen north is waking",
+  "style": "guide",
+  "from": "src/show/awakening/Awakening.ts"
  },
  {
   "key": "0fcrd8a",
@@ -4053,6 +4277,13 @@
   "from": "src/show/ShowEngine.ts"
  },
  {
+  "key": "0g4e536",
+  "text": "Listen to that...",
+  "tts": "Listen to that...",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0g4uy5r",
   "text": "Wow, not even a shadow left. Best vanishing ever!",
   "tts": "Wow, not even a shadow left. Best vanishing ever!",
@@ -4079,6 +4310,13 @@
   "tts": "A Solar Dragon.",
   "style": "guide",
   "from": "src/show/dragon/variants.ts"
+ },
+ {
+  "key": "0g7pga0",
+  "text": "and it is getting faster.",
+  "tts": "and it is getting faster.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0g7vec1",
@@ -4200,13 +4438,6 @@
   "from": "src/show/tricks/HeartTrick.ts"
  },
  {
-  "key": "0go9iso",
-  "text": "Wolves only sing to their own pack.",
-  "tts": "Wolves only sing to their own pack.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "0gozq85",
   "text": "Wolf: flat hand, thumb up for the ear. Hold it still!",
   "tts": "Wolf: flat hand, thumb up for the ear. Hold it still!",
@@ -4289,6 +4520,13 @@
   "tts": "There it goes... I hope your wish comes true. I really do.",
   "style": "warm",
   "from": "pool"
+ },
+ {
+  "key": "0h0b2sk",
+  "text": "Aurelia bowed to you. The forest only bows to friends. Wear it well.",
+  "tts": "Aurelia bowed to you. The forest only bows to friends. Wear it well.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0h2uex8",
@@ -4401,6 +4639,13 @@
   "tts": "The stage is reset.",
   "style": "guide",
   "from": "src/show/ShowEngine.ts"
+ },
+ {
+  "key": "0hdidww",
+  "text": "She is calling to the sky.",
+  "tts": "She is calling to the sky.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0hdl3c6",
@@ -4767,6 +5012,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0iw08rn",
+  "text": "Watch her...",
+  "tts": "Watch her...",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0iwebiz",
   "text": "Oh, hello there, squirrel monkey!",
   "tts": "Oh, hello there, squirrel monkey!",
@@ -5019,6 +5271,13 @@
   "from": "pool"
  },
  {
+  "key": "0jzgkyt",
+  "text": "Feel that? The mountain has a heartbeat... and it is getting faster.",
+  "tts": "Feel that? The mountain has a heartbeat... and it is getting faster.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0k05apk",
   "text": "Oh, dear.",
   "tts": "Oh, dear.",
@@ -5052,6 +5311,13 @@
   "tts": "Hmm, hmm... I just had a teeny tiny idea. Don't mind me.",
   "style": "mischief",
   "from": "pool"
+ },
+ {
+  "key": "0k3ej60",
+  "text": "glowing like lanterns in the deep.",
+  "tts": "glowing like lanterns in the deep.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0k483b0",
@@ -5099,6 +5365,13 @@
   "key": "0k8xctn",
   "text": "That rose was cursed!",
   "tts": "That rose was cursed!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0k9csnk",
+  "text": "Thunder!",
+  "tts": "Thunder!",
   "style": "encourage",
   "from": "src/show/fairy/personality.ts"
  },
@@ -5285,6 +5558,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0kux542",
+  "text": "Nivara trusts you.",
+  "tts": "Nivara trusts you.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0kwu58k",
   "text": "A sunflower made of a hundred billion stars! Best flower ever.",
   "tts": "A sunflower made of a hundred billion stars! Best flower ever.",
@@ -5311,6 +5591,13 @@
   "tts": "A duck! Quick, nobody tell the hat how big it is.",
   "style": "mischief",
   "from": "pool"
+ },
+ {
+  "key": "0l2gs2x",
+  "text": "They know her.",
+  "tts": "They know her.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0l3fxsl",
@@ -5432,6 +5719,13 @@
   "from": "src/show/tricks/LivingFlowerTrick.ts"
  },
  {
+  "key": "0ligs1f",
+  "text": "She is rising up! Look at the light pouring from her antlers!",
+  "tts": "She is rising up! Look at the light pouring from her antlers!",
+  "style": "surprised",
+  "from": "pool"
+ },
+ {
   "key": "0lirug7",
   "text": "Do not blink.",
   "tts": "Do not blink.",
@@ -5463,6 +5757,13 @@
   "key": "0lm8n5g",
   "text": "The thorns are wrapping around you.",
   "tts": "The thorns are wrapping around you.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0lo5kkb",
+  "text": "Every feather is crackling with the storm.",
+  "tts": "Every feather is crackling with the storm.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
@@ -5808,6 +6109,13 @@
   "tts": "A Pink Lily! ooooh la la!",
   "style": "excited",
   "from": "pool"
+ },
+ {
+  "key": "0n2t35o",
+  "text": "It is showing you what it can do.",
+  "tts": "It is showing you what it can do.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0n4l1ui",
@@ -6230,11 +6538,32 @@
   "from": "pool"
  },
  {
+  "key": "0omdaac",
+  "text": "Look...",
+  "tts": "Look...",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0on6xhf",
+  "text": "That means you passed its test.",
+  "tts": "That means you passed its test.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0ooqqv8",
   "text": "Butterflies! Ooh, I've been waiting for this one.",
   "tts": "Butterflies! ooooh, I've been waiting for this one.",
   "style": "excited",
   "from": "pool"
+ },
+ {
+  "key": "0oqe3ut",
+  "text": "She is bowing to you.",
+  "tts": "She is bowing to you.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0oqluuc",
@@ -6573,6 +6902,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0q31it8",
+  "text": "She is calling to the sky. Listen... every tree is answering.",
+  "tts": "She is calling to the sky. Listen... every tree is answering.",
+  "style": "warm",
+  "from": "pool"
+ },
+ {
   "key": "0q3rs8i",
   "text": "La la la...",
   "tts": "La la la...",
@@ -6669,6 +7005,13 @@
   "tts": "That red spot is a storm bigger than the whole Earth.",
   "style": "guide",
   "from": "src/show/universe/photos.ts"
+ },
+ {
+  "key": "0qp1yil",
+  "text": "Aurelia bowed to you.",
+  "tts": "Aurelia bowed to you.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0qp3d1y",
@@ -6921,6 +7264,13 @@
   "tts": "A red panda! Quick, say something nice to it!",
   "style": "excited",
   "from": "pool"
+ },
+ {
+  "key": "0rw853f",
+  "text": "Foxes trust no one.",
+  "tts": "Foxes trust no one.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0rwwniz",
@@ -7273,6 +7623,13 @@
   "from": "src/show/tricks.ts"
  },
  {
+  "key": "0tjc1va",
+  "text": "Pyrathos chose to guard you.",
+  "tts": "Pyrathos chose to guard you.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0tjlmyj",
   "text": "If you can hear me, wave!",
   "tts": "If you can hear me, wave!",
@@ -7327,6 +7684,13 @@
   "tts": "Listen to Pip... she has something to tell you.",
   "style": "guide",
   "from": "src/show/tricks.ts"
+ },
+ {
+  "key": "0tp6ju9",
+  "text": "She came close just to look at you.",
+  "tts": "She came close just to look at you.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0tq80lf",
@@ -7504,6 +7868,13 @@
   "from": "src/show/dragon/variants.ts"
  },
  {
+  "key": "0ue0qle",
+  "text": "Pyrathos. The eternal fire dragon. Older than the mountains themselves.",
+  "tts": "Pyrathos. The eternal fire dragon. Older than the mountains themselves.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0ue2pjm",
   "text": "Bravo! Bravissimo! I may cry glitter!",
   "tts": "Bravo! Bravissimo! I may cry glitter!",
@@ -7544,6 +7915,20 @@
   "tts": "We just close our eyes and think about glitter.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0uih3py",
+  "text": "Sailors told stories about her for a thousand years.",
+  "tts": "Sailors told stories about her for a thousand years.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0uinrr6",
+  "text": "Faster than the wind... it is racing its own thunder!",
+  "tts": "Faster than the wind... it is racing its own thunder!",
+  "style": "excited",
+  "from": "pool"
  },
  {
   "key": "0ujiuhg",
@@ -7854,6 +8239,20 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0vzxl90",
+  "text": "It has flown over this mountain for ten thousand years. Tonight, it is flying for you.",
+  "tts": "It has flown over this mountain for ten thousand years. Tonight, it is flying for you.",
+  "style": "warm",
+  "from": "pool"
+ },
+ {
+  "key": "0w0icyq",
+  "text": "A celestial fox has never bowed to anyone before.",
+  "tts": "A celestial fox has never bowed to anyone before.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0w15v0y",
   "text": "The wand appears.",
   "tts": "The wand appears.",
@@ -8001,6 +8400,13 @@
   "from": "src/show/universe/photos.ts"
  },
  {
+  "key": "0wkkf6x",
+  "text": "Sailors told stories about her for a thousand years. Not one of them did her justice.",
+  "tts": "Sailors told stories about her for a thousand years. Not one of them did her justice.",
+  "style": "warm",
+  "from": "pool"
+ },
+ {
   "key": "0wlxp5o",
   "text": "Petals rise to crown you.",
   "tts": "Petals rise to crown you.",
@@ -8131,6 +8537,13 @@
   "text": "Nearly! The magic was this close. Again!",
   "tts": "Nearly! The magic was this close. Again!",
   "style": "happy",
+  "from": "pool"
+ },
+ {
+  "key": "0xa3eyr",
+  "text": "Nivara, the celestial fox. Seven tails... and every tail is a hundred years of magic.",
+  "tts": "Nivara, the celestial fox. Seven tails... and every tail is a hundred years of magic.",
+  "style": "surprised",
   "from": "pool"
  },
  {
@@ -8505,6 +8918,13 @@
   "from": "src/show/tricks/HeartTrick.ts"
  },
  {
+  "key": "0youtbh",
+  "text": "it is racing its own thunder!",
+  "tts": "it is racing its own thunder!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0ypre8y",
   "text": "I saved you the best seat.",
   "tts": "I saved you the best seat.",
@@ -8561,11 +8981,25 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0yv779x",
+  "text": "like a river of fire pouring across the sky.",
+  "tts": "like a river of fire pouring across the sky.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0yv9crd",
   "text": "Oh no no no , DUCK!",
   "tts": "Oh no no no , duck!",
   "style": "surprised",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0yvcaaq",
+  "text": "The storm is gathering",
+  "tts": "The storm is gathering",
+  "style": "guide",
+  "from": "src/show/awakening/Awakening.ts"
  },
  {
   "key": "0yvjo18",
@@ -8594,6 +9028,13 @@
   "tts": "And look, the whole sky is joining in...",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0yygah9",
+  "text": "Look how she swims... like a ribbon of moonlight in the deep.",
+  "tts": "Look how she swims... like a ribbon of moonlight in the deep.",
+  "style": "warm",
+  "from": "pool"
  },
  {
   "key": "0yynnsv",
@@ -8701,6 +9142,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0z6ze7u",
+  "text": "Bow back, slowly. She is giving you her trust.",
+  "tts": "Bow back, slowly. She is giving you her trust.",
+  "style": "warm",
+  "from": "pool"
+ },
+ {
   "key": "0z8t54g",
   "text": "Raise your hand and touch the glass...",
   "tts": "Raise your hand and touch the glass...",
@@ -8771,9 +9219,23 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0zi4wru",
+  "text": "Look at it.",
+  "tts": "Look at it.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0zjmt4l",
   "text": "Gone into the night.",
   "tts": "Gone into the night.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0zkjniu",
+  "text": "She sees you.",
+  "tts": "She sees you.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
@@ -8967,11 +9429,25 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "10al2kr",
+  "text": "Look how she swims...",
+  "tts": "Look how she swims...",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "10apfgq",
   "text": "Mystic Mountain, Carina Nebula",
   "tts": "Mystic Mountain, Carina Nebula",
   "style": "guide",
   "from": "src/show/universe/photos.ts"
+ },
+ {
+  "key": "10bdph2",
+  "text": "The mountain has a heartbeat...",
+  "tts": "The mountain has a heartbeat...",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "10cqag2",
@@ -9422,6 +9898,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "12000i0",
+  "text": "Look... the flowers open as she passes. They know her.",
+  "tts": "Look... the flowers open as she passes. They know her.",
+  "style": "warm",
+  "from": "pool"
+ },
+ {
   "key": "121jfk4",
   "text": "Its heart beats faster, it glows, it shakes and cracks.",
   "tts": "Its heart beats faster, it glows, it shakes and cracks.",
@@ -9455,6 +9938,13 @@
   "tts": "Hiiii! I'm Pip! Tap me any time and I'll be your calm little guide.",
   "style": "warm",
   "from": "pool"
+ },
+ {
+  "key": "12362ba",
+  "text": "The grass bends toward her like she is the sun.",
+  "tts": "The grass bends toward her like she is the sun.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "123rbm1",
@@ -9569,6 +10059,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "12j2b4x",
+  "text": "Seven tails...",
+  "tts": "Seven tails...",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "12kzq70",
   "text": "An old magic mirror. I wonder what it wants to show you.",
   "tts": "An old magic mirror. I wonder what it wants to show you.",
@@ -9646,16 +10143,16 @@
   "from": "pool"
  },
  {
-  "key": "12yc2dc",
-  "text": "Half eagle, half lion, all thunder.",
-  "tts": "Half eagle, half lion, all thunder.",
+  "key": "12wy23e",
+  "text": "Dragons respect the brave.",
+  "tts": "Dragons respect the brave.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "12z7yzb",
-  "text": "You are one of them now.",
-  "tts": "You are one of them now.",
+  "key": "12yc2dc",
+  "text": "Half eagle, half lion, all thunder.",
+  "tts": "Half eagle, half lion, all thunder.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
@@ -9707,6 +10204,13 @@
   "tts": "Hold still... a seed is forming between your palms",
   "style": "guide",
   "from": "src/show/tricks/LivingFlowerTrick.ts"
+ },
+ {
+  "key": "1356bom",
+  "text": "She is roaring!",
+  "tts": "She is roaring!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "136oy7l",
@@ -9884,13 +10388,6 @@
   "from": "pool"
  },
  {
-  "key": "13xik7t",
-  "text": "Frost blooms wherever she walks.",
-  "tts": "Frost blooms wherever she walks.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "13xm5hq",
   "text": "Your whole hand should fit in the picture.",
   "tts": "Your whole hand should fit in the picture.",
@@ -9922,6 +10419,13 @@
   "key": "142nwyj",
   "text": "It likes your shoes.",
   "tts": "It likes your shoes.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1443yz8",
+  "text": "see her crouch?",
+  "tts": "see her crouch?",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
@@ -10073,6 +10577,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "14navhu",
+  "text": "She is circling us, slowly, the way the tide circles the moon.",
+  "tts": "She is circling us, slowly, the way the tide circles the moon.",
+  "style": "warm",
+  "from": "pool"
+ },
+ {
   "key": "14nq70u",
   "text": "Turn both palms up, hands apart, and see what they do.",
   "tts": "Turn both palms up, hands apart, and see what they do.",
@@ -10169,6 +10680,13 @@
   "tts": "It's snowing everywhere! Catch a snowflake!",
   "style": "excited",
   "from": "pool"
+ },
+ {
+  "key": "152cbtm",
+  "text": "Pyrathos chose to guard you. Kings have begged for that, and never got it.",
+  "tts": "Pyrathos chose to guard you. Kings have begged for that, and never got it.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1530bb9",
@@ -10323,6 +10841,13 @@
   "tts": "Gone, like a dream in the morning.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "15l8ls6",
+  "text": "She bowed her head to you. Foxes trust no one. Nivara trusts you.",
+  "tts": "She bowed her head to you. Foxes trust no one. Nivara trusts you.",
+  "style": "excited",
+  "from": "pool"
  },
  {
   "key": "15lptdx",
@@ -10482,6 +11007,13 @@
   "key": "1613dac",
   "text": "It let you live. Dragons almost never do that. I think it respects you.",
   "tts": "It let you live. Dragons almost never do that. I think it respects you.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1619sj6",
+  "text": "So gentle.",
+  "tts": "So gentle.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
@@ -10729,6 +11261,13 @@
   "tts": "Watch this! Abra-ca-sparkle... go and be the sunset somewhere else!",
   "style": "excited",
   "from": "pool"
+ },
+ {
+  "key": "17159y9",
+  "text": "Look at her walk, so proud.",
+  "tts": "Look at her walk, so proud.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "171tlt8",
@@ -10997,13 +11536,6 @@
   "from": "pool"
  },
  {
-  "key": "17zz8bv",
-  "text": "Nivara. The ice wolf of the frozen north. Frost blooms wherever she walks.",
-  "tts": "Nivara. The ice wolf of the frozen north. Frost blooms wherever she walks.",
-  "style": "surprised",
-  "from": "pool"
- },
- {
   "key": "1803xge",
   "text": "Gently does it. You're wonderful at this.",
   "tts": "Gently does it. You're wonderful at this.",
@@ -11070,6 +11602,13 @@
   "key": "187jq4o",
   "text": "It is testing its wings.",
   "tts": "It is testing its wings.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "187y5xn",
+  "text": "Kings have begged for that, and never got it.",
+  "tts": "Kings have begged for that, and never got it.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
@@ -11228,6 +11767,13 @@
   "from": "src/show/tricks/RitualTrick.ts"
  },
  {
+  "key": "18o9ahf",
+  "text": "It landed on a bolt of lightning!",
+  "tts": "It landed on a bolt of lightning!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "18oa8f6",
   "text": "A highland calf? A real one!",
   "tts": "A highland calf? A real one!",
@@ -11240,6 +11786,13 @@
   "tts": "The phoenix of the volcano.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "18pirbl",
+  "text": "Her tails are dancing... seven ribbons of moonlight.",
+  "tts": "Her tails are dancing... seven ribbons of moonlight.",
+  "style": "warm",
+  "from": "pool"
  },
  {
   "key": "18pjxg8",
@@ -11445,6 +11998,20 @@
   "from": "pool"
  },
  {
+  "key": "19iw6qm",
+  "text": "She is roaring! Look, the whole sea is rushing up to the light!",
+  "tts": "She is roaring! Look, the whole sea is rushing up to the light!",
+  "style": "surprised",
+  "from": "pool"
+ },
+ {
+  "key": "19ix6jx",
+  "text": "Pyrathos.",
+  "tts": "Pyrathos.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "19joi2h",
   "text": "So many babies!",
   "tts": "So many babies!",
@@ -11575,6 +12142,13 @@
   "text": "A snow globe!",
   "tts": "A snow globe!",
   "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "19w3wog",
+  "text": "Do not move.",
+  "tts": "Do not move.",
+  "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
  {
@@ -11858,6 +12432,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "1ayummb",
+  "text": "Each tail moves on its own.",
+  "tts": "Each tail moves on its own.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "1b0tpq8",
   "text": "Perfect.",
   "tts": "Perfect.",
@@ -11868,6 +12449,13 @@
   "key": "1b1c6gn",
   "text": "and terrifying.",
   "tts": "and terrifying.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1b1tzzn",
+  "text": "That was Kaelum, landing.",
+  "tts": "That was Kaelum, landing.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
@@ -11998,6 +12586,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "1bowofx",
+  "text": "Look at it fly...",
+  "tts": "Look at it fly...",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "1bqrdox",
   "text": "Slow little circles with your wrist.",
   "tts": "Slow little circles with your wrist.",
@@ -12103,6 +12698,13 @@
   "from": "pool"
  },
  {
+  "key": "1c0irma",
+  "text": "Nivara, the celestial fox.",
+  "tts": "Nivara, the celestial fox.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "1c0ukum",
   "text": "Ooh, a Peony. So pretty!",
   "tts": "ooooh, a Peony. So pretty!",
@@ -12173,6 +12775,13 @@
   "from": "src/show/tricks.ts"
  },
  {
+  "key": "1cau8in",
+  "text": "She is rising up!",
+  "tts": "She is rising up!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "1cc4r3e",
   "text": "They're resting on your hands! That means they trust you. They never land on ME.",
   "tts": "They're resting on your hands! That means they trust you. They never land on me.",
@@ -12213,6 +12822,13 @@
   "tts": "A corgi! Quick, say something nice to it!",
   "style": "excited",
   "from": "pool"
+ },
+ {
+  "key": "1citwvd",
+  "text": "like a ribbon of moonlight in the deep.",
+  "tts": "like a ribbon of moonlight in the deep.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1cj2qef",
@@ -12330,6 +12946,20 @@
   "key": "1d3g1k3",
   "text": "Push your open hand forward to blow more bubbles.",
   "tts": "Push your open hand forward to blow more bubbles.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1d3mnek",
+  "text": "let her walk.",
+  "tts": "let her walk.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1d4mbmw",
+  "text": "Faster than the wind...",
+  "tts": "Faster than the wind...",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
@@ -12572,6 +13202,13 @@
   "from": "src/show/universe/photos.ts"
  },
  {
+  "key": "1e2mzwz",
+  "text": "the flowers open as she passes.",
+  "tts": "the flowers open as she passes.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "1e464pv",
   "text": "An old magic mirror.",
   "tts": "An old magic mirror.",
@@ -12712,6 +13349,13 @@
   "from": "pool"
  },
  {
+  "key": "1eggbxz",
+  "text": "Watch it ride the storm. The clouds part wherever it flies.",
+  "tts": "Watch it ride the storm. The clouds part wherever it flies.",
+  "style": "excited",
+  "from": "pool"
+ },
+ {
   "key": "1egqqor",
   "text": "Shall we make some magic?",
   "tts": "Shall we make some magic?",
@@ -12780,6 +13424,13 @@
   "tts": "Hum hum hum. A fairy song. It goes: hum hum hum.",
   "style": "warm",
   "from": "pool"
+ },
+ {
+  "key": "1eljw81",
+  "text": "It looked you right in the eyes...",
+  "tts": "It looked you right in the eyes...",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1emhm2n",
@@ -13006,6 +13657,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "1fbn3gw",
+  "text": "She is bowing to you. A celestial fox has never bowed to anyone before.",
+  "tts": "She is bowing to you. A celestial fox has never bowed to anyone before.",
+  "style": "warm",
+  "from": "pool"
+ },
+ {
   "key": "1fbzqqx",
   "text": "Is this thing magic?",
   "tts": "Is this thing magic?",
@@ -13048,6 +13706,13 @@
   "from": "src/show/tricks.ts"
  },
  {
+  "key": "1fhb6su",
+  "text": "I have never seen anything so beautiful.",
+  "tts": "I have never seen anything so beautiful.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "1fhouyu",
   "text": "The butterflies turn into golden sparkles.",
   "tts": "The butterflies turn into golden sparkles.",
@@ -13060,6 +13725,13 @@
   "tts": "Look at the lion! I think it likes you.",
   "style": "warm",
   "from": "pool"
+ },
+ {
+  "key": "1fingzd",
+  "text": "It has flown over this mountain for ten thousand years.",
+  "tts": "It has flown over this mountain for ten thousand years.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1fmfuad",
@@ -13108,6 +13780,13 @@
   "text": "Your hand is in the right place. Now make a closed fist.",
   "tts": "Your hand is in the right place. Now make a closed fist.",
   "style": "guide",
+  "from": "pool"
+ },
+ {
+  "key": "1frgddu",
+  "text": "Look up! It is setting the whole sky on fire!",
+  "tts": "Look up! It is setting the whole sky on fire!",
+  "style": "surprised",
   "from": "pool"
  },
  {
@@ -13258,6 +13937,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "1gbur4b",
+  "text": "The clouds part wherever it flies.",
+  "tts": "The clouds part wherever it flies.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "1gcjzf2",
   "text": "Awoooo! Don't worry, he's a friendly wolf.",
   "tts": "Awoooo! Don't worry, he's a friendly wolf.",
@@ -13349,6 +14035,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "1gp9a02",
+  "text": "Those eyes...",
+  "tts": "Those eyes...",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "1gqbupk",
   "text": "then slowly open them.",
   "tts": "then slowly open them.",
@@ -13396,6 +14089,13 @@
   "tts": "Swipe your hand across the glass to visit another world. Touch the glass and it ripples.",
   "style": "guide",
   "from": "src/show/tricks.ts"
+ },
+ {
+  "key": "1gu1wzm",
+  "text": "It is calling the lightning down!",
+  "tts": "It is calling the lightning down!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1gvyqgl",
@@ -13451,6 +14151,13 @@
   "text": "Hold it softly.",
   "tts": "Hold it softly.",
   "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1h1z7he",
+  "text": "Look at the size of those wings!",
+  "tts": "Look at the size of those wings!",
+  "style": "encourage",
   "from": "src/show/fairy/personality.ts"
  },
  {
@@ -13650,6 +14357,13 @@
   "from": "pool"
  },
  {
+  "key": "1hu87dx",
+  "text": "It is setting the whole sky on fire!",
+  "tts": "It is setting the whole sky on fire!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "1huq368",
   "text": "Grab an umbrella.",
   "tts": "Grab an umbrella.",
@@ -13683,6 +14397,13 @@
   "tts": "and look!",
   "style": "encourage",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1hz0wmb",
+  "text": "So gentle. The grass bends toward her like she is the sun.",
+  "tts": "So gentle. The grass bends toward her like she is the sun.",
+  "style": "warm",
+  "from": "pool"
  },
  {
   "key": "1i09kvv",
@@ -13731,6 +14452,13 @@
   "text": "Hee-hee, even the best magicians wobble.",
   "tts": "hee hee, even the best magicians wobble.",
   "style": "mischief",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1i2xfgg",
+  "text": "The guardian of the forest, bowing to you.",
+  "tts": "The guardian of the forest, bowing to you.",
+  "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
  {
@@ -13839,6 +14567,13 @@
   "from": "src/show/awakening/Awakening.ts"
  },
  {
+  "key": "1ibfx6j",
+  "text": "It looked you right in the eyes... and it let you live.",
+  "tts": "It looked you right in the eyes... and it let you live.",
+  "style": "surprised",
+  "from": "pool"
+ },
+ {
   "key": "1icohjq",
   "text": "The first face a dragon sees, it never forgets.",
   "tts": "The first face a dragon sees, it never forgets.",
@@ -13921,6 +14656,13 @@
   "tts": "Off you go.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1imwyr3",
+  "text": "Every pawprint she leaves turns to frost and starlight.",
+  "tts": "Every pawprint she leaves turns to frost and starlight.",
+  "style": "warm",
+  "from": "pool"
  },
  {
   "key": "1inl8nu",
@@ -14116,6 +14858,13 @@
   "text": "I think it likes you.",
   "tts": "I think it likes you.",
   "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1jekxhg",
+  "text": "Look, the sky obeys it!",
+  "tts": "Look, the sky obeys it!",
+  "style": "encourage",
   "from": "src/show/fairy/personality.ts"
  },
  {
@@ -14329,6 +15078,13 @@
   "from": "pool"
  },
  {
+  "key": "1k6xyeq",
+  "text": "Fire, straight into the clouds! It is showing you what it can do.",
+  "tts": "Fire, straight into the clouds! It is showing you what it can do.",
+  "style": "surprised",
+  "from": "pool"
+ },
+ {
   "key": "1k7ynus",
   "text": "Show me your other hand too.",
   "tts": "Show me your other hand too.",
@@ -14354,6 +15110,13 @@
   "text": "You did!",
   "tts": "You did!",
   "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1kbgpo8",
+  "text": "Every scale is glowing like a coal.",
+  "tts": "Every scale is glowing like a coal.",
+  "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
  {
@@ -14511,6 +15274,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "1l52b5j",
+  "text": "Every scale is glowing like a coal. I have never seen anything so beautiful.",
+  "tts": "Every scale is glowing like a coal. I have never seen anything so beautiful.",
+  "style": "warm",
+  "from": "pool"
+ },
+ {
   "key": "1l53oag",
   "text": "They follow your hands! Now turn both palms up, hands apart",
   "tts": "They follow your hands! Now turn both palms up, hands apart",
@@ -14600,13 +15370,6 @@
   "tts": "Should we try something a little dangerous? The dragon egg, maybe?",
   "style": "mischief",
   "from": "pool"
- },
- {
-  "key": "1lgrw1u",
-  "text": "Nivara.",
-  "tts": "Nivara.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1lgsro2",
@@ -14910,6 +15673,13 @@
   "from": "pool"
  },
  {
+  "key": "1mglhp9",
+  "text": "The volcano is waking",
+  "tts": "The volcano is waking",
+  "style": "guide",
+  "from": "src/show/awakening/Awakening.ts"
+ },
+ {
   "key": "1mhwtxw",
   "text": "The flower unfolds.",
   "tts": "The flower unfolds.",
@@ -14980,6 +15750,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "1mo5grp",
+  "text": "It is calling the lightning down! Look, the sky obeys it!",
+  "tts": "It is calling the lightning down! Look, the sky obeys it!",
+  "style": "surprised",
+  "from": "pool"
+ },
+ {
   "key": "1mpbchw",
   "text": "Not even a wobble.",
   "tts": "Not even a wobble.",
@@ -15006,6 +15783,20 @@
   "tts": "So, like, four.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1mqv94o",
+  "text": "Listen to that... the ocean itself is singing with her.",
+  "tts": "Listen to that... the ocean itself is singing with her.",
+  "style": "warm",
+  "from": "pool"
+ },
+ {
+  "key": "1mqxd71",
+  "text": "Look at her run... she barely touches the snow.",
+  "tts": "Look at her run... she barely touches the snow.",
+  "style": "warm",
+  "from": "pool"
  },
  {
   "key": "1mrk67x",
@@ -15057,6 +15848,13 @@
   "from": "src/show/tricks/GhostTrick.ts"
  },
  {
+  "key": "1mwyf1d",
+  "text": "Every step she takes, the forest grows a little greener.",
+  "tts": "Every step she takes, the forest grows a little greener.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "1mx66qm",
   "text": "Hello, magician. I've been waiting for you. The stars said you'd come today.",
   "tts": "Hello, magician. I've been waiting for you. The stars said you'd come today.",
@@ -15083,6 +15881,13 @@
   "tts": "Leaves unfold... a bud forms... keep holding",
   "style": "guide",
   "from": "src/show/tricks/LivingFlowerTrick.ts"
+ },
+ {
+  "key": "1n15g1k",
+  "text": "The whole forest is singing back to her.",
+  "tts": "The whole forest is singing back to her.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1n2tb2s",
@@ -15260,6 +16065,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "1nvp46a",
+  "text": "Did you feel the ground shake?",
+  "tts": "Did you feel the ground shake?",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "1nx4vhn",
   "text": "Oh! Hello to you too.",
   "tts": "Oh! Hello to you too.",
@@ -15288,11 +16100,11 @@
   "from": "pool"
  },
  {
-  "key": "1o3rj91",
-  "text": "She howled for you. Wolves only sing to their own pack. You are one of them now.",
-  "tts": "She howled for you. Wolves only sing to their own pack. You are one of them now.",
-  "style": "excited",
-  "from": "pool"
+  "key": "1o3drk4",
+  "text": "Aurelia. The golden-crowned guardian. Flowers grow wherever she steps.",
+  "tts": "Aurelia. The golden-crowned guardian. Flowers grow wherever she steps.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1o41fcy",
@@ -15347,6 +16159,20 @@
   "key": "1o9o5r9",
   "text": "A shadow butterfly, made with both your hands. So lovely.",
   "tts": "A shadow butterfly, made with both your hands. So lovely.",
+  "style": "warm",
+  "from": "pool"
+ },
+ {
+  "key": "1obfnhr",
+  "text": "She bowed her head to you.",
+  "tts": "She bowed her head to you.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1obrgxj",
+  "text": "Look at it fly... like a river of fire pouring across the sky.",
+  "tts": "Look at it fly... like a river of fire pouring across the sky.",
   "style": "warm",
   "from": "pool"
  },
@@ -15498,13 +16324,6 @@
   "from": "pool"
  },
  {
-  "key": "1p4vvbq",
-  "text": "She howled for you.",
-  "tts": "She howled for you.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "1p5hxgw",
   "text": "Hundreds of them!",
   "tts": "Hundreds of them!",
@@ -15582,6 +16401,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "1pfapks",
+  "text": "Hear that? The whole forest is singing back to her.",
+  "tts": "Hear that? The whole forest is singing back to her.",
+  "style": "excited",
+  "from": "pool"
+ },
+ {
   "key": "1pgguv1",
   "text": "Shhh. Think of a wish. A really good one. Now lift it up, slowly...",
   "tts": "Shhh. Think of a wish. A really good one. Now lift it up, slowly...",
@@ -15615,6 +16441,13 @@
   "tts": "ooooh, Grand Finale. Let me just fluff my wings first.",
   "style": "warm",
   "from": "pool"
+ },
+ {
+  "key": "1pnye4n",
+  "text": "she barely touches the snow.",
+  "tts": "she barely touches the snow.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1po1fx8",
@@ -15664,6 +16497,13 @@
   "tts": "It's blooming... keep your hand on the glass",
   "style": "guide",
   "from": "src/show/tricks/RoseTrick.ts"
+ },
+ {
+  "key": "1pzek3a",
+  "text": "Bow back, slowly.",
+  "tts": "Bow back, slowly.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1q04lle",
@@ -16037,6 +16877,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "1r6tf85",
+  "text": "the ocean itself is singing with her.",
+  "tts": "the ocean itself is singing with her.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "1r73zbo",
   "text": "Did your reflection just wave late?",
   "tts": "Did your reflection just wave late?",
@@ -16084,6 +16931,13 @@
   "tts": "A kitten? A real one!",
   "style": "surprised",
   "from": "pool"
+ },
+ {
+  "key": "1rfxv7l",
+  "text": "Her tails are dancing...",
+  "tts": "Her tails are dancing...",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1rhqyvr",
@@ -16244,6 +17098,13 @@
   "text": "More bubbles!",
   "tts": "More bubbles!",
   "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1s2rros",
+  "text": "every tree is answering.",
+  "tts": "every tree is answering.",
+  "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
  {
@@ -16523,6 +17384,13 @@
   "key": "1t4j8bs",
   "text": "Your reflection is being slow on purpose.",
   "tts": "Your reflection is being slow on purpose.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1t4m8vd",
+  "text": "Feel that heat?",
+  "tts": "Feel that heat?",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
@@ -16856,6 +17724,13 @@
   "from": "src/show/dragon/variants.ts"
  },
  {
+  "key": "1uacp9r",
+  "text": "It is spreading its wings for you. That means you passed its test.",
+  "tts": "It is spreading its wings for you. That means you passed its test.",
+  "style": "warm",
+  "from": "pool"
+ },
+ {
   "key": "1ubdlrt",
   "text": "Let's try The Snow Globe together. Follow my lead.",
   "tts": "Let's try The Snow Globe together. Follow my lead.",
@@ -16980,6 +17855,13 @@
   "tts": "Nearly!",
   "style": "encourage",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1uu6tir",
+  "text": "It is taking off! Look at the size of those wings!",
+  "tts": "It is taking off! Look at the size of those wings!",
+  "style": "excited",
+  "from": "pool"
  },
  {
   "key": "1uvqwyz",
@@ -17395,6 +18277,13 @@
   "from": "pool"
  },
  {
+  "key": "1wnnynr",
+  "text": "The trees are leaning in to see her.",
+  "tts": "The trees are leaning in to see her.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "1wnwc5o",
   "text": "Keep swinging! The hat's story starts over in a few swings",
   "tts": "Keep swinging! The hat's story starts over in a few swings",
@@ -17468,6 +18357,20 @@
   "key": "1wvpxyw",
   "text": "Here we go... gently, gently, into the light.",
   "tts": "Here we go... gently, gently, into the light.",
+  "style": "warm",
+  "from": "pool"
+ },
+ {
+  "key": "1wwefjw",
+  "text": "The eternal fire dragon.",
+  "tts": "The eternal fire dragon.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1wy523r",
+  "text": "The guardian of the forest, bowing to you. Wear that like a crown.",
+  "tts": "The guardian of the forest, bowing to you. Wear that like a crown.",
   "style": "warm",
   "from": "pool"
  },
@@ -17724,6 +18627,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "1xw7r4e",
+  "text": "she is hunting.",
+  "tts": "she is hunting.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "1xw9p7n",
   "text": "Ooh, Ghost Face! Very you.",
   "tts": "ooooh, Ghost Face! Very you.",
@@ -17787,6 +18697,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "1y2hhsa",
+  "text": "Did you feel the ground shake? That was Kaelum, landing.",
+  "tts": "Did you feel the ground shake? That was Kaelum, landing.",
+  "style": "surprised",
+  "from": "pool"
+ },
+ {
   "key": "1y3hvpu",
   "text": "The secret world is already open.",
   "tts": "The secret world is already open.",
@@ -17846,6 +18763,13 @@
   "key": "1yd2gta",
   "text": "Open both palms toward me and hold them still.",
   "tts": "Open both palms toward me and hold them still.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1yf90ne",
+  "text": "Aurelia.",
+  "tts": "Aurelia.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },

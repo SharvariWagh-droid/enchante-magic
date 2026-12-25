@@ -83,8 +83,9 @@ const PRIORITY: Record<FairyCue['kind'], number> = {
   idle: 1,
 };
 
-/** the mirror's fortune is read at once, whatever she was saying */
-const prio = (c: FairyCue) => (c.kind === 'magic' && (c.key.startsWith('mirror:fortune') || c.key.startsWith('show:')) ? 9 : PRIORITY[c.kind]);
+/** the mirror's fortune is read at once, whatever she was saying; a guardian's big
+ *  moments rank with the awakening itself (they may follow its lines once heard) */
+const prio = (c: FairyCue) => (c.kind === 'magic' && (c.key.startsWith('mirror:fortune') || c.key.startsWith('show:') || c.key.startsWith('guardian:')) ? 9 : PRIORITY[c.kind]);
 
 const TAU = Math.PI * 2;
 

@@ -84,9 +84,9 @@ const PHOENIX_LINES: Partial<Record<AwakenBeat, string>> = {
 
 /** PYRATHOS, the eternal fire dragon (the 3D volcano): it rises without the cut */
 const PYRATHOS_LINES: Partial<Record<AwakenBeat, string>> = {
-  surge: 'The ground is shaking… that is not a good sign.',
-  emerge: 'Pyrathos. The eternal fire dragon. It is older than the mountains.',
-  after: 'Pyrathos is guarding you now. Just, please, never make it angry.',
+  surge: 'Feel that? The mountain has a heartbeat… and it is getting faster.',
+  emerge: 'Pyrathos. The eternal fire dragon. Older than the mountains themselves.',
+  after: 'Pyrathos chose to guard you. Kings have begged for that, and never got it.',
 };
 
 /** AURELIA, the golden-crowned guardian (the default forest guardian) */
@@ -106,7 +106,7 @@ const AWAKEN_LINES: Record<AwakenElement, Partial<Record<AwakenBeat, string>>> =
   },
   ice: {
     surge: 'The air is freezing… every breath you take is turning to ice.',
-    emerge: 'Nivara. The celestial fox of the frozen north. Seven tails, and frost wherever she steps.',
+    emerge: 'Nivara, the celestial fox. Seven tails… and every tail is a hundred years of magic.',
     after: 'She bowed her head to you. Foxes trust no one. Nivara trusts you.',
   },
   water: {
@@ -281,6 +281,93 @@ export const MAGIC_LINES = {
   'awaken:nature-horn': [
     { text: 'She is bowing to you! Quick, bow back. It is only polite.', mood: 'excited', action: 'celebrate', hold: 3.4 },
     { text: 'Look at the flowers! Close your hand and she will bow again. Open it and see her wings.', mood: 'excited', action: 'celebrate', hold: 3.8 },
+  ],
+  // ---- the 3D guardians' big moments, told by their kingdoms as they happen
+  // (GuardianChatter: each the first time it comes, then now and then)
+  'guardian:fire-breath': [
+    { text: 'Look up! It is setting the whole sky on fire!', mood: 'surprised', action: 'surprise', hold: 3 },
+    { text: 'Fire, straight into the clouds! It is showing you what it can do.', mood: 'surprised', action: 'surprise', hold: 3.4 },
+  ],
+  'guardian:fire-cruise': [
+    { text: 'Look at it fly… like a river of fire pouring across the sky.', mood: 'happy', hold: 3.6 },
+    { text: 'Every scale is glowing like a coal. I have never seen anything so beautiful.', mood: 'happy', hold: 4 },
+    { text: 'It has flown over this mountain for ten thousand years. Tonight, it is flying for you.', mood: 'happy', hold: 4.6 },
+  ],
+  'guardian:fire-swoop': [
+    { text: 'Down! Get down! It is breathing fire at YOU!', mood: 'surprised', action: 'surprise', hold: 2.8 },
+    { text: 'It looked you right in the eyes… and it let you live.', mood: 'surprised', action: 'surprise', hold: 3.2 },
+    { text: 'Feel that heat? Do not move. Dragons respect the brave.', mood: 'worried', action: 'surprise', hold: 3.4 },
+  ],
+  'guardian:water-breath': [
+    { text: 'She is roaring! Look, the whole sea is rushing up to the light!', mood: 'surprised', action: 'surprise', hold: 3.2 },
+    { text: 'Listen to that… the ocean itself is singing with her.', mood: 'happy', hold: 3.4 },
+  ],
+  'guardian:water-cruise': [
+    { text: 'Look how she swims… like a ribbon of moonlight in the deep.', mood: 'happy', hold: 3.6 },
+    { text: 'She is circling us, slowly, the way the tide circles the moon.', mood: 'happy', hold: 3.6 },
+    { text: 'Sailors told stories about her for a thousand years. Not one of them did her justice.', mood: 'happy', hold: 4.4 },
+  ],
+  'guardian:water-swoop': [
+    { text: 'Hold your breath! Here comes the whole ocean!', mood: 'surprised', action: 'surprise', hold: 2.8 },
+    { text: 'Those eyes… glowing like lanterns in the deep. She sees you.', mood: 'surprised', action: 'surprise', hold: 3.4 },
+    { text: 'She came close just to look at you. Sailors waited their whole lives for that.', mood: 'happy', hold: 4 },
+  ],
+  'guardian:lightning-call': [
+    { text: 'It is calling the lightning down! Look, the sky obeys it!', mood: 'surprised', action: 'surprise', hold: 3.2 },
+    { text: 'Every bolt in that storm comes when it calls.', mood: 'surprised', action: 'surprise', hold: 3 },
+  ],
+  'guardian:lightning-flight': [
+    { text: 'It is taking off! Look at the size of those wings!', mood: 'excited', action: 'celebrate', hold: 3 },
+    { text: 'Faster than the wind… it is racing its own thunder!', mood: 'excited', hold: 3 },
+    { text: 'Watch it ride the storm. The clouds part wherever it flies.', mood: 'excited', hold: 3.4 },
+  ],
+  'guardian:lightning-land': [
+    { text: 'Thunder! It landed on a bolt of lightning!', mood: 'surprised', action: 'surprise', hold: 2.8 },
+    { text: 'Did you feel the ground shake? That was Kaelum, landing.', mood: 'surprised', action: 'surprise', hold: 3.2 },
+  ],
+  'guardian:lightning-display': [
+    { text: 'It is spreading its wings for you. That means you passed its test.', mood: 'happy', hold: 3.8 },
+    { text: 'Look at it. Every feather is crackling with the storm.', mood: 'happy', hold: 3.4 },
+  ],
+  'guardian:ice-prance': [
+    { text: 'Look at her run… she barely touches the snow.', mood: 'happy', hold: 3 },
+    { text: 'Every pawprint she leaves turns to frost and starlight.', mood: 'happy', hold: 3.2 },
+  ],
+  'guardian:ice-hunt': [
+    { text: 'Shh… she is hunting. Watch her…', mood: 'sly', hold: 2.6 },
+    { text: 'Shh… see her crouch? Here it comes…', mood: 'sly', hold: 2.6 },
+  ],
+  'guardian:ice-howl': [
+    { text: 'Listen… she is calling the northern lights! Look at the sky!', mood: 'excited', action: 'celebrate', hold: 3.4 },
+    { text: 'That howl! Every snowflake in the world just heard her.', mood: 'surprised', action: 'surprise', hold: 3.2 },
+  ],
+  'guardian:ice-dance': [
+    { text: 'Her tails are dancing… seven ribbons of moonlight.', mood: 'happy', hold: 3.2 },
+    { text: 'Each tail moves on its own. That is how you know she is very, very old.', mood: 'happy', hold: 3.8 },
+  ],
+  'guardian:ice-bow': [
+    { text: 'She is bowing to you. A celestial fox has never bowed to anyone before.', mood: 'happy', action: 'celebrate', hold: 3.8 },
+    { text: 'Bow back, slowly. She is giving you her trust.', mood: 'happy', hold: 3 },
+  ],
+  'guardian:nature-rear': [
+    { text: 'She is rising up! Look at the light pouring from her antlers!', mood: 'surprised', action: 'surprise', hold: 3.4 },
+    { text: 'The whole forest is glowing for her!', mood: 'excited', action: 'celebrate', hold: 2.8 },
+  ],
+  'guardian:nature-stroll': [
+    { text: 'Shh… let her walk. Every step she takes, the forest grows a little greener.', mood: 'happy', hold: 4 },
+    { text: 'Look at her walk, so proud. The trees are leaning in to see her.', mood: 'happy', hold: 3.6 },
+  ],
+  'guardian:nature-graze': [
+    { text: 'Look… the flowers open as she passes. They know her.', mood: 'happy', hold: 3.4 },
+    { text: 'So gentle. The grass bends toward her like she is the sun.', mood: 'happy', hold: 3.4 },
+  ],
+  'guardian:nature-call': [
+    { text: 'She is calling to the sky. Listen… every tree is answering.', mood: 'happy', hold: 3.6 },
+    { text: 'Hear that? The whole forest is singing back to her.', mood: 'excited', hold: 3.2 },
+  ],
+  'guardian:nature-bow': [
+    { text: 'She is bowing to you! Quick, bow back. It is only polite.', mood: 'excited', action: 'celebrate', hold: 3.4 },
+    { text: 'The guardian of the forest, bowing to you. Wear that like a crown.', mood: 'happy', hold: 3.8 },
   ],
   'fireflies:hint': [
     { text: 'Cup your hands together, like you’re catching water. The fireflies will come to you!', mood: 'helpful', action: 'point', hold: 4.4 },

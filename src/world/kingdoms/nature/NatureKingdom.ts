@@ -21,10 +21,20 @@ import * as THREE from 'three';
 import type { AssetManager } from '../../../gl/assets/AssetManager';
 import { disposeObject3D } from '../../../gl/assets/AssetManager';
 import { rng, type Kingdom, type KingdomQuality } from '../../Kingdom';
-import { guardianKind, type KingdomFrame } from '../../worldHost';
+import { guardianBeat, guardianKind, type GuardianBeat, type KingdomFrame } from '../../worldHost';
 import { GuardianButterflies } from '../../creatures/aurelia/butterflies';
 import { Alicorn, restControl, type AlicornControl } from '../../creatures/alicorn/Alicorn';
 import { glowTexture, growUniforms, instanced, modelParts, motes, patchFoliage, pbrSet, type ModelPart, type Placement } from '../shared';
+
+/** when (s into her 32-second cycle) Pip remarks on what the guardian is doing: rearing in
+ *  light, strolling, grazing among the flowers, calling to the sky, bowing to you */
+const PIP_BEATS: [number, GuardianBeat][] = [
+  [5.2, 'rear'],
+  [10.5, 'stroll'],
+  [18.2, 'graze'],
+  [23.0, 'call'],
+  [27.0, 'bow'],
+];
 
 const DIR = '/worlds/nature/';
 const M = (n: string) => `${DIR}${n}.glb`;
@@ -676,6 +686,10 @@ diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.92, 0.95, 0.85), mossCol * (0.6
       const hx = pos.x + Math.sin(this.heading) * 0.95;
       const hz = pos.y + Math.cos(this.heading) * 0.95;
       this.bloomAt(new THREE.Vector3(hx, 0, hz), time);
+    }
+    // (Pip reacts to each part of her performance, a breath after it begins)
+    if (cyc >= 0 && fk > 0.5 && dbg?.e === undefined) {
+      for (const [at, beat] of PIP_BEATS) if (this.lastCyc < at && cyc >= at) guardianBeat('nature', beat);
     }
     this.lastCyc = cyc;
     c.reveal = sm(e / 1.4);
