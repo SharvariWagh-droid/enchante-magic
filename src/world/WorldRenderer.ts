@@ -36,6 +36,8 @@ export class WorldRenderer {
   stats = { calls: 0, triangles: 0 };
   /** how creature bodies were meshed: in the worker, on the main thread, from the cache (?debug) */
   readonly mesh = MESH_STATS;
+  /** where each kingdom's load time went, ms: its code, building its world, compiling its shaders (?debug) */
+  readonly timings: Partial<Record<KingdomId, { code: number; build: number; shaders: number }>> = {};
   private frameNo = 0;
   private lastShadowId: KingdomId | null = null;
 
@@ -54,8 +56,11 @@ export class WorldRenderer {
     if (!make || this.kingdoms.has(id)) return;
     setKingdomStatus(id, 'loading');
     try {
+      const t0 = performance.now();
       const k = await make();
+      const t1 = performance.now();
       await k.load(this.assets, qualityFor(this.tier));
+      const t2 = performance.now();
       // compile the shaders now, not on the first visible frame (no hitch on the surge):
       // every object, the hidden guardian too, with and without the guardian's light, into
       // an HDR target like the compositor's (compiling for the screen meant compiling
@@ -64,6 +69,7 @@ export class WorldRenderer {
       const probe = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: true, samples: 2 });
       await compileWorld(this.renderer, k.scene, k.camera, probe);
       probe.dispose();
+      this.timings[id] = { code: Math.round(t1 - t0), build: Math.round(t2 - t1), shaders: Math.round(performance.now() - t2) };
       this.kingdoms.set(id, k);
       this.lastDrawn.set(id, performance.now());
       setKingdomStatus(id, 'ready');

@@ -13,6 +13,7 @@
  * Meshing is chunked (yields to the browser between slabs), so building a creature
  * never freezes hand tracking.
  */
+import { bakedGet } from './bakedBodies';
 
 export type V3 = [number, number, number];
 
@@ -233,14 +234,17 @@ const yieldFrame = () => new Promise<void>((r) => setTimeout(r, 0));
 
 /**
  * Meshes a body: from a cache when the same body was built before (switching
- * elements back and forth), otherwise in a Web Worker (meshing is ~10^7 field
+ * elements back and forth), else the browser's own store of bodies built on an
+ * earlier visit, else the bodies baked with the app (bakedBodies.ts: a guardian's
+ * first appearance), otherwise in a Web Worker (meshing is ~10^7 field
  * evaluations: off the main thread it neither stalls the show nor competes with
  * hand tracking, and it runs on its own core), falling back to the main thread
- * where workers are unavailable (unit tests). Callers get their own copy.
+ * where workers are unavailable (unit tests, the bake). Callers get their own copy.
  */
 export async function meshBody(field: BodyField, lo: V3, hi: V3, cell: number, matColor: V3[]): Promise<BodyMesh> {
   const prims = field.all.map((c) => c.p);
   const key = meshKey(prims, lo, hi, cell, matColor);
+  bodyHooks?.requested?.(key);
   let m = MESH_CACHE.get(key);
   if (m) {
     MESH_STATS.cached++;
@@ -249,15 +253,21 @@ export async function meshBody(field: BodyField, lo: V3, hi: V3, cell: number, m
     MESH_CACHE.set(key, m);
   } else {
     const t0 = performance.now();
-    const stored = await idbGet(key);
+    const hooked = bodyHooks?.lookup?.(key) ?? null;
+    const stored = hooked ?? (await idbGet(key));
+    const baked = stored ? null : await bakedGet(MESHER_VERSION, key);
     if (stored) {
       m = stored;
       MESH_STATS.stored++;
+    } else if (baked) {
+      m = baked;
+      MESH_STATS.baked++;
     } else {
       const w = await meshInWorker(prims, lo, hi, cell, matColor);
       m = w ?? (await meshBodyLocal(field, lo, hi, cell, matColor));
       MESH_STATS[w ? 'worker' : 'local']++;
       void idbPut(key, m);
+      bodyHooks?.built?.(key, m);
     }
     MESH_STATS.ms += Math.round(performance.now() - t0);
     MESH_CACHE.set(key, m);
@@ -267,7 +277,22 @@ export async function meshBody(field: BodyField, lo: V3, hi: V3, cell: number, m
 }
 
 /** how bodies were meshed (performance meter / ?debug inspection) */
-export const MESH_STATS = { worker: 0, local: 0, cached: 0, stored: 0, ms: 0 };
+export const MESH_STATS = { worker: 0, local: 0, cached: 0, stored: 0, baked: 0, ms: 0 };
+
+/**
+ * For the bake (scripts/bake-bodies.ts) only: `requested` hears every body asked
+ * for, `lookup` offers a body already baked (so an unchanged guardian is not meshed
+ * again), `built` receives every body meshed. The app never sets these.
+ */
+export interface BodyHooks {
+  requested?(key: string): void;
+  lookup?(key: string): BodyMesh | null;
+  built?(key: string, m: BodyMesh): void;
+}
+let bodyHooks: BodyHooks | null = null;
+export function setBodyHooks(h: BodyHooks | null) {
+  bodyHooks = h;
+}
 
 /**
  * Built bodies are also kept in the browser (IndexedDB), so a later visit does
@@ -275,7 +300,7 @@ export const MESH_STATS = { worker: 0, local: 0, cached: 0, stored: 0, ms: 0 };
  * and colours (and the mesher's version below): any change makes a new key, so a
  * stale body is never used. Everything degrades to building when storage fails.
  */
-const MESHER_VERSION = 1;
+export const MESHER_VERSION = 1;
 const DB_NAME = 'enchante-bodies';
 const DB_KEEP = 24;
 let dbPromise: Promise<IDBDatabase | null> | null = null;

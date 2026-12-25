@@ -3,6 +3,7 @@ dist
 public/mediapipe
 public/models
 public/three
+public/bodies
 scripts/e2e/out
 *.log
 .DS_Store
