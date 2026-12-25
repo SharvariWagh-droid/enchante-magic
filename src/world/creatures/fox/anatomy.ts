@@ -52,15 +52,16 @@ const legs = (s: -1 | 1) => {
 /** the fan of tails at rest: each a chain of TAIL_SEG joints curling up and back */
 export function tailChain(i: number): V3[] {
   const k = i / (TAILS - 1) - 0.5;
-  const side = k * 2.3;
+  // a kitsune's fan: long, slender tails spread wide, each rising and curling up at its tip
+  const side = k * 2.9;
+  const vary = 1 + 0.09 * Math.sin(i * 2.3 + 0.7);
   const pts: V3[] = [];
   let p: V3 = [TAIL_ROOT[0] + Math.sin(side) * 0.04, TAIL_ROOT[1] + 0.02, TAIL_ROOT[2] - 0.03];
   pts.push(p);
   for (let s = 0; s < TAIL_SEG; s++) {
-    // out and up from the root, curling higher toward the tip
-    const up = 0.25 + s * 0.32 - Math.abs(k) * 0.35;
-    const d = norm([Math.sin(side) * (0.5 + s * 0.12), up, -Math.cos(side * 0.6) * (0.85 - s * 0.12)]);
-    const len = [0.24, 0.3, 0.3, 0.27][s];
+    const up = 0.22 + s * 0.46 - Math.abs(k) * 0.3;
+    const d = norm([Math.sin(side) * (0.55 + s * 0.1), up, -Math.cos(side * 0.55) * (0.9 - s * 0.16)]);
+    const len = [0.26, 0.36, 0.38, 0.34][s] * vary;
     p = [p[0] + d[0] * len, p[1] + d[1] * len, p[2] + d[2] * len];
     pts.push(p);
   }
@@ -144,7 +145,7 @@ export function foxPrims(B: Record<string, number>): Prim[] {
     );
   }
   // ---- seven tails: full and soft, swelling then tapering to a silver tip
-  const rad = [0.062, 0.096, 0.092, 0.062];
+  const rad = [0.048, 0.072, 0.066, 0.042];
   for (let i = 0; i < TAILS; i++) {
     const c = tailChain(i);
     for (let s = 0; s < TAIL_SEG; s++) {
@@ -163,7 +164,7 @@ export function foxPrims(B: Record<string, number>): Prim[] {
 /** fur length (m) by where on the body a point is */
 export function foxFur(p: V3): number {
   const [x, y, z] = p;
-  if (z < -0.6 && y > 0.57) return 0.075; // tails
+  if (z < -0.6 && y > 0.57) return 0.058; // tails
   if (z > 0.74) return 0.004; // muzzle
   if (y < 0.1) return 0.006; // paws
   if (y < 0.31) return 0.012; // lower legs

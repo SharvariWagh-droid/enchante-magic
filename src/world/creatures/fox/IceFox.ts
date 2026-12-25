@@ -150,28 +150,29 @@ export class IceFox {
 
   /** tall pointed ears: white backs, pale inner fur, dark-silver tips */
   private buildEars(rig: Rig, B: Record<string, number>, defs: ReturnType<typeof foxBones>) {
-    const outer = new THREE.ConeGeometry(0.044, 0.118, 20, 6, true);
-    outer.translate(0, 0.059, 0);
+    const outer = new THREE.ConeGeometry(0.05, 0.13, 24, 8, true);
+    outer.translate(0, 0.065, 0);
     // flatten front to back and cup the front
     const p = outer.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < p.count; i++) {
       const z = p.getZ(i);
-      p.setZ(i, z * (z > 0 ? 0.25 : 0.55));
+      p.setZ(i, z * (z > 0 ? 0.42 : 0.72));
     }
     outer.computeVertexNormals();
     const colors = new Float32Array(p.count * 3);
     for (let i = 0; i < p.count; i++) {
-      const t = THREE.MathUtils.smoothstep(p.getY(i), 0.085, 0.118);
-      colors.set([0.85 - 0.65 * t, 0.89 - 0.65 * t, 0.96 - 0.6 * t], i * 3);
+      // an arctic fox's ear: white with a soft silver-grey tip
+      const t = THREE.MathUtils.smoothstep(p.getY(i), 0.07, 0.13);
+      colors.set([0.86 - 0.5 * t, 0.9 - 0.48 * t, 0.97 - 0.42 * t], i * 3);
     }
     outer.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    const inner = new THREE.ConeGeometry(0.03, 0.09, 12, 1, true);
-    inner.translate(0, 0.048, 0.007);
+    const inner = new THREE.ConeGeometry(0.034, 0.1, 16, 2, true);
+    inner.translate(0, 0.052, 0.012);
     const ip = inner.attributes.position as THREE.BufferAttribute;
-    for (let i = 0; i < ip.count; i++) ip.setZ(i, ip.getZ(i) * 0.18 + 0.006);
+    for (let i = 0; i < ip.count; i++) ip.setZ(i, ip.getZ(i) * 0.3 + 0.01);
     inner.computeVertexNormals();
     const oMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.75, sheen: 1, sheenColor: new THREE.Color(0.7, 0.85, 1), side: THREE.DoubleSide });
-    const iMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.62, 0.55, 0.62), roughness: 0.9, side: THREE.DoubleSide });
+    const iMat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0.78, 0.66, 0.74), roughness: 0.85, sheen: 1, sheenColor: new THREE.Color(1, 0.9, 0.95), side: THREE.DoubleSide });
     patchCreature(oMat, this.u, { key: 'nivara-ear', revealAt: [0, 0.05, 0], revealSpan: 0.6, rim: 0.12, tint: [0.62, 0.82, 1.15] });
     for (const [n, sx] of [
       ['earL', -1],
@@ -338,8 +339,11 @@ export class IceFox {
         const w = 0.5 + s * 0.35;
         const sway = Math.sin(t * (0.9 + i * 0.07) - s * 0.7 + ph) * 0.14 * w * (1 + wk * 0.6);
         const lift = Math.sin(t * 0.6 + ph - s * 0.5) * 0.06 * w;
-        if (s === 0) rot(`t${i}_${s}`, 0.35 * (1 - fan) - 0.1 * wk + lift, -gather * 0.4 + sway * 0.6, gather * 0.6 + sway * 0.4);
-        else rot(`t${i}_${s}`, lift + 0.05 * (1 - fan), sway * 0.5, sway * 0.8);
+        // fanned, they open like a peacock's train: the outer tails lean far out, every tip curls
+        // (staggered front and back so the fan has depth; each tail curls toward its tip)
+        const stag = (i % 2 === 0 ? 1 : -1) * 0.16 * fan;
+        if (s === 0) rot(`t${i}_${s}`, 0.35 * (1 - fan) - 0.1 * wk + lift + stag, -gather * 0.4 + sway * 0.6, gather * 0.6 + sway * 0.4 - k * fan * 0.4);
+        else rot(`t${i}_${s}`, lift + 0.05 * (1 - fan) + 0.13 * s * fan, sway * 0.5, sway * 0.8 - k * fan * 0.1 * s);
       }
     }
 

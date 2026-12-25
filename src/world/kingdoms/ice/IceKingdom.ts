@@ -30,7 +30,8 @@ const SURGE_S = 3.4;
 const SCALE = 1.55;
 const FROM = new THREE.Vector2(1.6, -10.5);
 const TO = new THREE.Vector2(-0.2, -4.6);
-const HAZE = new THREE.Color(0.16, 0.22, 0.34);
+// (a deep polar blue: crisp air under the aurora, not a milky haze)
+const HAZE = new THREE.Color(0.075, 0.11, 0.21);
 const PRINTS = 24;
 
 export function snowHeight(x: number, z: number) {
@@ -91,9 +92,9 @@ export class IceKingdom implements Kingdom {
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.1, 400);
   private sky = skyMaterial(SKY, { uAurora: { value: 1 } });
-  private moon = new THREE.DirectionalLight(0xcfe0ff, 2.2);
+  private moon = new THREE.DirectionalLight(0xcfe0ff, 1.7);
   /** a soft cold key from the viewer's side, so her white coat reads white, not slate */
-  private key = new THREE.DirectionalLight(0xe4eeff, 1.5);
+  private key = new THREE.DirectionalLight(0xe4eeff, 1.15);
   private hemi = new THREE.HemisphereLight(0x8fb0e0, 0x2a3450, 0.22);
   private handLight = new THREE.PointLight(0xbfe6ff, 0, 8, 1.6);
   private groundU = {
@@ -425,7 +426,7 @@ transformed *= mix(0.0, 1.0, smoothstep(aDelay - 0.05, aDelay + 0.1, uBloom));`,
       [0.9, -18, 70, 26],
       [1.8, -34, 120, 30],
     ] as const) {
-      const m = mistSheet(w, dd, y, z, new THREE.Color(0.3, 0.4, 0.55));
+      const m = mistSheet(w, dd, y, z, new THREE.Color(0.16, 0.22, 0.36));
       this.mists.push(m);
       s.add(m);
     }
@@ -447,7 +448,7 @@ transformed *= mix(0.0, 1.0, smoothstep(aDelay - 0.05, aDelay + 0.1, uBloom));`,
     const want = !active ? 0 : f.phase === 'surge' ? Math.min(1, (time - this.surgeAt) / (SURGE_S * 0.95)) : 1;
     this.growK = !active && f.k < 0.01 ? 0 : Math.max(this.growK, want);
     const g = sm(this.growK);
-    (this.scene.fog as THREE.FogExp2).density = 0.12 + (0.026 - 0.12) * g;
+    (this.scene.fog as THREE.FogExp2).density = 0.12 + (0.017 - 0.12) * g;
     this.sky.uniforms.uTime.value = time;
     this.groundU.uT.value = this.crystalU.uT.value = this.flowerU.uT.value = time;
 
@@ -456,9 +457,22 @@ transformed *= mix(0.0, 1.0, smoothstep(aDelay - 0.05, aDelay + 0.1, uBloom));`,
     frameCamera(cam, aspect);
     const wantYaw = f.palm ? -(f.palm.x - 0.5) * 0.14 : 0;
     this.yaw += (wantYaw - this.yaw) * (1 - Math.exp(-dt * 1.2));
-    const z = 6.2 - 2.2 * g;
-    cam.position.set(Math.sin(time * 0.19) * 0.12, 1.55 + Math.sin(time * 0.41) * 0.03, z);
-    cam.rotation.set(-0.02 + Math.sin(time * 0.33) * 0.005, this.yaw + Math.sin(time * 0.15) * 0.01, 0);
+    const z = 6.2 - 3.4 * g;
+    cam.position.set(Math.sin(time * 0.19) * 0.12, 1.5 + Math.sin(time * 0.41) * 0.03, z);
+    // the lens keeps her in frame as she prances and pounces (gently: the world stays still)
+    let yaw = this.yaw;
+    let pitch = -0.02;
+    if (this.fox?.object.visible && this.debug?.orbit === undefined) {
+      const ty = THREE.MathUtils.clamp(Math.atan2(-(this.pos.x - cam.position.x), -(this.pos.z - cam.position.z)), -0.5, 0.5);
+      const tp = THREE.MathUtils.clamp(Math.atan2(this.pos.y + 1.0 - cam.position.y, Math.hypot(this.pos.x - cam.position.x, this.pos.z - cam.position.z)), -0.12, 0.2);
+      const k = 1 - Math.exp(-dt * 1.3);
+      this.aim.x += (ty - this.aim.x) * k;
+      this.aim.y += (tp - this.aim.y) * k;
+      this.followK += (0.85 - this.followK) * (1 - Math.exp(-dt * 0.8));
+    } else this.followK += (0 - this.followK) * (1 - Math.exp(-dt * 2));
+    yaw += (this.aim.x + this.yaw * 0.5 - yaw) * this.followK;
+    pitch += (this.aim.y - pitch) * this.followK;
+    cam.rotation.set(pitch + Math.sin(time * 0.33) * 0.005, yaw + Math.sin(time * 0.15) * 0.01, 0);
     cam.updateMatrixWorld();
 
     this.foxStep(f, dt, time, active);
@@ -496,6 +510,12 @@ transformed *= mix(0.0, 1.0, smoothstep(aDelay - 0.05, aDelay + 0.1, uBloom));`,
    *   8.4–    stays: watches you (or your hand), tails swaying; an open palm raises
    *           her light, a closed hand and she bows her head to you
    */
+  private free = 1;
+  private aim = new THREE.Vector2();
+  private followK = 0;
+  private lastCyc = -1;
+  private flare = 0;
+  private lookAt = new THREE.Vector3();
   private foxStep(f: KingdomFrame, dt: number, time: number, active: boolean) {
     const a = this.fox;
     if (!a) return;
@@ -509,20 +529,66 @@ transformed *= mix(0.0, 1.0, smoothstep(aDelay - 0.05, aDelay + 0.1, uBloom));`,
       return;
     }
     const c = this.ctl;
+    const palm = dbg ? null : f.palm;
+    // ---- after her awakening NIVARA performs, in a 30-second cycle (your hand comes first):
+    //   0–4 looks about her      4.5–10.5 prances a circle through the snow, tails streaming
+    //   11–11.6 crouches, 11.6–12.6 POUNCES, diving nose-first into the snow: a burst of frost
+    //   14.5–19 sits back and howls at the aurora, every tail fanned, the crystals answering
+    //   20–24 her tails dance      25–28.5 bows to you
+    const PERF = 9.6;
+    const cyc = e > PERF ? (e - PERF) % 30 : -1;
+    const lap = e > PERF ? Math.floor((e - PERF) / 30) : 0;
+    this.free += ((palm ? 0 : 1) - this.free) * Math.min(1, dt * 2);
+    const fk = dbg?.e !== undefined ? 1 : this.free;
+    const span = (a0: number, b0: number, ease = 0.6) => (cyc < 0 ? 0 : sm((cyc - a0) / ease) * (1 - sm((cyc - b0) / ease)));
     const w = sm((e - 1.2) / 4.4);
     const p2 = new THREE.Vector2().lerpVectors(FROM, TO, w);
-    const speed = e > 1.2 && e < 5.6 ? (TO.distanceTo(FROM) / 4.4 / SCALE) * 6 * w * (1 - w) : 0;
+    let speed = e > 1.2 && e < 5.6 ? (TO.distanceTo(FROM) / 4.4 / SCALE) * 6 * w * (1 - w) : 0;
     const along = Math.atan2(TO.x - FROM.x, TO.y - FROM.y);
+    // the prance: a circle out to one side and back (mirrored every other lap)
+    const side = lap % 2 === 0 ? 1 : -1;
+    const ring = (u: number, out: THREE.Vector2) => out.set(Math.sin(u * Math.PI * 2) * 1.4 * side, -(1 - Math.cos(u * Math.PI * 2)) * 0.9);
+    const pu = cyc >= 4.5 && cyc < 10.5 ? (cyc - 4.5) / 6 : -1;
+    let ringDir = 0;
+    if (pu >= 0 && pu < 1) {
+      const a1 = ring(sm(Math.min(1, pu + 0.02)), new THREE.Vector2());
+      const b1 = ring(sm(Math.max(0, pu - 0.02)), new THREE.Vector2());
+      speed += ((a1.distanceTo(b1) / (0.04 * 6)) / SCALE) * fk;
+      ringDir = Math.atan2(a1.x - b1.x, a1.y - b1.y);
+      p2.addScaledVector(ring(sm(pu), new THREE.Vector2()), fk);
+    }
+    // the pounce: a leap toward you and a little to the side, landing nose first
+    const jt = cyc >= 11.6 && cyc < 12.6 ? (cyc - 11.6) / 1.0 : -1;
+    const jumpDir = Math.atan2(this.camera.position.x - TO.x, this.camera.position.z - TO.y) - 0.9 * side;
+    const leapK = cyc >= 11.6 ? Math.min(1, (cyc - 11.6) / 1.0) : 0;
+    const back = cyc >= 13 ? sm((cyc - 13) / 1.2) : 0;
+    const hop = 1.2 * sm(leapK) * (1 - back) * fk;
+    p2.x += Math.sin(jumpDir) * hop;
+    p2.y += Math.cos(jumpDir) * hop;
+    if (back > 0 && back < 1) speed += (1.2 / 1.2 / SCALE) * 1.5 * fk;
     const toYou = Math.atan2(this.camera.position.x - p2.x, this.camera.position.z - p2.y) - 0.5;
-    const wantH = e < 5.6 ? along : toYou;
+    const wantH = e < 5.6 ? along : pu >= 0 && pu < 1 ? ringDir : jt >= 0 || (cyc >= 11 && cyc < 13) ? jumpDir : toYou;
     let dh = wantH - this.heading;
     dh = Math.atan2(Math.sin(dh), Math.cos(dh));
-    this.heading = dbg?.e !== undefined ? wantH : this.heading + dh * Math.min(1, dt * (e < 1 ? 50 : 2.2));
-    this.pos.set(p2.x, snowHeight(p2.x, p2.y), p2.y);
+    this.heading = dbg?.e !== undefined ? wantH : this.heading + dh * Math.min(1, dt * (e < 1 ? 50 : 3));
+    const arc = jt >= 0 ? Math.sin(jt * Math.PI) * 0.75 * fk : 0;
+    this.pos.set(p2.x, snowHeight(p2.x, p2.y) + arc, p2.y);
     a.object.position.copy(this.pos);
-    a.object.rotation.y = this.heading;
+    // nose up as she springs, nose down as she dives
+    a.object.rotation.set(jt >= 0 ? (-0.45 + 1.1 * jt) * fk : 0, this.heading, 0, 'YXZ');
+    if (cyc >= 0 && this.lastCyc < 12.6 && cyc >= 12.6 && fk > 0.5) {
+      // the dive: frost bursts out over the snow and the crystals flare
+      this.groundU.uWave.value.set(this.pos.x, this.pos.z, time, 1);
+      this.flare = 1;
+    }
+    this.flare *= Math.exp(-dt * 1.8);
+    const crouchK = fk * span(11.0, 11.6, 0.3);
+    const howlK = fk * span(14.5, 19.0, 0.8);
+    const danceK = fk * span(20, 24, 0.8);
+    const bowK = fk * span(25, 28.5, 0.9);
+    if (cyc >= 0 && this.lastCyc < 15.2 && cyc >= 15.2 && fk > 0.5) this.groundU.uWave.value.set(this.pos.x, this.pos.z, time, 1);
+    this.lastCyc = cyc;
 
-    const palm = dbg ? null : f.palm;
     const near = e > 8.4 && palm ? 1 : 0;
     const open = near && palm?.open ? 1 : 0;
     const closed = near && !palm?.open ? 1 : 0;
@@ -530,11 +596,19 @@ transformed *= mix(0.0, 1.0, smoothstep(aDelay - 0.05, aDelay + 0.1, uBloom));`,
     const burst = Math.exp(-(((e - 7.0) / 0.7) ** 2));
     c.speed = speed;
     c.reveal = sm(e / 1.6);
-    c.fan = Math.max(0.15, awaken * 0.9) + burst * 0.1;
-    c.glow = Math.max(1 - sm((e - 0.4) / 1.6) * 0.8, 0.3 + 0.55 * awaken + 0.6 * burst, 0.45 + 0.5 * open);
+    c.fan = Math.max(0.15, awaken * 0.82, howlK, danceK * (0.75 + 0.25 * Math.sin(time * 2.4))) + burst * 0.1;
+    c.glow = Math.max(1 - sm((e - 0.4) / 1.6) * 0.8, 0.3 + 0.55 * awaken + 0.6 * burst, 0.45 + 0.5 * open, 0.5 + 0.5 * howlK, 0.45 + 0.55 * this.flare);
     const k = Math.min(1, dt * 2.5);
-    c.bow += (closed * 0.8 - c.bow) * (dbg?.e !== undefined ? 1 : k);
+    const wantBow = Math.max(closed * 0.8, bowK * 0.85, crouchK);
+    c.bow += (wantBow - c.bow) * (dbg?.e !== undefined ? 1 : Math.max(k, crouchK > 0 ? Math.min(1, dt * 8) : 0));
     c.look = palm && this.handPoint && e > 8.4 ? this.tmp.copy(this.handPoint).add(new THREE.Vector3(0, 1.2, 0)) : e > 4.5 ? this.camera.position : null;
+    if (!palm && cyc >= 0) {
+      if (cyc < 4.2) {
+        const sw = -1.0 + 2.0 * sm((cyc - 0.3) / 3.6);
+        c.look = this.lookAt.set(this.pos.x + Math.sin(this.heading + sw) * 6, 1.4, this.pos.z + Math.cos(this.heading + sw) * 6);
+      } else if (howlK > 0.05) c.look = this.lookAt.set(this.pos.x + Math.sin(this.heading) * 1.5, 9, this.pos.z + Math.cos(this.heading) * 1.5);
+      else if ((pu >= 0 && pu < 1) || jt >= 0) c.look = null;
+    }
     a.update(dbg?.e !== undefined ? 1 / 30 : dt, time, c);
 
     // frost under every paw
@@ -546,7 +620,7 @@ transformed *= mix(0.0, 1.0, smoothstep(aDelay - 0.05, aDelay + 0.1, uBloom));`,
       this.waveAt = time;
       this.groundU.uWave.value.set(this.pos.x, this.pos.z, time, 1);
     }
-    const wantGlow = 0.18 + 0.55 * awaken + 0.4 * burst + 0.3 * open;
+    const wantGlow = 0.18 + 0.55 * awaken + 0.4 * burst + 0.3 * open + 0.5 * howlK + 0.6 * this.flare;
     this.crystalU.uGlow.value += (wantGlow - this.crystalU.uGlow.value) * Math.min(1, dt * 3);
     this.flowerU.uBloom.value = Math.max(0, (e - 6.8) / 3.5);
 

@@ -106,7 +106,7 @@ function make(): Creature {
       step: (dt, t) => {
         c.reveal = 1;
         c.glow = 0.6;
-        c.fan = 0.7;
+        c.fan = view.e !== null && view.e > 5 ? 1 : 0.7;
         c.look = camera.position;
         f.update(dt, t, c);
       },
