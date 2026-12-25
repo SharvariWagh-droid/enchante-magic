@@ -2,6 +2,8 @@ import type { VisionEngine, FrameRequest, LoadStep, VisionCapabilities, VisionOp
 
 /** width of the frames sent to the vision models */
 const VISION_W = 640;
+/** VideoFrame input for the workers (ImageBitmap where it is missing or fails) */
+let useVideoFrame = typeof VideoFrame !== 'undefined' && !new URLSearchParams(location.search).has('bitmapframes');
 
 export interface FrameResult extends VisionResult {
   /** capture time (performance.now) of the frame */
@@ -12,6 +14,11 @@ export interface FrameResult extends VisionResult {
    * pixels the mask was computed from (no misaligned "ghost" edges).
    */
   frame: ImageBitmap | HTMLVideoElement | null;
+  /**
+   * this result carries fresh pose / segmentation / face output (with two workers
+   * those arrive less often than hands; without them the previous values stand)
+   */
+  aux: boolean;
 }
 
 export interface SubmitRequest extends FrameRequest {
@@ -64,48 +71,104 @@ export class VisionClient {
     return this.caps;
   }
 
+  /**
+   * Two workers: one runs only the hand model, the other pose, segmentation and
+   * face. Before, one worker ran them one after another on every frame, so each
+   * pose or segmentation pass (100-1000 ms on an integrated GPU while a 3D world
+   * is drawn) delayed the next hand result: hands felt lost. Now hands never wait.
+   */
   private loadWorker(onStep: (s: LoadStep) => void): Promise<VisionCapabilities> {
-    return new Promise((resolve, reject) => {
-      const w = new Worker(new URL('./vision.worker.ts', import.meta.url), { type: 'module', name: 'enchante-vision' });
-      this.worker = w;
-      const timeout = setTimeout(() => reject(new Error('vision worker timed out while loading')), 90000);
-      w.onerror = (e) => {
-        clearTimeout(timeout);
-        reject(new Error(e.message || 'vision worker failed to start'));
-      };
-      w.onmessage = (e: MessageEvent) => {
-        const m = e.data;
-        if (m.type === 'step') onStep(m.step);
-        else if (m.type === 'ready') {
+    const start = (tasks: 'hands' | 'aux', name: string) =>
+      new Promise<{ w: Worker; caps: VisionCapabilities }>((resolve, reject) => {
+        const w = new Worker(new URL('./vision.worker.ts', import.meta.url), { type: 'module', name });
+        const timeout = setTimeout(() => reject(new Error(`vision worker (${tasks}) timed out while loading`)), 90000);
+        w.onerror = (e) => {
           clearTimeout(timeout);
-          w.onmessage = this.onWorkerMessage;
-          w.onerror = (ev) => console.error('[enchanté] vision worker error', ev.message);
-          resolve(m.caps);
-        } else if (m.type === 'error') {
-          clearTimeout(timeout);
-          reject(new Error(m.message));
-        }
-      };
-      w.postMessage({ type: 'init', opts: { ...this.opts, useModule: true } satisfies VisionOptions });
+          reject(new Error(e.message || 'vision worker failed to start'));
+        };
+        w.onmessage = (e: MessageEvent) => {
+          const m = e.data;
+          if (m.type === 'step') onStep(m.step);
+          else if (m.type === 'ready') {
+            clearTimeout(timeout);
+            resolve({ w, caps: m.caps });
+          } else if (m.type === 'error') {
+            clearTimeout(timeout);
+            reject(new Error(m.message));
+          }
+        };
+        // the body models run on the CPU (XNNPACK): measured as fast as on the GPU here,
+        // and the graphics chip is left to the hand model and the 3D drawing
+        w.postMessage({ type: 'init', opts: { ...this.opts, useModule: true, tasks, forceCpu: this.opts.forceCpu || tasks === 'aux' } satisfies VisionOptions });
+      });
+    const handsP = start('hands', 'enchante-vision-hands');
+    const auxP = start('aux', 'enchante-vision-body').catch((err) => {
+      console.warn('[enchanté] pose / segmentation worker unavailable', err);
+      return null;
+    });
+    return Promise.all([handsP, auxP]).then(([h, a]) => {
+      this.worker = h.w;
+      h.w.onmessage = this.onHandsMessage;
+      h.w.onerror = (ev) => console.error('[enchanté] vision worker error', ev.message);
+      const caps: VisionCapabilities = { ...h.caps, warnings: [...h.caps.warnings] };
+      if (a) {
+        this.aux = a.w;
+        a.w.onmessage = this.onAuxMessage;
+        a.w.onerror = (ev) => console.error('[enchanté] body vision worker error', ev.message);
+        caps.pose = a.caps.pose;
+        caps.segmentation = a.caps.segmentation;
+        caps.warnings.push(...a.caps.warnings);
+      } else {
+        caps.pose = false;
+        caps.segmentation = false;
+        caps.warnings.push('Body tracking unavailable — the tiara will follow your hands instead of your head.');
+      }
+      return caps;
     });
   }
 
-  private onWorkerMessage = (e: MessageEvent) => {
+  private aux: Worker | null = null;
+  private auxBusy = false;
+  /** pose / segmentation / face asked for while the body worker was busy: sent when it is free */
+  private auxWant: FrameRequest = { pose: false, seg: false, face: false };
+  private auxId = 1;
+  private auxPending: { id: number; t: number; frame: ImageBitmap | null } | null = null;
+  private latestHands: (VisionResult & { t: number }) | null = null;
+  private latestAux: (VisionResult & { t: number; frame: ImageBitmap | null }) | null = null;
+  private faceState: VisionResult['faceState'] = 'off';
+
+  private onHandsMessage = (e: MessageEvent) => {
     const m = e.data;
     const p = this.pending.get(m.id);
     this.pending.delete(m.id);
     this.busy = this.pending.size > 0;
     if (!p) return;
+    if (m.type === 'result' && !this.disposed) this.latestHands = { ...(m.result as VisionResult), t: p.t };
+    else if (m.type === 'frame-error') console.warn('[enchanté] vision frame failed:', m.message);
+  };
+
+  private onAuxMessage = (e: MessageEvent) => {
+    const m = e.data;
+    const p = this.auxPending;
+    this.auxPending = null;
+    this.auxBusy = false;
+    if (!p || p.id !== m.id) {
+      p?.frame?.close();
+      return;
+    }
     if (m.type === 'result' && !this.disposed) {
-      this.setLatest({ ...(m.result as VisionResult), t: p.t, frame: p.frame });
+      // an unconsumed older body result gives way (and its kept frame is released)
+      if (this.latestAux?.frame && this.latestAux.frame !== p.frame) this.latestAux.frame.close();
+      this.latestAux = { ...(m.result as VisionResult), t: p.t, frame: p.frame };
+      this.faceState = (m.result as VisionResult).faceState;
     } else {
       p.frame?.close();
-      if (m.type === 'frame-error') console.warn('[enchanté] vision frame failed:', m.message);
+      if (m.type === 'frame-error') console.warn('[enchanté] body vision frame failed:', m.message);
     }
   };
 
   private setLatest(r: FrameResult) {
-    // an unconsumed older result is dropped (and its frame released)
+    // (main-thread fallback) an unconsumed older result is dropped (and its frame released)
     if (this.latest?.frame instanceof ImageBitmap && this.latest.frame !== r.frame) this.latest.frame.close();
     this.latest = r;
   }
@@ -115,45 +178,101 @@ export class VisionClient {
     if (this.busy || this.disposed) return false;
     const want: FrameRequest = { pose: req.pose, seg: req.seg, face: req.face };
     if (this.mode === 'main' && this.engine) {
-      this.setLatest({ ...this.engine.process(video, t, want), t, frame: req.keepFrame ? video : null });
+      this.setLatest({ ...this.engine.process(video, t, want), t, frame: req.keepFrame ? video : null, aux: true });
       return true;
     }
     if (!this.worker) return false;
     this.busy = true;
     const id = this.nextId++;
-    // both bitmaps are requested in the same task, so they hold the same frame
     // the models shrink every frame to ~256 px anyway: send a 640-px copy, which
     // makes the copy, the transfer and the GPU upload ~4× cheaper (landmarks are
     // normalised, so nothing downstream depends on this size)
     const vw = video.videoWidth || 1280;
     const vh = video.videoHeight || 720;
     const k = Math.min(1, VISION_W / vw);
-    const forWorker = k < 1 ? createImageBitmap(video, { resizeWidth: Math.round(vw * k), resizeHeight: Math.round(vh * k), resizeQuality: 'medium' }) : createImageBitmap(video);
-    const kept = req.keepFrame ? createImageBitmap(video) : Promise.resolve(null);
-    Promise.all([forWorker, kept])
-      .then(([bitmap, frame]) => {
+    // A camera frame travels to a worker best as a VideoFrame: the models read it
+    // straight from the camera's buffer. An ImageBitmap copy had to be read back
+    // and re-uploaded inside the worker (measured: ~230 ms a hand pass in the worker
+    // against ~100 ms with the video on the main thread, on an Iris Xe on battery).
+    const small = (): Promise<ImageBitmap | VideoFrame> => {
+      if (useVideoFrame) {
+        try {
+          return Promise.resolve(new VideoFrame(video, { timestamp: Math.round(t * 1000) }));
+        } catch {
+          useVideoFrame = false;
+        }
+      }
+      return k < 1 ? createImageBitmap(video, { resizeWidth: Math.round(vw * k), resizeHeight: Math.round(vh * k), resizeQuality: 'medium' }) : createImageBitmap(video);
+    };
+    // the body worker: whatever was asked for since it last ran, when it is free
+    if (this.aux) {
+      this.auxWant = { pose: this.auxWant.pose || req.pose, seg: this.auxWant.seg || req.seg, face: !!(this.auxWant.face || req.face) };
+    }
+    const sendAux = !!this.aux && !this.auxBusy && (this.auxWant.pose || this.auxWant.seg || !!this.auxWant.face);
+    const auxWant = this.auxWant;
+    if (sendAux) {
+      this.auxBusy = true;
+      this.auxWant = { pose: false, seg: false, face: false };
+    }
+    // all bitmaps are requested in the same task, so they hold the same frame
+    const handsBitmap = small();
+    const auxBitmap = sendAux ? small() : Promise.resolve(null);
+    // the exact frame the mask is computed from, for the person cut-out
+    const kept = sendAux && auxWant.seg && req.keepFrame !== false ? createImageBitmap(video) : Promise.resolve(null);
+    Promise.all([handsBitmap, auxBitmap, kept])
+      .then(([bitmap, aBitmap, frame]) => {
         if (this.disposed || !this.worker) {
           bitmap.close();
+          aBitmap?.close();
           frame?.close();
           this.busy = false;
+          this.auxBusy = false;
           return;
         }
-        this.pending.set(id, { t, frame });
-        this.worker.postMessage({ type: 'frame', id, t, bitmap, want }, [bitmap]);
+        this.pending.set(id, { t, frame: null });
+        this.worker.postMessage({ type: 'frame', id, t, bitmap, want: { pose: false, seg: false, face: false } }, [bitmap]);
+        if (aBitmap && this.aux) {
+          const aid = this.auxId++;
+          this.auxPending = { id: aid, t, frame };
+          this.aux.postMessage({ type: 'frame', id: aid, t, bitmap: aBitmap, want: auxWant }, [aBitmap]);
+        } else frame?.close();
       })
       .catch((err) => {
         // the video had no frame yet; try again next time
         this.busy = false;
+        if (sendAux) {
+          this.auxBusy = false;
+          this.auxWant = auxWant;
+        }
         console.debug('[enchanté] could not grab a camera frame', err);
       });
     return true;
   }
 
-  /** The newest finished result, once. */
+  /** The newest finished result, once: the newest hands, with any new body results. */
   take(): FrameResult | null {
-    const r = this.latest;
-    this.latest = null;
-    return r;
+    if (this.mode === 'main') {
+      const r = this.latest;
+      this.latest = null;
+      return r;
+    }
+    const h = this.latestHands;
+    if (!h) return null;
+    const a = this.latestAux;
+    this.latestHands = null;
+    this.latestAux = null;
+    return {
+      hands: h.hands,
+      pose: a?.pose ?? null,
+      poseRequested: a?.poseRequested ?? false,
+      seg: a?.seg ?? null,
+      face: a?.face ?? null,
+      faceState: a?.faceState ?? this.faceState,
+      ms: { hands: h.ms.hands, pose: a?.ms.pose ?? 0, seg: a?.ms.seg ?? 0, face: a?.ms.face ?? 0 },
+      t: h.t,
+      frame: a?.frame ?? null,
+      aux: !!a,
+    };
   }
 
   dispose() {
@@ -162,6 +281,17 @@ export class VisionClient {
     this.latest = null;
     for (const p of this.pending.values()) p.frame?.close();
     this.pending.clear();
+    if (this.latestAux?.frame) this.latestAux.frame.close();
+    this.latestAux = null;
+    this.latestHands = null;
+    this.auxPending?.frame?.close();
+    this.auxPending = null;
+    if (this.aux) {
+      this.aux.postMessage({ type: 'dispose' });
+      const a = this.aux;
+      setTimeout(() => a.terminate(), 500);
+      this.aux = null;
+    }
     if (this.worker) {
       this.worker.postMessage({ type: 'dispose' });
       // give the worker a moment to close its models, then make sure it is gone

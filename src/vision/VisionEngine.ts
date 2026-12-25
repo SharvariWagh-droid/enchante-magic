@@ -53,7 +53,7 @@ export interface VisionCapabilities {
 }
 
 /** Anything MediaPipe can read a frame from (the video on the main thread, an ImageBitmap in the worker). */
-export type FrameSource = HTMLVideoElement | ImageBitmap;
+export type FrameSource = HTMLVideoElement | ImageBitmap | VideoFrame;
 
 export interface VisionOptions {
   /** absolute URL of the app's base path, e.g. http://localhost:5173/ */
@@ -62,6 +62,12 @@ export interface VisionOptions {
   forceCpu: boolean;
   /** use the ES-module build of the wasm loader (required inside module workers) */
   useModule: boolean;
+  /**
+   * which models this engine loads: everything (default), only the hands, or the
+   * rest (pose, segmentation, face). The worker setup runs hands in a worker of
+   * their own, so a slow pose or segmentation never delays the next hand result.
+   */
+  tasks?: 'all' | 'hands' | 'aux';
 }
 
 export interface FrameRequest {
@@ -195,6 +201,8 @@ export class VisionEngine {
         )
       ).task;
 
+    const tasks = this.opts.tasks ?? 'all';
+    if (tasks !== 'aux') {
     onStep('hands');
     const handRes = await withDelegates(
       (delegate, modelAssetPath) =>
@@ -212,7 +220,8 @@ export class VisionEngine {
     this.caps.hands = true;
     this.caps.delegate = handRes.delegate;
     if (handRes.delegate === 'CPU' && !this.opts.forceCpu) this.caps.warnings.push('GPU acceleration unavailable — running on CPU, effects may be slower.');
-    if (this.disposed) return this.caps;
+    }
+    if (this.disposed || tasks === 'hands') return this.caps;
 
     onStep('pose');
     try {

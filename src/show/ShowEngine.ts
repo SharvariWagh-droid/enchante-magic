@@ -1252,7 +1252,8 @@ export class ShowEngine {
         if (res.poseRequested) this.ema('pose', res.ms.pose);
         if (res.seg) this.ema('seg', res.ms.seg);
         if (res.ms.face > 0) this.ema('face', res.ms.face);
-        if (this.wantsFace(trick) && this.simFace === undefined) this.face.ingest(res.face, res.faceState, frame, res.t);
+        // (face results come with the body worker's results, not with every hand result)
+        if (this.wantsFace(trick) && this.simFace === undefined && res.aux) this.face.ingest(res.face, res.faceState, frame, res.t);
         this.perf.visionFrames++;
         this.visionT.push(now);
         while (this.visionT.length && now - this.visionT[0] > 2000) this.visionT.shift();

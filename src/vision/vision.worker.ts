@@ -15,7 +15,7 @@ import { VisionEngine, type FrameRequest, type VisionOptions } from './VisionEng
 
 type InMsg =
   | { type: 'init'; opts: VisionOptions }
-  | { type: 'frame'; id: number; t: number; bitmap: ImageBitmap; want: FrameRequest }
+  | { type: 'frame'; id: number; t: number; bitmap: ImageBitmap | VideoFrame; want: FrameRequest }
   | { type: 'dispose' };
 
 declare const self: DedicatedWorkerGlobalScope;
