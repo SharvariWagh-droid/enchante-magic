@@ -114,7 +114,10 @@ void main() {
     col += fireColor(heat) * w * (1.0 - acc) * 2.2;
     acc += w * (1.0 - acc);
   }
-  float a = clamp(acc * 0.9, 0.0, 0.8);
+  // a flame hides what is behind it only where it is bright (so it keeps its shape over
+  // a bright room); its dim red top is light alone, not a dark smudge over the wall
+  float lum = dot(col, vec3(0.3, 0.55, 0.15));
+  float a = clamp(acc * 0.9, 0.0, 0.8) * smoothstep(0.03, 0.42, lum) * (1.0 - 0.45 * smoothstep(0.5, 1.0, q.y));
   gl_FragColor = vec4(toSRGB(col), a);
 }
 `;
@@ -245,12 +248,23 @@ void main() {
   // light is lost toward the rim (it bounces inside instead of coming out)
   float r2 = dot(local, local);
   float tir = smoothstep(0.55, 1.0, r2);
-  vec3 body = seen * vec3(0.76, 0.9, 1.0) * (1.0 - 0.7 * tir) + vec3(0.0, 0.05, 0.1) * tir;
+  // water drinks the red out of the light passing through it: the room seen through
+  // the ball turns aquamarine, deep sea-blue toward the rim
+  vec3 tint = mix(vec3(0.46, 0.84, 1.0), vec3(0.16, 0.46, 0.9), smoothstep(0.05, 0.85, r2));
+  vec3 body = seen * tint * (1.0 - 0.6 * tir) + vec3(0.0, 0.08, 0.2) * tir;
+  // the magic holding it together: a soft light at its heart, and caustics (bright
+  // threads where the light is focused) drifting through it
+  float c1 = vnoise(local * 4.0 + vec2(uTime * 0.6, -uTime * 0.45) + N.xy * 0.6);
+  float c2 = vnoise(local * 6.8 - vec2(uTime * 0.8, uTime * 0.55) + 7.3);
+  float caust = pow(clamp(1.0 - abs(c1 - c2) * 3.2, 0.0, 1.0), 7.0);
+  body += vec3(0.22, 0.78, 1.0) * (0.22 * exp(-r2 * 2.6) * (0.85 + 0.15 * sin(uTime * 2.1)) + 0.55 * caust * (1.0 - r2));
   // reflections: a soft room above, a bright window, a little sky colour
   vec3 R = reflect(-Vd, N);
   vec3 env = mix(vec3(0.03, 0.07, 0.1), vec3(0.6, 0.75, 0.85), smoothstep(-0.2, 0.9, R.y));
   env += vec3(1.6) * smoothstep(0.93, 0.985, dot(R, normalize(vec3(-0.4, 0.7, 0.5))));
   vec3 col = mix(body, env, fres * 0.75);
+  // light caught all along its rim
+  col += vec3(0.3, 0.82, 1.0) * pow(1.0 - ndv, 3.0) * 0.4;
   // focused light: a bright caustic spot on the far side, opposite the key light
   vec2 cs = local - vec2(0.32, -0.38);
   col += vec3(0.9, 1.0, 1.0) * exp(-dot(cs, cs) * 18.0) * 0.5 * (0.8 + 0.2 * sin(uTime * 3.0));
@@ -310,14 +324,16 @@ void main() {
   float flow = vnoise(vec2(vUv.x * 22.0 - uTime * 9.0, vUv.y * 5.0));
   vec2 off = N.xy * uBend * (1.0 + 0.6 * flow);
   vec3 seen = uHasVid > 0.5 ? camAt(vW.xy - off) : vec3(0.35, 0.5, 0.6);
-  vec3 body = seen * vec3(0.74, 0.9, 1.0) * (1.0 - 0.3 * smoothstep(0.3, 0.0, ndv));
+  // (sea-green where it is thick, like the orb it winds around)
+  vec3 body = seen * vec3(0.44, 0.8, 1.0) * (1.0 - 0.3 * smoothstep(0.3, 0.0, ndv)) + vec3(0.02, 0.1, 0.2);
   vec3 R = reflect(-Vd, N);
   vec3 env = mix(vec3(0.05, 0.1, 0.14), vec3(0.6, 0.75, 0.85), smoothstep(-0.2, 0.9, R.y));
   vec3 col = mix(body, env, fres * 0.6);
+  col += vec3(0.3, 0.82, 1.0) * pow(1.0 - ndv, 2.0) * 0.35;
   vec3 H = normalize(normalize(KEY) + Vd);
   col += vec3(1.0) * pow(max(0.0, dot(N, H)), 160.0) * 2.4 * (0.6 + 0.8 * flow);
   // white water where it churns
-  col += vec3(0.85, 0.95, 1.0) * smoothstep(0.78, 0.95, flow) * 0.35;
+  col += vec3(0.85, 0.95, 1.0) * smoothstep(0.74, 0.95, flow) * 0.5;
   float ends = smoothstep(0.0, 0.08, vUv.x) * smoothstep(1.0, 0.8, vUv.x);
   float a = 0.95 * uAmt * ends;
   gl_FragColor = vec4(toSRGB(col) * a, a);
