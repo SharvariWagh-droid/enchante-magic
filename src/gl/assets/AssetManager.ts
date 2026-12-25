@@ -36,6 +36,10 @@ export function disposeObject3D(root: THREE.Object3D) {
     }
     const skinned = o as THREE.SkinnedMesh;
     if (skinned.isSkinnedMesh) skinned.skeleton?.dispose();
+    // a light that cast shadows holds its shadow map (a render target and its texture)
+    // until it is disposed: one more texture left on the GPU each time a world was rebuilt
+    const light = o as THREE.Light;
+    if (light.isLight) light.dispose();
   });
   for (const t of textures) t.dispose();
 }
