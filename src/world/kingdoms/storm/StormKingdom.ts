@@ -8,19 +8,30 @@
  *   - near: rock with rain puddles that mirror the flashes;
  *   - air:  slanting rain, driven spray and a low cloud scud.
  *
+ * Its guardian is KERAVYN, the storm wolf (?kaelum, or ?griffin, shows the earlier
+ * design, KAELUM the storm griffin, exactly as it was).
+ *
+ * Choreography (KERAVYN): the clouds gather and the wind rises; lightning flickers
+ * far off; a strike lands on the plateau and the wolf is there in its light,
+ * crouched; it rises and snarls at you, eyes burning; it strikes the rock with a
+ * forepaw and calls lightning down in front of you; it throws back its head and
+ * HOWLS, and the storm answers with strikes all round it; it stands over you,
+ * watching; when its time is up a last bolt takes it and it is gone in the flash.
+ *
  * Choreography (KAELUM): the clouds gather and the wind rises; lightning flickers
  * far off; a strike lands on the plateau and KAELUM is there in its light, crouched,
  * wings folded; the wings open with lightning running through the feathers; it
  * rears and lifts its head, gives one great wingbeat, and calls a strike down in
  * front of you; then it stands guard, wings half-open, watching you, while the storm
- * goes on around it. It stays.
+ * goes on around it.
  */
 import * as THREE from 'three';
 import type { AssetManager } from '../../../gl/assets/AssetManager';
 import { disposeObject3D } from '../../../gl/assets/AssetManager';
 import { rng, type Kingdom, type KingdomQuality } from '../../Kingdom';
-import { guardianBeat, type GuardianBeat, type KingdomFrame } from '../../worldHost';
+import { guardianBeat, stormGuardian, type GuardianBeat, type KingdomFrame } from '../../worldHost';
 import { Griffin, griffinControl } from '../../creatures/griffin/Griffin';
+import { StormWolf, wolfControl } from '../../creatures/wolf/StormWolf';
 import { frameCamera, GuardianClock, heightHit, mistSheet, NOISE_GLSL, skyDome, skyEnvironment, skyMaterial, sm } from '../elemental';
 import { boulderGeometry } from '../rocks';
 import { Bolt } from './lightning';
@@ -37,6 +48,8 @@ const PIP_BEATS: [number, GuardianBeat][] = [
 const EMERGE_S = 1.9;
 const SURGE_S = 3.6;
 const SCALE = 1.5;
+/** KERAVYN is huge: a wolf whose shoulder stands higher than you */
+const WOLF_SCALE = 2.2;
 const AT = new THREE.Vector2(0, -4.4);
 const HAZE = new THREE.Color(0.05, 0.06, 0.09);
 
@@ -108,6 +121,13 @@ export class StormKingdom implements Kingdom {
   private struck = { appear: false, call: false };
   private griffin: Griffin | null = null;
   private ctl = griffinControl();
+  /** the storm wolf (the default guardian) */
+  private wolf: StormWolf | null = null;
+  private wctl = wolfControl();
+  private readonly guardian = stormGuardian();
+  /** when (e) the wolf was sent home, or -1; and whether its last bolt has struck */
+  private leaveE = -1;
+  private gone = false;
   private clock = new GuardianClock();
   private pos = new THREE.Vector3();
   private surgeAt = -1;
@@ -119,7 +139,8 @@ export class StormKingdom implements Kingdom {
   private readonly ndc = new THREE.Vector2();
   private readonly tmp = new THREE.Vector3();
   private env: THREE.Texture | null = null;
-  debug: { e?: number; orbit?: number; dist?: number; height?: number; head?: boolean } | null = null;
+  /** (inspection) `leave`: the moment (e, s) the wolf is sent home, for a still frame of its going */
+  debug: { e?: number; orbit?: number; dist?: number; height?: number; head?: boolean; leave?: number } | null = null;
 
   async load(assets: AssetManager, q: KingdomQuality) {
     const s = this.scene;
@@ -331,6 +352,16 @@ diffuseColor.rgb *= 0.8 + 0.25 * eN(vec2(vWp.x * 3. + vWp.z * 2., vWp.y * 0.4));
       s.add(b.mesh);
     }
 
+    if (this.guardian === 'wolf') {
+      // ---- KERAVYN
+      const w = new StormWolf();
+      await w.build(q);
+      w.object.visible = false;
+      w.object.scale.setScalar(WOLF_SCALE);
+      s.add(w.object);
+      this.wolf = w;
+      return;
+    }
     // ---- KAELUM
     const gr = new Griffin();
     await gr.build(q);
@@ -386,9 +417,10 @@ diffuseColor.rgb *= 0.8 + 0.25 * eN(vec2(vWp.x * 3. + vWp.z * 2., vWp.y * 0.4));
     const wantYaw = f.palm ? -(f.palm.x - 0.5) * 0.14 : 0;
     this.yaw += (wantYaw - this.yaw) * (1 - Math.exp(-dt * 1.2));
     const z = 5.4 - 2.0 * g;
-    cam.position.set(Math.sin(time * 0.17) * 0.12, 1.45 + Math.sin(time * 0.39) * 0.03, z);
+    // (the wolf: lower still, so you look up at it)
+    cam.position.set(Math.sin(time * 0.17) * 0.12, (this.wolf ? 1.15 : 1.45) + Math.sin(time * 0.39) * 0.03, z);
     // the lens follows KAELUM when it takes to the air (and settles back on the perch)
-    const gr = this.griffin;
+    const gr = this.wolf ?? this.griffin;
     let pitch = 0.04;
     let yaw = this.yaw;
     if (gr && gr.object.visible && this.debug?.orbit === undefined) {
@@ -415,7 +447,8 @@ diffuseColor.rgb *= 0.8 + 0.25 * eN(vec2(vWp.x * 3. + vWp.z * 2., vWp.y * 0.4));
       this.strike(new THREE.Vector3(Math.sin(a) * 40, -1, -50 - Math.random() * 30), time, 0.25, 0.5);
     }
 
-    this.griffinStep(f, dt, time, active);
+    if (this.wolf) this.wolfStep(f, dt, time, active);
+    else this.griffinStep(f, dt, time, active);
 
     // ---- flashes: the brightest bolt lights the sky, the rock, the puddles and the rain
     let fk = 0;
@@ -601,9 +634,133 @@ diffuseColor.rgb *= 0.8 + 0.25 * eN(vec2(vWp.x * 3. + vWp.z * 2., vWp.y * 0.4));
     }
   }
 
+  /**
+   * KERAVYN, timed from the start of the emerge phase (e, s):
+   *   0        a strike lands on the plateau: the wolf is there in its flash, crouched
+   *   0–1.6    forms out of the storm light
+   *   1.2–2.6  rises, its eyes igniting
+   *   2.6–4.4  snarls at you, head low, eyes up under its brow
+   *   4.0–4.7  strikes the rock with a forepaw: lightning lands in front of you
+   *   5.2–8.4  THE HOWL: head thrown back, the storm in its veins blazing, strikes
+   *            landing all round it
+   *   8.6–     stands over you, watching (an open palm and the storm in it rises; a
+   *            closed hand and it crouches)
+   *   after    its time is up: it crouches, a last bolt takes it, and it is gone
+   */
+  private wolfStep(f: KingdomFrame, dt: number, time: number, active: boolean) {
+    const a = this.wolf;
+    if (!a) return;
+    const dbg = this.debug;
+    const e = dbg?.e ?? this.clock.step(f.phase, f.pt, time, EMERGE_S);
+    if (!active || e < 0) {
+      this.struck.appear = this.struck.call = false;
+      this.leaveE = -1;
+      this.gone = false;
+      this.lastCyc = -1;
+    }
+    if (this.leaveE >= 0 && e < this.leaveE - 0.5) {
+      this.leaveE = -1;
+      this.gone = false;
+    }
+    if (f.phase === 'after' && this.leaveE < 0 && dbg?.e === undefined) this.leaveE = e;
+    const LEAVE = dbg?.leave ?? (this.leaveE >= 0 ? this.leaveE : Infinity);
+    // the last bolt strikes half a second after it is sent home; it is gone in the flash
+    const goneK = sm((e - LEAVE - 0.55) / 0.35);
+    a.object.visible = active && e >= 0 && goneK < 1;
+    if (!a.object.visible) {
+      this.clawLight.intensity = 0;
+      return;
+    }
+    const perch = this.tmp2.set(AT.x, rockHeight(AT.x, AT.y) + 0.02, AT.y);
+    this.pos.copy(perch);
+    a.object.position.copy(perch);
+    // three-quarters to you, so its whole length shows
+    const toYou = Math.atan2(this.camera.position.x - AT.x, this.camera.position.z - AT.y);
+    a.object.rotation.set(0, toYou + 0.42, 0);
+
+    const front = (d: number, side = 0) => {
+      const p = new THREE.Vector3(AT.x + Math.sin(toYou + side) * d, 0, AT.y + Math.cos(toYou + side) * d);
+      p.y = rockHeight(p.x, p.z);
+      return p;
+    };
+    const live = dbg?.e === undefined;
+    if (!this.struck.appear && live) {
+      this.struck.appear = true;
+      this.strike(perch.clone().add(this.tmp.set(0, 1.4, 0)), time, 0.1, 0.75);
+    }
+    if (!this.struck.call && e > 4.35 && e < LEAVE && live) {
+      this.struck.call = true;
+      this.strike(front(2.6), time, 0.1, 0.8);
+      guardianBeat('lightning', 'call');
+    }
+    // the howl's strikes (and Pip's), and the last bolt
+    const cross = (at: number) => this.lastCyc >= 0 && this.lastCyc < at && e >= at;
+    if (live) {
+      if (cross(5.7)) guardianBeat('lightning', 'howl');
+      for (const [at, d, side] of [
+        [5.6, 3.4, 1.4],
+        [6.2, 3.8, -1.3],
+        [6.9, 4.6, 2.6],
+        [7.5, 3.0, -2.4],
+      ] as const)
+        if (cross(at) && e < LEAVE) this.strike(front(d, side), time, 0.09, 0.7);
+      if (!this.gone && e >= LEAVE + 0.55) {
+        this.gone = true;
+        this.strike(perch.clone().add(this.tmp.set(0, 1.2, 0)), time, 0.16, 0.9);
+      }
+    }
+    this.lastCyc = e;
+
+    const c = this.wctl;
+    const palm = dbg ? null : f.palm;
+    const near = e > 8.6 && e < LEAVE && palm ? 1 : 0;
+    const open = near && palm?.open ? 1 : 0;
+    const closed = near && !palm?.open ? 1 : 0;
+    const snarl = sm((e - 2.6) / 0.5) * (1 - sm((e - 4.4) / 0.6));
+    const howl = sm((e - 5.2) / 0.6) * (1 - sm((e - 8.0) / 0.7));
+    const burst = Math.exp(-(((e - 0.4) / 0.6) ** 2));
+    const leaving = e >= LEAVE ? sm((e - LEAVE) / 0.4) : 0;
+    c.reveal = sm(e / 1.6) * (1 - goneK);
+    c.crouch = Math.max((1 - sm((e - 1.2) / 1.4)) * 0.9, closed * 0.6, leaving * 0.55);
+    c.snarl = Math.max(snarl, leaving * 0.6);
+    c.howl = howl;
+    c.stamp = e > 4.0 && e < 4.7 ? (e - 4.0) / 0.7 : 0;
+    c.surge = Math.max(howl, burst, leaving, 0.5 * Math.exp(-(((e - 4.4) / 0.25) ** 2)));
+    c.glow = Math.max(sm((e - 1.2) / 1.4) * 0.55, 0.3 + 0.5 * open, 0.55 + 0.45 * howl, leaving);
+    c.look = palm && this.handPoint && e > 8.6 && e < LEAVE ? this.tmp.copy(this.handPoint).add(new THREE.Vector3(0, 1.2, 0)) : this.camera.position;
+    a.update(dbg?.e !== undefined ? 1 / 30 : dt, time, c);
+
+    // lightning crawling over it: from paw to shoulder, flank to flank (more as it howls)
+    if (live && time > this.nextArc && c.glow > 0.45) {
+      this.nextArc = time + 0.12 + Math.random() * (0.8 - c.glow * 0.55);
+      const b = this.arcs.find((x) => x.k === 0) ?? this.arcs[0];
+      const from = a.legPoint(Math.floor(Math.random() * 4), 0.95, new THREE.Vector3());
+      const to = a.skinPoint(new THREE.Vector3(), 0.08);
+      b.strike(from, to, 0.012, time, 0.2, 2);
+    }
+    this.clawLight.position.copy(a.paws[1]).add(this.tmp.set(0, 0.3, 0));
+    this.clawLight.intensity = 4 * Math.max(0, c.glow - 0.3) + 26 * (c.stamp > 0 ? Math.sin(c.stamp * Math.PI) : 0);
+
+    if (dbg?.orbit !== undefined) {
+      const dd = dbg.dist ?? 7;
+      const cam = this.camera;
+      if (dbg.head) {
+        const h = a.headPoint(new THREE.Vector3());
+        cam.position.set(h.x + Math.sin(dbg.orbit) * dd, h.y + (dbg.height ?? 0.1), h.z + Math.cos(dbg.orbit) * dd);
+        cam.lookAt(h);
+      } else {
+        cam.position.set(this.pos.x + Math.sin(dbg.orbit) * dd, this.pos.y + (dbg.height ?? 1.5), this.pos.z + Math.cos(dbg.orbit) * dd);
+        cam.lookAt(this.pos.x, this.pos.y + 1.6, this.pos.z);
+      }
+      cam.updateMatrixWorld();
+    }
+  }
+
   dispose(assets: AssetManager) {
     this.griffin?.dispose();
     this.griffin = null;
+    this.wolf?.dispose();
+    this.wolf = null;
     for (const b of [...this.bolts, ...this.arcs]) b.dispose();
     this.bolts = [];
     this.arcs = [];

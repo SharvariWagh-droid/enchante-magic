@@ -56,7 +56,7 @@ export type AwakenElement = 'fire' | 'ice' | 'water' | 'nature' | 'lightning';
 /** the moments of the Pocket-Sized Universe */
 export type UniverseBeat = 'galaxy' | 'chant' | 'scene' | 'home' | 'dropped';
 import { fireMode } from '../awakening/fireChoice';
-import { guardianKind, kingdomStatus } from '../../world/worldHost';
+import { guardianKind, kingdomStatus, stormGuardian } from '../../world/worldHost';
 import type { PrankBeat } from './PipPrank';
 
 /** the moments of the Magical Mirror */
@@ -89,7 +89,13 @@ const PYRATHOS_LINES: Partial<Record<AwakenBeat, string>> = {
   after: 'Pyrathos chose to guard you. Kings have begged for that, and never got it.',
 };
 
-/** AURELIA, the golden-crowned guardian (the default forest guardian) */
+/** KERAVYN, the storm wolf (the 3D storm peaks' guardian; the painted fallback is still the griffin) */
+const KERAVYN_LINES: Partial<Record<AwakenBeat, string>> = {
+  emerge: 'Keravyn. The storm wolf of the thunder peaks. When it howls, the whole sky answers.',
+  after: 'It looked at you like you belong to its pack. Nobody gets that look. Nobody.',
+};
+
+/** AURELIA, the golden-crowned guardian (the earlier forest guardian, ?aurelia) */
 const AURELIA_LINES: Partial<Record<AwakenBeat, string>> = {
   emerge: 'Aurelia. The golden-crowned guardian. Flowers grow wherever she steps.',
   after: 'Aurelia bowed to you. The forest only bows to friends. Wear it well.',
@@ -106,7 +112,7 @@ const AWAKEN_LINES: Record<AwakenElement, Partial<Record<AwakenBeat, string>>> =
   },
   ice: {
     surge: 'The air is freezing… every breath you take is turning to ice.',
-    emerge: 'Nivara, the celestial fox. Seven tails… and every tail is a hundred years of magic.',
+    emerge: 'Nivara, the celestial fox. Three tails… and every tail is a thousand years of magic.',
     after: 'She bowed her head to you. Foxes trust no one. Nivara trusts you.',
   },
   water: {
@@ -316,6 +322,10 @@ export const MAGIC_LINES = {
     { text: 'It is calling the lightning down! Look, the sky obeys it!', mood: 'surprised', action: 'surprise', hold: 3.2 },
     { text: 'Every bolt in that storm comes when it calls.', mood: 'surprised', action: 'surprise', hold: 3 },
   ],
+  'guardian:lightning-howl': [
+    { text: 'Listen to that howl… even the thunder is answering it.', mood: 'surprised', action: 'surprise', hold: 3.4 },
+    { text: 'It is howling the lightning down! Every bolt in the sky is coming to it.', mood: 'surprised', action: 'surprise', hold: 3.6 },
+  ],
   'guardian:lightning-flight': [
     { text: 'It is taking off! Look at the size of those wings!', mood: 'excited', action: 'celebrate', hold: 3 },
     { text: 'Faster than the wind… it is racing its own thunder!', mood: 'excited', hold: 3 },
@@ -342,7 +352,7 @@ export const MAGIC_LINES = {
     { text: 'That howl! Every snowflake in the world just heard her.', mood: 'surprised', action: 'surprise', hold: 3.2 },
   ],
   'guardian:ice-dance': [
-    { text: 'Her tails are dancing… seven ribbons of moonlight.', mood: 'happy', hold: 3.2 },
+    { text: 'Her tails are dancing… three ribbons of moonlight.', mood: 'happy', hold: 3.2 },
     { text: 'Each tail moves on its own. That is how you know she is very, very old.', mood: 'happy', hold: 3.8 },
   ],
   'guardian:ice-bow': [
@@ -728,7 +738,14 @@ export const POOLS: Record<FairyCueKind, Pool> = {
     if (a.beat === 'hint') return [{ text: `Go on! ${AWAKEN_HINT[a.element]}. I promise nothing terrible will happen!`, mood: 'sly', action: 'point', hold: 5.5 }];
     const fs3 = kingdomStatus('fire');
     const fm = fireMode() === 'pyrathos' && fs3 !== 'ready' && fs3 !== 'loading' ? 'phoenix' : fireMode();
-    const text = (a.element === 'fire' && fm === 'pyrathos' && PYRATHOS_LINES[a.beat]) || (a.element === 'fire' && fm !== 'vorkhal' && PHOENIX_LINES[a.beat]) || (a.element === 'nature' && guardianKind() === 'aurelia' && AURELIA_LINES[a.beat]) || AWAKEN_LINES[a.element][a.beat];
+    const ls3 = kingdomStatus('lightning');
+    const wolf = a.element === 'lightning' && stormGuardian() === 'wolf' && (ls3 === 'ready' || ls3 === 'loading');
+    const text =
+      (a.element === 'fire' && fm === 'pyrathos' && PYRATHOS_LINES[a.beat]) ||
+      (a.element === 'fire' && fm !== 'vorkhal' && PHOENIX_LINES[a.beat]) ||
+      (a.element === 'nature' && guardianKind() === 'aurelia' && AURELIA_LINES[a.beat]) ||
+      (wolf && KERAVYN_LINES[a.beat]) ||
+      AWAKEN_LINES[a.element][a.beat];
     if (!text) return [];
     const mood: FairyMood = a.beat === 'after' ? 'excited' : a.beat === 'surge' ? 'worried' : 'surprised';
     const action = a.beat === 'after' ? 'celebrate' : a.beat === 'surge' ? undefined : 'surprise';

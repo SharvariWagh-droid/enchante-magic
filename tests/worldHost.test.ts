@@ -1,8 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { KINGDOMS_3D, kingdomReady, kingdomStatus, requestKingdom, resetKingdoms, setKingdomLoader, setKingdomStatus } from '../src/world/worldHost';
+import { KINGDOMS_3D, kingdomReady, kingdomStatus, requestKingdom, resetKingdoms, setKingdomLoader, setKingdomStatus, stormGuardianFrom } from '../src/world/worldHost';
 import { qualityFor, rng } from '../src/world/Kingdom';
 
 afterEach(() => resetKingdoms());
+
+describe('the storm peaks\' guardian', () => {
+  it('is KERAVYN the storm wolf; ?kaelum or ?griffin still shows the griffin', () => {
+    expect(stormGuardianFrom('')).toBe('wolf');
+    expect(stormGuardianFrom('?debug&quality=low')).toBe('wolf');
+    expect(stormGuardianFrom('?kaelum')).toBe('kaelum');
+    expect(stormGuardianFrom('?debug&griffin')).toBe('kaelum');
+  });
+});
 
 describe('kingdom host', () => {
   it('queues requests made before the renderer exists, then hands them over once', () => {

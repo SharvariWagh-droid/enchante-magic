@@ -10,7 +10,7 @@
  * cut is done for you after a while, and putting your hand down during the
  * tease just quietly cancels it.
  */
-import { KINGDOMS_3D, kingdomStatus, takeGuardianBeats } from '../../world/worldHost';
+import { KINGDOMS_3D, kingdomStatus, stormGuardian, takeGuardianBeats } from '../../world/worldHost';
 import { clamp } from '../../core/math';
 import { MAGIC_LINES, type AwakenElement, type MagicKey } from '../fairy/personality';
 import type { FrameContext, TrickStatus } from '../types';
@@ -50,10 +50,9 @@ const LOADING_WORDS: Partial<Record<AwakenElement, string>> = {
   lightning: 'The storm is gathering',
 };
 
-/** how long a 3D guardian stays in its guardian pose after it has emerged (s) */
-/** a 3D guardian stays on stage in its idle pose until you choose another element
- *  (or reset): ten minutes is the safety limit, not a timeout anyone should meet */
-const GUARDIAN_HOLD_S = 600;
+/** how long a 3D guardian performs after it has emerged (s): then it goes home
+ *  (its kingdom plays its departure in the 'after' phase while the world fades) */
+const GUARDIAN_HOLD_S = 10;
 
 export class Awakening {
   private scenes: Partial<Record<AwakenElement, AwakenScene>> = {
@@ -67,7 +66,13 @@ export class Awakening {
     // NERATHYS in the sunken temple (the painted deep is the fallback without WebGL)
     water: new Guardian3DScene(new WaterScene(), { title: 'NERATHYS', subtitle: 'The Storm-Tide Dragon · awakened', color: '#7fe0ff', emergeS: 2.4, holdS: GUARDIAN_HOLD_S }),
     nature: new NatureScene(),
-    lightning: new Guardian3DScene(new LightningScene(), { title: 'KAELUM', subtitle: 'The Thunderstorm Griffin · awakened', color: '#b9b2ff', emergeS: 1.9, holdS: GUARDIAN_HOLD_S }),
+    // KERAVYN the storm wolf (?kaelum shows KAELUM the griffin; the painted griffin is the fallback without WebGL)
+    lightning: new Guardian3DScene(
+      new LightningScene(),
+      stormGuardian() === 'wolf'
+        ? { title: 'KERAVYN', subtitle: 'The Storm Wolf · awakened', color: '#b9b2ff', emergeS: 1.9, holdS: GUARDIAN_HOLD_S }
+        : { title: 'KAELUM', subtitle: 'The Thunderstorm Griffin · awakened', color: '#b9b2ff', emergeS: 1.9, holdS: GUARDIAN_HOLD_S },
+    ),
   };
   phase: AwakenPhase = 'idle';
   /** inspection only (reached through ?debug): the flight phase does not end */

@@ -135,8 +135,18 @@ export function guardianKind(): 'alicorn' | 'reindeer' | 'aurelia' | 'sylvan' {
   if (alicornEnabled()) return 'alicorn';
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
   if (q?.has('reindeer')) return 'reindeer';
-  // SYLVARA (brown-gold summer deer, emerald eyes, living antlers of vines, leaves and
-  // blossoms) is the forest's guardian; AURELIA (white deer, golden antlers, fairy wings) with ?aurelia
+  // SYLVARA (russet summer deer, amber eyes, a flowing tail, living antlers of vines, leaves
+  // and blossoms) is the forest's guardian; AURELIA (white deer, golden antlers, fairy wings) with ?aurelia
   if (q?.has('aurelia')) return 'aurelia';
   return 'sylvan';
+}
+
+/** the Lightning kingdom's guardian: KERAVYN the storm wolf by default; ?kaelum (or ?griffin) shows KAELUM the storm griffin */
+export type StormGuardian = 'wolf' | 'kaelum';
+export function stormGuardianFrom(search: string): StormGuardian {
+  const q = new URLSearchParams(search);
+  return q.has('kaelum') || q.has('griffin') ? 'kaelum' : 'wolf';
+}
+export function stormGuardian(): StormGuardian {
+  return typeof location === 'undefined' ? 'wolf' : stormGuardianFrom(location.search);
 }

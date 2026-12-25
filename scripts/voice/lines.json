@@ -882,6 +882,13 @@
   "from": "pool"
  },
  {
+  "key": "03x6nt4",
+  "text": "Her tails are dancing... three ribbons of moonlight.",
+  "tts": "Her tails are dancing... three ribbons of moonlight.",
+  "style": "warm",
+  "from": "pool"
+ },
+ {
   "key": "03xfr0l",
   "text": "Well done. Let's take the next step.",
   "tts": "Well done. Let's take the next step.",
@@ -1575,6 +1582,13 @@
   "from": "src/show/tricks.ts"
  },
  {
+  "key": "06h8anz",
+  "text": "It looked at you like you belong to its pack.",
+  "tts": "It looked at you like you belong to its pack.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "06hvxwn",
   "text": "A bear! Quick, say something nice to it!",
   "tts": "A bear! Quick, say something nice to it!",
@@ -1762,13 +1776,6 @@
   "tts": "A koala? A real one!",
   "style": "surprised",
   "from": "pool"
- },
- {
-  "key": "071rd13",
-  "text": "seven ribbons of moonlight.",
-  "tts": "seven ribbons of moonlight.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "071sta0",
@@ -2751,13 +2758,6 @@
   "from": "pool"
  },
  {
-  "key": "0akibze",
-  "text": "and every tail is a hundred years of magic.",
-  "tts": "and every tail is a hundred years of magic.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "0al96ed",
   "text": "Hello, little baby elephant! Welcome to the show!",
   "tts": "Hello, little baby elephant! Welcome to the show!",
@@ -3423,6 +3423,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0cx4sh7",
+  "text": "Nobody gets that look.",
+  "tts": "Nobody gets that look.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0cyjo2g",
   "text": "Pip plays a trick: the dragon melts into distant lights...",
   "tts": "Pip plays a trick: the dragon melts into distant lights...",
@@ -3797,6 +3804,13 @@
   "key": "0e3lknw",
   "text": "Sailors waited their whole lives for that.",
   "tts": "Sailors waited their whole lives for that.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0e4z4qd",
+  "text": "Keravyn.",
+  "tts": "Keravyn.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
@@ -4792,6 +4806,13 @@
   "text": "Ready for The Dragon Egg? Deep breath... and go!",
   "tts": "Ready for The Dragon Egg? Deep breath... and go!",
   "style": "happy",
+  "from": "pool"
+ },
+ {
+  "key": "0hvij74",
+  "text": "It is howling the lightning down! Every bolt in the sky is coming to it.",
+  "tts": "It is howling the lightning down! Every bolt in the sky is coming to it.",
+  "style": "surprised",
   "from": "pool"
  },
  {
@@ -6587,6 +6608,13 @@
   "from": "src/show/tricks/GhostTrick.ts"
  },
  {
+  "key": "0ouwyfk",
+  "text": "Nobody.",
+  "tts": "Nobody.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0ow9i7k",
   "text": "Your hand is in the right place. Now make two fingers up, like a peace sign.",
   "tts": "Your hand is in the right place. Now make two fingers up, like a peace sign.",
@@ -6648,6 +6676,13 @@
   "tts": "Big Eyes! I can't stop looking!",
   "style": "mischief",
   "from": "pool"
+ },
+ {
+  "key": "0p2hmux",
+  "text": "When it howls, the whole sky answers.",
+  "tts": "When it howls, the whole sky answers.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0p3imms",
@@ -6944,11 +6979,25 @@
   "from": "pool"
  },
  {
+  "key": "0qb7q8z",
+  "text": "even the thunder is answering it.",
+  "tts": "even the thunder is answering it.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0qcic75",
   "text": "Don't panic, but I think something is behind you.",
   "tts": "Don't panic, but I think something is behind you.",
   "style": "encourage",
   "from": "pool"
+ },
+ {
+  "key": "0qelypg",
+  "text": "It looked at you like you belong to its pack. Nobody gets that look. Nobody.",
+  "tts": "It looked at you like you belong to its pack. Nobody gets that look. Nobody.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0qgm8kc",
@@ -7257,6 +7306,13 @@
   "tts": "Very fancy.",
   "style": "guide",
   "from": "src/show/universe/photos.ts"
+ },
+ {
+  "key": "0rtfghs",
+  "text": "Listen to that howl... even the thunder is answering it.",
+  "tts": "Listen to that howl... even the thunder is answering it.",
+  "style": "surprised",
+  "from": "pool"
  },
  {
   "key": "0ruo346",
@@ -8540,13 +8596,6 @@
   "from": "pool"
  },
  {
-  "key": "0xa3eyr",
-  "text": "Nivara, the celestial fox. Seven tails... and every tail is a hundred years of magic.",
-  "tts": "Nivara, the celestial fox. Seven tails... and every tail is a hundred years of magic.",
-  "style": "surprised",
-  "from": "pool"
- },
- {
   "key": "0xa5cq3",
   "text": "isn't it the most beautiful thing you've ever seen?",
   "tts": "isn't it the most beautiful thing you've ever seen?",
@@ -9534,6 +9583,13 @@
   "from": "src/show/dragon/variants.ts"
  },
  {
+  "key": "10j3m14",
+  "text": "Listen to that howl...",
+  "tts": "Listen to that howl...",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "10jfokr",
   "text": "You're welcome!",
   "tts": "You're welcome!",
@@ -9784,6 +9840,13 @@
   "tts": "Raise one hand, palm toward the camera",
   "style": "guide",
   "from": "src/show/tricks/RitualTrick.ts"
+ },
+ {
+  "key": "11h4lx2",
+  "text": "Nivara, the celestial fox. Three tails... and every tail is a thousand years of magic.",
+  "tts": "Nivara, the celestial fox. Three tails... and every tail is a thousand years of magic.",
+  "style": "surprised",
+  "from": "pool"
  },
  {
   "key": "11hp9yb",
@@ -10055,13 +10118,6 @@
   "key": "12iscup",
   "text": "Her fire is warm, not hot.",
   "tts": "Her fire is warm, not hot.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "12j2b4x",
-  "text": "Seven tails...",
-  "tts": "Seven tails...",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
@@ -11095,6 +11151,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "16a1mv9",
+  "text": "Keravyn. The storm wolf of the thunder peaks. When it howls, the whole sky answers.",
+  "tts": "Keravyn. The storm wolf of the thunder peaks. When it howls, the whole sky answers.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "16acnii",
   "text": "Everything.",
   "tts": "Everything.",
@@ -11592,6 +11655,13 @@
   "from": "src/show/tricks/RitualTrick.ts"
  },
  {
+  "key": "185q4fc",
+  "text": "and every tail is a thousand years of magic.",
+  "tts": "and every tail is a thousand years of magic.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "186lgzu",
   "text": "Ooh, Pocket-Sized Universe! My favourite. They're all my favourite.",
   "tts": "ooooh, Pocket-Sized Universe! My favourite. They're all my favourite.",
@@ -11786,13 +11856,6 @@
   "tts": "The phoenix of the volcano.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "18pirbl",
-  "text": "Her tails are dancing... seven ribbons of moonlight.",
-  "tts": "Her tails are dancing... seven ribbons of moonlight.",
-  "style": "warm",
-  "from": "pool"
  },
  {
   "key": "18pjxg8",
@@ -12471,6 +12534,13 @@
   "text": "Big circles!",
   "tts": "Big circles!",
   "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1b4nohe",
+  "text": "Three tails...",
+  "tts": "Three tails...",
+  "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
  {
@@ -14791,6 +14861,13 @@
   "from": "pool"
  },
  {
+  "key": "1j107pp",
+  "text": "The storm wolf of the thunder peaks.",
+  "tts": "The storm wolf of the thunder peaks.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "1j1asg0",
   "text": "The Never-Ending Hat. Good choice, magician.",
   "tts": "The Never-Ending Hat. Good choice, magician.",
@@ -15300,6 +15377,13 @@
   "tts": "There you are! Welcome back, all in one piece!",
   "style": "excited",
   "from": "pool"
+ },
+ {
+  "key": "1l6mpzd",
+  "text": "Every bolt in the sky is coming to it.",
+  "tts": "Every bolt in the sky is coming to it.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1l76yps",
@@ -16887,6 +16971,13 @@
   "key": "1r73zbo",
   "text": "Did your reflection just wave late?",
   "tts": "Did your reflection just wave late?",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1r7zi8m",
+  "text": "three ribbons of moonlight.",
+  "tts": "three ribbons of moonlight.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
@@ -18778,6 +18869,13 @@
   "text": "Four hundred and twelve...",
   "tts": "Four hundred and twelve...",
   "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1yfvmz4",
+  "text": "It is howling the lightning down!",
+  "tts": "It is howling the lightning down!",
+  "style": "encourage",
   "from": "src/show/fairy/personality.ts"
  },
  {
