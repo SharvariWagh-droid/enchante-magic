@@ -7,6 +7,7 @@
  */
 import * as THREE from 'three';
 import { AssetManager } from '../gl/assets/AssetManager';
+import { compileWorld } from './compileWorld';
 import { MESH_STATS } from './creatures/sdfMesh';
 import { qualityFor, type Kingdom } from './Kingdom';
 import { setKingdomStatus, type KingdomFrame, type KingdomId } from './worldHost';
@@ -55,35 +56,13 @@ export class WorldRenderer {
     try {
       const k = await make();
       await k.load(this.assets, qualityFor(this.tier));
-      // compile the shaders now, not on the first visible frame (no hitch on the surge)
+      // compile the shaders now, not on the first visible frame (no hitch on the surge):
+      // every object, the hidden guardian too, with and without the guardian's light, into
+      // an HDR target like the compositor's (compiling for the screen meant compiling
+      // everything again on the first real frame: a freeze of many seconds on Direct3D)
       k.update({ id, k: 0, phase: 'idle', pt: 0, palm: null }, 0, 0, 16 / 9);
-      // Every object, the hidden guardian too (it only appears during the awakening,
-      // and three.js compiles visible objects only), and into an HDR target like the
-      // compositor's (shader variants differ between the screen and a render target:
-      // compiling for the screen meant compiling everything again on the first real
-      // frame: a freeze of many seconds on Direct3D). With KHR_parallel_shader_compile
-      // this runs beside the show instead of blocking it.
-      const hidden: THREE.Object3D[] = [];
-      k.scene.traverse((o) => {
-        if (!o.visible) {
-          hidden.push(o);
-          o.visible = true;
-        }
-      });
       const probe = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: true, samples: 2 });
-      const prevTarget = this.renderer.getRenderTarget();
-      let compiled: Promise<unknown> | null = null;
-      try {
-        this.renderer.setRenderTarget(probe);
-        // (the programs are created synchronously here; only the readiness polling is async)
-        compiled = this.renderer.compileAsync(k.scene, k.camera);
-      } catch {
-        /* older drivers: compiled on first draw instead */
-      } finally {
-        this.renderer.setRenderTarget(prevTarget);
-        for (const o of hidden) o.visible = false;
-      }
-      await compiled?.catch(() => {});
+      await compileWorld(this.renderer, k.scene, k.camera, probe);
       probe.dispose();
       this.kingdoms.set(id, k);
       this.lastDrawn.set(id, performance.now());
