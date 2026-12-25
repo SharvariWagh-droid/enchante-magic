@@ -285,10 +285,16 @@ float crH = 0.;
         `#include <color_fragment>
 float crBolt = 0.;
 {
-  // branching veins: ridges of two crossing noises, thin and crawling
-  float n1 = crN(vRP * 7. + vec3(0., uTime * 0.6, 0.));
-  float n2 = crN(vRP * 15. - vec3(uTime * 0.4, 0., 0.));
-  crBolt = (1. - smoothstep(0.0, 0.035, abs(n1 - 0.5))) * smoothstep(0.35, 0.65, n2);
+  // lightning held in the coat and feathers: thin jagged filaments (the midline of a
+  // warped noise, so they fork and kink instead of curling round), lit only in drifting
+  // patches and flickering like live charge, never an even pattern drawn all over
+  vec3 cw = vec3(crN(vRP * 3.1 + vec3(0., uTime * 0.25, 0.)), crN(vRP * 3.1 + 5.2), crN(vRP * 3.1 - 2.7));
+  // (stretched along the span, x: the filaments race out along the wing, not round in loops)
+  float n1 = crN(vRP * vec3(3.4, 7.5, 7.5) + (cw - 0.5) * 1.8 + vec3(0., uTime * 0.9, 0.));
+  float line = 1. - smoothstep(0.004, 0.014 + fwidth(n1), abs(n1 - 0.5));
+  float patchK = smoothstep(0.55, 0.72, crN(vRP * 2.3 + vec3(uTime * 0.3, 0., -uTime * 0.17)));
+  float flick = 0.55 + 0.45 * step(0.4, fract(sin(floor(uTime * 15.) * 12.9898 + floor(vRP.x * 4. + vRP.z * 3.) * 78.233) * 43758.5453));
+  crBolt = line * patchK * flick;
 }`,
       );
     }
@@ -319,7 +325,7 @@ ${
 }
 ${o.frost ? `totalEmissiveRadiance += ${tint(o, 1, 'vec3(0.5, 0.8, 1.4)')} * crFrost * (0.15 + 1.6 * uGlow);` : ''}
 ${o.scales ? `totalEmissiveRadiance += vec3(${(o.scales.seam ?? [2.4, 0.38, 0.05]).map((v) => v.toFixed(3)).join(', ')}) * crSeam * (1. - crBelly) * (1. - 0.85 * smoothstep(0.2, 0.8, cos(atan(vRP.x, vRP.y - ${o.scales.axisY.toFixed(3)})))) * (0.012 + 0.16 * uGlow) * (0.7 + 0.3 * sin(uTime * 3. - vRP.z * 2.)) + vec3(${(o.scales.belly ?? [0.9, 0.18, 0.03]).map((v) => v.toFixed(3)).join(', ')}) * crBelly * crSeam * uGlow * 0.25;` : ''}
-${o.storm ? `totalEmissiveRadiance += vec3(0.55, 0.7, 1.9) * crBolt * (0.05 + 2.4 * uGlow);` : ''}
+${o.storm ? `totalEmissiveRadiance += vec3(0.55, 0.7, 1.9) * crBolt * (0.06 + 3.2 * smoothstep(0.34, 1., uGlow));` : ''}
 ${o.filigree ? 'totalEmissiveRadiance += vec3(1.0, 0.7, 0.28) * crFil * (0.4 + 1.6 * uGlow) * (0.8 + 0.2 * sin(uTime * 2. - vRP.y * 5.));' : ''}
 ${o.veins ? `totalEmissiveRadiance += ${tint(o, 1, 'vec3(1.)')} * pow(max(vColor.r, 0.), 3.) * (0.35 + 1.4 * uGlow) * ${o.veins.toFixed(3)};` : ''}
 ${o.rim ? `{ float fr = pow(1. - abs(dot(normalize(vViewPosition), normal)), 3.); totalEmissiveRadiance += ${tint(o, 0.95, 'vec3(0.5, 0.56, 1.0)')} * fr * (${o.rim.toFixed(3)} + uGlow * 0.35); }` : ''}

@@ -120,7 +120,8 @@ function make(): Creature {
       build: (qq) => g.build(qq),
       step: (dt, t) => {
         c.reveal = 1;
-        c.glow = 0.5;
+        // (&glow=: 0.3 at rest … 1 when it calls the storm)
+        c.glow = +(new URLSearchParams(location.search).get('glow') ?? 0.5);
         c.spread = 0.6;
         c.flap = 0.1;
         c.look = camera.position;
