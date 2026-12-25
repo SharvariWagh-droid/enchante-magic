@@ -75,7 +75,18 @@ export interface PatchOptions {
    * the z axis, so (angle around it, z) are the scale grid's coordinates); the
    * gaps between scales glow with molten light, belly plates underneath
    */
-  scales?: { axisY: number; size: number; /** light in the seams and belly (linear); default molten ember */ seam?: [number, number, number]; belly?: [number, number, number] };
+  scales?: {
+    axisY: number;
+    size: number;
+    /** light in the seams and belly (linear); default molten ember */
+    seam?: [number, number, number];
+    belly?: [number, number, number];
+    /** colour along the back and of the belly plates (linear); default obsidian and molten gold */
+    back?: [number, number, number];
+    plate?: [number, number, number];
+    /** how strongly each scale stands out (shading, dark seams, relief); default 1 */
+    contrast?: number;
+  };
   /** KAELUM: thin branching lightning veins that crawl over the body with its glow */
   storm?: boolean;
 }
@@ -250,16 +261,16 @@ float crH = 0.;
   // the heat shows through some seams more than others (scattered embers, not rings)
   crSeam *= 0.18 + 0.82 * smoothstep(0.42, 0.78, crN(vec3(floor(q) * 0.37, 3.1)));
   // each scale a raised shield, thickest at its free edge (for the relief below)
-  crH = ${(o.scales.size * 0.18).toFixed(4)} * (1. - smoothstep(0.35, 0.6, sh)) * (0.6 + 0.4 * (0.5 - c.y));
+  crH = ${(o.scales.size * 0.18 * (o.scales.contrast ?? 1)).toFixed(4)} * (1. - smoothstep(0.35, 0.6, sh)) * (0.6 + 0.4 * (0.5 - c.y));
   crBelly = smoothstep(0.55, 0.85, abs(ang) / 3.14159);
   float plate = 1. - smoothstep(0.06, 0.16, abs(fract(vRP.z / (${o.scales.size.toFixed(4)} * 1.3)) - 0.5) * 2. - 0.75);
-  vec3 scaleCol = diffuseColor.rgb * (0.75 + 0.5 * (1. - sh)) * (0.9 + 0.2 * crN(floor(q).xyy));
+  vec3 scaleCol = diffuseColor.rgb * (${(1 - 0.25 * (o.scales.contrast ?? 1)).toFixed(3)} + ${(0.5 * (o.scales.contrast ?? 1)).toFixed(3)} * (1. - sh)) * (0.9 + 0.2 * crN(floor(q).xyy));
   diffuseColor.rgb = mix(scaleCol, diffuseColor.rgb * (0.85 + 0.25 * plate), crBelly);
-  diffuseColor.rgb *= 1. - 0.6 * crSeam * (1. - crBelly);
-  // obsidian along the back, molten-gold plates under the belly
+  diffuseColor.rgb *= 1. - ${(0.6 * (o.scales.contrast ?? 1)).toFixed(3)} * crSeam * (1. - crBelly);
+  // obsidian along the back, molten-gold plates under the belly (NERATHYS: deep sea-blue, pearl)
   float dors = smoothstep(0.1, 0.85, cos(ang));
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.035, 0.022, 0.025) * (0.8 + 0.4 * (1. - sh)), dors * 0.8 * (1. - crBelly));
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.22, 0.06, 0.03) * (0.85 + 0.25 * plate), crBelly * 0.85);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${(o.scales.back ?? [0.035, 0.022, 0.025]).map((v) => v.toFixed(3)).join(', ')}) * (0.8 + 0.4 * (1. - sh)), dors * 0.8 * (1. - crBelly));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${(o.scales.plate ?? [0.22, 0.06, 0.03]).map((v) => v.toFixed(3)).join(', ')}) * (0.85 + 0.25 * plate), crBelly * 0.85);
   diffuseColor.rgb = mix(diffuseColor.rgb, crBase * (0.85 + 0.3 * crN(vRP * 60.)), crBone);
   crSeam *= 1. - crBone;
   crBelly *= 1. - crBone;

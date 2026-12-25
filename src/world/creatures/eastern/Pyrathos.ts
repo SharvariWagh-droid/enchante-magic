@@ -51,7 +51,7 @@ export type DragonStyle = 'fire' | 'sea';
 
 /** NERATHYS' colours per material channel (linear) */
 const SEA_COLORS: [number, number, number][] = [
-  [0.62, 0.68, 0.74], // pearl-silver scales
+  [0.38, 0.46, 0.52], // pearl-silver scales (red under 0.4: the shader keeps red over 0.5 for bone, which had left her body without scales)
   [0.36, 0.48, 0.58], // brows and spikes: blue-grey horn
   [0.4, 0.62, 0.72], // tail plates: sea-glass
   [0.5, 0.56, 0.62], // claws
@@ -107,18 +107,18 @@ export class Pyrathos {
     const sea = this.style === 'sea';
     const COLORS = sea ? SEA_COLORS : DRAGON_COLORS;
     const coat = sea
-      ? new THREE.MeshPhysicalMaterial({
+      ? // (a wet sheen, not a mirror: a strong clearcoat and a velvet sheen over the
+        // whole body read as pale rubber and drowned her scales)
+        new THREE.MeshPhysicalMaterial({
           vertexColors: true,
-          roughness: 0.22,
-          metalness: 0.35,
-          clearcoat: 0.8,
-          clearcoatRoughness: 0.12,
-          envMapIntensity: 1.1,
-          iridescence: 0.75,
+          roughness: 0.34,
+          metalness: 0.3,
+          clearcoat: 0.35,
+          clearcoatRoughness: 0.3,
+          envMapIntensity: 0.75,
+          iridescence: 0.55,
           iridescenceIOR: 1.35,
           iridescenceThicknessRange: [220, 520],
-          sheen: 0.4,
-          sheenColor: new THREE.Color(0.6, 0.85, 1.0),
         })
       : new THREE.MeshPhysicalMaterial({
           vertexColors: true,
@@ -130,7 +130,7 @@ export class Pyrathos {
           sheen: 0.1,
           sheenColor: new THREE.Color(0.8, 0.3, 0.1),
         });
-    patchCreature(coat, this.u, { key: sea ? 'nerathys-coat' : 'pyrathos-coat', ao: true, breath: true, scales: sea ? { axisY: AXIS_Y, size: 0.115, seam: [0.25, 1.1, 1.6], belly: [0.15, 0.55, 0.85] } : { axisY: AXIS_Y, size: 0.115 }, tint: sea ? [0.3, 0.9, 1.4] : [1.4, 0.38, 0.08], revealAt: REVEAL_AT, revealSpan: 7.5 });
+    patchCreature(coat, this.u, { key: sea ? 'nerathys-coat' : 'pyrathos-coat', ao: true, breath: true, scales: sea ? { axisY: AXIS_Y, size: 0.085, seam: [0.25, 1.1, 1.6], belly: [0.15, 0.55, 0.85], back: [0.016, 0.05, 0.075], plate: [0.46, 0.52, 0.55], contrast: 0.55 } : { axisY: AXIS_Y, size: 0.115 }, tint: sea ? [0.3, 0.9, 1.4] : [1.4, 0.38, 0.08], revealAt: REVEAL_AT, revealSpan: 7.5 });
     const cell = q.tier >= 2 ? 0.0145 : q.tier === 1 ? 0.018 : 0.023;
     const rig = await buildRig(defs, dragonPrims(B), DRAGON_LO, DRAGON_HI, cell, COLORS, coat, q.shadows);
     this.rig = rig;

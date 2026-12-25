@@ -23,6 +23,7 @@ import { frameCamera, GuardianClock, heightHit, NOISE_GLSL, skyDome, skyEnvironm
 import { SerpentFlight, type FlightBeat, type FlightStage } from '../../creatures/eastern/flight';
 import { motes } from '../shared';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { boulderGeometry, CAPITAL_H, columnBase, columnCapital, columnShaft, kelpGeometry, voussoirArch } from './temple';
 
 /** the 3D water scene's emerge phase (the Guardian3DScene spec's emergeS) */
 const EMERGE_S = 2.4;
@@ -228,24 +229,13 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.12, 0.3, 0.22), grow * 0.7);`,
         );
     };
     stone.customProgramCacheKey = () => 'water-stone';
-    const colGeo = new THREE.CylinderGeometry(0.42, 0.48, 1, 24, 8);
-    colGeo.translate(0, 0.5, 0);
-    {
-      // flutes
-      const p = colGeo.attributes.position as THREE.BufferAttribute;
-      for (let i = 0; i < p.count; i++) {
-        const x = p.getX(i);
-        const z = p.getZ(i);
-        const a = Math.atan2(z, x);
-        const r = Math.hypot(x, z);
-        if (r < 0.01) continue;
-        const k = 1 - 0.05 * Math.max(0, Math.cos(a * 12));
-        p.setX(i, x * k);
-        p.setZ(i, z * k);
-      }
-      colGeo.computeVertexNormals();
-    }
-    const cols: THREE.Matrix4[] = [];
+    // whole shafts carry a capital; broken ones end in a splintered slant; every one
+    // stands on a moulded base (the arch's two legs too)
+    const one = new THREE.Vector3(1, 1, 1);
+    const whole: THREE.Matrix4[] = [];
+    const broken: THREE.Matrix4[] = [];
+    const bases: THREE.Matrix4[] = [];
+    const caps: THREE.Matrix4[] = [];
     const ringR = 7.5;
     for (let i = 0; i < 9; i++) {
       const a = -Math.PI * 0.85 + (i / 8) * Math.PI * 0.7 - Math.PI / 2;
@@ -253,40 +243,55 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.12, 0.3, 0.22), grow * 0.7);`,
       const z = AT.y - 2.5 + Math.sin(a) * ringR * 0.6;
       if (i === 4) continue; // a gap: the way in
       const h = [5.5, 6.2, 2.4, 6.5, 0, 3.1, 6.4, 1.6, 5.8][i];
-      cols.push(new THREE.Matrix4().compose(new THREE.Vector3(x, sandHeight(x, z) - 0.3, z), new THREE.Quaternion().setFromEuler(new THREE.Euler((R() - 0.5) * 0.06, R() * 6, (R() - 0.5) * 0.06)), new THREE.Vector3(1, h, 1)));
+      const at = new THREE.Vector3(x, sandHeight(x, z) - 0.3, z);
+      const rot = new THREE.Quaternion().setFromEuler(new THREE.Euler((R() - 0.5) * 0.06, R() * 6, (R() - 0.5) * 0.06));
+      const foot = new THREE.Matrix4().compose(at, rot, one);
+      (h >= 5 ? whole : broken).push(new THREE.Matrix4().compose(at, rot, new THREE.Vector3(1, h, 1)));
+      bases.push(foot.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0.14, 0)));
+      if (h >= 5) caps.push(foot.clone().multiply(new THREE.Matrix4().makeTranslation(0, h, 0)));
     }
     // a fallen drum lying in the sand
-    cols.push(new THREE.Matrix4().compose(new THREE.Vector3(3.6, sandHeight(3.6, -2.5) + 0.25, -2.5), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0.6, Math.PI / 2)), new THREE.Vector3(1, 2.2, 1)));
-    const columns = new THREE.InstancedMesh(colGeo, stone, cols.length);
-    cols.forEach((m, i) => columns.setMatrixAt(i, m));
-    columns.castShadow = q.shadows;
-    columns.receiveShadow = q.shadows;
-    s.add(columns);
-    const archGeo = new THREE.TorusGeometry(3.2, 0.38, 10, 40, Math.PI);
-    const arch = new THREE.Mesh(archGeo, stone);
-    arch.position.set(AT.x + 0.4, sandHeight(AT.x, AT.y - 9) + 4.2, AT.y - 9);
-    arch.rotation.z = 0.05;
-    arch.castShadow = q.shadows;
-    s.add(arch);
+    broken.push(new THREE.Matrix4().compose(new THREE.Vector3(3.6, sandHeight(3.6, -2.5) + 0.25, -2.5), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0.6, Math.PI / 2)), new THREE.Vector3(1, 2.2, 1)));
+    // the arch: wedge stones springing from the capitals of two columns
+    const archX = AT.x + 0.4;
+    const archZ = AT.y - 9;
+    const legH = 4.5;
+    let spring = -Infinity;
     for (const sx of [-1, 1]) {
-      const leg = new THREE.Mesh(colGeo, stone);
-      leg.position.set(arch.position.x + sx * 3.2, sandHeight(arch.position.x + sx * 3.2, AT.y - 9) - 0.3, AT.y - 9);
-      leg.scale.set(0.9, 4.5, 0.9);
-      leg.castShadow = q.shadows;
-      s.add(leg);
+      const x = archX + sx * 3.2;
+      const at = new THREE.Vector3(x, sandHeight(x, archZ) - 0.3, archZ);
+      const q0 = new THREE.Quaternion();
+      const k = new THREE.Vector3(0.9, 0.9, 0.9);
+      whole.push(new THREE.Matrix4().compose(at, q0, new THREE.Vector3(0.9, legH, 0.9)));
+      const foot = new THREE.Matrix4().compose(at, q0, k);
+      bases.push(foot.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0.14, 0)));
+      caps.push(new THREE.Matrix4().compose(new THREE.Vector3(x, at.y + legH, archZ), q0, k));
+      spring = Math.max(spring, at.y + legH + CAPITAL_H * 0.9);
     }
+    const shaftGeo = columnShaft(false);
+    const brokenGeo = columnShaft(true, 3);
+    const baseGeo = columnBase();
+    const capGeo = columnCapital();
+    for (const [geo, list] of [
+      [shaftGeo, whole],
+      [brokenGeo, broken],
+      [baseGeo, bases],
+      [capGeo, caps],
+    ] as const) {
+      const im = new THREE.InstancedMesh(geo, stone, list.length);
+      list.forEach((m, i) => im.setMatrixAt(i, m));
+      im.castShadow = q.shadows;
+      im.receiveShadow = q.shadows;
+      s.add(im);
+    }
+    const arch = new THREE.Mesh(voussoirArch(3.2, 0.7, 0.8, 13), stone);
+    arch.position.set(archX, spring, archZ);
+    arch.castShadow = q.shadows;
+    arch.receiveShadow = q.shadows;
+    s.add(arch);
 
     // ---- rocks
-    const rockGeo = new THREE.DodecahedronGeometry(1, 1);
-    {
-      const p = rockGeo.attributes.position as THREE.BufferAttribute;
-      for (let i = 0; i < p.count; i++) {
-        const v = new THREE.Vector3().fromBufferAttribute(p, i);
-        const n = 1 + 0.18 * Math.sin(v.x * 3.1 + v.y * 2.3) + 0.1 * Math.cos(v.z * 4.7);
-        p.setXYZ(i, v.x * n, v.y * n * 0.7, v.z * n);
-      }
-      rockGeo.computeVertexNormals();
-    }
+    const rockGeo = boulderGeometry(2);
     const rocks: THREE.Matrix4[] = [];
     for (let i = 0; i < Math.round(46 * Math.max(0.5, d)); i++) {
       const x = (R() - 0.5) * 26;
@@ -301,14 +306,14 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.12, 0.3, 0.22), grow * 0.7);`,
     rockMesh.receiveShadow = q.shadows;
     s.add(rockMesh);
 
-    // ---- kelp: tall ribbons that sway in the swell, glowing faintly at their tips
-    const kelpGeo = new THREE.PlaneGeometry(0.28, 1, 1, 14);
-    kelpGeo.translate(0, 0.5, 0);
-    const kelpMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.16, 0.3, 0.1), roughness: 0.6, side: THREE.DoubleSide });
+    // ---- giant kelp: stems with leaf blades that float up from them, swaying in the
+    // swell; olive at the holdfast, golden-green where the light comes through
+    const kelpGeo = kelpGeometry();
+    const kelpMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(1, 1, 1), roughness: 0.55, side: THREE.DoubleSide });
     kelpMat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, this.kelpU);
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nuniform float uT;\nvarying float vH;')
+        .replace('#include <common>', '#include <common>\nuniform float uT;\nvarying float vH;\nvarying float vKU;\nvarying float vKV;')
         .replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
@@ -317,13 +322,27 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.12, 0.3, 0.22), grow * 0.7);`,
   float y = position.y;
   transformed.x += (sin(uT * 0.7 + ph + y * 1.6) * 0.18 + sin(uT * 1.3 + ph * 2. + y * 3.) * 0.05) * y * y;
   transformed.z += cos(uT * 0.55 + ph + y * 1.2) * 0.1 * y * y;
-  transformed.x *= 1. - 0.5 * y + 0.3 * sin(y * 9. + ph);
   vH = y;
+  vKU = uv.x;
+  vKV = fract(ph * 3.7);
 }`,
         );
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying float vH;')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(0.1, 0.55, 0.45) * smoothstep(0.75, 1., vH) * 0.5;');
+        .replace('#include <common>', '#include <common>\nvarying float vH;\nvarying float vKU;\nvarying float vKV;')
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+{
+  float rib = 1. - smoothstep(0.0, 0.16, abs(vKU - 0.5));
+  vec3 lo = vec3(0.045, 0.07, 0.02);
+  vec3 hi = mix(vec3(0.19, 0.25, 0.05), vec3(0.24, 0.22, 0.05), vKV);
+  diffuseColor.rgb = mix(lo, hi, smoothstep(0.0, 0.85, vH)) * (0.82 + 0.4 * rib);
+}`,
+        )
+        .replace(
+          '#include <emissivemap_fragment>',
+          '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(0.06, 0.11, 0.025) * smoothstep(0.15, 1., vH) * (0.7 + 0.3 * (1. - abs(vKU - 0.5) * 2.)) + vec3(0.1, 0.55, 0.45) * smoothstep(0.85, 1., vH) * 0.3;',
+        );
     };
     kelpMat.customProgramCacheKey = () => 'water-kelp';
     const kelps: THREE.Matrix4[] = [];
