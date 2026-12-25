@@ -44,6 +44,22 @@ export function disposeObject3D(root: THREE.Object3D) {
   for (const t of textures) t.dispose();
 }
 
+/**
+ * A prefiltered environment is the texture of a PMREM render target, and three.js
+ * frees a render target's texture only when the target itself is disposed:
+ * `texture.dispose()` alone left it on the GPU (one HDR cube map, ~6 MB, for every
+ * world built). Disposing the returned texture now frees its target.
+ */
+export function ownedTexture(rt: THREE.WebGLRenderTarget): THREE.Texture {
+  const t = rt.texture;
+  const free = () => {
+    t.removeEventListener('dispose', free);
+    rt.dispose();
+  };
+  t.addEventListener('dispose', free);
+  return t;
+}
+
 export class AssetManager {
   private cache = new RefCache<Asset>();
   private gltfLoader: Promise<import('three/examples/jsm/loaders/GLTFLoader.js').GLTFLoader> | null = null;
@@ -98,7 +114,7 @@ export class AssetManager {
         const hdr = await new HDRLoader().loadAsync(url);
         hdr.mapping = THREE.EquirectangularReflectionMapping;
         this.pmrem ??= new THREE.PMREMGenerator(this.renderer);
-        const env = this.pmrem.fromEquirectangular(hdr).texture;
+        const env = ownedTexture(this.pmrem.fromEquirectangular(hdr));
         hdr.dispose();
         return env;
       },
@@ -112,7 +128,7 @@ export class AssetManager {
    */
   environmentFromScene(scene: THREE.Scene): THREE.Texture {
     this.pmrem ??= new THREE.PMREMGenerator(this.renderer);
-    return this.pmrem.fromScene(scene, 0.02).texture;
+    return ownedTexture(this.pmrem.fromScene(scene, 0.02));
   }
 
   /** `key` is the url given to gltf(), or `${url}#s` / `#l` / `#env` */

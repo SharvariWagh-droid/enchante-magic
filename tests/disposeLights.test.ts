@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import { disposeObject3D } from '../src/gl/assets/AssetManager';
+import { disposeObject3D, ownedTexture } from '../src/gl/assets/AssetManager';
 
 describe('disposing a world', () => {
   it('frees the shadow maps of its lights (they were left on the GPU at every rebuild)', () => {
@@ -16,5 +16,16 @@ describe('disposing a world', () => {
     const spies = [vi.spyOn(sun.shadow.map, 'dispose'), vi.spyOn(lamp.shadow.map, 'dispose')];
     disposeObject3D(scene);
     for (const s of spies) expect(s).toHaveBeenCalled();
+  });
+
+  it("frees an environment map's render target when its texture is disposed (texture.dispose() alone kept it)", () => {
+    const rt = new THREE.WebGLRenderTarget(4, 4);
+    const spy = vi.spyOn(rt, 'dispose');
+    const env = ownedTexture(rt);
+    expect(env).toBe(rt.texture);
+    env.dispose();
+    expect(spy).toHaveBeenCalledTimes(1);
+    env.dispose();
+    expect(spy).toHaveBeenCalledTimes(1);
   });
 });
