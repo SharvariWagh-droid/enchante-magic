@@ -22,6 +22,7 @@ import { guardianBeat, type KingdomFrame } from '../../worldHost';
 import { Pyrathos, dragonControl } from '../../creatures/eastern/Pyrathos';
 import { frameCamera, GuardianClock, heightHit, NOISE_GLSL, skyDome, skyEnvironment, skyMaterial, sm } from '../elemental';
 import { SerpentFlight, type FlightBeat, type FlightStage } from '../../creatures/eastern/flight';
+import { basaltField } from './basalt';
 import { FireParticles } from './fireParticles';
 
 /** the fire scene's emerge phase (the 3D fire scene's emergeS) */
@@ -212,31 +213,73 @@ diffuseColor.rgb *= 0.6 + 0.8 * rough;`,
       fragmentShader: /* glsl */ `uniform float uT; varying vec3 vWp; varying vec2 vUv;
 ${NOISE_GLSL}
 void main() {
-  float n = eFbm(vec2(vWp.x * 0.3 - uT * 0.15, vWp.z * 0.8));
-  float crust = smoothstep(0.55, 0.7, n);
-  vec3 c = mix(vec3(3.2, 0.9, 0.12), vec3(0.08, 0.02, 0.015), crust);
-  float edge = smoothstep(0., 0.2, vUv.y) * smoothstep(1., 0.8, vUv.y);
-  gl_FragColor = vec4(c * edge, 1.);
+  // crust plates drift on the melt; it shows white-hot only in the cracks between them,
+  // orange where the crust is thin, and the banks are cooled rock
+  vec2 fp = vec2(vWp.x * 0.3 - uT * 0.15, vWp.z * 0.8);
+  float n = eFbm(fp);
+  float cells = eN(fp * 3.1 + 4.);
+  float crust = smoothstep(0.42, 0.6, n) * (0.55 + 0.45 * smoothstep(0.3, 0.7, cells));
+  float crack = 1. - smoothstep(0., 0.05, abs(cells - 0.5));
+  float edge = smoothstep(0., 0.22, vUv.y) * smoothstep(1., 0.78, vUv.y);
+  vec3 melt = mix(vec3(1.5, 0.28, 0.03), vec3(2.6, 0.9, 0.14), smoothstep(0.25, 0.0, abs(vUv.y - 0.5)));
+  vec3 c = mix(melt, vec3(0.05, 0.016, 0.012), crust * 0.92);
+  c += vec3(1.8, 0.5, 0.07) * crack * crust * 0.5;
+  c *= 0.85 + 0.15 * sin(uT * 1.3 + vWp.x * 0.7);
+  gl_FragColor = vec4(mix(vec3(0.04, 0.012, 0.01), c, edge), 1.);
 }`,
       uniforms: { uT: this.groundU.uT },
       fog: false,
     });
     s.add(new THREE.Mesh(rv, rMat));
 
-    // ---- black basalt spires and crags
-    const spireGeo = new THREE.ConeGeometry(1, 1, 7, 4);
-    spireGeo.translate(0, 0.5, 0);
-    {
-      const p = spireGeo.attributes.position as THREE.BufferAttribute;
-      for (let i = 0; i < p.count; i++) {
-        const v = new THREE.Vector3().fromBufferAttribute(p, i);
-        const n = 1 + 0.2 * Math.sin(v.y * 9 + v.x * 4) + 0.1 * Math.cos(v.z * 7);
-        p.setXYZ(i, v.x * n, v.y, v.z * n);
-      }
-      spireGeo.computeVertexNormals();
-    }
-    const spireMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.05, 0.045, 0.045), roughness: 0.7, flatShading: true });
-    const mats: THREE.Matrix4[] = [];
+    // ---- black basalt spires and crags: weathered rock, each its own shape, their feet
+    // warm from the plain's heat and split by glowing fissures (one mesh per size)
+    const spireMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.06, 0.052, 0.05), roughness: 0.93 });
+    spireMat.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, this.groundU);
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vWp;\nvarying vec3 vWn;')
+        .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvWn = normalize(mat3(modelMatrix) * objectNormal);');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', `#include <common>\nvarying vec3 vWp;\nvarying vec3 vWn;\nuniform float uHeat; uniform float uT;\n${NOISE_GLSL}`)
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+// streaked by weather down its faces, pitted, grey ash settled on every ledge
+float streak = eFbm(vec2(vWp.x * 1.9 + vWp.z * 1.4, vWp.y * 0.22));
+diffuseColor.rgb *= 0.5 + 0.85 * streak + 0.2 * eN(vWp.xz * 11. + vWp.y * 9.);
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.18, 0.17), smoothstep(0.55, 0.95, vWn.y) * 0.55);`,
+        )
+        .replace(
+          '#include <normal_fragment_maps>',
+          `#include <normal_fragment_maps>
+{
+  // rough rock relief: knobs and hollows, horizontal strata (a screen-space bump, as three's bumpMap)
+  float rh = 0.07 * eFbm3(vWp * 1.7) + 0.018 * eN3(vWp * 8.)
+           + 0.03 * abs(fract(vWp.y * 1.4 + eN(vWp.xz * 0.7) * 0.8) - 0.5);
+  vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition);
+  vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx);
+  float det = dot(dpx, r1);
+  vec3 grad = sign(det) * (dFdx(rh) * r1 + dFdy(rh) * r2);
+  normal = normalize(abs(det) * normal - grad);
+}`,
+        )
+        .replace(
+          '#include <emissivemap_fragment>',
+          `#include <emissivemap_fragment>
+{
+  // the plain's heat on its foot, and a few fissures glowing low down
+  float foot = exp(-max(vWp.y, 0.) * 1.9);
+  float fis = 1. - smoothstep(0., 0.03, abs(eN(vec2(vWp.x * 1.4 + vWp.z * 1.1, vWp.y * 1.9)) - 0.5));
+  fis *= smoothstep(0.45, 0.65, eN(vWp.xz * 0.9 + 3.));
+  float pulse = 0.8 + 0.2 * sin(uT * 1.7 + vWp.y * 2. + vWp.x);
+  totalEmissiveRadiance += vec3(1.6, 0.3, 0.04) * (0.06 * foot + 0.9 * fis * foot) * (0.3 + 0.7 * uHeat) * pulse;
+}`,
+        );
+    };
+    spireMat.customProgramCacheKey = () => 'fire-basalt-spire';
+    const bigM: THREE.Matrix4[] = [];
+    const smallM: THREE.Matrix4[] = [];
     for (const [x, z, h, w] of [
       [-5.5, -8, 5.5, 1.1],
       [6.2, -9.5, 6.5, 1.3],
@@ -245,19 +288,21 @@ void main() {
       [-3.5, -16, 4.5, 0.9],
       [3.8, -14, 3.6, 0.8],
     ] as const)
-      mats.push(new THREE.Matrix4().compose(new THREE.Vector3(x, basaltHeight(x, z) - 0.2, z), new THREE.Quaternion().setFromEuler(new THREE.Euler((R() - 0.5) * 0.12, R() * 6, (R() - 0.5) * 0.12)), new THREE.Vector3(w, h, w)));
+      bigM.push(new THREE.Matrix4().compose(new THREE.Vector3(x, basaltHeight(x, z) - 0.2, z), new THREE.Quaternion().setFromEuler(new THREE.Euler((R() - 0.5) * 0.12, R() * 6, (R() - 0.5) * 0.12)), new THREE.Vector3(w, h, w)));
     for (let i = 0; i < Math.round(60 * d); i++) {
       const x = (R() - 0.5) * 28;
       const z = -1 - R() * 24;
       if (Math.hypot(x - AT.x, z - AT.y) < RING_R + 1.2 || Math.abs(x) < 1.6) continue;
       const sc = 0.2 + R() ** 2 * 0.9;
-      mats.push(new THREE.Matrix4().compose(new THREE.Vector3(x, basaltHeight(x, z) - 0.05, z), new THREE.Quaternion().setFromEuler(new THREE.Euler((R() - 0.5) * 0.5, R() * 6, (R() - 0.5) * 0.5)), new THREE.Vector3(sc, sc * (0.5 + R()), sc)));
+      smallM.push(new THREE.Matrix4().compose(new THREE.Vector3(x, basaltHeight(x, z) - 0.05, z), new THREE.Quaternion().setFromEuler(new THREE.Euler((R() - 0.5) * 0.5, R() * 6, (R() - 0.5) * 0.5)), new THREE.Vector3(sc, sc * (0.5 + R()), sc)));
     }
-    const spires = new THREE.InstancedMesh(spireGeo, spireMat, mats.length);
-    mats.forEach((m, i) => spires.setMatrixAt(i, m));
-    spires.castShadow = q.shadows;
-    spires.receiveShadow = q.shadows;
-    s.add(spires);
+    for (const [mats, big] of [[bigM, true], [smallM, false]] as const) {
+      if (!mats.length) continue;
+      const spires = new THREE.Mesh(basaltField(mats, big, big ? 1 : 100), spireMat);
+      spires.castShadow = q.shadows;
+      spires.receiveShadow = q.shadows;
+      s.add(spires);
+    }
 
     // ---- fire: one particle pool for embers, the circle, the body and the breath
     this.fire = new FireParticles(Math.round(5200 * Math.max(0.45, d)));
