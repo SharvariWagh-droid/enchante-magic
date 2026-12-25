@@ -15,7 +15,8 @@ import { creatureUniforms, patchCreature } from '../alicorn/shaders';
 import { LivingEyes } from '../guardian/eyes';
 import { furMaterials, furShells } from '../guardian/fur';
 import { buildRig, coarseSkin, restPose, smooth, v3, type Rig } from '../guardian/rig';
-import { AXIS_Y, DRAGON_COLORS, DRAGON_EYE, DRAGON_HI, DRAGON_LO, dragonBeard, dragonBones, dragonMane, dragonPrims, FRONT_I, HIND_I, ROOT_I, SPINE_N } from './anatomy';
+import { AXIS_Y, DRAGON_COLORS, DRAGON_EYE, DRAGON_HI, DRAGON_LO, dragonBeard, dragonBones, dragonMane, dragonPrims, FRONT_I, HIND_I, ROOT_I, SPINE_N, spineZ } from './anatomy';
+import { aimChain, Trail, type FlightBeat } from './flight';
 
 export interface DragonControl {
   /** 0 … 1: materialising (from the head back) */
@@ -30,9 +31,13 @@ export interface DragonControl {
   bow: number;
   /** where it looks (world space) */
   look: THREE.Vector3 | null;
+  /** flying: the head's path (body space) and what it is doing; null = the coiled guardian pose */
+  flight?: FlightBeat | null;
+  /** the camera (world space): a flying dragon turns its back away from you and its face toward you */
+  eye?: THREE.Vector3 | null;
 }
 
-export const dragonControl = (): DragonControl => ({ reveal: 0, glow: 0, rear: 0, jaw: 0, bow: 0, look: null });
+export const dragonControl = (): DragonControl => ({ reveal: 0, glow: 0, rear: 0, jaw: 0, bow: 0, look: null, flight: null, eye: null });
 
 const REVEAL_AT: [number, number, number] = [0, AXIS_Y, 0.4];
 
@@ -70,6 +75,27 @@ export class Pyrathos {
   private e = new THREE.Euler(0, 0, 0, 'YXZ');
   private tmp = new THREE.Vector3();
   private m = new THREE.Matrix4();
+  // ---- flight: the body follows the trail its head has flown
+  private trail = new Trail(0.03, 8.4);
+  private fly: {
+    head: THREE.Bone[];
+    tail: THREE.Bone[];
+    dHead: number[];
+    dTail: number[];
+    tHead: THREE.Vector3[];
+    tTail: THREE.Vector3[];
+    wHead: THREE.Quaternion[];
+    wTail: THREE.Quaternion[];
+    pHead: THREE.Vector3[];
+    pTail: THREE.Vector3[];
+    rHead: THREE.Vector3[];
+    rTail: THREE.Vector3[];
+    ds: number[];
+    pts: THREE.Vector3[];
+    up: THREE.Vector3;
+    headQ: THREE.Quaternion;
+  } | null = null;
+  private flying = false;
 
   get ready() {
     return !!this.rig;
@@ -257,6 +283,13 @@ export class Pyrathos {
     return r.bones[r.B.head].getWorldPosition(out);
   }
 
+  /** the middle of the body (world): where a camera following it aims */
+  centrePoint(out: THREE.Vector3) {
+    const r = this.rig;
+    if (!r) return out.set(0, 2, 0);
+    return r.bones[r.B[`s${ROOT_I}`]].getWorldPosition(out);
+  }
+
   /** a random point along the spine (world), for flames running along the body */
   spinePoint(out: THREE.Vector3, up: THREE.Vector3) {
     const r = this.rig;
@@ -288,6 +321,11 @@ export class Pyrathos {
     };
     const rear = smooth(c.rear);
     const bow = smooth(c.bow);
+    if (c.flight) {
+      this.flyPose(dt, t, c, c.flight);
+      return;
+    }
+    this.flying = false;
 
     // ---- where it looks: the neck and head share the turn
     let yaw = Math.sin(t * 0.17) * 0.25;
@@ -348,6 +386,163 @@ export class Pyrathos {
     this.wind.value.set(Math.sin(t * 0.8) * 0.15, 0.2, Math.cos(t * 0.6) * 0.1);
     this.object.updateMatrixWorld(true);
     void this.m;
+  }
+
+  /** the trail-following chains (built once) */
+  private flyRig() {
+    if (this.fly || !this.rig) return this.fly;
+    const r = this.rig;
+    const bone = (n: string) => r.bones[r.B[n]];
+    const head: THREE.Bone[] = [];
+    for (let i = ROOT_I; i >= 0; i--) head.push(bone(`s${i}`));
+    head.push(bone('head'));
+    const tail: THREE.Bone[] = [];
+    for (let i = ROOT_I; i < SPINE_N; i++) tail.push(bone(`s${i}`));
+    // arc distance of each joint behind the head joint (rest pose: straight along -z)
+    const hz = 0.02;
+    const dHead = head.map((_, k) => (k === head.length - 1 ? 0 : hz - spineZ(ROOT_I - k)));
+    const dTail = tail.map((_, k) => hz - spineZ(ROOT_I + k));
+    const ds = [0, ...Array.from({ length: SPINE_N }, (_, i) => hz - spineZ(i))];
+    const v = () => new THREE.Vector3();
+    const q = () => new THREE.Quaternion();
+    this.fly = {
+      head,
+      tail,
+      dHead,
+      dTail,
+      tHead: head.map(v),
+      tTail: tail.map(v),
+      wHead: head.map(q),
+      wTail: tail.map(q),
+      pHead: head.map(v),
+      pTail: tail.map(v),
+      rHead: head.map(() => new THREE.Vector3(0, 0, 1)),
+      rTail: tail.map(() => new THREE.Vector3(0, 0, -1)),
+      ds,
+      pts: ds.map(v),
+      up: new THREE.Vector3(0, 1, 0),
+      headQ: new THREE.Quaternion(),
+    };
+    return this.fly;
+  }
+
+  /**
+   * Flying: the head is at the beat's lead point and every joint behind it lies on
+   * the path the head has flown, with a slow ripple running down the body; the
+   * back turns up (and away from you when it climbs), the head looks where it is
+   * going, or at you, or at the sky; the legs paddle the air, claws spread.
+   */
+  private flyPose(dt: number, t: number, c: DragonControl, b: FlightBeat) {
+    const r = this.rig!;
+    const F = this.flyRig()!;
+    const bn = r.bones;
+    const B = r.B;
+    if (!this.flying || this.trail.empty) {
+      // the body starts out straight below the head (it rises out of the ground)
+      this.trail.reset(b.lead, new THREE.Vector3(0, -1, 0));
+      this.flying = true;
+    }
+    this.trail.push(b.lead);
+    this.trail.sample(F.ds, F.pts);
+    // the ripple: lateral and vertical waves travelling from the neck to the tail
+    const tan = this.tmp;
+    const side = new THREE.Vector3();
+    const upv = new THREE.Vector3();
+    for (let i = 1; i < F.pts.length; i++) {
+      const d = F.ds[i];
+      // (none at the head, full along the body, a little less at the very tip)
+      const k = smooth(d / 1.6) * (1 - 0.35 * smooth((d - 5) / 1.6));
+      if (k <= 0) continue;
+      tan.subVectors(F.pts[i - 1], F.pts[i]).normalize();
+      side.crossVectors(tan, F.up).normalize();
+      upv.crossVectors(side, tan);
+      // the classic serpent: S-curves rolling down the body, side to side and up and down
+      const ph = t * 1.9 - d * 2.3;
+      F.pts[i].addScaledVector(side, Math.sin(ph) * 0.3 * k).addScaledVector(upv, Math.sin(ph * 0.85 + 1.4) * 0.22 * k);
+    }
+    // targets per chain: pts[0] = head joint, pts[1 + i] = spine joint i
+    for (let k = 0; k < F.head.length; k++) F.tHead[k].copy(k === F.head.length - 1 ? F.pts[0] : F.pts[1 + ROOT_I - k]);
+    for (let k = 0; k < F.tail.length; k++) F.tTail[k].copy(F.pts[1 + ROOT_I + k]);
+
+    // ---- the root: on its point, facing along the body toward the head
+    const fwd = new THREE.Vector3().subVectors(F.tHead[1], F.tHead[0]).normalize();
+    // its back faces the sky; climbing steeply, it faces away from you (you see its chest)
+    const away = new THREE.Vector3(0, 0, -1);
+    if (c.eye) {
+      this.object.updateWorldMatrix(true, false);
+      const eyeL = this.body.worldToLocal(this.tmp.copy(c.eye));
+      away.subVectors(F.tHead[0], eyeL).setY(0).normalize();
+    }
+    const steep = Math.min(1, Math.abs(fwd.y) ** 2 * 1.2);
+    const hint = new THREE.Vector3(0, 1, 0).lerp(away, steep).normalize();
+    F.up.lerp(hint, Math.min(1, dt * 3)).normalize();
+    const x = new THREE.Vector3().crossVectors(F.up, fwd);
+    if (x.lengthSq() < 1e-6) x.set(1, 0, 0);
+    x.normalize();
+    const y = new THREE.Vector3().crossVectors(fwd, x);
+    const rootQ = new THREE.Quaternion().setFromRotationMatrix(this.m.makeBasis(x, y, fwd));
+    const root = bn[B[`s${ROOT_I}`]];
+    root.position.copy(F.tHead[0]);
+    root.quaternion.copy(rootQ);
+    F.wHead[0].copy(rootQ);
+    F.pHead[0].copy(F.tHead[0]);
+    F.wTail[0].copy(rootQ);
+    F.pTail[0].copy(F.tHead[0]);
+    aimChain(F.head, F.tHead, F.rHead, F.wHead, F.pHead);
+    aimChain(F.tail, F.tTail, F.rTail, F.wTail, F.pTail);
+
+    // ---- the head: where it is going, at you, or up at the sky
+    const neckQ = F.wHead[F.head.length - 2];
+    const go = new THREE.Vector3().subVectors(F.pts[0], F.pts[2]).normalize();
+    const want = go.clone();
+    if (c.eye && b.lookYou > 0) {
+      const eyeL = this.body.worldToLocal(this.tmp.copy(c.eye));
+      want.lerp(eyeL.sub(F.pts[0]).normalize(), b.lookYou).normalize();
+    }
+    if (b.rear > 0) want.lerp(new THREE.Vector3(0, 1, 0).addScaledVector(go, 0.35).normalize(), b.rear * 0.85).normalize();
+    // keep the turn within what a neck can do
+    const neckFwd = new THREE.Vector3(0, 0, 1).applyQuaternion(neckQ);
+    const ang = neckFwd.angleTo(want);
+    if (ang > 1.2) want.copy(neckFwd).lerp(want, 1.2 / ang).normalize();
+    const hu = new THREE.Vector3(0, 1, 0).applyQuaternion(neckQ);
+    const hx = new THREE.Vector3().crossVectors(hu, want);
+    if (hx.lengthSq() < 1e-6) hx.set(1, 0, 0);
+    hx.normalize();
+    const hy = new THREE.Vector3().crossVectors(want, hx);
+    const target = new THREE.Quaternion().setFromRotationMatrix(this.m.makeBasis(hx, hy, want));
+    // the head has weight: it comes round smoothly
+    F.headQ.slerp(target, Math.min(1, dt * 4));
+    if (F.headQ.lengthSq() < 0.5) F.headQ.copy(target);
+    bn[B.head].quaternion.copy(neckQ).invert().multiply(F.headQ);
+    this.e.set(0.2 + 0.5 * smooth(c.jaw) + 0.03 * Math.max(0, Math.sin(t * 0.8)), 0, 0, 'YXZ');
+    bn[B.jaw].quaternion.setFromEuler(this.e);
+
+    // ---- legs: the front pair reach and pull, the hind pair trail, claws spread
+    for (const L of ['L', 'R']) {
+      const s = L === 'L' ? 1 : -1;
+      const stroke = Math.sin(t * 2.3 + s * 1.3);
+      const set = (n: string, ex: number, ey = 0, ez = 0) => {
+        this.e.set(ex, ey, ez, 'YXZ');
+        bn[B[n]].quaternion.setFromEuler(this.e);
+      };
+      set(`f${L}a`, 0.55 + 0.4 * stroke, 0, s * 0.35);
+      set(`f${L}b`, -0.6 - 0.25 * stroke, 0, 0);
+      set(`f${L}c`, 0.5 + 0.3 * stroke, 0, 0);
+      set(`h${L}a`, 1.15 + 0.15 * Math.sin(t * 1.7 + s), 0, s * 0.25);
+      set(`h${L}b`, -0.35, 0, 0);
+      set(`h${L}c`, 0.55, 0, 0);
+    }
+    this.whiskers.forEach((w, i) => {
+      const s = i % 2 === 0 ? 1 : -1;
+      // streaming back in the wind of its flight
+      this.e.set(0.25 + Math.sin(t * 1.9 + i) * 0.15, s * (0.25 + Math.sin(t * 1.3 + i * 2) * 0.2), Math.sin(t * 2.2 + i * 1.3) * 0.12, 'YXZ');
+      w.quaternion.setFromEuler(this.e);
+    });
+    this.eyes?.update(t, c.glow, null, (1 - c.reveal) * 0.7);
+    this.light.intensity = 5 * c.glow * c.reveal * (0.85 + 0.15 * Math.sin(t * 13) * Math.sin(t * 7.3));
+    this.light.position.copy(F.pHead[Math.min(F.pHead.length - 1, 4)]);
+    this.wind.value.set(-go.x * 0.6, 0.2 - go.y * 0.4, -go.z * 0.6);
+    this.object.updateMatrixWorld(true);
   }
 
   dispose() {

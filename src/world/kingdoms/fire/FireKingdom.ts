@@ -21,13 +21,15 @@ import { rng, type Kingdom, type KingdomQuality } from '../../Kingdom';
 import type { KingdomFrame } from '../../worldHost';
 import { Pyrathos, dragonControl } from '../../creatures/eastern/Pyrathos';
 import { frameCamera, GuardianClock, heightHit, NOISE_GLSL, skyDome, skyEnvironment, skyMaterial, sm } from '../elemental';
+import { SerpentFlight, type FlightBeat, type FlightStage } from '../../creatures/eastern/flight';
 import { FireParticles } from './fireParticles';
 
 /** the fire scene's emerge phase (the 3D fire scene's emergeS) */
 const EMERGE_S = 2.6;
 const SURGE_S = 3.4;
 const SCALE = 2.0;
-const AT = new THREE.Vector2(-1.4, -3.6);
+// (deep in the plain: it rises in the middle of the sky it will fly through)
+const AT = new THREE.Vector2(-0.8, -9.2);
 const RING_R = 3.0;
 const HAZE = new THREE.Color(0.07, 0.025, 0.02);
 
@@ -89,6 +91,32 @@ export class FireKingdom implements Kingdom {
   private readonly tmp2 = new THREE.Vector3();
   private env: THREE.Texture | null = null;
   private emitAcc = { ember: 0, ring: 0, body: 0, breath: 0 };
+  private flight!: SerpentFlight;
+  private flownTo = -1;
+  private flightStage: FlightStage | null = null;
+  private shake = 0;
+  private aim = new THREE.Vector2(0, 0.2);
+  private followK = 0;
+  private tmp3 = new THREE.Vector3();
+  /** the flight's stage, in the dragon's body space (it is SCALE times larger than the world) */
+  private stage() {
+    if (this.flightStage) return this.flightStage;
+    const g = basaltHeight(AT.x, AT.y);
+    const toBody = (x: number, y: number, z: number) => new THREE.Vector3((x - AT.x) / SCALE, (y - g) / SCALE, (z - AT.y) / SCALE);
+    this.flightStage = {
+      eye: toBody(0, 1.6, 2.4),
+      from: new THREE.Vector3(0, 0, 0),
+      centre: toBody(-0.4, 3.6, -9.4),
+      rx: 5.4 / SCALE,
+      rz: 3.0 / SCALE,
+      ry: 0.9 / SCALE,
+      speed: 4.4 / SCALE,
+      rise: 4.4 / SCALE,
+      near: 5.4 / SCALE,
+    };
+    this.flight = new SerpentFlight(this.flightStage);
+    return this.flightStage;
+  }
   private density = 1;
   debug: { e?: number; orbit?: number; dist?: number; height?: number; head?: boolean } | null = null;
 
@@ -261,7 +289,30 @@ void main() {
     this.yaw += (wantYaw - this.yaw) * (1 - Math.exp(-dt * 1.2));
     const z = 4.6 - 2.2 * g;
     cam.position.set(Math.sin(time * 0.17) * 0.12, 1.6 + Math.sin(time * 0.37) * 0.03, z);
-    cam.rotation.set(0.09 + 0.12 * g + Math.sin(time * 0.29) * 0.006, this.yaw + Math.sin(time * 0.13) * 0.01, 0);
+    // a cinematographer's camera: once PYRATHOS is in the sky the lens follows it,
+    // leading toward its head, never so far that the world swings away
+    const dr = this.dragon;
+    let pitch = 0.09 + 0.12 * g;
+    let yaw = this.yaw;
+    if (dr && dr.object.visible && this.debug?.orbit === undefined) {
+      const h = dr.headPoint(this.tmp);
+      const m = dr.centrePoint(this.tmp3);
+      const fx = m.x + (h.x - m.x) * 0.65 - cam.position.x;
+      const fy = m.y + (h.y - m.y) * 0.65 - cam.position.y;
+      const fz = m.z + (h.z - m.z) * 0.65 - cam.position.z;
+      const ty = THREE.MathUtils.clamp(Math.atan2(-fx, -fz), -0.55, 0.55);
+      const tp = THREE.MathUtils.clamp(Math.atan2(fy, Math.hypot(fx, fz)) - 0.05, 0.04, 0.42);
+      const k = 1 - Math.exp(-dt * 1.4);
+      this.aim.x += (ty - this.aim.x) * k;
+      this.aim.y += (tp - this.aim.y) * k;
+      this.followK += (1 - this.followK) * (1 - Math.exp(-dt * 0.8));
+    } else this.followK += (0 - this.followK) * (1 - Math.exp(-dt * 2));
+    pitch += (this.aim.y - pitch) * this.followK;
+    yaw += (this.aim.x + this.yaw * 0.5 - yaw) * this.followK;
+    // the roar shakes the ground under you
+    this.shake *= Math.exp(-dt * 2.6);
+    const sh = this.shake * 0.014;
+    cam.rotation.set(pitch + Math.sin(time * 0.29) * 0.006 + Math.sin(time * 37) * sh, yaw + Math.sin(time * 0.13) * 0.01 + Math.sin(time * 29 + 1) * sh, Math.sin(time * 23) * sh * 0.5);
     cam.updateMatrixWorld();
     this.fire?.setViewport(720, cam.fov);
 
@@ -318,24 +369,48 @@ void main() {
       return;
     }
 
-    const rise = sm((e - 0.8) / 2.6);
-    this.pos.set(AT.x, basaltHeight(AT.x, AT.y) - (1 - rise) * 2.4 * SCALE, AT.y);
+    // ---- PYRATHOS flies: out of the circle of fire in a spiral, rearing to breathe a
+    // column of fire at the sky, then a slow figure-eight across the sky in front of
+    // you, swooping in close every second lap to look you in the eye and roar
+    this.pos.set(AT.x, basaltHeight(AT.x, AT.y), AT.y);
     a.object.position.copy(this.pos);
-    a.object.rotation.y = Math.atan2(this.camera.position.x - AT.x, this.camera.position.z - AT.y) - 1.2;
-
+    a.object.rotation.y = 0;
+    const st = this.stage();
     const c = this.ctl;
     const palm = dbg ? null : f.palm;
     const near = e > 7.2 && palm ? 1 : 0;
     const open = near && palm?.open ? 1 : 0;
-    const closed = near && !palm?.open ? 1 : 0;
-    const rear = sm((e - 4.2) / 0.8) * (1 - sm((e - 6.8) / 1.2));
-    const breath = e > 5.0 && e < 6.8 ? 1 : open && Math.sin(time * 0.7) > 0.6 ? 0.45 : 0;
-    c.reveal = sm((e - 0.6) / 3.0);
+    const fe = Math.max(0, e - 0.8);
+    const steer = (beat: FlightBeat, de: number) => {
+      c.flight = beat;
+      c.eye = this.camera.position;
+      c.reveal = sm((de + 0.8 - 0.6) / 3.0);
+      c.jaw = Math.max(beat.roar, beat.breath);
+    };
+    if (dbg?.e !== undefined) {
+      // a still frame: fly the whole path up to it (the body follows the path behind it)
+      if (Math.abs(this.flownTo - fe) > 0.01) {
+        this.flight = new SerpentFlight(st);
+        for (let k = 0, n = Math.ceil(fe * 30); k <= n; k++) {
+          steer(this.flight.step(k / 30, 1 / 30), k / 30);
+          c.glow = 0.6;
+          a.update(1 / 30, time - (n - k) / 30, c);
+        }
+        this.flownTo = fe;
+      }
+    } else {
+      if (fe < this.flownTo - 0.5) this.flight = new SerpentFlight(st);
+      this.flownTo = fe;
+    }
+    const beat = this.flight.step(fe, dbg?.e !== undefined ? 0 : dt);
+    steer(beat, fe);
+    // the display's breath at the sky, and a burst of fire over your head when it roars at you
+    const breath = Math.max(beat.breath, beat.roar * (e > 8 ? 0.7 : 0), open && Math.sin(time * 0.7) > 0.6 ? 0.45 : 0);
     c.glow = Math.max(sm((e - 2.6) / 1.6) * 0.75, 0.35) * (e < 2.4 ? sm(e / 2.4) : 1) + 0.35 * breath + 0.3 * open;
-    c.rear = rear;
-    c.jaw += ((breath > 0 ? 1 : 0.05) - c.jaw) * Math.min(1, dt * (dbg?.e !== undefined ? 30 : 6));
-    c.bow += (closed * 0.8 - c.bow) * Math.min(1, dt * 2.5);
-    c.look = palm && this.handPoint && e > 7.2 ? this.tmp.copy(this.handPoint).add(new THREE.Vector3(0, 1.5, 0)) : e > 7.0 ? this.camera.position : null;
+    c.rear = beat.rear;
+    c.bow = 0;
+    c.look = null;
+    if (beat.roarStart && dbg?.e === undefined) this.shake = 1;
     a.update(dbg?.e !== undefined ? 1 / 30 : dt, time, c);
 
     // ---- the circle of fire
@@ -359,6 +434,7 @@ void main() {
       const m = this.tmp;
       const dir = this.tmp2;
       if (a.mouth(m, dir)) {
+        if (e > 8) dir.lerp(this.tmp3.set(0, 1, 0), 0.5).normalize();
         this.emitAcc.breath += dt * 240 * breath * this.density;
         while (this.emitAcc.breath > 1) {
           this.emitAcc.breath--;

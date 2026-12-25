@@ -247,6 +247,8 @@ float crH = 0.;
   // each scale: a rounded shield, its free edge toward the tail (overlapping the next)
   float sh = length(c * vec2(1.0, 1.25));
   crSeam = smoothstep(0.54, 0.62, sh) * smoothstep(0.08, -0.12, vRP.z);
+  // the heat shows through some seams more than others (scattered embers, not rings)
+  crSeam *= 0.18 + 0.82 * smoothstep(0.42, 0.78, crN(vec3(floor(q) * 0.37, 3.1)));
   // each scale a raised shield, thickest at its free edge (for the relief below)
   crH = ${(o.scales.size * 0.18).toFixed(4)} * (1. - smoothstep(0.35, 0.6, sh)) * (0.6 + 0.4 * (0.5 - c.y));
   crBelly = smoothstep(0.55, 0.85, abs(ang) / 3.14159);
@@ -316,7 +318,7 @@ ${
     : ''
 }
 ${o.frost ? `totalEmissiveRadiance += ${tint(o, 1, 'vec3(0.5, 0.8, 1.4)')} * crFrost * (0.15 + 1.6 * uGlow);` : ''}
-${o.scales ? `totalEmissiveRadiance += vec3(${(o.scales.seam ?? [2.4, 0.38, 0.05]).map((v) => v.toFixed(3)).join(', ')}) * crSeam * (1. - crBelly) * (1. - 0.85 * smoothstep(0.2, 0.8, cos(atan(vRP.x, vRP.y - ${o.scales.axisY.toFixed(3)})))) * (0.015 + 0.22 * uGlow) * (0.7 + 0.3 * sin(uTime * 3. - vRP.z * 2.)) + vec3(${(o.scales.belly ?? [0.9, 0.18, 0.03]).map((v) => v.toFixed(3)).join(', ')}) * crBelly * crSeam * uGlow * 0.25;` : ''}
+${o.scales ? `totalEmissiveRadiance += vec3(${(o.scales.seam ?? [2.4, 0.38, 0.05]).map((v) => v.toFixed(3)).join(', ')}) * crSeam * (1. - crBelly) * (1. - 0.85 * smoothstep(0.2, 0.8, cos(atan(vRP.x, vRP.y - ${o.scales.axisY.toFixed(3)})))) * (0.012 + 0.16 * uGlow) * (0.7 + 0.3 * sin(uTime * 3. - vRP.z * 2.)) + vec3(${(o.scales.belly ?? [0.9, 0.18, 0.03]).map((v) => v.toFixed(3)).join(', ')}) * crBelly * crSeam * uGlow * 0.25;` : ''}
 ${o.storm ? `totalEmissiveRadiance += vec3(0.55, 0.7, 1.9) * crBolt * (0.05 + 2.4 * uGlow);` : ''}
 ${o.filigree ? 'totalEmissiveRadiance += vec3(1.0, 0.7, 0.28) * crFil * (0.4 + 1.6 * uGlow) * (0.8 + 0.2 * sin(uTime * 2. - vRP.y * 5.));' : ''}
 ${o.veins ? `totalEmissiveRadiance += ${tint(o, 1, 'vec3(1.)')} * pow(max(vColor.r, 0.), 3.) * (0.35 + 1.4 * uGlow) * ${o.veins.toFixed(3)};` : ''}

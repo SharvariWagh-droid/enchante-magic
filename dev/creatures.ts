@@ -9,6 +9,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { qualityFor } from '../src/world/Kingdom';
 import { Alicorn, restControl } from '../src/world/creatures/alicorn/Alicorn';
 import { Pyrathos, dragonControl } from '../src/world/creatures/eastern/Pyrathos';
+import { SerpentFlight } from '../src/world/creatures/eastern/flight';
 import { IceFox, foxControl } from '../src/world/creatures/fox/IceFox';
 import { Griffin, griffinControl } from '../src/world/creatures/griffin/Griffin';
 
@@ -60,12 +61,35 @@ function make(): Creature {
   if (kind === 'fire' || kind === 'sea') {
     const d = new Pyrathos(kind);
     const c = dragonControl();
+    const fly = q.has('fly')
+      ? new SerpentFlight({ eye: camera.position, from: new THREE.Vector3(0, 0, 0), centre: new THREE.Vector3(0, 3.2, -2.5), rx: 5.2, rz: 3.2, ry: 1.1, speed: 2.4, rise: 3.6 })
+      : null;
+    let lastE = 0;
     return {
       object: d.object,
       build: (qq) => d.build(qq),
       step: (dt, t, e) => {
         c.reveal = 1;
         c.glow = 0.6;
+        if (fly) {
+          // replay the flight up to e when frozen (the trail needs the path behind it)
+          if (view.e !== null && Math.abs(e - lastE) > 0.01) {
+            for (let k = 0, steps = Math.ceil(e / (1 / 30)); k <= steps; k++) {
+              c.flight = fly.step(k / 30, 1 / 30);
+              c.jaw = c.flight.roar;
+              c.eye = camera.position;
+              d.update(1 / 30, k / 30, c);
+            }
+            lastE = e;
+            return;
+          }
+          if (view.e !== null) return;
+          c.flight = fly.step(e, dt);
+          c.jaw = c.flight.roar;
+          c.eye = camera.position;
+          d.update(dt, t, c);
+          return;
+        }
         c.rear = Math.max(0, Math.sin(e * 0.4)) * 0.5;
         c.jaw = Math.max(0, Math.sin(e * 0.9)) * 0.6;
         c.look = camera.position;

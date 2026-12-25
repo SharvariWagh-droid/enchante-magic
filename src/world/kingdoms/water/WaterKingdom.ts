@@ -20,6 +20,7 @@ import { rng, type Kingdom, type KingdomQuality } from '../../Kingdom';
 import type { KingdomFrame } from '../../worldHost';
 import { Pyrathos, dragonControl } from '../../creatures/eastern/Pyrathos';
 import { frameCamera, GuardianClock, heightHit, NOISE_GLSL, skyDome, skyEnvironment, skyMaterial, sm } from '../elemental';
+import { SerpentFlight, type FlightBeat, type FlightStage } from '../../creatures/eastern/flight';
 import { motes } from '../shared';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -94,6 +95,31 @@ export class WaterKingdom implements Kingdom {
   private bubbles: THREE.Points | null = null;
   private plankton: THREE.Points | null = null;
   private roar: THREE.Points | null = null;
+  private flight!: SerpentFlight;
+  private flownTo = -1;
+  private flightStage: FlightStage | null = null;
+  private aim = new THREE.Vector2(0, 0.15);
+  private followK = 0;
+  private tmp3 = new THREE.Vector3();
+  /** her swim's stage, in her body space (SCALE times the world) */
+  private stage() {
+    if (this.flightStage) return this.flightStage;
+    const g = sandHeight(AT.x, AT.y);
+    const toBody = (x: number, y: number, z: number) => new THREE.Vector3((x - AT.x) / SCALE, (y - g) / SCALE, (z - AT.y) / SCALE);
+    this.flightStage = {
+      eye: toBody(0, 1.7, 2.8),
+      from: new THREE.Vector3(0, 0, 0),
+      centre: toBody(-0.3, 3.3, -7.2),
+      rx: 4.6 / SCALE,
+      rz: 2.6 / SCALE,
+      ry: 0.8 / SCALE,
+      speed: 3.3 / SCALE,
+      rise: 4.0 / SCALE,
+      near: 4.4 / SCALE,
+    };
+    this.flight = new SerpentFlight(this.flightStage);
+    return this.flightStage;
+  }
   private dragon: Pyrathos | null = null;
   private ctl = dragonControl();
   private clock = new GuardianClock();
@@ -419,7 +445,26 @@ void main() { vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.); vN = nor
     // underwater the camera drifts gently in the swell
     const z = 5 - 2.2 * g;
     cam.position.set(Math.sin(time * 0.23) * 0.18, 1.7 + Math.sin(time * 0.41) * 0.07, z);
-    cam.rotation.set(0.04 + 0.06 * g + Math.sin(time * 0.31) * 0.01, this.yaw + Math.sin(time * 0.19) * 0.015, Math.sin(time * 0.27) * 0.012);
+    // the lens follows her as she swims, leading toward her head
+    const dr = this.dragon;
+    let pitch = 0.04 + 0.06 * g;
+    let yaw = this.yaw;
+    if (dr && dr.object.visible && this.debug?.orbit === undefined) {
+      const h = dr.headPoint(this.tmp);
+      const m = dr.centrePoint(this.tmp3);
+      const fx = m.x + (h.x - m.x) * 0.65 - cam.position.x;
+      const fy = m.y + (h.y - m.y) * 0.65 - cam.position.y;
+      const fz = m.z + (h.z - m.z) * 0.65 - cam.position.z;
+      const ty = THREE.MathUtils.clamp(Math.atan2(-fx, -fz), -0.55, 0.55);
+      const tp = THREE.MathUtils.clamp(Math.atan2(fy, Math.hypot(fx, fz)) - 0.05, 0.0, 0.4);
+      const k = 1 - Math.exp(-dt * 1.2);
+      this.aim.x += (ty - this.aim.x) * k;
+      this.aim.y += (tp - this.aim.y) * k;
+      this.followK += (1 - this.followK) * (1 - Math.exp(-dt * 0.8));
+    } else this.followK += (0 - this.followK) * (1 - Math.exp(-dt * 2));
+    pitch += (this.aim.y - pitch) * this.followK;
+    yaw += (this.aim.x + this.yaw * 0.5 - yaw) * this.followK;
+    cam.rotation.set(pitch + Math.sin(time * 0.31) * 0.01, yaw + Math.sin(time * 0.19) * 0.015, Math.sin(time * 0.27) * 0.012);
     cam.updateMatrixWorld();
 
     this.dragonStep(f, dt, time, active, g);
@@ -463,24 +508,46 @@ void main() { vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.); vN = nor
     if (this.roar) (this.roar.material as THREE.ShaderMaterial).uniforms.uK.value = roarK;
     if (!a.object.visible) return;
 
-    const rise = sm((e - 0.6) / 2.8);
-    // she hovers once risen: a slow swell lifts and lowers her
-    const bob = Math.sin(time * 0.6) * 0.08 * rise;
-    this.pos.set(AT.x, sandHeight(AT.x, AT.y) - (1 - rise) * 2.4 * SCALE + bob, AT.y);
+    // ---- NERATHYS swims: up out of the trench in a spiral, lifting her head to roar a
+    // column of bubbles at the light, then slow figure-eights through the temple,
+    // gliding in close every second lap to look at you
+    this.pos.set(AT.x, sandHeight(AT.x, AT.y), AT.y);
     a.object.position.copy(this.pos);
-    a.object.rotation.y = Math.atan2(this.camera.position.x - AT.x, this.camera.position.z - AT.y) - 1.2;
-
+    a.object.rotation.y = 0;
+    const st = this.stage();
     const c = this.ctl;
     const palm = dbg ? null : f.palm;
     const near = e > 7 && palm ? 1 : 0;
     const open = near && palm?.open ? 1 : 0;
-    const closed = near && !palm?.open ? 1 : 0;
-    c.reveal = sm((e - 0.4) / 3.0);
-    c.glow = Math.max(sm((e - 2.4) / 1.6) * 0.7, 0.3) * (e < 2.2 ? sm(e / 2.2) : 1) + 0.3 * roarK + 0.35 * open;
-    c.rear = sm((e - 4.0) / 1.0) * (1 - sm((e - 6.6) / 1.2));
-    c.jaw += ((roarK > 0.1 ? 1 : 0.05) - c.jaw) * Math.min(1, dt * (dbg?.e !== undefined ? 30 : 6));
-    c.bow += (closed * 0.8 - c.bow) * Math.min(1, dt * 2.5);
-    c.look = palm && this.handPoint && e > 7 ? this.tmp.copy(this.handPoint).add(new THREE.Vector3(0, 1.5, 0)) : e > 6.8 ? this.camera.position : null;
+    const fe = Math.max(0, e - 0.6);
+    const steer = (beat: FlightBeat, de: number) => {
+      c.flight = beat;
+      c.eye = this.camera.position;
+      c.reveal = sm((de + 0.6 - 0.4) / 3.0);
+      c.jaw = Math.max(beat.roar, beat.breath);
+    };
+    if (dbg?.e !== undefined) {
+      if (Math.abs(this.flownTo - fe) > 0.01) {
+        this.flight = new SerpentFlight(st);
+        for (let k = 0, n = Math.ceil(fe * 30); k <= n; k++) {
+          steer(this.flight.step(k / 30, 1 / 30), k / 30);
+          c.glow = 0.6;
+          a.update(1 / 30, time - (n - k) / 30, c);
+        }
+        this.flownTo = fe;
+      }
+    } else {
+      if (fe < this.flownTo - 0.5) this.flight = new SerpentFlight(st);
+      this.flownTo = fe;
+    }
+    const beat = this.flight.step(fe, dbg?.e !== undefined ? 0 : dt);
+    steer(beat, fe);
+    const roar2 = Math.max(roarK, beat.breath, beat.roar * (e > 8 ? 0.8 : 0));
+    if (this.roar) (this.roar.material as THREE.ShaderMaterial).uniforms.uK.value = roar2;
+    c.glow = Math.max(sm((e - 2.4) / 1.6) * 0.7, 0.3) * (e < 2.2 ? sm(e / 2.2) : 1) + 0.3 * roar2 + 0.35 * open;
+    c.rear = beat.rear;
+    c.bow = 0;
+    c.look = null;
     a.update(dbg?.e !== undefined ? 1 / 30 : dt, time, c);
 
     // the roar's bubble column rises from her mouth
