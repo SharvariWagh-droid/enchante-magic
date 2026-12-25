@@ -53,7 +53,7 @@ function branch(pts: [number, number, number][], r0: number, r1: number, colourF
 
 /** one antler; s = +1 right, -1 left. Returns the geometry and its tip points (for sparkles) */
 export function antlerGeometry(s: 1 | -1, style: 'reindeer' | 'aurelia' | 'sylvan' = 'reindeer') {
-  // SYLVARA's antlers have AURELIA's graceful shape (but grow living leaves and white blossoms)
+  if (style === 'sylvan') return sylvanAntler(s);
   const aur = style !== 'reindeer';
   const X = (x: number, y: number, z: number): [number, number, number] => [x * s, y, z];
   const beam = [X(0, 0, 0), X(0.07, 0.1, -0.07), X(0.17, 0.28, -0.15), X(0.26, 0.5, -0.12), X(0.3, 0.7, -0.01), X(0.29, 0.86, 0.13), X(0.25, 0.95, 0.24)];
@@ -86,7 +86,7 @@ export function antlerGeometry(s: 1 | -1, style: 'reindeer' | 'aurelia' | 'sylva
     [...extra, beam, [X(0.13, 0.22, -0.13), X(0.17, 0.3, -0.02), X(0.2, 0.36, 0.09), X(0.21, 0.39, 0.17)], [X(0.3, 0.7, -0.01), X(0.38, 0.8, -0.04), X(0.45, 0.9, -0.05)], [X(0.29, 0.83, 0.1), X(0.36, 0.93, 0.08), X(0.41, 1.02, 0.1)]],
     s,
     aur,
-    style === 'sylvan',
+    false,
   );
   for (const p of parts) p.dispose();
   geo.computeVertexNormals();
@@ -101,6 +101,43 @@ export function antlerGeometry(s: 1 | -1, style: 'reindeer' | 'aurelia' | 'sylva
     foliage.scale(k, k, k);
     for (const t of [...tips, ...pendants]) t.multiplyScalar(k);
   }
+  return { geo, tips, foliage, pendants };
+}
+
+/**
+ * SYLVARA's crown: a red deer's royal antler, not a pair of poles. A thick main
+ * beam sweeps back and out, then up, curving forward at the top; a long brow
+ * tine reaches out over her face, bez and trez tines rise from the front of the
+ * beam, and three crown tines open into a cup. Every tine curves up toward its
+ * tip. Living leaves sprout along it and a few white blossoms open near the tips.
+ */
+function sylvanAntler(s: 1 | -1) {
+  const K = 0.86;
+  const X = (x: number, y: number, z: number): [number, number, number] => [x * s * K, y * K, z * K];
+  const beam = [X(0, 0, 0), X(0.07, 0.07, -0.06), X(0.18, 0.18, -0.13), X(0.3, 0.32, -0.14), X(0.39, 0.47, -0.08), X(0.44, 0.6, 0.0), X(0.45, 0.71, 0.07), X(0.42, 0.8, 0.12)];
+  const brow = [X(0.03, 0.04, -0.02), X(0.08, 0.08, 0.09), X(0.11, 0.12, 0.22), X(0.12, 0.21, 0.32)];
+  const bez = [X(0.13, 0.14, -0.11), X(0.2, 0.2, -0.0), X(0.25, 0.27, 0.11), X(0.27, 0.37, 0.18)];
+  const trez = [X(0.35, 0.41, -0.11), X(0.45, 0.47, -0.04), X(0.54, 0.55, 0.02), X(0.6, 0.66, 0.04)];
+  const crown = [
+    [X(0.44, 0.6, -0.02), X(0.53, 0.68, -0.12), X(0.6, 0.8, -0.18)],
+    [X(0.45, 0.68, 0.04), X(0.56, 0.75, 0.08), X(0.66, 0.86, 0.07)],
+    [X(0.43, 0.76, 0.1), X(0.47, 0.88, 0.18), X(0.48, 0.98, 0.21)],
+  ];
+const parts = [
+    branch(beam, 0.058, 0.017, 0),
+    branch(brow, 0.032, 0.009, 0.12),
+    branch(bez, 0.028, 0.008, 0.2),
+    branch(trez, 0.025, 0.008, 0.35),
+    ...crown.map((c, i) => branch(c, 0.021 - i * 0.001, 0.006, 0.5)),
+  ];
+  const geo = mergeGeometries(parts)!;
+  for (const p of parts) p.dispose();
+  geo.computeVertexNormals();
+  // foliage: along the beam and every tine (the beam is the 4th from last, as foliageGeometry expects)
+  const foliage = foliageGeometry([brow, crown[0], crown[1], beam, bez, trez, crown[2]], s, true, true);
+  const tips = [beam, brow, bez, trez, ...crown].map((b) => new THREE.Vector3(...b[b.length - 1]));
+  // dewdrops of light hang under the tines
+  const pendants = [X(0.18, 0.18, -0.13), X(0.22, 0.23, 0.05), X(0.47, 0.51, -0.02), X(0.53, 0.7, -0.1), X(0.38, 0.45, -0.1), X(0.56, 0.77, 0.07)].map((p) => new THREE.Vector3(...p));
   return { geo, tips, foliage, pendants };
 }
 
@@ -151,7 +188,7 @@ function foliageGeometry(branches: [number, number, number][][], s: number, aur 
     }
     // blossoms: clusters of five petals around a gold heart, near the end of each branch
     // AURELIA's antlers are laden with blossom, like a fruit tree in spring
-    const blooms = aur ? (main ? 11 : 6) : bi === 0 ? 3 : 1;
+    const blooms = syl ? (main ? 5 : 2) : aur ? (main ? 11 : 6) : bi === 0 ? 3 : 1;
     for (let k = 0; k < blooms; k++) {
       const u = aur ? 0.25 + (k / blooms) * 0.7 + rnd() * 0.05 : bi === 0 ? 0.35 + k * 0.25 : 0.55 + rnd() * 0.2;
       const p = curve.getPointAt(u);

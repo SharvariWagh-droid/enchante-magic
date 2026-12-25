@@ -24,7 +24,7 @@ import { hairGeometry, maneLocks, tailLocks } from './hair';
 import { creatureUniforms, patchCreature } from './shaders';
 import { eyeTexture, hairTexture } from './textures';
 import { Wings } from './wings';
-import { A_COLORS, ANTLER_BASE, R_COLORS, R_EYE, R_HI, R_LO, reindeerPrims, S_COLORS } from '../reindeer/anatomy';
+import { A_COLORS, ANTLER_BASE, R_COLORS, R_EYE, R_HI, R_LO, reindeerPrims, S_COLORS, sylvaraPrims } from '../reindeer/anatomy';
 import { FairyWings } from '../aurelia/fairyWings';
 import { antlerGeometry } from '../reindeer/antlers';
 import { LivingEyes } from '../guardian/eyes';
@@ -58,6 +58,8 @@ export interface AlicornControl {
   reveal: number;
   /** a world point to look at */
   look: THREE.Vector3 | null;
+  /** the head lowered to the ground to graze, legs set wide (0 … 1; deer only) */
+  graze?: number;
 }
 
 export const restControl = (): AlicornControl => ({
@@ -145,7 +147,7 @@ export class Alicorn {
     const aur = this.kind === 'aurelia';
     const syl = this.kind === 'sylvan';
     // SYLVARA has AURELIA's slender, doe-like build
-    const field = new BodyField(deer ? reindeerPrims(aur || syl ? 'aurelia' : 'reindeer') : alicornPrims());
+    const field = new BodyField(deer ? syl ? sylvaraPrims() : reindeerPrims(aur ? 'aurelia' : 'reindeer') : alicornPrims());
     const cell = q.tier >= 2 ? 0.0115 : q.tier === 1 ? 0.014 : 0.019;
     const m = deer ? await meshBody(field, R_LO, R_HI, cell, syl ? S_COLORS : aur ? A_COLORS : R_COLORS) : await meshBody(field, BODY_LO, BODY_HI, cell, [COAT, HOOF, MUZZLE, EAR]);
     this.restPos = m.position;
@@ -299,7 +301,7 @@ export class Alicorn {
       this.living = new LivingEyes(
         {
           r: 0.02,
-          inset: 0.6,
+          inset: aur ? 0.6 : 0.78,
           iris: aur
             ? {
                 inner: 'rgb(250,215,120)',
@@ -313,9 +315,9 @@ export class Alicorn {
                 seed: 11,
               }
             : {
-                inner: 'rgb(235,200,90)',
-                mid: 'rgb(70,170,80)',
-                outer: 'rgb(20,95,55)',
+                inner: 'rgb(214,178,82)',
+                mid: 'rgb(46,128,66)',
+                outer: 'rgb(14,62,36)',
                 fibre: 'rgba(250,225,130,1)',
                 limbal: 'rgb(8,30,18)',
                 sclera: 'rgb(40,28,20)',
@@ -324,7 +326,7 @@ export class Alicorn {
                 seed: 7,
               },
           glow: aur ? new THREE.Color(1.1, 0.7, 0.25) : new THREE.Color(0.55, 1.1, 0.35),
-          glowK: aur ? 0.45 : 0.6,
+          glowK: aur ? 0.45 : 0.28,
           shape: [1.2, 0.86],
           lid: aur ? new THREE.Color(0.3, 0.22, 0.16) : new THREE.Color(0.11, 0.065, 0.035),
           open: 0.95,
@@ -676,7 +678,7 @@ export class Alicorn {
    * AURELIA's ears: large, leaf-shaped cups on the ear bones (so they still
    * swivel and flick): ivory fur outside, rosy pink inside, the tips pointed.
    */
-  private buildEars(out: V3 = [0.9, 0.84, 0.74], inn: V3 = [0.95, 0.62, 0.62], sheen: V3 = [1, 0.82, 0.5]) {
+  private buildEars(out: V3 = [0.9, 0.84, 0.74], inn: V3 = [0.95, 0.62, 0.62], sheen: V3 = [1, 0.82, 0.5], size = 1, up = 0.42) {
     const geo = new THREE.SphereGeometry(1, 22, 14, 0, Math.PI);
     geo.rotateY(Math.PI); // the cup opens toward +z
     const p = geo.attributes.position as THREE.BufferAttribute;
@@ -687,7 +689,7 @@ export class Alicorn {
       p.setZ(i, p.getZ(i) * (0.6 + 0.4 * taper));
     }
     geo.translate(0, 1, 0); // the root at the origin
-    geo.scale(0.038, 0.095, 0.02);
+    geo.scale(0.038 * size, 0.095 * size, 0.02 * size);
     geo.computeVertexNormals();
     this.disposables.push(geo);
     const outer = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(...out), roughness: 0.6, sheen: 0.9, sheenColor: new THREE.Color(...sheen), side: THREE.FrontSide });
@@ -705,7 +707,7 @@ export class Alicorn {
         const ear = new THREE.Mesh(geo, mat);
         ear.position.copy(root.clone().sub(v3(JOINT[sx > 0 ? 'earR' : 'earL'])));
         // pointing up, out and a little back; the cup facing forward and out
-        const Y = new THREE.Vector3(0.9 * sx, 0.42, -0.14).normalize();
+        const Y = new THREE.Vector3(0.9 * sx, up, -0.14).normalize();
         const Z0 = new THREE.Vector3(0.45 * sx, 0.05, 1).normalize();
         const Z = Z0.addScaledVector(Y, -Z0.dot(Y)).normalize();
         const X = new THREE.Vector3().crossVectors(Y, Z);
@@ -723,7 +725,8 @@ export class Alicorn {
   private buildSylvan(head: THREE.Bone, headAt: THREE.Vector3) {
     void head;
     void headAt;
-    this.buildEars([0.3, 0.12, 0.05], [0.7, 0.5, 0.42], [1.0, 0.6, 0.3]);
+    // (a deer's ears are big: they frame her face, raised and turned toward you)
+    this.buildEars([0.3, 0.12, 0.05], [0.7, 0.5, 0.42], [1.0, 0.6, 0.3], 1.32, 0.62);
     const neck = this.bones[B.neck1];
     const n0 = v3(JOINT.neck1);
     const leaf = new THREE.SphereGeometry(1, 8, 5);
@@ -746,7 +749,7 @@ export class Alicorn {
     let pi = 0;
     for (let i = 0; i < N; i++) {
       const a = (i / N) * Math.PI * 2;
-      const c = new THREE.Vector3(Math.sin(a) * 0.16, 1.42 - 0.12 * (0.5 + 0.5 * Math.cos(a)), 0.5 + Math.cos(a) * 0.2);
+      const c = new THREE.Vector3(Math.sin(a) * 0.205, 1.41 - 0.13 * (0.5 + 0.5 * Math.cos(a)), 0.52 + Math.cos(a) * 0.235);
       const out = new THREE.Vector3(Math.sin(a), 0.1, Math.cos(a)).normalize();
       for (const [im, tw] of [
         [leaves, 0.5],
@@ -992,6 +995,24 @@ export class Alicorn {
     R('neck1').x = nod + hb * 0.42 + db * 0.42 + c.rear * 0.32 - c.fly * 0.1;
     R('neck2').x = this.look.y * 0.4 * (1 - db) + hb * 0.3 + db * 0.22 + c.rear * 0.12;
     R('head').x = this.look.y * 0.6 * (1 - db) + hb * 0.32 + db * 0.3 + c.rear * 0.22 + nod * 0.5;
+    if (this.kind === 'sylvan') {
+      // SYLVARA carries her head forward, the neck sloping up from the chest, the face
+      // level: a deer's alert carriage, not a llama's upright neck
+      const carry = 1 - Math.max(db, smooth(c.rear));
+      R('neck1').x += 0.16 * carry;
+      R('neck2').x += 0.05 * carry;
+      R('head').x -= 0.14 * carry;
+    }
+    if (deer && c.graze) {
+      // grazing: the neck sweeps down to the grass, the head turned to crop it, ears relaxed
+      const gz = smooth(c.graze);
+      R('neck1').x += 0.95 * gz;
+      R('neck2').x += 0.42 * gz;
+      R('head').x += 0.3 * gz + Math.sin(t * 3.1) * 0.04 * gz;
+      R('head').y += Math.sin(t * 0.9) * 0.18 * gz;
+      R('shoulderL').x -= 0.1 * gz;
+      R('shoulderR').x += 0.06 * gz;
+    }
     // ears: pricked toward what it watches, flicking now and then
     const flick = (k: number) => Math.max(0, Math.sin(t * 0.9 + k * 2.1)) ** 12 * 0.5;
     // (a reindeer's ears are busier: they swivel on their own, listening all round)

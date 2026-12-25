@@ -64,7 +64,7 @@ function hoof(x: number, fet: V3, cor: V3, ground: V3, bone: BoneName, slim = fa
   ];
 }
 
-function frontLeg(s: 1 | -1, slim = false): Prim[] {
+function frontLeg(s: 1 | -1, slim = false, fine = 1): Prim[] {
   const L = s < 0 ? 'L' : 'R';
   const x = (v: number) => v * s;
   const sh = `shoulder${L}` as BoneName;
@@ -87,14 +87,14 @@ function frontLeg(s: 1 | -1, slim = false): Prim[] {
       soft: 0.07,
     }),
     // (a smooth union adds volume where it blends: slim joints keep a tight blend)
-    sph(knee, slim ? 0.025 : 0.034, cn, slim ? 0.02 : 0.03, { soft: 0.05, mat: 5 }),
-    rc(knee, fet, slim ? 0.025 : 0.026, slim ? 0.02 : 0.024, cn, slim ? 0.02 : 0.03, { soft: 0.05, mat: 5 }),
+    sph(knee, (slim ? 0.025 : 0.034) * fine, cn, slim ? 0.02 : 0.03 * fine, { soft: 0.05, mat: 5 }),
+    rc(knee, fet, (slim ? 0.025 : 0.026) * fine, (slim ? 0.02 : 0.024) * fine, cn, slim ? 0.02 : 0.03 * fine, { soft: 0.05, mat: 5 }),
     rc([x(0.16), 0.49, 0.445], [x(0.16), 0.22, 0.455], 0.016, 0.018, cn, 0.025, { soft: 0.05, mat: 5 }),
     ...hoof(x(1), fet, cor, [x(0.16), 0.008, 0.575], pa, slim),
   ];
 }
 
-function hindLeg(s: 1 | -1, slim = false): Prim[] {
+function hindLeg(s: 1 | -1, slim = false, fine = 1): Prim[] {
   const L = s < 0 ? 'L' : 'R';
   const x = (v: number) => v * s;
   const th = `thigh${L}` as BoneName;
@@ -112,8 +112,8 @@ function hindLeg(s: 1 | -1, slim = false): Prim[] {
     }),
     rc(stifle, hock, slim ? 0.064 : 0.07, slim ? 0.028 : 0.036, tb, slim ? 0.045 : 0.06, { soft: 0.08 }),
     el([x(0.19), 0.82, -0.6], slim ? [0.04, 0.13, 0.058] : [0.05, 0.13, 0.075], norm([0, -0.42, -0.4]), tb, slim ? 0.045 : 0.05, { soft: 0.07 }),
-    sph(hock, slim ? 0.027 : 0.036, cn, slim ? 0.02 : 0.03, { soft: 0.05, mat: 5 }),
-    rc(hock, fet, slim ? 0.026 : 0.03, slim ? 0.021 : 0.025, cn, slim ? 0.02 : 0.03, { soft: 0.05, mat: 5 }),
+    sph(hock, (slim ? 0.027 : 0.036) * fine, cn, slim ? 0.02 : 0.03 * fine, { soft: 0.05, mat: 5 }),
+    rc(hock, fet, (slim ? 0.026 : 0.03) * fine, (slim ? 0.021 : 0.025) * fine, cn, slim ? 0.02 : 0.03 * fine, { soft: 0.05, mat: 5 }),
     rc([x(0.16), 0.52, -0.83], [x(0.16), 0.23, -0.75], 0.017, 0.018, cn, 0.025, { soft: 0.05, mat: 5 }),
     ...hoof(x(1), fet, cor, [x(0.16), 0.008, -0.63], pa, slim),
   ];
@@ -243,6 +243,73 @@ export function reindeerPrims(style: 'reindeer' | 'aurelia' = 'reindeer'): Prim[
     ...frontLeg(-1, aur),
     ...hindLeg(1, aur),
     ...hindLeg(-1, aur),
+  ];
+}
+
+/**
+ * SYLVARA: a red deer hind built like a guardian, not a fawn. A deep, broad chest
+ * and strong shoulders (seen from the front she is as wide as a real deer, not a
+ * llama), a neck that is thick where it meets the chest and tapers to a fine
+ * throat, a full-sized deer head (long tapering face, broad brow), muscular upper
+ * legs that thin to slender cannons, round haunches, a cream throat patch, belly
+ * and rump. Same skeleton, materials and eye/antler sockets as the others.
+ */
+export function sylvaraPrims(): Prim[] {
+  const m = 0.95;
+  const H = norm([0, -0.6, 0.8]);
+  const EYE = R_EYE;
+  return [
+    // ---- trunk: a deep barrel of a chest, a tucked waist, a round rump, a level back
+    el([0, 1.25, 0.2], [0.225, 0.31, 0.46], [0, 0, 1], 'chest', 0.12, { soft: 0.2, breath: 1 }),
+    el([0, 1.27, -0.27], [0.2, 0.27, 0.42], [0, 0, 1], 'root', 0.12, { soft: 0.2, breath: 0.5 }),
+    el([0, 1.13, 0.5], [0.18, 0.26, 0.19], [0, 0.2, 1], 'chest', 0.1, { soft: 0.15 }),
+    el([0, 1.08, 0.08], [0.14, 0.1, 0.36], [0, 0, 1], 'root', 0.12, { soft: 0.18, breath: 0.8 }),
+    rc([0, 1.5, 0.42], [0, 1.45, 0.05], 0.105, 0.095, 'chest', 0.1, { soft: 0.15 }),
+    rc([0, 1.45, 0.08], [0, 1.44, -0.45], 0.1, 0.11, 'root', 0.1, { soft: 0.15 }),
+    el([0, 1.37, -0.6], [0.205, 0.245, 0.29], [0, -0.15, 1], 'root', 0.1, { soft: 0.15 }),
+    // cream belly and rump patch, just inside the skin (colour only)
+    el([0, 1.0, 0.08], [0.11, 0.05, 0.33], [0, 0, 1], 'root', 0.06, { mat: 6, soft: 0.15 }),
+    el([0, 1.32, -0.85], [0.14, 0.19, 0.07], [0, 0, 1], 'root', 0.06, { mat: 4, soft: 0.1 }),
+    rc([0, 1.42, -0.88], [0, 1.3, -1.0], 0.075, 0.048, 'tail0', 0.05, { soft: 0.06, mat: 4 }),
+    rc([0, 1.3, -1.0], [0, 1.2, -1.03], 0.048, 0.03, 'tail1', 0.03, { soft: 0.05, mat: 4 }),
+
+    // ---- neck: broad where it springs from the chest, tapering to a fine throat
+    el([0, 1.44, 0.6], [0.17, 0.25, 0.21], [0, 0.55, 0.83], 'neck1', 0.14, { soft: 0.15 }),
+    el([0, 1.66, 0.77], [0.128, 0.2, 0.155], [0, 0.75, 0.66], 'neck1', 0.12, { soft: 0.13 }),
+    el([0, 1.88, 0.93], [0.097, 0.15, 0.118], [0, 0.8, 0.6], 'neck2', 0.1, { soft: 0.12 }),
+    // the throat line in front and the crest behind give the neck its depth
+    rc([0, 1.36, 0.78], [0, 1.72, 0.92], 0.085, 0.07, 'neck1', 0.09, { soft: 0.12 }),
+    rc([0, 1.72, 0.92], [0, 2.0, 1.05], 0.068, 0.056, 'neck2', 0.08, { soft: 0.1 }),
+    rc([0, 1.58, 0.54], [0, 1.82, 0.76], 0.085, 0.07, 'neck1', 0.09, { soft: 0.1 }),
+    rc([0, 1.82, 0.76], [0, 2.06, 0.99], 0.07, 0.054, 'neck2', 0.08, { soft: 0.1 }),
+    // her pale throat patch (colour only)
+    el([0, 1.95, 1.07], [0.055, 0.07, 0.04], [0, 0.6, 0.8], 'neck2', 0.04, { mat: 4, soft: 0.08 }),
+
+    // ---- head: a broad brow, full cheeks, a long face tapering to a dark nose
+    el(hp(0.06, 0.0), [0.104, 0.078, 0.112], H, 'head', 0.05, { soft: 0.08 }),
+    el(hp(0.15, -0.055), [0.08, 0.07, 0.096], H, 'head', 0.06, { soft: 0.08 }),
+    el(hp(0.27 * m, -0.018), [0.05, 0.058, 0.138], H, 'head', 0.06, { soft: 0.07 }),
+    el(hp(0.39 * m, -0.026), [0.043, 0.05, 0.062], H, 'head', 0.05, { mat: 2, soft: 0.06 }),
+    el(hp(0.43 * m, -0.014), [0.036, 0.03, 0.027], H, 'head', 0.03, { mat: 2, soft: 0.05 }),
+    el(hp(0.38 * m, -0.088), [0.036, 0.022, 0.044], H, 'head', 0.03, { mat: 2, soft: 0.05 }),
+    rc(hp(0.11, -0.13), hp(0.36 * m, -0.07), 0.03, 0.02, 'head', 0.05, { soft: 0.06 }),
+    // a pale band behind the nose (colour only)
+    el(hp(0.33 * m, -0.07), [0.05, 0.03, 0.03], H, 'head', 0.03, { mat: 4, soft: 0.05 }),
+    // brows over the big eyes
+    el(hp(0.15, 0.05, 0.064), [0.013, 0.007, 0.028], H, 'head', 0.03),
+    el(hp(0.15, 0.05, -0.064), [0.013, 0.007, 0.028], H, 'head', 0.03),
+    // the ears are cupped meshes on the ear bones (Alicorn.ts): here only their bases
+    sph([0.1, 2.17, 1.0], 0.024, 'earR', 0.045),
+    sph([-0.1, 2.17, 1.0], 0.024, 'earL', 0.045),
+    hollow(EYE, 0.025, 'head', 0.014),
+    hollow(mirror(EYE), 0.025, 'head', 0.014),
+    hollow(hp(0.45 * m, -0.01, 0.03 * m), 0.014, 'head', 0.01),
+    hollow(hp(0.45 * m, -0.01, -0.03 * m), 0.014, 'head', 0.01),
+    // strong legs: full shoulders and haunches, slender cannons
+    ...frontLeg(1, false, 0.82),
+    ...frontLeg(-1, false, 0.82),
+    ...hindLeg(1, false, 0.85),
+    ...hindLeg(-1, false, 0.85),
   ];
 }
 

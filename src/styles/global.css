@@ -1,29 +1,29 @@
 :root {
   /* ENCHANTÉ design tokens: royal purple and antique gold (purple only, no blue or pink) */
-  --obsidian: #080d0f;
-  --midnight: #0f262f; /* deep purple (the name is kept for older rules) */
-  --night: #142e38;
-  --royal: #275263;
-  --violet: #528da0; /* royal purple, lifted for glows and active states */
+  --obsidian: #0b0710;
+  --midnight: #1e0c32; /* deep purple (the name is kept for older rules) */
+  --night: #25103c;
+  --royal: #432169;
+  --violet: #7548aa; /* royal purple, lifted for glows and active states */
   --gold: #c9a65c; /* antique gold */
   --gold-deep: #8a6a2c;
   --gold-bright: #e6cf95;
   --champagne: #e8dcc0; /* parchment text */
-  --silver: #d1e0e5; /* lilac silver */
+  --silver: #dad0e6; /* lilac silver */
   --emerald: #1f7a5a;
-  --sapphire: #1e4fa3;
+  --sapphire: #6f15ac;
   --garnet: #b04856;
-  --ink: #eaf2f5;
-  --muted: #a0b5bc;
+  --ink: #efe9f6;
+  --muted: #ad9bc1;
   /* kept for older rules: no pink or lavender any more */
   --rose: var(--garnet);
   --pink: #d6bea8;
   --lavender: var(--silver);
-  --glass: rgba(10, 23, 28, 0.62);
-  --glass-strong: rgba(8, 18, 22, 0.88);
+  --glass: rgba(18, 8, 30, 0.62);
+  --glass-strong: rgba(15, 7, 23, 0.88);
   --line: rgba(201, 166, 92, 0.26);
-  --line-soft: rgba(209, 224, 229, 0.12);
-  --glow: 0 0 22px rgba(82, 141, 160, 0.28), 0 0 2px rgba(201, 166, 92, 0.55);
+  --line-soft: rgba(218, 208, 230, 0.12);
+  --glow: 0 0 22px rgba(117, 72, 170, 0.28), 0 0 2px rgba(201, 166, 92, 0.55);
   --serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
   --display: Cinzel, 'Cormorant Garamond', Georgia, serif;
   --panel-w: 290px;
@@ -99,7 +99,7 @@ kbd {
   position: absolute;
   inset: -6% 4%;
   z-index: -1;
-  background: radial-gradient(closest-side, rgba(10, 23, 29, 0.78), rgba(10, 23, 29, 0.5) 60%, transparent);
+  background: radial-gradient(closest-side, rgba(19, 8, 31, 0.78), rgba(19, 8, 31, 0.5) 60%, transparent);
   pointer-events: none;
 }
 .welcome-kicker {
@@ -136,8 +136,8 @@ kbd {
   letter-spacing: 0.04em;
 }
 .welcome-lede {
-  color: #e0eaee;
-  text-shadow: 0 1px 12px rgba(8, 16, 20, 0.9);
+  color: #e7dfef;
+  text-shadow: 0 1px 12px rgba(14, 7, 21, 0.9);
   font-size: 1.15rem;
   line-height: 1.5;
   margin: 0 auto 34px;
@@ -147,8 +147,8 @@ kbd {
   margin: 26px auto 0;
   max-width: 560px;
   font-size: 0.92rem;
-  color: rgba(199, 216, 221, 0.85);
-  text-shadow: 0 1px 10px rgba(8, 16, 20, 0.9);
+  color: rgba(209, 196, 224, 0.85);
+  text-shadow: 0 1px 10px rgba(14, 7, 21, 0.9);
 }
 .welcome-sound {
   position: absolute;
@@ -166,7 +166,7 @@ kbd {
   padding: 18px 42px;
   border-radius: 999px;
   border: 1px solid rgba(201, 166, 92, 0.7);
-  background: radial-gradient(120% 160% at 50% 0%, rgba(214, 190, 168, 0.35), rgba(39, 82, 99, 0.55) 60%, rgba(14, 32, 40, 0.9));
+  background: radial-gradient(120% 160% at 50% 0%, rgba(214, 190, 168, 0.35), rgba(67, 33, 105, 0.55) 60%, rgba(26, 11, 43, 0.9));
   color: #f6eedb;
   box-shadow: 0 0 30px rgba(201, 166, 92, 0.35), inset 0 0 18px rgba(255, 255, 255, 0.15);
   transition: transform 0.25s, box-shadow 0.25s;
@@ -206,7 +206,7 @@ kbd {
 }
 .icon-btn:hover,
 .soft-btn:hover:not(:disabled) {
-  background: rgba(39, 82, 99, 0.55);
+  background: rgba(67, 33, 105, 0.55);
   border-color: rgba(201, 166, 92, 0.55);
 }
 
@@ -237,7 +237,7 @@ kbd {
   gap: 16px;
   padding: 0 16px;
   border-bottom: 1px solid var(--line);
-  background: linear-gradient(180deg, rgba(21, 47, 58, 0.9), rgba(12, 25, 32, 0.75));
+  background: linear-gradient(180deg, rgba(38, 17, 62, 0.9), rgba(22, 10, 34, 0.75));
   /* no backdrop-filter: re-blurring the live stage every frame is costly */
   z-index: 5;
 }
@@ -285,17 +285,17 @@ kbd {
 }
 .ctl:hover:not(:disabled) {
   border-color: var(--line);
-  background: rgba(82, 141, 160, 0.22);
+  background: rgba(117, 72, 170, 0.22);
 }
 .ctl-on {
   border-color: rgba(201, 166, 92, 0.5);
-  background: rgba(82, 141, 160, 0.3);
+  background: rgba(117, 72, 170, 0.3);
 }
 .ctl-exit {
   color: var(--pink);
 }
 .ctl-select select {
-  background: rgba(14, 32, 40, 0.9);
+  background: rgba(26, 11, 43, 0.9);
   color: var(--champagne);
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -336,8 +336,8 @@ kbd {
   margin: 10px;
   border-radius: 20px;
   border: 1px solid rgba(201, 166, 92, 0.35);
-  box-shadow: 0 0 40px rgba(82, 141, 160, 0.35), inset 0 0 60px rgba(0, 0, 0, 0.5);
-  background: #040b0e;
+  box-shadow: 0 0 40px rgba(117, 72, 170, 0.35), inset 0 0 60px rgba(0, 0, 0, 0.5);
+  background: #09030f;
 }
 .stage-video {
   position: absolute;
@@ -379,13 +379,13 @@ kbd {
   margin: 0 0 8px;
 }
 .overlay-init {
-  background: radial-gradient(circle at 50% 45%, rgba(24, 60, 74, 0.92), rgba(5, 11, 14, 0.97));
+  background: radial-gradient(circle at 50% 45%, rgba(47, 19, 79, 0.92), rgba(9, 4, 15, 0.97));
 }
 .overlay-error {
-  background: rgba(8, 16, 20, 0.92);
+  background: rgba(14, 7, 21, 0.92);
 }
 .overlay-soft {
-  background: rgba(8, 16, 20, 0.62);
+  background: rgba(14, 7, 21, 0.62);
   backdrop-filter: blur(6px);
 }
 .overlay-actions {
@@ -407,7 +407,7 @@ kbd {
   border-radius: 50%;
   border: 1.5px solid rgba(201, 166, 92, 0.7);
   border-top-color: transparent;
-  border-left-color: rgba(209, 224, 229, 0.6);
+  border-left-color: rgba(218, 208, 230, 0.6);
   animation: spin 2.4s linear infinite;
   box-shadow: 0 0 20px rgba(201, 166, 92, 0.3);
 }
@@ -433,7 +433,7 @@ kbd {
 .init-steps li {
   padding: 4px 0 4px 28px;
   position: relative;
-  color: rgba(199, 216, 221, 0.55);
+  color: rgba(209, 196, 224, 0.55);
 }
 .init-steps li::before {
   content: '○';
@@ -467,7 +467,7 @@ kbd {
   max-width: min(86%, 760px);
   padding: 10px 22px 12px;
   border-radius: 999px;
-  background: rgba(12, 25, 32, 0.68);
+  background: rgba(22, 10, 34, 0.68);
   border: 1px solid var(--line);
   /* no backdrop-filter: re-blurring the live stage every frame is costly */
   font-size: 1.08rem;
@@ -504,7 +504,7 @@ kbd {
   font-size: 1.4rem;
   padding: 10px 24px;
   border-radius: 999px;
-  background: rgba(12, 25, 32, 0.75);
+  background: rgba(22, 10, 34, 0.75);
   border: 1px solid var(--gold);
   z-index: 3;
 }
@@ -553,7 +553,7 @@ kbd {
   height: 48px;
   border-radius: 14px;
   color: var(--accent, var(--gold));
-  background: radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--accent, #d6bea8) 35%, transparent), rgba(39, 82, 99, 0.5));
+  background: radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--accent, #d6bea8) 35%, transparent), rgba(67, 33, 105, 0.5));
   border: 1px solid color-mix(in srgb, var(--accent, var(--gold)) 55%, transparent);
   box-shadow:
     0 0 22px color-mix(in srgb, var(--accent, var(--violet)) 35%, transparent),
@@ -579,8 +579,8 @@ kbd {
   margin: 8px auto 4px;
   max-width: 200px;
   border-radius: 14px;
-  background: radial-gradient(circle at 50% 40%, rgba(82, 141, 160, 0.25), rgba(8, 18, 22, 0.4));
-  border: 1px solid rgba(209, 224, 229, 0.15);
+  background: radial-gradient(circle at 50% 40%, rgba(117, 72, 170, 0.25), rgba(15, 7, 23, 0.4));
+  border: 1px solid rgba(218, 208, 230, 0.15);
 }
 .gesture-svg {
   display: block;
@@ -610,7 +610,7 @@ kbd {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  border: 1px solid rgba(209, 224, 229, 0.4);
+  border: 1px solid rgba(218, 208, 230, 0.4);
   font-family: var(--display);
   font-size: 0.75rem;
 }
@@ -638,8 +638,8 @@ kbd {
 .activation {
   border-radius: 12px;
   padding: 10px 12px;
-  background: rgba(8, 18, 22, 0.55);
-  border: 1px solid rgba(209, 224, 229, 0.2);
+  background: rgba(15, 7, 23, 0.55);
+  border: 1px solid rgba(218, 208, 230, 0.2);
 }
 .activation-done {
   border-color: rgba(201, 166, 92, 0.6);
@@ -786,7 +786,7 @@ kbd {
   box-shadow: 0 0 8px #b04856;
 }
 .dot-idle {
-  background: rgba(199, 216, 221, 0.35);
+  background: rgba(209, 196, 224, 0.35);
 }
 
 /* ------------------------------------------------------------------ modals */
@@ -796,7 +796,7 @@ kbd {
   z-index: 20;
   display: grid;
   place-items: center;
-  background: rgba(5, 11, 14, 0.6);
+  background: rgba(9, 4, 15, 0.6);
   backdrop-filter: blur(6px);
   animation: fade-in 0.25s ease both;
 }
@@ -808,7 +808,7 @@ kbd {
   border-radius: 22px;
   background: var(--glass-strong);
   border: 1px solid rgba(201, 166, 92, 0.4);
-  box-shadow: 0 0 60px rgba(82, 141, 160, 0.4);
+  box-shadow: 0 0 60px rgba(117, 72, 170, 0.4);
   animation: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 .modal h2 {
@@ -853,7 +853,7 @@ kbd {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: rgba(209, 224, 229, 0.3);
+  background: rgba(218, 208, 230, 0.3);
 }
 .tut-dots span.on {
   background: var(--gold);
@@ -879,13 +879,13 @@ kbd {
 .seg button {
   padding: 7px 12px;
   border-radius: 999px;
-  border: 1px solid rgba(209, 224, 229, 0.25);
+  border: 1px solid rgba(218, 208, 230, 0.25);
   background: rgba(255, 255, 255, 0.04);
   font-size: 0.92rem;
 }
 .seg button.active {
   border-color: var(--gold);
-  background: rgba(82, 141, 160, 0.35);
+  background: rgba(117, 72, 170, 0.35);
   box-shadow: 0 0 12px rgba(201, 166, 92, 0.3);
 }
 .setting-help {
@@ -907,7 +907,7 @@ kbd {
 }
 .motion-path {
   fill: none;
-  stroke: #d1e0e5;
+  stroke: #dad0e6;
   stroke-width: 1.6;
   stroke-dasharray: 4 4;
   animation: dash 1.2s linear infinite;
@@ -944,12 +944,12 @@ kbd {
   stroke: #d9b061;
 }
 .gi-gem {
-  fill: rgba(209, 224, 229, 0.4);
-  stroke: #eef4f6;
+  fill: rgba(218, 208, 230, 0.4);
+  stroke: #f2eef6;
 }
 .gi-head {
   fill: rgba(236, 228, 212, 0.08);
-  stroke: #d1e0e5;
+  stroke: #dad0e6;
 }
 .anim-orbit {
   animation: spin 2.4s linear infinite;
@@ -958,7 +958,7 @@ kbd {
   animation: spin 3.2s linear infinite;
 }
 .gi-dot {
-  fill: #eef4f6;
+  fill: #f2eef6;
 }
 .anim-push {
   animation: push 2.4s ease-in-out infinite;
@@ -1233,9 +1233,9 @@ kbd {
   width: 118px;
   padding: 6px 8px 7px;
   border-radius: 12px;
-  background: rgba(10, 24, 30, 0.7);
+  background: rgba(19, 8, 32, 0.7);
   border: 1px solid rgba(201, 166, 92, 0.28);
-  color: #e6eff2;
+  color: #ebe5f3;
   text-align: center;
   transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
 }
@@ -1309,9 +1309,9 @@ kbd {
   z-index: 6;
   padding: 8px 12px;
   border-radius: 12px;
-  background: rgba(8, 16, 20, 0.72);
+  background: rgba(14, 7, 21, 0.72);
   border: 1px solid rgba(201, 166, 92, 0.25);
-  color: #e4edf0;
+  color: #e9e3f1;
   font: 12px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   pointer-events: none;
   max-width: min(360px, 70%);
@@ -1340,7 +1340,7 @@ kbd {
   margin: 4px 0 0;
 }
 .perf-meter dt {
-  color: #add4e1;
+  color: #c5a8e6;
 }
 .perf-meter dd {
   margin: 0;
@@ -1360,7 +1360,7 @@ kbd {
   white-space: nowrap;
   font: 600 0.92rem var(--serif);
   color: var(--champagne);
-  background: rgba(12, 25, 32, 0.8);
+  background: rgba(22, 10, 34, 0.8);
   border: 1px solid var(--line);
   border-radius: 999px;
   padding: 5px 12px;
@@ -1382,8 +1382,8 @@ kbd {
   box-shadow: 0 0 8px #c4707c;
 }
 .fairy-mode.guide .fairy-dot {
-  background: #7fe3d4;
-  box-shadow: 0 0 8px #7fe3d4;
+  background: #9c76ec;
+  box-shadow: 0 0 8px #9c76ec;
 }
 /* Guide Mode demonstration card */
 .pip-demo {
@@ -1391,11 +1391,11 @@ kbd {
   z-index: 3;
   padding: 8px 10px 10px;
   border-radius: 16px;
-  background: linear-gradient(160deg, rgba(21, 47, 58, 0.9), rgba(14, 32, 40, 0.9));
-  border: 1px solid rgba(127, 227, 212, 0.55);
-  box-shadow: 0 0 22px rgba(127, 227, 212, 0.18);
+  background: linear-gradient(160deg, rgba(38, 17, 62, 0.9), rgba(26, 11, 43, 0.9));
+  border: 1px solid rgba(156, 118, 236, 0.55);
+  box-shadow: 0 0 22px rgba(156, 118, 236, 0.18);
   /* no backdrop-filter: re-blurring the live stage every frame is costly */
-  color: #e9fffb;
+  color: #f1edfb;
   animation: pip-demo-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2);
   pointer-events: none;
 }
@@ -1404,7 +1404,7 @@ kbd {
   font: 600 0.72rem var(--serif);
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: #7fe3d4;
+  color: #9c76ec;
 }
 .pip-demo .gesture-svg {
   width: 100%;
@@ -1428,23 +1428,23 @@ kbd {
 }
 /* Guide Mode: a calm teal glow that slowly breathes */
 .fairy-bar .fairy-mode.guide {
-  border-color: rgba(127, 227, 212, 0.8);
-  color: #d9fff8;
+  border-color: rgba(156, 118, 236, 0.8);
+  color: #e8e1f7;
   animation: guide-breathe 3.2s ease-in-out infinite;
 }
 @keyframes guide-breathe {
   0%,
   100% {
-    box-shadow: 0 0 0 rgba(127, 227, 212, 0);
+    box-shadow: 0 0 0 rgba(156, 118, 236, 0);
   }
   50% {
-    box-shadow: 0 0 14px rgba(127, 227, 212, 0.45);
+    box-shadow: 0 0 14px rgba(156, 118, 236, 0.45);
   }
 }
 .fairy-bar .fairy-revenge {
   color: #e6c3b4;
   border-color: rgba(176, 72, 86, 0.6);
-  background: linear-gradient(160deg, rgba(58, 16, 26, 0.88), rgba(8, 17, 21, 0.88));
+  background: linear-gradient(160deg, rgba(58, 16, 26, 0.88), rgba(14, 7, 22, 0.88));
 }
 .fairy-bar .fairy-revenge::before {
   content: '';
@@ -1675,7 +1675,7 @@ kbd {
 }
 .show-btn {
   border: 1px solid rgba(201, 166, 92, 0.45);
-  background: rgba(82, 141, 160, 0.28);
+  background: rgba(117, 72, 170, 0.28);
   color: var(--champagne);
   border-radius: 999px;
   padding: 4px 12px;
@@ -1685,7 +1685,7 @@ kbd {
   white-space: nowrap;
 }
 .show-btn:hover {
-  background: rgba(82, 141, 160, 0.45);
+  background: rgba(117, 72, 170, 0.45);
 }
 .show-btn-quiet {
   border-color: transparent;
@@ -1702,7 +1702,7 @@ kbd {
   justify-content: center;
   gap: 10px;
   pointer-events: none;
-  background: radial-gradient(ellipse at center, rgba(8, 18, 22, 0) 30%, rgba(8, 18, 22, 0.55) 100%);
+  background: radial-gradient(ellipse at center, rgba(15, 7, 23, 0) 30%, rgba(15, 7, 23, 0.55) 100%);
   animation: show-in 0.9s ease-out;
 }
 .show-bow-title {
@@ -1806,7 +1806,7 @@ kbd {
 .topbar {
   position: relative;
   border-bottom-color: transparent;
-  background: linear-gradient(180deg, rgba(11, 24, 30, 0.97), rgba(6, 14, 17, 0.92));
+  background: linear-gradient(180deg, rgba(20, 9, 32, 0.97), rgba(11, 5, 18, 0.92));
 }
 .topbar::after {
   content: '';
@@ -1846,12 +1846,12 @@ kbd {
 .ctl:hover:not(:disabled) {
   color: var(--ink);
   border-color: var(--line);
-  background: rgba(209, 224, 229, 0.06);
+  background: rgba(218, 208, 230, 0.06);
 }
 .ctl-on {
   color: var(--gold-bright);
   border-color: rgba(201, 166, 92, 0.55);
-  background: linear-gradient(180deg, rgba(39, 82, 99, 0.55), rgba(24, 49, 56, 0.4));
+  background: linear-gradient(180deg, rgba(67, 33, 105, 0.55), rgba(38, 20, 60, 0.4));
 }
 .ctl-exit {
   color: #d6a3a3;
@@ -1879,8 +1879,8 @@ kbd {
 /* the spell list */
 kbd {
   color: var(--silver);
-  border-color: rgba(209, 224, 229, 0.22);
-  background: rgba(209, 224, 229, 0.04);
+  border-color: rgba(218, 208, 230, 0.22);
+  background: rgba(218, 208, 230, 0.04);
 }
 
 /* the stage: a dark mirror in a thin gold frame */
@@ -1889,7 +1889,7 @@ kbd {
   border-radius: 6px;
   background: var(--obsidian);
   box-shadow:
-    0 0 0 4px rgba(6, 14, 17, 0.9),
+    0 0 0 4px rgba(11, 5, 18, 0.9),
     0 0 0 5px rgba(201, 166, 92, 0.14),
     0 24px 70px rgba(0, 0, 0, 0.65);
 }
@@ -1900,7 +1900,7 @@ kbd {
 }
 .stage-ribbon {
   border-radius: 6px;
-  background: linear-gradient(180deg, rgba(11, 24, 30, 0.82), rgba(6, 14, 17, 0.78));
+  background: linear-gradient(180deg, rgba(20, 9, 32, 0.82), rgba(11, 5, 18, 0.78));
   border-color: rgba(201, 166, 92, 0.35);
   color: var(--champagne);
   letter-spacing: 0.01em;
@@ -1920,8 +1920,8 @@ kbd {
 }
 .overlay-init {
   background:
-    radial-gradient(60% 50% at 50% 42%, rgba(39, 82, 99, 0.45), transparent 70%),
-    radial-gradient(circle at 50% 45%, rgba(13, 30, 38, 0.96), rgba(4, 9, 12, 0.98));
+    radial-gradient(60% 50% at 50% 42%, rgba(67, 33, 105, 0.45), transparent 70%),
+    radial-gradient(circle at 50% 45%, rgba(25, 10, 41, 0.96), rgba(8, 3, 13, 0.98));
 }
 .overlay h2,
 .modal h2,
@@ -1933,8 +1933,8 @@ kbd {
 .fairy-bar button {
   border-radius: 6px;
   color: var(--silver);
-  background: rgba(7, 15, 19, 0.82);
-  border-color: rgba(209, 224, 229, 0.16);
+  background: rgba(13, 6, 20, 0.82);
+  border-color: rgba(218, 208, 230, 0.16);
 }
 .fairy-bar button:hover,
 .fairy-bar button:focus-visible {
@@ -1943,7 +1943,7 @@ kbd {
 }
 .fairy-dot {
   background: var(--silver);
-  box-shadow: 0 0 6px rgba(209, 224, 229, 0.7);
+  box-shadow: 0 0 6px rgba(218, 208, 230, 0.7);
 }
 .fairy-mode.guide .fairy-dot {
   background: #6fc29a;
@@ -1953,32 +1953,32 @@ kbd {
 /* instructions */
 .panel section {
   border-radius: 8px;
-  background: linear-gradient(180deg, rgba(13, 29, 36, 0.78), rgba(7, 15, 19, 0.72));
+  background: linear-gradient(180deg, rgba(24, 11, 38, 0.78), rgba(13, 6, 20, 0.72));
   border-color: var(--line);
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
 }
 .panel-icon {
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--accent, var(--gold)) 22%, transparent), rgba(6, 14, 17, 0.9) 75%);
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--accent, var(--gold)) 22%, transparent), rgba(11, 5, 18, 0.9) 75%);
   box-shadow:
-    0 0 0 3px rgba(6, 14, 17, 0.9),
+    0 0 0 3px rgba(11, 5, 18, 0.9),
     0 0 0 4px color-mix(in srgb, var(--accent, var(--gold)) 35%, transparent),
     0 0 18px color-mix(in srgb, var(--accent, var(--gold)) 25%, transparent);
 }
 
 /* dialogs: the grimoire page */
 .modal-backdrop {
-  background: rgba(4, 8, 10, 0.66);
+  background: rgba(7, 3, 11, 0.66);
 }
 .modal {
   position: relative;
   border-radius: 8px;
   background:
-    radial-gradient(120% 80% at 50% 0%, rgba(39, 82, 99, 0.32), transparent 60%),
-    linear-gradient(180deg, rgba(13, 29, 36, 0.97), rgba(5, 12, 15, 0.97));
+    radial-gradient(120% 80% at 50% 0%, rgba(67, 33, 105, 0.32), transparent 60%),
+    linear-gradient(180deg, rgba(24, 11, 38, 0.97), rgba(10, 4, 16, 0.97));
   border-color: rgba(201, 166, 92, 0.45);
   box-shadow:
-    0 0 0 4px rgba(5, 12, 15, 0.95),
+    0 0 0 4px rgba(10, 4, 16, 0.95),
     0 0 0 5px rgba(201, 166, 92, 0.18),
     0 30px 80px rgba(0, 0, 0, 0.7);
 }
@@ -2006,8 +2006,8 @@ kbd {
 .seg button.active {
   color: var(--gold-bright);
   border-color: rgba(201, 166, 92, 0.7);
-  background: linear-gradient(180deg, rgba(39, 82, 99, 0.6), rgba(24, 49, 56, 0.45));
-  box-shadow: 0 0 10px rgba(39, 82, 99, 0.5);
+  background: linear-gradient(180deg, rgba(67, 33, 105, 0.6), rgba(38, 20, 60, 0.45));
+  box-shadow: 0 0 10px rgba(67, 33, 105, 0.5);
 }
 
 /* buttons */
@@ -2017,9 +2017,9 @@ kbd {
   border-color: rgba(201, 166, 92, 0.75);
   background:
     linear-gradient(180deg, rgba(201, 166, 92, 0.14), rgba(201, 166, 92, 0.02) 60%),
-    linear-gradient(180deg, rgba(15, 34, 43, 0.95), rgba(6, 14, 17, 0.95));
+    linear-gradient(180deg, rgba(29, 12, 46, 0.95), rgba(11, 5, 18, 0.95));
   box-shadow:
-    0 0 0 3px rgba(6, 14, 17, 0.85),
+    0 0 0 3px rgba(11, 5, 18, 0.85),
     0 0 0 4px rgba(201, 166, 92, 0.22),
     0 0 28px rgba(201, 166, 92, 0.22);
 }
@@ -2029,7 +2029,7 @@ kbd {
 .enter-btn:hover {
   transform: translateY(-1px);
   box-shadow:
-    0 0 0 3px rgba(6, 14, 17, 0.85),
+    0 0 0 3px rgba(11, 5, 18, 0.85),
     0 0 0 4px rgba(201, 166, 92, 0.4),
     0 0 40px rgba(201, 166, 92, 0.35);
 }
@@ -2037,18 +2037,18 @@ kbd {
 .soft-btn {
   border-radius: 4px;
   color: var(--silver);
-  border-color: rgba(209, 224, 229, 0.22);
+  border-color: rgba(218, 208, 230, 0.22);
 }
 .icon-btn:hover,
 .soft-btn:hover:not(:disabled) {
   color: var(--ink);
-  background: rgba(39, 82, 99, 0.4);
+  background: rgba(67, 33, 105, 0.4);
   border-color: rgba(201, 166, 92, 0.55);
 }
 
 /* the welcome */
 .welcome-content::before {
-  background: radial-gradient(closest-side, rgba(7, 15, 18, 0.8), rgba(7, 15, 18, 0.5) 60%, transparent);
+  background: radial-gradient(closest-side, rgba(12, 6, 19, 0.8), rgba(12, 6, 19, 0.5) 60%, transparent);
 }
 .welcome-kicker {
   color: var(--gold);
@@ -2061,8 +2061,8 @@ kbd {
 }
 .welcome-lede,
 .welcome-privacy {
-  color: #d2e0e6;
-  text-shadow: 0 1px 12px rgba(4, 8, 10, 0.95);
+  color: #dcd1e7;
+  text-shadow: 0 1px 12px rgba(7, 3, 11, 0.95);
 }
 
 /* the guided show */

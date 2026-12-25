@@ -559,6 +559,10 @@ diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.92, 0.95, 0.85), mossCol * (0.6
    *   10–      turns and walks back into the forest, fading away
    */
   private bowed = false;
+  private free = 1;
+  private lastCyc = -1;
+  private strollOff = new THREE.Vector2();
+  private lookAt = new THREE.Vector3();
   private reindeerStep(f: KingdomFrame, dt: number, time: number, active: boolean, a: Alicorn) {
     if (!active) {
       this.guardianAt = -1;
@@ -582,20 +586,51 @@ diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.92, 0.95, 0.85), mossCol * (0.6
     };
     const c = this.ctl;
     const LEAVE = Infinity;
+    const palmNow = dbg ? (dbg.palm ?? null) : f.palm;
+    // ---- after her first bow she performs, in a 32-second cycle of moves (your hand comes first):
+    //   0–5    surveys her forest, ears turning      5–8.4  rears up, a burst of light, lands in flowers
+    //   9.5–16.5 strolls a loop through the ferns   17.5–21.5 grazes; flowers open under her muzzle
+    //   22.5–25 lifts her head and calls             26.5–30  bows to you
+    const PERF = 9.8;
+    const cyc = e > PERF ? (e - PERF) % 32 : -1;
+    const lap = e > PERF ? Math.floor((e - PERF) / 32) : -1;
+    const free = palmNow ? 0 : 1;
+    const beat = (a: number, b: number, ease = 0.8) => (cyc < 0 ? 0 : sm((cyc - a) / ease) * (1 - sm((cyc - b) / ease)));
+    this.free += (free - this.free) * Math.min(1, dt * 2);
+    const fk = dbg?.e !== undefined ? 1 : this.free;
+    const rearK = fk * beat(5, 7.6, 0.75);
+    const grazeK = fk * beat(17.5, 21.5, 1.1);
+    const callK = fk * beat(22.5, 25.2, 0.6);
+    const bowK = fk * beat(26.5, 29.8, 1.1);
+    const surveyK = fk * beat(0.3, 4.6, 0.8);
+    // the stroll: a loop out to the side and back, turning gracefully (mirrored every other lap)
+    const sp = cyc >= 9.5 && cyc < 16.5 ? (cyc - 9.5) / 7 : -1;
+    const side = lap % 2 === 0 ? 1 : -1;
+    const loop = (u: number, out: THREE.Vector2) => out.set(Math.sin(u * Math.PI * 2) * 1.25 * side, -(1 - Math.cos(u * Math.PI * 2)) * 0.75);
+    const su = sp >= 0 ? sm(sp) : 0;
+    const off = loop(su, this.strollOff);
     // walking in, and later away
     const w = sm((e - 0.9) / 3.4);
     const w2 = sm((e - LEAVE - 0.6) / 4);
-    const pos = new THREE.Vector2().lerpVectors(R_FROM, R_TO, w).lerp(G_AWAY, w2);
+    const pos = new THREE.Vector2().lerpVectors(R_FROM, R_TO, w).lerp(G_AWAY, w2).addScaledVector(off, fk);
     const inSpeed = e > 0.9 && e < 4.3 ? (R_TO.distanceTo(R_FROM) / 3.4) * 6 * w * (1 - w) : 0;
     const outSpeed = e > LEAVE + 0.6 ? (G_AWAY.distanceTo(R_TO) / 4) * 6 * w2 * (1 - w2) : 0;
+    let strollSpeed = 0;
+    let strollDir = 0;
+    if (sp >= 0 && sp < 1) {
+      const ahead = loop(sm(Math.min(1, sp + 0.02)), new THREE.Vector2());
+      const behind = loop(sm(Math.max(0, sp - 0.02)), new THREE.Vector2());
+      strollSpeed = (ahead.distanceTo(behind) / (0.04 * 7)) * fk;
+      strollDir = Math.atan2(ahead.x - behind.x, ahead.y - behind.y);
+    }
     const along = Math.atan2(R_TO.x - R_FROM.x, R_TO.y - R_FROM.y);
     // facing you, turned a little so the antlers show their full spread
-    const toYou = Math.atan2(this.camera.position.x - pos.x, this.camera.position.z - pos.y) - 0.3;
+    const toYou = Math.atan2(this.camera.position.x - pos.x, this.camera.position.z - pos.y) - 0.3 * side;
     const away = Math.atan2(G_AWAY.x - R_TO.x, G_AWAY.y - R_TO.y);
-    const want = e < 4.3 ? along : e < LEAVE ? toYou : away;
+    const want = e < 4.3 ? along : strollSpeed > 0.15 ? strollDir : e < LEAVE ? toYou : away;
     let dh = want - this.heading;
     dh = Math.atan2(Math.sin(dh), Math.cos(dh));
-    this.heading = dbg?.e !== undefined ? want : this.heading + dh * Math.min(1, dt * (e < 1 ? 50 : 2.2));
+    this.heading = dbg?.e !== undefined ? want : this.heading + dh * Math.min(1, dt * (e < 1 ? 50 : strollSpeed > 0.15 ? 3.2 : 2.2));
     this.gPos.set(pos.x, groundHeight(pos.x, pos.y), pos.y);
     a.object.position.copy(this.gPos);
     a.object.rotation.y = this.heading;
@@ -607,12 +642,13 @@ diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.92, 0.95, 0.85), mossCol * (0.6
     const closed = near && !palm?.open ? 1 : 0;
     const bow = sm((e - 5.4) / 1.1) * (1 - sm((e - 7.4) / 0.9));
     const k = Math.min(1, dt * 2.5);
-    c.speed = inSpeed + outSpeed;
-    c.rear = 0;
+    c.speed = inSpeed + outSpeed + strollSpeed;
+    c.rear = rearK * 0.82;
+    c.graze = grazeK;
     c.fly = 0;
     c.wings = 0;
     c.flap = 0;
-    const wantBow = Math.max(bow, closed * 0.85);
+    const wantBow = Math.max(bow, closed * 0.85, bowK);
     c.bow = dbg?.e !== undefined ? wantBow : c.bow + (wantBow - c.bow) * (bow > 0 ? 1 : k);
     if (!this.bowed && e > 6.4 && e < 8) {
       // at the bottom of the bow: light, and a ring of flowers blooming around it
@@ -624,7 +660,24 @@ diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.92, 0.95, 0.85), mossCol * (0.6
       }
     }
     const burst = Math.exp(-(((e - 6.6) / 0.7) ** 2));
-    c.glow = Math.max(1 - sm((e - 0.6) / 1.6) * 0.75, 0.25 + 0.9 * burst, 0.25 + 0.6 * open);
+    const rearBurst = cyc < 0 ? 0 : Math.exp(-(((cyc - 6.4) / 0.6) ** 2)) * fk;
+    c.glow = Math.max(1 - sm((e - 0.6) / 1.6) * 0.75, 0.25 + 0.9 * burst, 0.25 + 0.6 * open, 0.25 + 0.95 * rearBurst, 0.25 + 0.7 * callK, 0.25 + 0.5 * bowK);
+    // landing from the rear, and the bottom of her bow: a ring of flowers
+    if (cyc >= 0 && ((this.lastCyc < 8.0 && cyc >= 8.0) || (this.lastCyc < 28.2 && cyc >= 28.2)) && fk > 0.5) {
+      for (let i = 0; i < 16; i++) {
+        const ang = (i / 16) * Math.PI * 2;
+        const r = 1.0 + Math.random() * 0.6;
+        this.bloomAt(new THREE.Vector3(pos.x + Math.cos(ang) * r, 0, pos.y + Math.sin(ang) * r), time + i * 0.025);
+      }
+    }
+    // grazing: flowers open under her muzzle
+    if (grazeK > 0.6 && time - this.flowerAt > 0.3) {
+      this.flowerAt = time;
+      const hx = pos.x + Math.sin(this.heading) * 0.95;
+      const hz = pos.y + Math.cos(this.heading) * 0.95;
+      this.bloomAt(new THREE.Vector3(hx, 0, hz), time);
+    }
+    this.lastCyc = cyc;
     c.reveal = sm(e / 1.4);
     if (a.kind !== 'reindeer') {
       // her wings: open as she appears, folded over her back while she walks,
@@ -646,6 +699,14 @@ diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.92, 0.95, 0.85), mossCol * (0.6
     }
     c.look = palm && this.handPoint && e > 0.5 && e < LEAVE ? this.tmp.copy(this.handPoint).add(new THREE.Vector3(0, 1.2, 0)) : e < LEAVE ? this.camera.position : null;
     if (dbg?.e !== undefined && !dbg.palm) c.look = this.camera.position;
+    if (!palm && cyc >= 0) {
+      // surveying: her gaze sweeps slowly across the forest; calling: her head lifts to the sky
+      if (surveyK > 0.05) {
+        const sw = -1.1 + 2.2 * sm((cyc - 0.4) / 4.2);
+        c.look = this.lookAt.set(pos.x + Math.sin(this.heading + sw) * 6, 1.9, pos.y + Math.cos(this.heading + sw) * 6);
+      } else if (callK > 0.05) c.look = this.lookAt.set(pos.x + Math.sin(this.heading) * 2.5, 7.5, pos.y + Math.cos(this.heading) * 2.5);
+      else if (strollSpeed > 0.15) c.look = null;
+    }
     a.update(dbg?.e !== undefined ? 1 / 30 : dt, time, c);
     if (dbg?.orbit !== undefined) {
       const d = dbg.dist ?? 5.5;

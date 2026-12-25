@@ -85,8 +85,8 @@ export function GestureIllustration({ kind }: { kind: IllustrationKind }) {
           <g className="anim-ring" style={{ transformOrigin: '150px 60px' }}>
             <circle cx={150} cy={58} r={30} fill="url(#gi-glow)" />
             <path d="M134 70 V52 a16 16 0 0 1 32 0 V70 l-5.3 -5 -5.3 5 -5.4 -5 -5.3 5 -5.4 -5 Z" fill="rgba(255, 255, 255,0.85)" />
-            <circle cx={144} cy={53} r={2.6} fill="#25373d" />
-            <circle cx={156} cy={53} r={2.6} fill="#25373d" />
+            <circle cx={144} cy={53} r={2.6} fill="#302240" />
+            <circle cx={156} cy={53} r={2.6} fill="#302240" />
           </g>
           <text x={8} y={20} className="gi-label">TURN AROUND</text>
           <text x={128} y={118} className="gi-label">BOO!</text>
