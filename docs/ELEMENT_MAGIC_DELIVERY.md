@@ -107,7 +107,11 @@ awakening line plays a recording (checked: 84 of 84).
   any colour with red above 0.5 as bone (horns, teeth), and her pale coat colour (0.62)
   crossed that line. Now she has scales: a deep sea-blue back, pearl flanks and pale
   belly plates, with a wet sheen instead of a mirror clearcoat and velvet sheen (which
-  made her look like pale rubber).
+  made her look like pale rubber). Her scales overlap like a fish's: each tucks under
+  the two of the row ahead and shows only its rounded free edge, toward the tail. (The
+  first version gave each scale its own raised disc ringed by a seam, which up close
+  looked like bubble wrap; PYRATHOS keeps those shields, which read as cracked
+  obsidian on his dark body, and his shader is unchanged.)
 
 ## Pass 2: the website
 

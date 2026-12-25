@@ -86,9 +86,61 @@ export interface PatchOptions {
     plate?: [number, number, number];
     /** how strongly each scale stands out (shading, dark seams, relief); default 1 */
     contrast?: number;
+    /**
+     * NERATHYS: each scale tucks under the two of the row ahead and shows only its
+     * rounded free edge, like a fish's (default: separate shields, each a raised disc
+     * ringed by a seam, which up close read as bubble wrap on a pale coat)
+     */
+    overlap?: boolean;
   };
   /** KAELUM: thin branching lightning veins that crawl over the body with its glow */
   storm?: boolean;
+}
+
+/**
+ * PYRATHOS's scales: shields in staggered rows, each a raised disc ringed by a seam.
+ * Sets sh (0 at a scale's centre), crId (the scale), crSeam and crH (relief, height `relief`).
+ */
+function shieldScales(relief: number) {
+  return `  q.x += step(1., mod(floor(q.y), 2.)) * 0.5;
+  vec2 c = fract(q) - 0.5;
+  vec2 crId = floor(q);
+  // each scale: a rounded shield, its free edge toward the tail (overlapping the next)
+  float sh = length(c * vec2(1.0, 1.25));
+  crSeam = smoothstep(0.54, 0.62, sh) * smoothstep(0.08, -0.12, vRP.z);
+  // the heat shows through some seams more than others (scattered embers, not rings)
+  crSeam *= 0.18 + 0.82 * smoothstep(0.42, 0.78, crN(vec3(crId * 0.37, 3.1)));
+  // each scale a raised shield, thickest at its free edge (for the relief below)
+  crH = ${relief.toFixed(4)} * (1. - smoothstep(0.35, 0.6, sh)) * (0.6 + 0.4 * (0.5 - c.y));`;
+}
+
+/**
+ * Overlapping scales (NERATHYS): discs in staggered rows, each tucked under the two of
+ * the row ahead (+y), so only its rounded free edge shows, toward the tail (-y). From
+ * the row ahead back, the first disc that holds the point is the one on top (radius
+ * 0.66 of the spacing: the rows leave no gap, which needs more than 0.625). Same
+ * outputs as shieldScales; sh runs from 1 where the scale tucks under to 0 at its edge.
+ */
+function overlapScales(relief: number) {
+  return `  vec2 crSv = vec2(0., -1.);
+  vec2 crId = floor(q);
+  float crHit = 0.;
+  for (int crK = 0; crK < 3; crK++) {
+    float crRow = floor(q.y) + 1. - float(crK);
+    float crOff = 0.5 * mod(crRow, 2.);
+    vec2 crC = vec2(floor(q.x - crOff) + 0.5 + crOff, crRow + 0.5);
+    vec2 crW = (q - crC) / 0.66;
+    if (crHit < 0.5 && dot(crW, crW) < 1.) { crSv = crW; crId = crC; crHit = 1.; }
+  }
+  float crSd = length(crSv);
+  // 0 where it slips under the scales ahead, 1 at its free edge
+  float crSt = clamp(0.5 - 0.5 * crSv.y, 0., 1.);
+  float sh = 1. - crSt;
+  // a fine line where each free edge lies on the scale behind it
+  crSeam = smoothstep(0.9, 0.99, crSd) * smoothstep(0.08, -0.12, vRP.z);
+  crSeam *= 0.18 + 0.82 * smoothstep(0.42, 0.78, crN(vec3(crId * 0.37, 3.1)));
+  // relief: a gentle rise toward the free edge, then the lip drops onto the scale behind
+  crH = ${relief.toFixed(4)} * (0.2 + 0.8 * crSt) * (1. - smoothstep(0.84, 1.0, crSd));`;
 }
 
 /** the magic light's colour as a GLSL vec3, scaled */
@@ -253,18 +305,10 @@ float crH = 0.;
   float ang = atan(vRP.x, vRP.y - ${o.scales.axisY.toFixed(3)});
   float rr = length(vec2(vRP.x, vRP.y - ${o.scales.axisY.toFixed(3)}));
   vec2 q = vec2(ang * max(rr, 0.05) / ${o.scales.size.toFixed(4)}, vRP.z / (${o.scales.size.toFixed(4)} * 0.8));
-  q.x += step(1., mod(floor(q.y), 2.)) * 0.5;
-  vec2 c = fract(q) - 0.5;
-  // each scale: a rounded shield, its free edge toward the tail (overlapping the next)
-  float sh = length(c * vec2(1.0, 1.25));
-  crSeam = smoothstep(0.54, 0.62, sh) * smoothstep(0.08, -0.12, vRP.z);
-  // the heat shows through some seams more than others (scattered embers, not rings)
-  crSeam *= 0.18 + 0.82 * smoothstep(0.42, 0.78, crN(vec3(floor(q) * 0.37, 3.1)));
-  // each scale a raised shield, thickest at its free edge (for the relief below)
-  crH = ${(o.scales.size * 0.18 * (o.scales.contrast ?? 1)).toFixed(4)} * (1. - smoothstep(0.35, 0.6, sh)) * (0.6 + 0.4 * (0.5 - c.y));
+${o.scales.overlap ? overlapScales(o.scales.size * 0.12 * (o.scales.contrast ?? 1)) : shieldScales(o.scales.size * 0.18 * (o.scales.contrast ?? 1))}
   crBelly = smoothstep(0.55, 0.85, abs(ang) / 3.14159);
   float plate = 1. - smoothstep(0.06, 0.16, abs(fract(vRP.z / (${o.scales.size.toFixed(4)} * 1.3)) - 0.5) * 2. - 0.75);
-  vec3 scaleCol = diffuseColor.rgb * (${(1 - 0.25 * (o.scales.contrast ?? 1)).toFixed(3)} + ${(0.5 * (o.scales.contrast ?? 1)).toFixed(3)} * (1. - sh)) * (0.9 + 0.2 * crN(floor(q).xyy));
+  vec3 scaleCol = diffuseColor.rgb * (${(1 - 0.25 * (o.scales.contrast ?? 1)).toFixed(3)} + ${(0.5 * (o.scales.contrast ?? 1)).toFixed(3)} * (1. - sh)) * (0.9 + 0.2 * crN(crId.xyy));
   diffuseColor.rgb = mix(scaleCol, diffuseColor.rgb * (0.85 + 0.25 * plate), crBelly);
   diffuseColor.rgb *= 1. - ${(0.6 * (o.scales.contrast ?? 1)).toFixed(3)} * crSeam * (1. - crBelly);
   // obsidian along the back, molten-gold plates under the belly (NERATHYS: deep sea-blue, pearl)
