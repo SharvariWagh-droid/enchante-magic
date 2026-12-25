@@ -308,6 +308,27 @@ totalEmissiveRadiance += vec3(0.4, 0.45, 0.6) * ring * puddle * 0.25 + vec3(0.6,
   }
 
   /** a strike from the clouds to `to` */
+  private free = 1;
+  private aim = new THREE.Vector2(0, 0.04);
+  private followK = 0;
+  private camTmp = new THREE.Vector3();
+  private lastCyc = -1;
+  private lastHeading = 0;
+  private turn = 0;
+  private loop: THREE.CatmullRomCurve3 | null = null;
+  private tmp2 = new THREE.Vector3();
+  /** KAELUM's flight: up off the perch, a wide banking loop through the storm passing near you, back down */
+  private loopCurve(perch: THREE.Vector3) {
+    if (this.loop) return this.loop;
+    const P = (x: number, y: number, z: number) => new THREE.Vector3(perch.x + x, perch.y + y, perch.z + z);
+    this.loop = new THREE.CatmullRomCurve3(
+      [P(0, 0, 0), P(-0.8, 1.2, -1.0), P(-3.6, 3.0, -3.2), P(-3.2, 4.4, -7.0), P(1.2, 4.8, -8.2), P(4.6, 3.8, -4.6), P(4.2, 2.4, 0.4), P(1.6, 1.4, 1.6), P(0.4, 0.5, 0.6), P(0, 0, 0)],
+      false,
+      'centripetal',
+    );
+    return this.loop;
+  }
+
   private strike(to: THREE.Vector3, time: number, width = 0.05, life = 0.6) {
     const b = this.bolts.find((x) => x.k === 0) ?? this.bolts[0];
     const from = to.clone().add(new THREE.Vector3((Math.random() - 0.5) * 8, 26 + Math.random() * 6, -6 - Math.random() * 6));
@@ -333,7 +354,25 @@ totalEmissiveRadiance += vec3(0.4, 0.45, 0.6) * ring * puddle * 0.25 + vec3(0.6,
     this.yaw += (wantYaw - this.yaw) * (1 - Math.exp(-dt * 1.2));
     const z = 5.4 - 2.0 * g;
     cam.position.set(Math.sin(time * 0.17) * 0.12, 1.45 + Math.sin(time * 0.39) * 0.03, z);
-    cam.rotation.set(0.04 + Math.sin(time * 0.31) * 0.006, this.yaw + Math.sin(time * 0.13) * 0.01, 0);
+    // the lens follows KAELUM when it takes to the air (and settles back on the perch)
+    const gr = this.griffin;
+    let pitch = 0.04;
+    let yaw = this.yaw;
+    if (gr && gr.object.visible && this.debug?.orbit === undefined) {
+      const h = gr.headPoint(this.camTmp);
+      const fx = (this.pos.x + h.x) * 0.5 - cam.position.x;
+      const fy = (this.pos.y + h.y) * 0.5 + 0.3 - cam.position.y;
+      const fz = (this.pos.z + h.z) * 0.5 - cam.position.z;
+      const ty = THREE.MathUtils.clamp(Math.atan2(-fx, -fz), -0.6, 0.6);
+      const tp = THREE.MathUtils.clamp(Math.atan2(fy, Math.hypot(fx, fz)), -0.05, 0.45);
+      const k = 1 - Math.exp(-dt * 1.8);
+      this.aim.x += (ty - this.aim.x) * k;
+      this.aim.y += (tp - this.aim.y) * k;
+      this.followK += (1 - this.followK) * (1 - Math.exp(-dt * 0.8));
+    } else this.followK += (0 - this.followK) * (1 - Math.exp(-dt * 2));
+    pitch += (this.aim.y - pitch) * this.followK;
+    yaw += (this.aim.x + this.yaw * 0.5 - yaw) * this.followK;
+    cam.rotation.set(pitch + Math.sin(time * 0.31) * 0.006, yaw + Math.sin(time * 0.13) * 0.01, 0);
     cam.updateMatrixWorld();
 
     // ---- distant lightning while the storm builds and goes on
@@ -404,9 +443,46 @@ totalEmissiveRadiance += vec3(0.4, 0.45, 0.6) * ring * puddle * 0.25 + vec3(0.6,
       return;
     }
     if (!a.object.visible) return;
-    this.pos.set(AT.x, rockHeight(AT.x, AT.y) + 0.06, AT.y);
+    // ---- after its entrance KAELUM performs, in a 30-second cycle (your hand comes first):
+    //   0–3.5   rears, wings wide, and calls lightning down around itself
+    //   4–4.6   crouches   4.6–14.6 launches and flies a banking loop through the storm,
+    //           passing close by you   14.6–15.6 flares its wings and lands: a thunderclap
+    //   17–23   watches you, crouched, wings half open   23.5–28 three great wingbeats
+    const palm0 = dbg ? null : f.palm;
+    const PERF = 7.6;
+    const cyc = e > PERF ? (e - PERF) % 30 : -1;
+    const free = palm0 ? 0 : 1;
+    this.free += (free - this.free) * Math.min(1, dt * 2);
+    const fk = dbg?.e !== undefined ? 1 : this.free;
+    const span = (a0: number, b0: number, ease = 0.6) => (cyc < 0 ? 0 : sm((cyc - a0) / ease) * (1 - sm((cyc - b0) / ease)));
+    const perch = this.tmp2.set(AT.x, rockHeight(AT.x, AT.y) + 0.06, AT.y);
+    const toYou = Math.atan2(this.camera.position.x - AT.x, this.camera.position.z - AT.y) + 0.75;
+    let heading = toYou;
+    let pitch = 0;
+    let roll = 0;
+    let flyK = 0;
+    let flapF = 0;
+    const tau = cyc < 0 ? -1 : (cyc - 4.6) / 10;
+    if (tau > 0 && tau < 1 && fk > 0.5) {
+      // the loop: an eased glide along a smooth curve from the perch back to the perch
+      const curve = this.loopCurve(perch);
+      const u = tau < 0.5 ? 2 * tau * tau : 1 - 2 * (1 - tau) * (1 - tau);
+      const uu = THREE.MathUtils.clamp(u * 0.94 + tau * 0.06, 0, 1);
+      curve.getPointAt(uu, this.pos);
+      const tan = curve.getTangentAt(Math.min(0.999, Math.max(0.001, uu)), this.tmp);
+      heading = Math.atan2(tan.x, tan.z);
+      pitch = -Math.asin(THREE.MathUtils.clamp(tan.y, -1, 1)) * 0.7;
+      let dh = heading - this.lastHeading;
+      dh = Math.atan2(Math.sin(dh), Math.cos(dh));
+      this.turn += (dh / Math.max(dt, 1 / 60) - this.turn) * Math.min(1, dt * 3);
+      roll = THREE.MathUtils.clamp(-this.turn * 0.32, -0.65, 0.65);
+      flyK = sm(tau / 0.06) * (1 - sm((tau - 0.93) / 0.07));
+      // strong beats to climb, then long glides with a beat now and then, then the flare
+      flapF = tau < 0.18 ? 1 : tau > 0.88 ? 0.85 : 0.3 + 0.35 * Math.max(0, Math.sin(cyc * 1.7)) ** 2;
+    } else this.pos.copy(perch);
+    this.lastHeading = heading;
     a.object.position.copy(this.pos);
-    a.object.rotation.y = Math.atan2(this.camera.position.x - AT.x, this.camera.position.z - AT.y) + 0.75;
+    a.object.rotation.set(pitch, heading, roll, 'YXZ');
 
     if (!this.struck.appear && dbg?.e === undefined) {
       this.struck.appear = true;
@@ -414,13 +490,30 @@ totalEmissiveRadiance += vec3(0.4, 0.45, 0.6) * ring * puddle * 0.25 + vec3(0.6,
     }
     if (!this.struck.call && e > 5.4 && dbg?.e === undefined) {
       this.struck.call = true;
-      const front = this.pos.clone().add(new THREE.Vector3(Math.sin(a.object.rotation.y) * 2.4, 0, Math.cos(a.object.rotation.y) * 2.4));
+      const front = this.pos.clone().add(new THREE.Vector3(Math.sin(toYou) * 2.4, 0, Math.cos(toYou) * 2.4));
       front.y = rockHeight(front.x, front.z);
       this.strike(front, time, 0.09, 0.8);
     }
+    // the storm call, and the thunderclap of its landing
+    if (cyc >= 0 && fk > 0.5 && dbg?.e === undefined) {
+      const cross = (at: number) => this.lastCyc < at && cyc >= at;
+      for (const [at, dx, dz] of [
+        [1.0, -3.2, 1.2],
+        [1.7, 3.4, 0.6],
+        [2.3, 0.4, -2.5],
+      ] as const) {
+        if (cross(at)) {
+          const p = new THREE.Vector3(AT.x + dx, 0, AT.y + dz);
+          p.y = rockHeight(p.x, p.z);
+          this.strike(p, time, 0.09, 0.7);
+        }
+      }
+      if (cross(15.3)) this.strike(perch.clone(), time, 0.12, 0.8);
+    }
+    this.lastCyc = cyc;
 
     const c = this.ctl;
-    const palm = dbg ? null : f.palm;
+    const palm = palm0;
     const near = e > 6 && palm ? 1 : 0;
     const open = near && palm?.open ? 1 : 0;
     const closed = near && !palm?.open ? 1 : 0;
@@ -428,14 +521,22 @@ totalEmissiveRadiance += vec3(0.4, 0.45, 0.6) * ring * puddle * 0.25 + vec3(0.6,
     const rearK = sm((e - 3.2) / 1.0) * (1 - sm((e - 5.6) / 1.2));
     const beat = e > 4.4 && e < 5.5 ? Math.sin(((e - 4.4) / 1.1) * Math.PI) : 0;
     const settle = sm((e - 5.8) / 1.4);
+    const callK = fk * span(0.3, 2.9, 0.5);
+    const prep = fk * span(4.0, 4.7, 0.3);
+    const flare = fk * span(14.0, 15.4, 0.4);
+    const watch = fk * span(16.8, 23.2, 0.8);
+    const display = fk * span(23.5, 28.2, 0.6);
+    const displayBeat = display > 0.3 ? Math.max(0, Math.sin((cyc - 23.8) * 2.2)) : 0;
     c.reveal = sm(e / 1.8);
-    c.crouch = Math.max((1 - sm((e - 1.6) / 1.2)) * 0.8, closed * 0.7);
-    c.spread = Math.max(wingsOpen * (1 - settle * 0.45), open, 0.12);
-    c.flap = Math.max(beat, open * 0.25, 0.04 * Math.max(0, Math.sin(time * 0.4)) ** 8);
-    c.rear = rearK;
+    c.crouch = Math.max((1 - sm((e - 1.6) / 1.2)) * 0.8, closed * 0.7, prep * 0.9, watch * 0.45);
+    c.spread = Math.max(wingsOpen * (1 - settle * 0.45), open, 0.12, callK, flyK, flare, watch * 0.55, display);
+    c.flap = Math.max(beat, open * 0.25, 0.04 * Math.max(0, Math.sin(time * 0.4)) ** 8, flapF * flyK, flare * 0.8, displayBeat);
+    c.rear = Math.max(rearK, callK * 0.9, flare * 0.6);
+    c.fly = flyK;
     const burst = Math.exp(-(((e - 2.6) / 0.6) ** 2)) + Math.exp(-(((e - 5.4) / 0.5) ** 2));
-    c.glow = Math.max(1 - sm((e - 0.3) / 1.4) * 0.8, 0.3 + 0.8 * burst, 0.35 + 0.5 * open);
-    c.look = palm && this.handPoint && e > 6 ? this.tmp.copy(this.handPoint).add(new THREE.Vector3(0, 1.2, 0)) : e > 3.6 ? this.camera.position : null;
+    const landBurst = cyc < 0 ? 0 : Math.exp(-(((cyc - 15.4) / 0.4) ** 2));
+    c.glow = Math.max(1 - sm((e - 0.3) / 1.4) * 0.8, 0.3 + 0.8 * burst, 0.35 + 0.5 * open, 0.35 + 0.6 * callK, 0.3 + 0.8 * landBurst, 0.35 + 0.5 * display);
+    c.look = palm && this.handPoint && e > 6 ? this.tmp.copy(this.handPoint).add(new THREE.Vector3(0, 1.2, 0)) : flyK > 0.5 ? null : e > 3.6 ? this.camera.position : null;
     a.update(dbg?.e !== undefined ? 1 / 30 : dt, time, c);
 
     // lightning running through the feathers and crackling at the claws

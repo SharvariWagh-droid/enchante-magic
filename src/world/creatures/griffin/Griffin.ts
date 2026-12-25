@@ -34,6 +34,8 @@ export interface GriffinControl {
   look: THREE.Vector3 | null;
   /** crouched low, ready to spring (0 … 1) */
   crouch: number;
+  /** in the air: forelegs folded under the chest, hind legs and talons tucked back, tail streaming (0 … 1) */
+  fly?: number;
 }
 
 export const griffinControl = (): GriffinControl => ({ reveal: 0, glow: 0, spread: 0, flap: 0, rear: 0, look: null, crouch: 0 });
@@ -54,6 +56,7 @@ export class Griffin {
   private lookWant = new THREE.Vector2();
   private nextGlance = 0;
   private e = new THREE.Euler(0, 0, 0, 'YXZ');
+  private q2 = new THREE.Quaternion();
   private tmp = new THREE.Vector3();
   /** wing tips (world), for lightning arcs */
   readonly tips = [new THREE.Vector3(), new THREE.Vector3()];
@@ -203,6 +206,25 @@ export class Griffin {
       rot(`wr${L}`, -0.5 * rear + 0.2 * crouch, 0, 0);
       rot(`pw${L}`, 0.4 * rear, 0, 0);
     }
+    const fly = smooth(c.fly ?? 0);
+    if (fly > 0) {
+      // an eagle's flight: forelegs folded under the breast, hind legs swept back
+      const blend = (n: string, x: number) => {
+        const q = bn[B[n]].quaternion;
+        this.e.set(x, 0, 0, 'YXZ');
+        q.slerp(this.q2.setFromEuler(this.e), fly);
+      };
+      for (const L of ['L', 'R']) {
+        blend(`hp${L}`, 0.95);
+        blend(`kn${L}`, -0.35);
+        blend(`hk${L}`, 0.9);
+        blend(`hf${L}`, 0.6);
+        blend(`sh${L}`, -1.0);
+        blend(`el${L}`, 1.7);
+        blend(`wr${L}`, -0.9);
+        blend(`pw${L}`, 0.5);
+      }
+    }
 
     // ---- head: a raptor's short, sharp glances, then a fixed stare at what it watches
     if (t > this.nextGlance) {
@@ -230,7 +252,7 @@ export class Griffin {
     // ---- the tail: a slow, heavy swing, the tuft flicking
     for (let i = 0; i < TAIL_N; i++) {
       const w = 0.3 + i * 0.18;
-      rot(`tail${i}`, i === 0 ? 0.1 - 0.2 * rear : 0.06 + Math.sin(t * 0.9 - i * 0.6) * 0.05 * w, Math.sin(t * 0.55 - i * 0.5) * 0.22 * w, 0);
+      rot(`tail${i}`, (i === 0 ? 0.1 - 0.2 * rear : 0.06 + Math.sin(t * 0.9 - i * 0.6) * 0.05 * w) * (1 - fly) + fly * (i === 0 ? -0.35 : 0.02 + Math.sin(t * 2.2 - i * 0.7) * 0.06), Math.sin(t * 0.55 - i * 0.5) * 0.22 * w * (1 - fly * 0.7), 0);
     }
 
     // ---- wings, eyes, light, wind
