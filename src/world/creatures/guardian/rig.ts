@@ -89,10 +89,33 @@ export async function coarseSkin(rig: Rig, lo: V3, hi: V3, cell: number, colors:
   const fl = new Float32Array(n);
   for (let i = 0; i < n; i++) fl[i] = furLen([m.position[i * 3], m.position[i * 3 + 1], m.position[i * 3 + 2]]);
   geo.setAttribute('aFur', new THREE.BufferAttribute(fl, 1));
+  // keep only the triangles that can grow fur: the shell shader discards every
+  // fragment whose fur length is below FUR_MIN, so a triangle with all three
+  // corners below it never draws a pixel (same picture; a mane or beard covers a
+  // small part of the body, so each shell drops most of its triangles)
+  geo.setIndex(new THREE.BufferAttribute(furTriangles(m.index, fl), 1));
   const skin = new THREE.SkinnedMesh(geo, material);
   skin.frustumCulled = false;
   skin.bind(rig.skeleton, new THREE.Matrix4());
   return skin;
+}
+
+/** the fur shells discard fragments whose fur length is below this (guardian/fur.ts) */
+export const FUR_MIN = 0.002;
+
+/** the triangles of `index` with at least one corner whose fur length reaches FUR_MIN */
+export function furTriangles(index: ArrayLike<number>, fur: ArrayLike<number>): Uint32Array {
+  const out = new Uint32Array(index.length);
+  let n = 0;
+  for (let i = 0; i + 2 < index.length; i += 3) {
+    const a = index[i], b = index[i + 1], c = index[i + 2];
+    if (fur[a] >= FUR_MIN || fur[b] >= FUR_MIN || fur[c] >= FUR_MIN) {
+      out[n++] = a;
+      out[n++] = b;
+      out[n++] = c;
+    }
+  }
+  return out.slice(0, n);
 }
 
 function bodyGeometry(m: Awaited<ReturnType<typeof meshBody>>) {

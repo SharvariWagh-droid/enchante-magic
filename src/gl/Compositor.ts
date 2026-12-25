@@ -571,7 +571,7 @@ export class Compositor {
         type: this.rtType,
         depthBuffer: true,
         stencilBuffer: false,
-        samples: tier >= 1 ? 4 : 2,
+        samples: 2,
         minFilter: THREE.LinearFilter,
         magFilter: THREE.LinearFilter,
         generateMipmaps: false,

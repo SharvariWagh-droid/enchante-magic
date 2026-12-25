@@ -32,6 +32,8 @@ export class WorldRenderer {
   private tier = 1;
   /** the last kingdom frame's draw calls and triangles (?debug, perf reports) */
   stats = { calls: 0, triangles: 0 };
+  private frameNo = 0;
+  private lastShadowId: KingdomId | null = null;
 
   constructor(private readonly renderer: THREE.WebGLRenderer) {
     this.assets = new AssetManager(renderer);
@@ -85,7 +87,15 @@ export class WorldRenderer {
     r.setRenderTarget(target);
     r.setClearAlpha(1);
     r.clear(true, true, false);
+    // shadows are re-rendered every other frame (every third on Low): the guardians
+    // move slowly, so the shadow cannot be told apart, and the shadow pass (which
+    // skins and draws every creature a second time) costs half as much
+    const prevAuto = r.shadowMap.autoUpdate;
+    r.shadowMap.autoUpdate = false;
+    if (this.frameNo++ % (this.tier <= 0 ? 3 : 2) === 0 || this.lastShadowId !== f.id) r.shadowMap.needsUpdate = true;
+    this.lastShadowId = f.id;
     r.render(k.scene, k.camera);
+    r.shadowMap.autoUpdate = prevAuto;
     this.stats = { calls: r.info.render.calls, triangles: r.info.render.triangles };
     r.setClearAlpha(prevClear);
     return true;

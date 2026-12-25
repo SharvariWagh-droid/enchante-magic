@@ -50,7 +50,7 @@ import type { FaceFrame } from '../vision/VisionEngine';
 import { FairyCompanion } from './fairy/FairyCompanion';
 import type { FairyCue, FairyMode, MagicKey } from './fairy/personality';
 import { ShowDirector, type DirectorEvent } from './ShowDirector';
-import { judgeFrames, type Verdict } from './framePacing';
+import { judgeFrames, shouldPace, type Verdict } from './framePacing';
 
 export type Quality = 'low' | 'medium' | 'high';
 /** 'auto' adapts between the fixed levels from the measured frame rate */
@@ -529,6 +529,7 @@ export class ShowEngine {
       const tIn = performance.now();
       this.trick(id).enter(ctx);
       this.trickSwitchAt = performance.now();
+      this.paced = false;
       // the meter's "transition": the switch itself, then the first full frame of the new spell
       this.transition = { to: id, startAt: ctx.t, enterMs: this.trickSwitchAt - tIn, totalMs: -1, firstFrameMs: -1 };
       this.liveStatus = null;
@@ -638,7 +639,7 @@ export class ShowEngine {
 
   setIntensity(level: Intensity) {
     this.store.set({ intensity: level });
-    this.applyQuality(level === 'auto' ? 'high' : level);
+    this.applyQuality(level === 'auto' ? 'medium' : level);
     this.savePrefs();
   }
 
@@ -670,7 +671,7 @@ export class ShowEngine {
     }
     a.iv.push(frameMs);
     if (now - a.since < 2000) return;
-    const verdict = judgeFrames(a.iv, this.perf.frame);
+    const verdict = judgeFrames(a.iv, this.perf.frame, this.paced);
     this.perfVerdict = verdict;
     a.since = now;
     a.iv.length = 0;
@@ -708,7 +709,7 @@ export class ShowEngine {
     }
     a.iv.push(frameMs);
     if (now - a.since < 2000) return;
-    const verdict = judgeFrames(a.iv, this.perf.frame);
+    const verdict = judgeFrames(a.iv, this.perf.frame, this.paced);
     a.since = now;
     a.iv.length = 0;
     if (verdict === 'slow') {
@@ -1144,9 +1145,15 @@ export class ShowEngine {
     this.needsResize = false;
   }
 
+  /** steady 30 fps pacing while the machine cannot hold ~45 fps in this scene (see shouldPace) */
+  private paced = false;
+  private paceCheckAt = 0;
+  private pacedSince = 0;
   private loop = (now: number) => {
     if (this.destroyed) return;
     this.raf = requestAnimationFrame(this.loop);
+    // paced: draw every other display frame (a 1 ms margin absorbs vsync jitter)
+    if (this.paced && this.lastNow && now - this.lastNow < 32) return;
     try {
       this.step(now);
     } catch (err) {
@@ -1171,6 +1178,19 @@ export class ShowEngine {
       this.adaptQuality(now, Math.min(now - this.lastNow, 100));
       this.frameTimes[this.frameTimeI] = Math.min(now - this.lastNow, 250);
       this.frameTimeI = (this.frameTimeI + 1) % this.frameTimes.length;
+      // (re)decide the pacing every 2 s; every 30 s pacing is lifted to test the machine again
+      if (now - this.paceCheckAt > 2000 && now - this.trickSwitchAt > 3000 && !document.hidden) {
+        this.paceCheckAt = now;
+        if (this.paced && now - this.pacedSince > 30000) this.paced = false;
+        else if (!this.paced && this.perf.frames >= 60) {
+          const recent: number[] = [];
+          for (let i = 1; i <= 60; i++) recent.push(this.frameTimes[(this.frameTimeI - i + this.frameTimes.length) % this.frameTimes.length]);
+          if (shouldPace(recent)) {
+            this.paced = true;
+            this.pacedSince = now;
+          }
+        }
+      }
     }
     const dt = clamp((now - this.lastNow) / 1000, 0, 0.05);
     this.lastNow = now;
@@ -1544,9 +1564,21 @@ export class ShowEngine {
   }
 
   /** where you stand across the stage (stage px), from the cut-out, a few times a second */
+  private centreStage: number | null = null;
   private personCentre(cut: CanvasImageSource, v: { w: number; ox: number; videoW: number; scale: number }) {
+    // from the body the pose tracker already found (mirrored video px, like View.map):
+    // no pixel read-back, which stalls the main thread until the GPU has caught up
+    // (measured ~115 ms a call on an integrated GPU while a 3D kingdom is drawn)
+    const body = this.head?.body;
+    if (body && body.w > 0) {
+      const want = (body.x + body.w / 2) * v.scale + v.ox;
+      this.centreStage = this.centreStage === null ? want : this.centreStage + (want - this.centreStage) * 0.2;
+      return this.centreStage;
+    }
+    this.centreStage = null;
     const now = performance.now();
-    if (now - this.centreAt > 400) {
+    // no pose: fall back to measuring the cut-out, rarely
+    if (now - this.centreAt > 2000) {
       this.centreAt = now;
       if (!this.centreProbe) {
         const c = document.createElement('canvas');
@@ -1846,7 +1878,7 @@ export class ShowEngine {
       pointer: this.wand.pointer,
       holdProgress: this.gestures.holdProgress,
       palmsDistance: this.gestures.palms.distance,
-      perf: { ...this.perf },
+      perf: { ...this.perf, paced: this.paced },
       canvas: this.canvas && { w: this.canvas.width, h: this.canvas.height },
     };
   }
