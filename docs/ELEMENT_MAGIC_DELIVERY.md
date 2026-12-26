@@ -696,3 +696,75 @@ How it was made, and what it does not show:
 - **Recordings added:** 34 Pip lines; `nivara-intro` and `nivara-signature` were re-recorded.
 - **Tests:** `tests/snowLeopard.test.ts` covers the default guardian, its bones and its markings.
 - **Note:** taking screenshots of the nature scene at High quality timed out while the app was also open in Chrome on the same GPU. At Medium it worked normally.
+
+## Pass 8 (owner feedback with four reference pictures, 26 Dec 2026)
+
+Each guardian now follows its reference picture, and the old look it replaces is gone.
+The other magics are untouched. The Never-Ending Hat still has its one-eyed phoenix, and
+the Dragon Egg's palettes are unchanged.
+
+- **PYRATHOS:** now has two eyes. The second eye is a mirror of the first on the other side
+  of the head. Each eye shows when its side of the head faces you (both show front-on).
+  This is the `twoEyes` option on `PhoenixGL`/`PhoenixLink`, and only PYRATHOS sets it.
+- **NIVARA** (reference 1, the armoured snow leopard):
+  - The ice scales and brow crest are removed.
+  - It now wears silver armour made in code: a helm with a nose guard, cheek plates and a
+    blue diamond gem; a breastplate with three gems; a gorget; two-layer pauldrons; seven
+    back plates over a blue drape held by two leather straps; and greaves on all four legs.
+  - The armour has engraved filigree, and its glowing runes and gems brighten when it
+    awakens and when it roars.
+  - Frost wisps swirl round it.
+  - The fangs show only while the jaw is open (its roars). New test: `tests/snowLeopard.test.ts`.
+  - The ice throw is unchanged.
+  - Files: `src/world/creatures/leopard/armorTextures.ts` (new) and `SnowLeopard.ts`.
+- **KAELUM** (reference 4):
+  - The coat is charcoal with silver tips instead of storm-blue.
+  - Glowing blue runes sit on its chest, shoulders, forelegs, thighs and hind legs.
+  - Lightning crackles round the runes.
+  - A dark engraved collar with studs, glowing runes and a storm-gem sits at its throat.
+  - The kingdom's arcs over its body fire more often.
+  - Files: `src/world/creatures/wolf/stormMarks.ts` (new), `StormWolf.ts`, `anatomy.ts`,
+    and `StormKingdom.ts` (wolf arcs).
+- **AURELIA** (reference 3):
+  - The coat is pale cream-gold, with a fluffy white ruff and chest and a white muzzle
+    (the nose stays black).
+  - Dark brown eyes replace the emerald ones.
+  - The tail is short, cream with a white underside.
+  - Clear crystals hang from the antlers, replacing the amber seed-lights.
+  - The ivy garland is replaced by a necklace of golden vines with an emerald pendant
+    that glows with her magic.
+  - The body was re-baked.
+- **NERATHYS** (reference 2):
+  - The 'sapphire' palette is now pearlescent white-silver with a thin-film lilac and
+    blue sheen. Only NERATHYS uses it.
+  - Translucent fin frills replace the dorsal spikes and run along its silhouette into a
+    great tail fin with a lower lobe.
+  - There are fans of frill either side of the head and two paddling pectoral fins.
+  - The head is more slender.
+  - The subtitle is now 'The Pearl Sea Dragon'.
+- **Camera quality and lag:**
+  - The person cut-out drawn over the worlds now uses the live camera picture every
+    frame. Before, it used the snapshot that came with each segmentation result, so it
+    only updated at the slower segmentation rate and looked laggy.
+  - The cut-out mask is sharper: 320 px wide instead of 192.
+  - Vanish Trick still uses its own snapshot, unchanged.
+
+Voice lines changed (recorded offline with Kokoro):
+
+- NIVARA: 'Nivara. The snow leopard of the frozen peaks, in her armour of silver and ice.
+  Look at those glowing runes!'
+- NERATHYS: 'Nerathys. The pearl sea dragon. Look at its fins, flowing like silk in the
+  water.'
+
+### Files deleted in pass 8
+
+These are Pip recordings of lines that no longer exist. The generator removes recordings
+that are not in `lines.json`.
+
+- `public/voice/00jcxx5.mp3`: "Nivara. The snow leopard of the frozen peaks. Look at those fangs... and the ice growing on her back!"
+- `public/voice/015nbns.mp3`: "The snow leopard of the frozen peaks."
+- `public/voice/10k5mmt.mp3`: "Look at those fangs..."
+- `public/voice/0ttv08t.mp3`: "and the ice growing on her back!"
+- `public/voice/0co3ogo.mp3`: "Nerathys. The sapphire sea dragon. Sailors used to pray they never met it."
+- `public/voice/00y6sz2.mp3`: "The sapphire sea dragon."
+- `public/voice/1fekwn7.mp3`: "Sailors used to pray they never met it."

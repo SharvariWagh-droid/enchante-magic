@@ -161,13 +161,6 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "00jcxx5",
-  "text": "Nivara. The snow leopard of the frozen peaks. Look at those fangs... and the ice growing on her back!",
-  "tts": "Nivara. The snow leopard of the frozen peaks. Look at those fangs... and the ice growing on her back!",
-  "style": "surprised",
-  "from": "pool"
- },
- {
   "key": "00jgs6a",
   "text": "The menu on the left is full of them.",
   "tts": "The menu on the left is full of them.",
@@ -259,13 +252,6 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "00y6sz2",
-  "text": "The sapphire sea dragon.",
-  "tts": "The sapphire sea dragon.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "00yqkjx",
   "text": "a flash, and the universe opens all around you.",
   "tts": "a flash, and the universe opens all around you.",
@@ -318,13 +304,6 @@
   "key": "014wict",
   "text": "Ignara.",
   "tts": "Ignara.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "015nbns",
-  "text": "The snow leopard of the frozen peaks.",
-  "tts": "The snow leopard of the frozen peaks.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
@@ -432,6 +411,13 @@
   "tts": "I asked for a cupcake. But a llama is even better!",
   "style": "mischief",
   "from": "pool"
+ },
+ {
+  "key": "01oi2e0",
+  "text": "The snow leopard of the frozen peaks, in her armour of silver and ice.",
+  "tts": "The snow leopard of the frozen peaks, in her armour of silver and ice.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "01pd0ii",
@@ -740,6 +726,13 @@
   "tts": "Hold them up...",
   "style": "guide",
   "from": "src/show/tricks/FinaleTrick.ts"
+ },
+ {
+  "key": "039nzsf",
+  "text": "Nivara. The snow leopard of the frozen peaks, in her armour of silver and ice. Look at those glowing runes!",
+  "tts": "Nivara. The snow leopard of the frozen peaks, in her armour of silver and ice. Look at those glowing runes!",
+  "style": "surprised",
+  "from": "pool"
  },
  {
   "key": "03a0a2f",
@@ -3414,13 +3407,6 @@
   "tts": "Just for you.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "0co3ogo",
-  "text": "Nerathys. The sapphire sea dragon. Sailors used to pray they never met it.",
-  "tts": "Nerathys. The sapphire sea dragon. Sailors used to pray they never met it.",
-  "style": "surprised",
-  "from": "pool"
  },
  {
   "key": "0cocbk3",
@@ -7126,6 +7112,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0ql48ss",
+  "text": "Look at its fins, flowing like silk in the water.",
+  "tts": "Look at its fins, flowing like silk in the water.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0qlevao",
   "text": "Completely invisible! Quick, go steal a cookie.",
   "tts": "Completely invisible! Quick, go steal a cookie.",
@@ -7861,13 +7854,6 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "0ttv08t",
-  "text": "and the ice growing on her back!",
-  "tts": "and the ice growing on her back!",
-  "style": "encourage",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "0tufvgq",
   "text": "Aurelia. The deer god of the forest. Her antlers are a living tree.",
   "tts": "Aurelia. The deer god of the forest. Her antlers are a living tree.",
@@ -8132,6 +8118,13 @@
   "tts": "Did you miss me?",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0uvxjbh",
+  "text": "Nerathys. The pearl sea dragon. Look at its fins, flowing like silk in the water.",
+  "tts": "Nerathys. The pearl sea dragon. Look at its fins, flowing like silk in the water.",
+  "style": "surprised",
+  "from": "pool"
  },
  {
   "key": "0uwc30c",
@@ -9709,13 +9702,6 @@
   "from": "src/show/universe/photos.ts"
  },
  {
-  "key": "10k5mmt",
-  "text": "Look at those fangs...",
-  "tts": "Look at those fangs...",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "10kfc88",
   "text": "and curses you.",
   "tts": "and curses you.",
@@ -9931,6 +9917,13 @@
   "tts": "Keep both hands in view, about a hand-width apart, as if cupping something small.",
   "style": "guide",
   "from": "src/show/tricks.ts"
+ },
+ {
+  "key": "11bave7",
+  "text": "Look at those glowing runes!",
+  "tts": "Look at those glowing runes!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "11ce96k",
@@ -11653,6 +11646,13 @@
   "tts": "Chubby Cheeks! I can't stop looking!",
   "style": "mischief",
   "from": "pool"
+ },
+ {
+  "key": "17qbtpc",
+  "text": "The pearl sea dragon.",
+  "tts": "The pearl sea dragon.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "17s971x",
@@ -13928,13 +13928,6 @@
   "tts": "Look at it opening, petal by petal. Like a little heartbeat.",
   "style": "warm",
   "from": "pool"
- },
- {
-  "key": "1fekwn7",
-  "text": "Sailors used to pray they never met it.",
-  "tts": "Sailors used to pray they never met it.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1ferlah",

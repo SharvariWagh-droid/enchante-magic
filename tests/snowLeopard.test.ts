@@ -27,4 +27,36 @@ describe('NIVARA, the snow leopard', () => {
     for (let z = -0.4; z < 0.3; z += 0.01) if (leopardMarks([0.14, 0.62, z]) > 0.5) dark++;
     expect(dark).toBeGreaterThan(3);
   });
+
+  it('wears its armour (with glowing runes and gems), and bares its fangs only when it roars', async () => {
+    // the textures are painted in code: a stand-in canvas is enough to build it here
+    const gradient = { addColorStop() {} };
+    const ctx = () =>
+      new Proxy({} as Record<string | symbol, unknown>, {
+        get: (t, k) => (k in t ? t[k] : k === 'measureText' ? () => ({ width: 0 }) : k === 'getImageData' || k === 'createImageData' ? (...a: number[]) => ({ data: new Uint8ClampedArray(Math.max(4, (a[2] ?? a[0]) * (a[3] ?? a[1]) * 4)) }) : () => gradient),
+        set: (t, k, v) => ((t[k] = v), true),
+      });
+    const g = globalThis as Record<string, unknown>;
+    const had = g.document;
+    g.document = { createElement: () => ({ width: 1, height: 1, style: {}, getContext: () => ctx() }) };
+    try {
+      const { SnowLeopard, leopardControl } = await import('../src/world/creatures/leopard/SnowLeopard');
+      const { qualityFor } = await import('../src/world/Kingdom');
+      const l = new SnowLeopard();
+      await l.build(qualityFor(0));
+      const c = leopardControl();
+      c.reveal = 1;
+      l.update(1 / 30, 1, c);
+      const priv = l as unknown as { fangs: { visible: boolean }[]; glowMats: unknown[] };
+      expect(priv.glowMats.length).toBe(3);
+      expect(priv.fangs.length).toBeGreaterThan(0);
+      expect(priv.fangs.every((f) => !f.visible)).toBe(true);
+      c.roar = 1;
+      l.update(1 / 30, 1.1, c);
+      expect(priv.fangs.every((f) => f.visible)).toBe(true);
+      l.dispose();
+    } finally {
+      g.document = had;
+    }
+  }, 120_000);
 });

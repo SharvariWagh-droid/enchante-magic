@@ -215,7 +215,8 @@ export class PyrathosPhoenix implements GuardianOverlay {
     g.drawImage(glowSprite('#ff6a1a'), this.pos.x - S * 1.5, this.pos.y - S * 1.35, S * 3, S * 2.7);
     g.restore();
     if (this.leaveAt >= 0 && this.lastE - this.leaveAt >= 2.6) return;
-    this.gl ??= new PhoenixLink('fire');
+    // (two eyes: PYRATHOS faces you in its pose; the Hat's phoenix is unchanged)
+    this.gl ??= new PhoenixLink('fire', { twoEyes: true });
     if (this.gl.ready) {
       this.gl.update({ x: this.pos.x, y: this.pos.y, heading: this.heading, size: S, e, t, dt: ctx.dt, alpha: this.alpha, display: this.display });
     }

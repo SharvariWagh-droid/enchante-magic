@@ -731,8 +731,9 @@ diffuseColor.rgb *= 0.8 + 0.25 * eN(vec2(vWp.x * 3. + vWp.z * 2., vWp.y * 0.4));
     a.update(dbg?.e !== undefined ? 1 / 30 : dt, time, c);
 
     // lightning crawling over it: from paw to shoulder, flank to flank (more as it howls)
-    if (live && time > this.nextArc && c.glow > 0.45) {
-      this.nextArc = time + 0.12 + Math.random() * (0.8 - c.glow * 0.55);
+    // (KAELUM: lightning crackles over it all the time, as in its portrait)
+    if (live && time > this.nextArc && c.glow > 0.3) {
+      this.nextArc = time + 0.06 + Math.random() * (0.42 - c.glow * 0.25);
       const b = this.arcs.find((x) => x.k === 0) ?? this.arcs[0];
       const from = a.legPoint(Math.floor(Math.random() * 4), 0.95, new THREE.Vector3());
       const to = a.skinPoint(new THREE.Vector3(), 0.08);

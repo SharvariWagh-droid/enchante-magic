@@ -15,11 +15,11 @@ export class PhoenixLink {
   private gl: PhoenixGL | null = null;
   private disposed = false;
 
-  constructor(palette: PhoenixPalette = 'fire') {
+  constructor(palette: PhoenixPalette = 'fire', opts: { twoEyes?: boolean } = {}) {
     void Promise.all([loadGL(), import('./PhoenixGL')])
       .then(([gl, mod]) => {
         const layer = gl.getGLLayer();
-        if (layer && !this.disposed) this.gl = new mod.PhoenixGL(layer, palette);
+        if (layer && !this.disposed) this.gl = new mod.PhoenixGL(layer, palette, opts);
       })
       .catch((err) => console.warn('[enchanté] 3D phoenix unavailable', err));
   }

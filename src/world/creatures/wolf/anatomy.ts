@@ -192,7 +192,7 @@ export function jawPrims(B: Record<string, number>): Prim[] {
 // ------------------------------------------------------------------ the coat
 
 const STORM: V3 = [0.016, 0.017, 0.022]; // charcoal
-const SLATE: V3 = [0.07, 0.076, 0.094]; // storm grey, a breath of blue
+const SLATE: V3 = [0.075, 0.077, 0.085]; // charcoal grey (silver-tipped by its fur)
 const SILVER: V3 = [0.5, 0.52, 0.57]; // silver-grey
 
 const fract = (x: number) => x - Math.floor(x);

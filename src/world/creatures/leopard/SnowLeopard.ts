@@ -2,12 +2,12 @@
  * NIVARA, the Celestial Ice Guardian, as a snow leopard of the frozen peaks: built in
  * code like the other guardians (an SDF body meshed once and skinned to its skeleton),
  * in thick layered shell fur, smoky white with charcoal rosettes, a white belly, and
- * its long, thick tail ringed in dark. Its magic is ice:
+ * its long, thick tail ringed in dark. It wears ornate silver armour (helm, breastplate,
+ * pauldrons, back plates over a blue drape, greaves) lit by ice-blue runes and gems, and
+ * frost wisps swirl round it. Its magic is ice:
  *
- *   - scales of living ice along its spine and over its shoulders, and a crest of ice
- *     crystals on its brow, lit from within when it awakens;
  *   - pale ice-blue eyes with round pupils and an inner frost light;
- *   - fangs: its jaw opens when it roars, baring four long ivory canines (the kingdom
+ *   - fangs, hidden while its mouth is closed: its jaw opens when it roars, baring four long ivory canines (the kingdom
  *     sends a volley of ice shards out of its roar).
  *
  * It moves like a big cat: a low, smooth, rolling walk, its head carried low and
@@ -20,6 +20,8 @@ import { creatureUniforms, patchCreature } from '../alicorn/shaders';
 import { LivingEyes } from '../guardian/eyes';
 import { furMaterials, furShells } from '../guardian/fur';
 import { buildRig, coarseSkin, restPose, smooth, v3, type Rig } from '../guardian/rig';
+import type { V3 } from '../sdfMesh';
+import { armorTextures } from './armorTextures';
 import type { FoxControl } from '../fox/IceFox';
 import type { StarTrail } from '../fox/starTrail';
 import { FANG_LO, FANG_UP, LEOPARD_COLORS, LEOPARD_EYE, LEOPARD_HI, LEOPARD_LO, leopardBones, leopardFur, leopardMarks, leopardPrims, MOUTH, TAIL_SEG } from './anatomy';
@@ -62,7 +64,11 @@ export class SnowLeopard {
   private u = creatureUniforms();
   private wind = { value: new THREE.Vector3() };
   private eyes: LivingEyes | null = null;
-  private iceMat: THREE.MeshPhysicalMaterial | null = null;
+  /** the armour's runes and gems (they light up when it awakens and roars) */
+  private glowMats: THREE.MeshPhysicalMaterial[] = [];
+  private wisps: THREE.Points | null = null;
+  private wispSeed: Float32Array | null = null;
+  private fangs: THREE.Object3D[] = [];
   private mouthMesh: THREE.Mesh | null = null;
   private disposables: { dispose(): void }[] = [];
   private light = new THREE.PointLight(0x9fd0ff, 0, 6, 1.6);
@@ -126,7 +132,8 @@ export class SnowLeopard {
     const jaw = rig.bones[B.jaw];
     const jawAt = v3(defs[B.jaw].at);
     this.buildMouth(head, headAt, jaw, jawAt);
-    this.buildIce(rig, B, defs);
+    this.buildArmor(rig, B, defs);
+    this.buildWisps();
     this.buildWhiskers(head, headAt);
 
     // ---- eyes: a snow leopard's pale eyes, ice-blue here, with round pupils
@@ -180,16 +187,19 @@ export class SnowLeopard {
       up.position.copy(v3([FANG_UP[0] * sx, FANG_UP[1], FANG_UP[2]]).sub(headAt));
       up.rotation.set(-0.12, 0, sx * 0.05);
       head.add(up);
+      this.fangs.push(up);
       // lower canines: shorter, pointing up, on the jaw
       const lo = new THREE.Mesh(fang, toothMat);
       lo.scale.setScalar(0.7);
       lo.position.copy(v3([FANG_LO[0] * sx, FANG_LO[1] - 0.004, FANG_LO[2] - 0.012]).sub(jawAt));
       lo.rotation.set(Math.PI + 0.15, 0, sx * 0.05);
       jaw.add(lo);
+      this.fangs.push(lo);
       for (let i = 0; i < 2; i++) {
         const t = new THREE.Mesh(small, toothMat);
         t.position.copy(v3([sx * (0.012 - i * 0.006), FANG_UP[1] + 0.002, FANG_UP[2] + 0.004]).sub(headAt));
         head.add(t);
+        this.fangs.push(t);
       }
     }
     // the mouth's dark interior (it shows only when the jaw drops) and the tongue
@@ -205,85 +215,220 @@ export class SnowLeopard {
     this.disposables.push(toothMat, fang, small, inner.geometry, inner.material as THREE.Material, tongue.geometry, tongue.material as THREE.Material);
   }
 
-  /** scales of living ice along its spine and over its shoulders, and a crest on its brow */
-  private buildIce(rig: Rig, B: Record<string, number>, defs: ReturnType<typeof leopardBones>) {
-    const mat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color(0.72, 0.88, 1.0),
-      roughness: 0.06,
-      metalness: 0.05,
+  /**
+   * NIVARA's armour (the reference: an armoured snow leopard): ornate engraved silver
+   * with glowing ice-blue runes and blue gems; a helm with a diamond gem on its brow and
+   * a guard down the bridge of the nose, a breastplate, layered pauldrons, segmented
+   * plates down the back over a blue cloth drape held by leather straps, and greaves on
+   * all four legs. Every piece rides its own bone; the runes and gems light up when it
+   * awakens and when it roars.
+   */
+  private buildArmor(rig: Rig, B: Record<string, number>, defs: ReturnType<typeof leopardBones>) {
+    const tex = armorTextures();
+    this.disposables.push(...tex.all);
+    const silver = (runes: boolean) =>
+      new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(0.95, 0.97, 1.02),
+        map: tex.engrave,
+        bumpMap: tex.engrave,
+        bumpScale: 1.2,
+        metalness: 0.62,
+        roughness: 0.3,
+        roughnessMap: tex.rough,
+        clearcoat: 0.5,
+        clearcoatRoughness: 0.2,
+        emissive: new THREE.Color(0.35, 0.8, 1.6),
+        emissiveMap: runes ? tex.runes : tex.trim,
+        emissiveIntensity: 0.4,
+        envMapIntensity: 2.4,
+        side: THREE.DoubleSide,
+      });
+    const plain = silver(false);
+    const runed = silver(true);
+    const gemMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color(0.04, 0.22, 0.85),
+      roughness: 0.12,
+      metalness: 0,
       clearcoat: 1,
-      clearcoatRoughness: 0.03,
-      iridescence: 0.8,
-      iridescenceIOR: 1.35,
-      emissive: new THREE.Color(0.35, 0.7, 1.4),
-      emissiveIntensity: 0.1,
-      transparent: true,
-      opacity: 0.9,
-      envMapIntensity: 2.4,
+      clearcoatRoughness: 0.05,
+      emissive: new THREE.Color(0.1, 0.45, 1.5),
+      emissiveIntensity: 0.9,
       flatShading: true,
+      envMapIntensity: 0.6,
     });
-    this.iceMat = mat;
-    // one scale: a flat, six-sided plate of ice, pointed toward the tail, overlapping the next
-    const plate = new THREE.CylinderGeometry(1, 1, 0.22, 6, 1);
-    plate.scale(1, 1, 1.5);
-    const byBone = new Map<string, THREE.BufferGeometry[]>();
-    const put = (bone: string, at: [number, number, number], size: number, rx: number, rz = 0) => {
-      const g = plate.clone();
+    const cloth = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color(1, 1, 1),
+      map: tex.cloth,
+      roughness: 0.75,
+      sheen: 1,
+      sheenColor: new THREE.Color(0.4, 0.6, 1),
+      sheenRoughness: 0.4,
+      side: THREE.DoubleSide,
+    });
+    const leather = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.2, 0.1, 0.05), roughness: 0.7, metalness: 0.05 });
+    this.glowMats = [plain, runed, gemMat];
+    this.disposables.push(plain, runed, gemMat, cloth, leather);
+
+    const groups = new Map<string, Map<THREE.Material, THREE.BufferGeometry[]>>();
+    const put = (bone: string, mat: THREE.Material, g: THREE.BufferGeometry, at: V3, rot: [number, number, number, string?] = [0, 0, 0], scale: V3 = [1, 1, 1]) => {
       const m = new THREE.Matrix4().compose(
         v3(at).sub(v3(defs[B[bone]].at)),
-        new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, 0, rz)),
-        new THREE.Vector3(size, size, size),
+        new THREE.Quaternion().setFromEuler(new THREE.Euler(rot[0], rot[1], rot[2], (rot[3] ?? 'XYZ') as THREE.EulerOrder)),
+        v3(scale),
       );
-      g.applyMatrix4(m);
-      (byBone.get(bone) ?? byBone.set(bone, []).get(bone)!).push(g);
+      const x = (g.index ? g.toNonIndexed() : g.clone()).applyMatrix4(m);
+      if (!x.attributes.uv) x.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(x.attributes.position.count * 2), 2));
+      const byMat = groups.get(bone) ?? groups.set(bone, new Map()).get(bone)!;
+      (byMat.get(mat) ?? byMat.set(mat, []).get(mat)!).push(x);
     };
-    // along the spine: a ridge of overlapping scales from the shoulders to the tail root,
-    // with a smaller scale either side of each (the back's top, plus its fur)
-    const back = (z: number) => {
-      if (z > 0.08) return { bone: 'chest', y: 0.6 + 0.19 * Math.sqrt(Math.max(0, 1 - ((z - 0.24) / 0.24) ** 2)) + 0.05 };
-      if (z > -0.3) return { bone: 'spine', y: 0.57 + 0.155 + 0.05 };
-      return { bone: 'root', y: 0.6 + 0.165 * Math.sqrt(Math.max(0, 1 - ((z + 0.44) / 0.19) ** 2)) + 0.05 };
+    /** a piece of a sphere's shell, its cap toward +y (phi round y, theta down from +y) */
+    const cap = (theta0: number, theta1: number, phiC = Math.PI / 2, phiW = Math.PI * 2) => new THREE.SphereGeometry(1, 28, 14, phiC - phiW / 2, phiW, theta0, theta1 - theta0);
+    /** a piece of an open tube round the z axis (angles from straight up, sideways) */
+    const arc = (r: number, len: number, a0: number, a1: number, rTail = r) => {
+      const g = new THREE.CylinderGeometry(r, rTail, len, 28, 1, true, Math.PI + a0, a1 - a0);
+      g.rotateX(Math.PI / 2);
+      return g;
     };
-    for (let i = 0; i < 13; i++) {
-      const z = 0.36 - i * 0.075;
-      const { bone, y } = back(z);
-      const s = 0.036 - Math.abs(i - 5) * 0.0015;
-      put(bone, [0, y, z], s, -0.12);
-      if (i > 0 && i < 12) for (const sx of [1, -1]) put(bone, [sx * 0.055, y - 0.016, z - 0.03], s * 0.75, -0.12, sx * 0.5);
+    const gem = new THREE.OctahedronGeometry(1, 0);
+    const scratch: THREE.BufferGeometry[] = [gem];
+
+    // ---- the helm: a shell over the brow and crown (the ears stand free), a guard down
+    // the bridge of the nose, a cheek plate either side, and the diamond gem on its brow
+    const skull: V3 = [0, 0.765, 0.645];
+    const helm = cap(0, 1.05, Math.PI / 2, 2.1);
+    scratch.push(helm);
+    put('head', runed, helm, skull, [0.32, 0, 0], [0.14, 0.124, 0.136]);
+    const ridge = new THREE.CylinderGeometry(0.006, 0.016, 0.1, 6, 1);
+    ridge.rotateX(Math.PI / 2);
+    scratch.push(ridge);
+    put('head', plain, ridge, [0, 0.81, 0.775], [0.48, 0, 0], [1.4, 0.45, 1]);
+    for (const sx of [1, -1]) {
+      const cheek = cap(0, 0.5, Math.PI / 2, 1.2);
+      scratch.push(cheek);
+      put('head', plain, cheek, [sx * 0.02, 0.765, 0.66], [0.2, 0, -sx * 1.25], [0.13, 0.12, 0.115]);
     }
-    // over each shoulder, a small fan of scales
-    for (const sx of [1, -1])
-      for (const [dy, dz, s] of [
-        [0.0, 0.0, 0.03],
-        [-0.05, 0.035, 0.025],
-        [-0.045, -0.04, 0.024],
-      ] as const)
-        put(sx > 0 ? 'shR' : 'shL', [sx * 0.165, 0.66 + dy, 0.33 + dz], s, -0.2, sx * 1.1);
-    // the brow: a crest of three ice crystals
-    const crest = new THREE.OctahedronGeometry(1, 0);
-    crest.scale(0.3, 1, 0.3);
-    for (const [x, y, z, s, rz] of [
-      [0, 0.855, 0.66, 0.035, 0],
-      [0.026, 0.846, 0.655, 0.022, -0.45],
-      [-0.026, 0.846, 0.655, 0.022, 0.45],
-    ] as const) {
-      const g = crest.clone();
-      g.applyMatrix4(new THREE.Matrix4().compose(v3([x, y, z]).sub(v3(defs[B.head].at)), new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.35, 0, rz)), new THREE.Vector3(s, s, s)));
-      (byBone.get('head') ?? byBone.set('head', []).get('head')!).push(g);
+    put('head', gemMat, gem, [0, 0.856, 0.762], [0.75, 0, 0], [0.017, 0.027, 0.009]);
+    for (const sx of [1, -1]) put('head', gemMat, gem, [sx * 0.042, 0.846, 0.748], [0.75, 0, sx * 0.3], [0.007, 0.011, 0.005]);
+
+    // ---- the breastplate: a broad curved shell over its chest, runes and a great gem
+    const breast = cap(1.2, 2.25, Math.PI / 2, 1.9);
+    scratch.push(breast);
+    put('chest', runed, breast, [0, 0.6, 0.27], [0, 0, 0], [0.19, 0.225, 0.275]);
+    put('chest', gemMat, gem, [0, 0.5, 0.5], [-0.9, 0, 0], [0.024, 0.034, 0.012]);
+    for (const sx of [1, -1]) put('chest', gemMat, gem, [sx * 0.085, 0.47, 0.465], [-0.9, sx * 0.4, 0], [0.012, 0.018, 0.007]);
+    // a gorget round the base of the neck
+    const gorget = arc(0.13, 0.05, -2.2, 2.2, 0.15);
+    scratch.push(gorget);
+    put('neck', plain, gorget, [0, 0.67, 0.42], [-0.6, 0, 0]);
+
+    // ---- pauldrons: three layered plates over each shoulder, a gem on the top one
+    for (const sx of [1, -1]) {
+      const sh = sx > 0 ? 'shR' : 'shL';
+      [0, 1].forEach((k) => {
+        const p = cap(0, 0.9 - k * 0.1, Math.PI / 2, Math.PI * 2);
+        scratch.push(p);
+        const s = 0.095 - k * 0.01;
+        put(sh, k === 0 ? runed : plain, p, [sx * (0.135 + k * 0.01), 0.61 - k * 0.06, 0.31], [0, 0, -sx * (0.75 + k * 0.25)], [s, s * 0.55, s * 1.25]);
+      });
+      put(sh, gemMat, gem, [sx * 0.21, 0.67, 0.31], [0, 0, -sx * 0.8], [0.011, 0.015, 0.011]);
     }
-    for (const [bone, geos] of byBone) {
-      const g = mergeGeometries(geos.map((x) => (x.index ? x.toNonIndexed() : x)));
-      geos.forEach((x) => x.dispose());
-      if (!g) continue;
-      g.computeVertexNormals();
-      const m = new THREE.Mesh(g, mat);
-      m.frustumCulled = false;
-      rig.bones[B[bone]].add(m);
-      this.disposables.push(g);
+
+    // ---- the back: a drape of blue cloth over its back and flanks, held by two leather
+    // straps round its girth, and over it a row of overlapping silver plates
+    const backTop = (z: number) => {
+      if (z > 0.08) return 0.6 + 0.19 * Math.sqrt(Math.max(0, 1 - ((z - 0.24) / 0.24) ** 2));
+      if (z > -0.3) return 0.57 + 0.155;
+      return 0.6 + 0.165 * Math.sqrt(Math.max(0, 1 - ((z + 0.44) / 0.19) ** 2));
+    };
+    const boneAt = (z: number) => (z > 0.08 ? 'chest' : z > -0.3 ? 'spine' : 'root');
+    const drape = arc(0.19, 0.34, -1.6, 1.6, 0.19);
+    scratch.push(drape);
+    put('spine', cloth, drape, [0, 0.55, -0.04], [0, 0, 0], [1, 1.03, 1]);
+    for (const z of [0.12, -0.2]) {
+      const strap = new THREE.TorusGeometry(1, 0.045, 6, 40);
+      scratch.push(strap);
+      put(boneAt(z), leather, strap, [0, z > 0 ? 0.6 : 0.565, z], [0, 0, 0], [0.185, z > 0 ? 0.215 : 0.185, 0.2]);
     }
-    plate.dispose();
-    crest.dispose();
-    this.disposables.push(mat);
+    for (let i = 0; i < 7; i++) {
+      const z = 0.2 - i * 0.085;
+      const r = 0.13;
+      const top = Math.max(backTop(z) + 0.05, z < 0.13 && z > -0.22 ? 0.79 : 0);
+      const plate = arc(r, 0.1, -1.0, 1.0, r * 1.06);
+      scratch.push(plate);
+      put(boneAt(z), i % 2 ? plain : runed, plate, [0, top - r, z], [-0.08, 0, 0]);
+      put(boneAt(z), gemMat, gem, [0, top + 0.006, z + 0.01], [-1.2, 0, 0], [0.008, 0.012, 0.004]);
+    }
+
+    // ---- greaves on all four legs, a gem on each
+    for (const sx of [1, -1]) {
+      const L = sx > 0 ? 'R' : 'L';
+      const fore = new THREE.CylinderGeometry(0.06, 0.05, 0.15, 24, 1, true);
+      scratch.push(fore);
+      put(`el${L}`, runed, fore, [sx * 0.123, 0.2, 0.297], [-0.18, 0, 0]);
+      put(`el${L}`, gemMat, gem, [sx * 0.123, 0.23, 0.355], [-0.3, 0, 0], [0.01, 0.015, 0.006]);
+      const hind = new THREE.CylinderGeometry(0.06, 0.046, 0.15, 24, 1, true);
+      scratch.push(hind);
+      put(`kn${L}`, runed, hind, [sx * 0.135, 0.26, -0.48], [-0.86, 0, 0]);
+      put(`kn${L}`, gemMat, gem, [sx * 0.135, 0.3, -0.435], [-0.86, 0, 0], [0.009, 0.014, 0.006]);
+    }
+
+    for (const [bone, byMat] of groups)
+      for (const [mat, geos] of byMat) {
+        const g = mergeGeometries(geos);
+        geos.forEach((x) => x.dispose());
+        if (!g) continue;
+        g.computeVertexNormals();
+        const m = new THREE.Mesh(g, mat);
+        m.frustumCulled = false;
+        m.castShadow = true;
+        rig.bones[B[bone]].add(m);
+        this.disposables.push(g);
+      }
+    scratch.forEach((g) => g.dispose());
+  }
+
+  /** wisps of frost swirling round it (cyan motes on slow spiralling paths) */
+  private buildWisps() {
+    const n = 140;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3));
+    const seed = new Float32Array(n * 4);
+    for (let i = 0; i < n * 4; i++) seed[i] = Math.random();
+    this.wispSeed = seed;
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const x = c.getContext('2d')!;
+    const grd = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grd.addColorStop(0, 'rgba(255,255,255,1)');
+    grd.addColorStop(0.35, 'rgba(160,230,255,0.5)');
+    grd.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = grd;
+    x.fillRect(0, 0, 64, 64);
+    const tex = new THREE.CanvasTexture(c);
+    const m = new THREE.PointsMaterial({ size: 0.05, map: tex, color: new THREE.Color(0.55, 0.9, 1.4), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true });
+    const p = new THREE.Points(g, m);
+    p.frustumCulled = false;
+    this.wisps = p;
+    this.body.add(p);
+    this.disposables.push(g, m, tex);
+  }
+
+  private updateWisps(t: number, k: number) {
+    const p = this.wisps;
+    const s = this.wispSeed;
+    if (!p || !s) return;
+    (p.material as THREE.PointsMaterial).opacity = 0.75 * k;
+    p.visible = k > 0.01;
+    if (!p.visible) return;
+    const pos = p.geometry.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < pos.count; i++) {
+      const a = s[i * 4] * Math.PI * 2 + t * (0.35 + 0.4 * s[i * 4 + 1]) * (i % 2 ? 1 : -1);
+      const life = (t * (0.12 + 0.1 * s[i * 4 + 2]) + s[i * 4 + 3]) % 1;
+      const z = -0.9 + 1.8 * s[i * 4 + 2];
+      const r = 0.32 + 0.2 * s[i * 4 + 1] + 0.1 * Math.sin(life * Math.PI * 2);
+      pos.setXYZ(i, Math.cos(a) * r, 0.15 + life * 0.95, z + Math.sin(a) * r * 0.6);
+    }
+    pos.needsUpdate = true;
   }
 
   /** long white whiskers either side of the muzzle */
@@ -424,7 +569,11 @@ export class SnowLeopard {
 
     // ---- eyes, ice, light, wind in the fur
     this.eyes?.update(t, Math.max(c.glow, roar), null, (1 - c.reveal) * 0.6 + bow * 0.3 + roar * 0.2);
-    if (this.iceMat) this.iceMat.emissiveIntensity = 0.3 + 2.2 * Math.max(c.glow, roar);
+    const g = Math.max(c.glow, roar);
+    this.glowMats.forEach((m, i) => (m.emissiveIntensity = (i === 2 ? 0.9 : i === 0 ? 0.25 : 0.4) + (i === 2 ? 2.2 : 1.8) * g));
+    this.updateWisps(t, c.reveal * (0.45 + 0.55 * g) * (1 - 0.9 * (c.leaving ?? 0)));
+    // its fangs show only when its jaw opens (the reference: a closed, calm mouth)
+    for (const f of this.fangs) f.visible = roar > 0.04;
     this.light.intensity = 4 * Math.max(c.glow, roar) * c.reveal;
     this.wind.value.set(Math.sin(t * 0.7) * 0.12, 0, -0.3 * wk - 0.05);
     this.object.updateMatrixWorld(true);

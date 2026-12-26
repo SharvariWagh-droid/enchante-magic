@@ -168,7 +168,8 @@ export class ShowEngine {
       visit: (at, seconds) => this.fairy.visit(at, seconds),
     };
   }
-  private readonly personCut = () => (this.video ? this.person.get(this.seg, this.segSource ?? this.video, this.view.videoW, this.view.videoH) : null);
+  // (the cut-out shows the live camera picture inside the latest mask: smooth and sharp)
+  private readonly personCut = () => (this.video ? this.person.get(this.seg, this.video, this.view.videoW, this.view.videoH) : null);
   private handTracker: HandTracker;
   private poseTracker = new PoseTracker();
   readonly gestures: GestureEngine;
@@ -1514,7 +1515,7 @@ export class ShowEngine {
     this.smallAt = nowSm;
     this.smallMe += ((behind ? 1 : 0) - this.smallMe) * (1 - Math.exp(-dtSmall * 3.2));
     if (behind && cameraLive) {
-      const cut = this.person.get(this.seg, this.segSource ?? this.video!, v.videoW, v.videoH);
+      const cut = this.person.get(this.seg, this.video!, v.videoW, v.videoH);
       if (cut) {
         const t = easeInOutCubic(clamp(this.smallMe));
         const fx = this.personCentre(v);

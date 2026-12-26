@@ -8,9 +8,12 @@ import type { SegmentationFrame } from '../vision/VisionEngine';
  *
  * Cheap by design: the mask is box-averaged into a small alpha canvas (at
  * most MASK_W wide) and upscaled with smoothing, which also feathers the edge.
- * The cut-out is rebuilt only when a new mask or frame arrives.
+ * The mask is rebuilt only when a new one arrives; the picture inside it is the live
+ * camera image whenever a <video> is given (redrawn on every new camera frame), so the
+ * person moves smoothly at the camera's own rate and in its full quality, not at the
+ * slower rate of the segmentation model.
  */
-const MASK_W = 192;
+const MASK_W = 320;
 
 export class PersonLayer {
   private out = document.createElement('canvas');
@@ -20,6 +23,7 @@ export class PersonLayer {
   private data: ImageData | null = null;
   private lastSeg: SegmentationFrame | null = null;
   private lastSrc: unknown = null;
+  private lastTime = -1;
   private fade: CanvasGradient | null = null;
   private fadeH = 0;
   /** fraction of the frame that is person, from the last mask (0..1) */
@@ -34,10 +38,12 @@ export class PersonLayer {
    */
   get(seg: SegmentationFrame | null, src: HTMLVideoElement | ImageBitmap, vw: number, vh: number): HTMLCanvasElement | null {
     if (!seg || !vw || !vh) return null;
-    if (seg === this.lastSeg && src === this.lastSrc && this.out.width === vw) return this.out;
+    const time = src instanceof HTMLVideoElement ? src.currentTime : -1;
+    if (seg === this.lastSeg && src === this.lastSrc && time === this.lastTime && this.out.width === vw) return this.out;
+    if (seg !== this.lastSeg) this.buildMask(seg);
     this.lastSeg = seg;
     this.lastSrc = src;
-    this.buildMask(seg);
+    this.lastTime = time;
     if (this.out.width !== vw || this.out.height !== vh) {
       this.out.width = vw;
       this.out.height = vh;
@@ -107,6 +113,7 @@ export class PersonLayer {
   reset() {
     this.lastSeg = null;
     this.lastSrc = null;
+    this.lastTime = -1;
     this.coverage = 0;
     this.centreX = null;
   }

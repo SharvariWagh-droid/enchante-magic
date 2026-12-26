@@ -42,6 +42,8 @@ import { furMaterials, furShells } from '../guardian/fur';
 export type CreatureKind = 'alicorn' | 'reindeer' | 'aurelia' | 'sylvan';
 /** SYLVARA's light: the low sun through the trees */
 const SUN: [number, number, number] = [1.0, 0.74, 0.4];
+/** AURELIA's coat under the low sun: warm, but kept pale (her portrait is cream-gold) */
+const CREAM_SUN: [number, number, number] = [1.0, 0.93, 0.8];
 /** the reindeer's magic light: warm spring gold */
 const SPRING: [number, number, number] = [1.0, 0.86, 0.45];
 
@@ -198,7 +200,7 @@ export class Alicorn {
           envMapIntensity: 0.55,
           sheen: 0.75,
           sheenRoughness: 0.42,
-          sheenColor: new THREE.Color(1.0, 0.74, 0.42),
+          sheenColor: new THREE.Color(1.0, 0.9, 0.66),
         })
       : aur
       ? new THREE.MeshPhysicalMaterial({
@@ -242,7 +244,7 @@ export class Alicorn {
         rim: 0.1,
         grain: true,
         dapples: true,
-        tint: SUN,
+        tint: CREAM_SUN,
       });
     else if (aur)
       patchCreature(coat, this.u, {
@@ -325,13 +327,13 @@ export class Alicorn {
                 seed: 11,
               }
             : {
-                // AURELIA (the forest's deer god): rich emerald irises, gold-green round the
-                // pupil, fine pale-green fibres, deepening to a dark brown ring (a doe's eye)
-                inner: 'rgb(196,214,96)',
-                mid: 'rgb(34,150,78)',
-                outer: 'rgb(30,52,24)',
-                fibre: 'rgba(170,236,150,1)',
-                limbal: 'rgb(4,20,10)',
+                // AURELIA (her portrait): a doe's big dark brown eyes, warm amber round the
+                // pupil, fine golden fibres, a near-black ring
+                inner: 'rgb(150,96,44)',
+                mid: 'rgb(84,48,22)',
+                outer: 'rgb(36,20,10)',
+                fibre: 'rgba(214,160,96,1)',
+                limbal: 'rgb(8,4,2)',
                 sclera: 'rgb(18,16,10)',
                 pupil: { kind: 'round', r: 0.38 },
                 size: 0.54,
@@ -567,13 +569,16 @@ export class Alicorn {
       this.disposables.push(foliage, fm);
       for (const at of tips) this.antlerTips.push({ mesh, at });
       if (aur) this.hangCrystals(mesh, pendants, sx);
-      if (syl) this.hangCrystals(mesh, pendants, sx, true);
+      // (crystals hang from her antlers, as in her portrait)
+      if (syl) this.hangCrystals(mesh, pendants, sx);
       this.disposables.push(geo, mk);
     }
   }
 
   /** crystals on fine golden threads, hanging from AURELIA's antlers */
   private crystalGeo: THREE.BufferGeometry | null = null;
+  /** her necklace's emerald (it glows with the forest's magic) */
+  private emeraldMat: THREE.MeshPhysicalMaterial | null = null;
   private crystalMat: THREE.Material | null = null;
   private threadMat: THREE.Material | null = null;
   private hangCrystals(antler: THREE.Mesh, at: THREE.Vector3[], sx: number, seeds = false) {
@@ -656,7 +661,8 @@ export class Alicorn {
       fur[i] = aur
         ? // AURELIA: a soft long coat, a flowing ruff down the throat and breast
           y < 0.1 ? 0 : y < 0.75 ? 0.005 : z > 0.95 && y > 1.6 ? 0.004 : 0.011 + 0.026 * throat
-        : y < 0.1 ? 0 : y < 0.75 ? 0.004 : z > 0.95 && y > 1.6 ? 0.0035 : 0.008 + 0.012 * throat;
+        : // her fluffy white ruff down the throat and breast
+          y < 0.1 ? 0 : y < 0.75 ? 0.004 : z > 0.95 && y > 1.6 ? 0.0035 : 0.008 + 0.032 * throat;
     }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     geo.setAttribute('aFur', new THREE.BufferAttribute(fur, 1));
@@ -671,8 +677,8 @@ export class Alicorn {
       density: aur ? 480 : 420,
       // AURELIA: ivory fur with cool roots and sun-gold tips, a warm golden rim
       root: aur ? new THREE.Color(0.7, 0.66, 0.66) : new THREE.Color(0.62, 0.55, 0.5),
-      tip: aur ? new THREE.Color(1.1, 1.06, 0.98) : new THREE.Color(1.12, 1.05, 0.92),
-      sheen: aur ? new THREE.Color(1.0, 0.8, 0.45) : new THREE.Color(1.0, 0.7, 0.35),
+      tip: aur ? new THREE.Color(1.1, 1.06, 0.98) : new THREE.Color(1.14, 1.1, 1.02),
+      sheen: aur ? new THREE.Color(1.0, 0.8, 0.45) : new THREE.Color(1.0, 0.86, 0.58),
       droop: aur ? 0.6 : 0.5,
       rim: aur ? new THREE.Color(1.0, 0.82, 0.45) : new THREE.Color(0.7, 0.9, 0.35),
       revealAt: [0, 2.05, 1.2],
@@ -732,67 +738,84 @@ export class Alicorn {
   }
 
   /**
-   * SYLVARA: her large leaf-shaped ears (russet outside, warm cream inside) and a
-   * garland of ivy leaves and small white blossoms round the base of her neck.
+   * SYLVARA build (AURELIA): her large leaf-shaped ears (cream-gold outside, warm
+   * cream inside) and a necklace of golden vines with an emerald at her breast.
    */
   private buildSylvan(head: THREE.Bone, headAt: THREE.Vector3) {
     void head;
     void headAt;
     // (a deer's ears are big: they frame her face, raised and turned toward you)
-    this.buildEars([0.3, 0.12, 0.05], [0.7, 0.5, 0.42], [1.0, 0.6, 0.3], 1.32, 0.62);
+    this.buildEars([0.62, 0.46, 0.28], [0.8, 0.6, 0.52], [1.0, 0.86, 0.6], 1.32, 0.62);
     const neck = this.bones[B.neck1];
     const n0 = v3(JOINT.neck1);
-    const leaf = new THREE.SphereGeometry(1, 8, 5);
-    leaf.scale(0.03, 0.004, 0.048);
-    leaf.translate(0, 0, 0.04);
-    const petal = new THREE.SphereGeometry(1, 7, 4);
-    petal.scale(0.012, 0.003, 0.017);
-    petal.translate(0, 0.003, 0.015);
-    const leafMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.07, 0.2, 0.035), roughness: 0.6, side: THREE.DoubleSide });
-    const leafMat2 = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.14, 0.3, 0.05), roughness: 0.6, side: THREE.DoubleSide });
-    const petalMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(1.0, 0.96, 0.88), emissive: new THREE.Color(0.35, 0.3, 0.2), roughness: 0.5, side: THREE.DoubleSide });
-    for (const m of [leafMat, leafMat2, petalMat]) patchCreature(m, this.u, { key: 'garland', revealOff: n0, instanced: true, inner: 0.05, tint: SUN });
-    this.disposables.push(leaf, petal, leafMat, leafMat2, petalMat);
-    // the ring: an ellipse round the neck where it meets the chest, sloping down to the breast
-    const N = 26;
-    const leaves = new THREE.InstancedMesh(leaf, leafMat, N);
-    const leaves2 = new THREE.InstancedMesh(leaf, leafMat2, N);
-    const petals = new THREE.InstancedMesh(petal, petalMat, 9 * 5);
-    const d = new THREE.Object3D();
-    let pi = 0;
+    // ---- her necklace (the portrait): a vine of living gold round the base of her neck,
+    // a second finer vine twining round it, small gold leaves, and an emerald at her breast
+    // (out beyond the fur of her ruff, so it sits on top of it, not buried in it)
+    const ring = (a: number, out = 0) =>
+      new THREE.Vector3(Math.sin(a) * (0.232 + out), 1.41 - 0.13 * (0.5 + 0.5 * Math.cos(a)), 0.52 + Math.cos(a) * (0.3 + out));
+    const N = 48;
+    const main: THREE.Vector3[] = [];
+    const twine: THREE.Vector3[] = [];
     for (let i = 0; i < N; i++) {
       const a = (i / N) * Math.PI * 2;
-      const c = new THREE.Vector3(Math.sin(a) * 0.205, 1.41 - 0.13 * (0.5 + 0.5 * Math.cos(a)), 0.52 + Math.cos(a) * 0.235);
+      main.push(ring(a).sub(n0));
+      // the finer vine winds round the main one
+      const w = a * 9;
+      twine.push(ring(a, 0.011 * Math.cos(w)).add(new THREE.Vector3(0, 0.011 * Math.sin(w), 0)).sub(n0));
+    }
+    const vineGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(main, true), 160, 0.009, 8, true);
+    const twineGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(twine, true), 240, 0.0042, 6, true);
+    const gold = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(1.0, 0.72, 0.3), metalness: 1, roughness: 0.24, clearcoat: 0.6, clearcoatRoughness: 0.15, emissive: new THREE.Color(0.35, 0.22, 0.05), emissiveIntensity: 0.25, envMapIntensity: 1.8 });
+    patchCreature(gold, this.u, { key: 'necklace', revealOff: n0, inner: 0.05 });
+    const goldI = gold.clone();
+    patchCreature(goldI, this.u, { key: 'necklace-leaf', revealOff: n0, instanced: true, inner: 0.05 });
+    const emerald = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color(0.05, 0.6, 0.22),
+      roughness: 0.06,
+      metalness: 0,
+      clearcoat: 1,
+      clearcoatRoughness: 0.03,
+      emissive: new THREE.Color(0.08, 0.7, 0.25),
+      emissiveIntensity: 0.55,
+      flatShading: true,
+      envMapIntensity: 1.2,
+    });
+    this.emeraldMat = emerald;
+    const leaf = new THREE.SphereGeometry(1, 8, 5);
+    leaf.scale(0.015, 0.0025, 0.028);
+    leaf.translate(0, 0, 0.022);
+    const leaves = new THREE.InstancedMesh(leaf, goldI, 30);
+    const d = new THREE.Object3D();
+    for (let i = 0; i < 30; i++) {
+      const a = (i / 30) * Math.PI * 2 + 0.08;
+      const c = ring(a);
       const out = new THREE.Vector3(Math.sin(a), 0.1, Math.cos(a)).normalize();
-      for (const [im, tw] of [
-        [leaves, 0.5],
-        [leaves2, -0.6],
-      ] as const) {
-        d.position.copy(c).sub(n0);
-        d.lookAt(d.position.clone().add(out.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), tw).add(new THREE.Vector3(0, -0.5, 0))));
-        d.rotateZ(i * 1.3);
-        d.scale.setScalar(0.85 + 0.3 * Math.abs(Math.sin(i * 2.1)));
-        d.updateMatrix();
-        im.setMatrixAt(i, d.matrix);
-      }
-      if (i % 3 === 0 && pi < petals.count) {
-        // a five-petalled blossom
-        for (let j = 0; j < 5; j++) {
-          d.position.copy(c).addScaledVector(out, 0.025).sub(n0);
-          d.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), out);
-          d.rotateY((j / 5) * Math.PI * 2);
-          d.rotateX(-0.3);
-          d.scale.setScalar(1.1);
-          d.updateMatrix();
-          petals.setMatrixAt(pi++, d.matrix);
-        }
-      }
+      d.position.copy(c).sub(n0);
+      d.lookAt(d.position.clone().add(out.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), i % 2 ? 1.1 : -1.1).add(new THREE.Vector3(0, i % 2 ? 0.5 : -0.5, 0))));
+      d.scale.setScalar(0.85 + 0.3 * Math.abs(Math.sin(i * 2.1)));
+      d.updateMatrix();
+      leaves.setMatrixAt(i, d.matrix);
     }
-    petals.count = pi;
-    for (const im of [leaves, leaves2, petals]) {
-      im.frustumCulled = false;
-      neck.add(im);
+    // the emerald, in a gold setting with three small leaves, at the lowest point in front
+    const front = ring(0).sub(n0);
+    const setting = new THREE.TorusGeometry(0.032, 0.005, 8, 24);
+    const settingM = new THREE.Mesh(setting, gold);
+    settingM.position.copy(front).add(new THREE.Vector3(0, -0.045, 0.014));
+    settingM.rotation.set(-0.35, 0, 0);
+    const gemGeo = new THREE.OctahedronGeometry(1, 0);
+    gemGeo.scale(0.024, 0.034, 0.014);
+    const gem = new THREE.Mesh(gemGeo, emerald);
+    gem.position.copy(settingM.position).add(new THREE.Vector3(0, 0, 0.004));
+    gem.rotation.set(-0.35, 0, 0);
+    const bail = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.026, 6), gold);
+    bail.position.copy(front).add(new THREE.Vector3(0, -0.016, 0.007));
+    const vine = new THREE.Mesh(vineGeo, gold);
+    const fine = new THREE.Mesh(twineGeo, gold);
+    for (const o of [vine, fine, leaves, settingM, gem, bail]) {
+      o.frustumCulled = false;
+      neck.add(o);
     }
+    this.disposables.push(vineGeo, twineGeo, gold, goldI, emerald, leaf, setting, gemGeo, bail.geometry);
   }
 
   /** SYLVARA's tail: a full plume of russet hair that warms to cream and gold at its tips */
@@ -806,10 +829,10 @@ export class Alicorn {
       roughness: 0.5,
       sheen: 0.9,
       sheenRoughness: 0.35,
-      sheenColor: new THREE.Color(1.0, 0.66, 0.34),
+      sheenColor: new THREE.Color(1.0, 0.9, 0.7),
       envMapIntensity: 0.5,
     });
-    patchCreature(hairMat, this.u, { key: 'sylvan-tail', hair: true, inner: 0.06, rim: 0.22, tint: SUN });
+    patchCreature(hairMat, this.u, { key: 'sylvan-tail', hair: true, inner: 0.06, rim: 0.22, tint: CREAM_SUN });
     const tailAxis = (p: THREE.Vector3) => new THREE.Vector3(p.x, 0, 0).normalize().add(new THREE.Vector3(0, 0.45, -0.5)).normalize();
     const tail = new THREE.SkinnedMesh(hairGeometry(field, sylvanTailLocks(field, Math.max(0.6, q.density)), tailAxis), hairMat);
     tail.frustumCulled = false;
@@ -902,6 +925,7 @@ export class Alicorn {
     u.uReveal.value = c.reveal;
     u.uEdge.value = 1 - 0.9 * (c.leaving ?? 0);
     u.uGlow.value = c.glow;
+    if (this.emeraldMat) this.emeraldMat.emissiveIntensity = 0.55 + 1.3 * c.glow;
     const exert = Math.max(c.rear, c.fly, this.walkK * 0.4);
     u.uBreath.value = (0.007 + 0.01 * exert) * Math.sin(t * ((Math.PI * 2) / (3.6 - 1.6 * exert)));
     for (let i = 0; i < bn.length; i++) {

@@ -84,6 +84,11 @@ interface Pal {
   eastern?: boolean;
   /** false: a legless sea serpent (no limbs, no claws) */
   legs?: boolean;
+  /** pearlescent scales: a thin-film sheen (lilac, blue, rose) that shifts with the angle */
+  pearl?: boolean;
+  /** translucent fin frills: down the back, a flowing tail fin, fans either side of the
+   *  head and a pair of pectoral fins (instead of dorsal spikes) */
+  fins?: boolean;
 }
 const lin = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
 const PALETTES: Record<DragonPalette, Pal> = {
@@ -166,27 +171,30 @@ const PALETTES: Record<DragonPalette, Pal> = {
     wings: false,
     head: 1.2,
   },
-  // NERATHYS, the water guardian: the Dragon Egg dragon's body as an eastern sea dragon,
-  // solid overlapping scales in deep sapphire and turquoise, a silver-aqua belly, turquoise
-  // light between the scales, silver horns, whiskers and mane, aqua eyes (never see-through)
+  // NERATHYS, the water guardian (its portrait): a pearlescent white-silver eastern sea
+  // dragon, iridescent scales with a lilac and blue sheen, translucent fin frills down its
+  // back, round its head and along a long flowing tail, swept-back pearl horns, a slender
+  // head, aqua eyes (solid, never see-through)
   sapphire: {
-    back: lin(0.008, 0.045, 0.15),
-    side: lin(0.025, 0.2, 0.4),
-    belly: lin(0.5, 0.72, 0.76),
-    crev: lin(0.15, 0.85, 1.05),
-    horn0: lin(0.3, 0.4, 0.5),
-    horn1: lin(0.9, 0.95, 1.0),
-    memTop: lin(0.1, 0.3, 0.45),
-    memLit: lin(0.4, 0.9, 1.2),
-    eye: lin(0.7, 2.4, 2.8),
-    mouth: lin(0.4, 1.2, 1.8),
-    spec: 1.0,
-    heat: 0.26,
+    back: lin(0.5, 0.5, 0.6),
+    side: lin(0.72, 0.72, 0.8),
+    belly: lin(0.86, 0.86, 0.9),
+    crev: lin(0.55, 0.62, 1.1),
+    horn0: lin(0.5, 0.5, 0.58),
+    horn1: lin(0.96, 0.96, 1.0),
+    memTop: lin(0.42, 0.45, 0.75),
+    memLit: lin(0.85, 0.88, 1.25),
+    eye: lin(0.5, 1.6, 2.6),
+    mouth: lin(0.4, 1.0, 1.8),
+    spec: 1.2,
+    heat: 0.16,
     jet: [lin(0.2, 0.55, 0.85), lin(0.85, 0.98, 1.0)],
     wings: false,
-    head: 1.15,
+    head: 1.0,
     eastern: true,
     legs: false,
+    pearl: true,
+    fins: true,
   },
   shadow: {
     back: lin(0.01, 0.005, 0.02),
@@ -377,6 +385,13 @@ void main() {
 #endif
 #endif
   vec3 col = lightUp(base, N, V, vW, uSpec * (1.0 - crev * 0.7), gloss);
+#ifdef PEARL
+  // mother-of-pearl: a thin-film sheen sliding through lilac, blue and rose with the angle
+  float fp = 1.0 - max(0.0, dot(N, V));
+  vec3 irid = 0.5 + 0.5 * cos(6.2831 * (fp * 1.3 + vUv.y * 0.6 + vUv.x * 0.015 + vec3(0.0, 0.33, 0.67)));
+  irid *= vec3(0.92, 0.86, 1.12);
+  col = mix(col, col * (0.6 + 0.8 * irid), 0.5) + irid * pow(fp, 2.0) * 0.35;
+#endif
   // the glow between the scales: embers that breathe, or frost light
   float pulse = 0.55 + 0.45 * vnoise(vec2(vUv.x * 0.7 - uTime * 0.9, vUv.y * 6.0));
   col += uCrev * pow(crev, 3.0) * uHeat * pulse * 0.6;
@@ -391,6 +406,65 @@ void main() {
 #endif
 }
 `;
+
+/** fin frills: thin translucent membrane between fine rays, pearl-sheened, glowing at the edge */
+const FIN_FS = /* glsl */ `
+uniform vec3 uTop;
+uniform vec3 uLit;
+uniform float uRibs;
+varying vec3 vN;
+varying vec3 vV;
+varying vec3 vW;
+varying vec2 vUv;
+varying vec3 vObj;
+${COMMON_GLSL}
+void main() {
+  vec3 N = normalize(vN);
+  vec3 V = normalize(vV);
+  if (dot(N, V) < 0.0) N = -N;
+  float d = abs(fract(vUv.x * uRibs) - 0.5);
+  float rib = 1.0 - smoothstep(0.04, 0.12, d);
+  float fr = pow(1.0 - max(0.0, dot(N, V)), 2.0);
+  vec3 irid = 0.5 + 0.5 * cos(6.2831 * (fr * 1.1 + vUv.x * 1.7 + vUv.y * 0.5 + uTime * 0.05 + vec3(0.0, 0.33, 0.67)));
+  irid *= vec3(0.92, 0.86, 1.12);
+  vec3 base = mix(uTop, uLit, vUv.y);
+  vec3 col = base * (0.55 + 0.6 * irid) + uLit * rib * 0.35 + vec3(0.6, 0.7, 1.0) * fr * 0.45;
+  float edge = smoothstep(0.82, 1.0, vUv.y);
+  col += uLit * edge * 0.5;
+  float a = uAlpha * clamp(0.34 + 0.4 * rib + 0.35 * edge + 0.2 * fr, 0.0, 0.92);
+  gl_FragColor = vec4(toSRGB(col) * a, a);
+}
+`;
+
+/** a ribbon of fin membrane: pairs of (base, tip) points set every frame */
+class FinStrip {
+  readonly geo = new THREE.BufferGeometry();
+  private pos: Float32Array;
+  constructor(readonly n: number) {
+    this.pos = new Float32Array(n * 2 * 3);
+    const uv = new Float32Array(n * 2 * 2);
+    const idx: number[] = [];
+    for (let i = 0; i < n; i++) {
+      uv.set([i / (n - 1), 0, i / (n - 1), 1], i * 4);
+      if (i < n - 1) {
+        const a = i * 2;
+        idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+      }
+    }
+    this.geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
+    this.geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    this.geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 2 * 3), 3));
+    this.geo.setIndex(idx);
+  }
+  set(i: number, base: THREE.Vector3, tip: THREE.Vector3) {
+    this.pos.set([base.x, base.y, base.z, tip.x, tip.y, tip.z], i * 6);
+  }
+  commit() {
+    this.geo.attributes.position.needsUpdate = true;
+    this.geo.computeVertexNormals();
+    this.geo.computeBoundingSphere();
+  }
+}
 
 /** horns, teeth, spikes, claws, bones: smooth, glossy, darker at the root */
 const HORN_FS = /* glsl */ `
@@ -884,6 +958,11 @@ export class DragonGL {
   /** the eastern dragon's whiskers and mane strands (swaying in the water) */
   private whiskers: THREE.Mesh[] = [];
   private mane: THREE.Mesh[] = [];
+  /** fin frills (pal.fins): the dorsal ribbon, the tail's lower lobe, the pectoral fins */
+  private dorsal: FinStrip | null = null;
+  private ventral: FinStrip | null = null;
+  private pectoral: FinStrip[] = [];
+  private headFins: THREE.Mesh[] = [];
 
   constructor(
     private layer: GLLayer,
@@ -898,7 +977,7 @@ export class DragonGL {
         new THREE.ShaderMaterial({
           vertexShader: HIDE_VS,
           fragmentShader: HIDE_FS,
-          defines: { ...(body ? { BODY: '1' } : {}), ...(pal.liquid ? { LIQUID: '1' } : {}) },
+          defines: { ...(body ? { BODY: '1' } : {}), ...(pal.liquid ? { LIQUID: '1' } : {}), ...(pal.pearl ? { PEARL: '1' } : {}) },
           uniforms: { ...common(), uBack: { value: back }, uSide: { value: side }, uBelly: { value: pal.belly }, uCrev: { value: pal.crev }, uSpec: { value: pal.spec }, uHeat: { value: pal.heat ?? (palette === 'fire' ? 0.5 : 0.35) } },
           side: THREE.DoubleSide,
         }),
@@ -1048,6 +1127,7 @@ export class DragonGL {
         }
       }
     }
+    if (pal.fins) this.buildFins();
     this.group.add(this.head);
 
     // ---- breath
@@ -1156,6 +1236,7 @@ export class DragonGL {
       place(this.spikes, SPIKES, at, axis, this.D[i], S * 0.07, S * 0.06, 0.18);
     }
     this.spikes.instanceMatrix.needsUpdate = true;
+    if (this.dorsal) this.updateFins(p, ry, rx);
 
     // ---- head
     const H = this.C[0];
@@ -1291,6 +1372,124 @@ export class DragonGL {
           .addScaledVector(Dn, 0.6 + 0.2 * Math.cos(ph));
         place(this.claws, c++, foot, ax, this.D[i], S * 0.045, S * 0.012);
       }
+    });
+  }
+
+  /** the fin frills' membrane */
+  private finMat(ribs: number) {
+    const pal = this.pal;
+    const m = premulBlend(
+      new THREE.ShaderMaterial({
+        vertexShader: HIDE_VS,
+        fragmentShader: FIN_FS,
+        uniforms: { uAlpha: { value: 1 }, uTime: { value: 0 }, uBreath: { value: 0 }, uMouth: { value: V() }, uMouthCol: { value: V() }, uTop: { value: pal.memTop }, uLit: { value: pal.memLit }, uRibs: { value: ribs } },
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      }),
+    );
+    this.mats.push(m);
+    return m;
+  }
+
+  /**
+   * NERATHYS's fins (its portrait): a ribbon of translucent frill the length of its back
+   * that flares into a great flowing tail fin (with a lower lobe), fans of frill either
+   * side of the head, and a pair of pectoral fins behind the head that paddle as it swims.
+   */
+  private buildFins() {
+    this.spikes.visible = false;
+    const n = BODY_RINGS;
+    const i0 = Math.round(0.04 * (n - 1));
+    const strip = (count: number, ribs: number) => {
+      const f = new FinStrip(count);
+      const m = new THREE.Mesh(f.geo, this.finMat(ribs));
+      m.frustumCulled = false;
+      m.renderOrder = 3;
+      this.group.add(m);
+      return f;
+    };
+    this.dorsal = strip(n - i0, 34);
+    this.ventral = strip(n - i0, 34);
+    this.pectoral = [strip(9, 8), strip(9, 8)];
+    // the head's frills: a large fan behind each cheek, sweeping back, and a smaller one below
+    const fan = (sd: number, root: THREE.Vector3, th0: number, th1: number, len: number, rays: number) => {
+      const K = 24;
+      const f = new FinStrip(K);
+      const o = V();
+      for (let k = 0; k < K; k++) {
+        const u = k / (K - 1);
+        const th = th0 + (th1 - th0) * u;
+        const l = len * (0.72 + 0.28 * Math.abs(Math.sin(u * Math.PI * rays))) * (0.75 + 0.25 * Math.sin(u * Math.PI));
+        f.set(k, o, V(Math.cos(th) * l, Math.sin(th) * l, sd * (0.12 + 0.35 * u) * l));
+      }
+      f.commit();
+      const m = new THREE.Mesh(f.geo, this.finMat(rays));
+      m.position.copy(root);
+      m.frustumCulled = false;
+      m.renderOrder = 3;
+      this.head.add(m);
+      this.headFins.push(m);
+    };
+    for (const sd of [-1, 1]) {
+      fan(sd, V(-0.32, 0.12, 0.3 * sd), Math.PI * 0.45, Math.PI * 1.15, 1.35, 7);
+      fan(sd, V(0.0, -0.12, 0.3 * sd), Math.PI * 0.95, Math.PI * 1.35, 0.8, 5);
+    }
+  }
+
+  private updateFins(p: DragonPose, ry: number[], rx: number[]) {
+    const n = BODY_RINGS;
+    const S = p.S;
+    const i0 = Math.round(0.04 * (n - 1));
+    const b = V();
+    const d = V();
+    const tip = V();
+    const up2 = V();
+    const ss = (e0: number, e1: number, x: number) => {
+      const k = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
+      return k * k * (3 - 2 * k);
+    };
+    for (let i = i0; i < n; i++) {
+      const u = i / (n - 1);
+      const T = this.T[i];
+      // the frill runs along its silhouette (its back is rolled toward you as it swims, so a
+      // fin straight up its spine would be seen edge-on): "up" in the picture's plane
+      const D = up2.set(-T.y * this.facing, T.x * this.facing, 0);
+      if (D.lengthSq() < 1e-6) D.copy(this.D[i]);
+      D.normalize().multiplyScalar(0.85).addScaledVector(this.D[i], 0.3).normalize();
+      const flutter = Math.sin(u * 18 - p.t * 3) * 0.25;
+      // down the back: a scalloped frill, flaring into the great tail fin
+      const h = S * (0.05 * (0.7 + 0.3 * Math.abs(Math.sin(u * Math.PI * 17))) * (1 - 0.3 * u) + 0.2 * ss(0.76, 1, u));
+      b.copy(this.C[i]).addScaledVector(D, ry[i] * 0.75);
+      d.copy(D).multiplyScalar(0.8).addScaledVector(T, -0.6).addScaledVector(this.B[i], flutter).normalize();
+      this.dorsal!.set(i - i0, b, tip.copy(b).addScaledVector(d, h));
+      // the tail fin's lower lobe
+      const hv = S * 0.16 * ss(0.78, 1, u);
+      b.copy(this.C[i]).addScaledVector(D, -ry[i] * 0.75);
+      d.copy(D).multiplyScalar(-0.8).addScaledVector(T, -0.6).addScaledVector(this.B[i], flutter).normalize();
+      this.ventral!.set(i - i0, b, tip.copy(b).addScaledVector(d, hv));
+    }
+    this.dorsal!.commit();
+    this.ventral!.commit();
+    // pectoral fins behind the head, paddling in turn
+    const pi = Math.round(0.17 * (n - 1));
+    this.pectoral.forEach((f, k) => {
+      const sd = k ? 1 : -1;
+      const O = this.B[pi].clone().multiplyScalar(sd);
+      const T = this.T[pi];
+      const D = this.D[pi];
+      const anchor = this.C[pi].clone().addScaledVector(O, rx[pi] * 0.85).addScaledVector(D, -ry[pi] * 0.3);
+      const flap = Math.sin(p.t * 2.2 + (sd > 0 ? 0 : 1.6)) * 0.35;
+      for (let j = 0; j < f.n; j++) {
+        const q = j / (f.n - 1);
+        d.copy(O).multiplyScalar(0.75).addScaledVector(T, -(0.35 + 0.7 * q)).addScaledVector(D, -(0.15 + 0.35 * q) + flap).normalize();
+        const l = S * 0.12 * (0.7 + 0.3 * Math.sin(q * Math.PI)) * (0.8 + 0.2 * Math.abs(Math.sin(q * Math.PI * 4)));
+        f.set(j, anchor, tip.copy(anchor).addScaledVector(d, l));
+      }
+      f.commit();
+    });
+    // the head's frills drift
+    this.headFins.forEach((m, k) => {
+      m.rotation.set(Math.sin(p.t * 1.4 + k) * 0.08, Math.sin(p.t * 1.1 + k * 0.7) * 0.12, Math.sin(p.t * 1.7 + k * 1.3) * 0.06);
     });
   }
 

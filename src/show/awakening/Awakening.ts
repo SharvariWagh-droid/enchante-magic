@@ -94,12 +94,12 @@ export class Awakening {
               : { title: 'PYRATHOS', subtitle: 'The Eternal Fire Dragon · awakened', color: '#ffb35a', emergeS: 2.6, holdS: GUARDIAN_HOLD_S },
           ),
     ice: new Guardian3DScene(new IceScene(), { title: 'NIVARA', subtitle: iceGuardian() === 'leopard' ? 'The Snow Leopard of the Frozen Peaks · awakened' : 'The Celestial Fox · awakened', color: '#c9c2ff', emergeS: 2.2, holdS: GUARDIAN_HOLD_S }),
-    // NERATHYS in the sunken temple: the Dragon Egg's dragon as a sapphire sea dragon (?seaserpent:
+    // NERATHYS in the sunken temple: the Dragon Egg's dragon as a pearl sea dragon with fin frills (?seaserpent:
     // the sculpted eastern sea dragon); the painted deep is the fallback without WebGL
     water: new Guardian3DScene(
       new WaterScene(),
       waterGuardian() === 'egg'
-        ? { title: 'NERATHYS', subtitle: 'The Sapphire Sea Dragon · awakened', color: '#7fe0ff', emergeS: NERATHYS_EMERGE_S, holdS: GUARDIAN_HOLD_S, overlay: new NerathysDragon() }
+        ? { title: 'NERATHYS', subtitle: 'The Pearl Sea Dragon · awakened', color: '#d8dcff', emergeS: NERATHYS_EMERGE_S, holdS: GUARDIAN_HOLD_S, overlay: new NerathysDragon() }
         : { title: 'NERATHYS', subtitle: 'The Storm-Tide Dragon · awakened', color: '#7fe0ff', emergeS: 2.4, holdS: GUARDIAN_HOLD_S },
     ),
     nature: new NatureScene(),

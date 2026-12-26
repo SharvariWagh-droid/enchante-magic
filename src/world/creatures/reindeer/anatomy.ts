@@ -284,6 +284,9 @@ export function sylvaraPrims(): Prim[] {
     rc([0, 1.72, 0.92], [0, 2.0, 1.05], 0.068, 0.056, 'neck2', 0.08, { soft: 0.1 }),
     rc([0, 1.58, 0.54], [0, 1.82, 0.76], 0.085, 0.07, 'neck1', 0.09, { soft: 0.1 }),
     rc([0, 1.82, 0.76], [0, 2.06, 0.99], 0.07, 0.054, 'neck2', 0.08, { soft: 0.1 }),
+    // the fluffy white ruff down the front of her neck, and her white chest (the portrait)
+    el([0, 1.52, 0.84], [0.11, 0.2, 0.09], [0, 0.6, 0.8], 'neck1', 0.06, { mat: 4, soft: 0.12 }),
+    el([0, 1.15, 0.63], [0.13, 0.2, 0.08], [0, 0.2, 1], 'chest', 0.06, { mat: 4, soft: 0.12 }),
     // her pale throat patch (colour only)
     el([0, 1.95, 1.07], [0.055, 0.07, 0.04], [0, 0.6, 0.8], 'neck2', 0.04, { mat: 4, soft: 0.08 }),
 
@@ -291,9 +294,9 @@ export function sylvaraPrims(): Prim[] {
     el(hp(0.06, 0.0), [0.104, 0.078, 0.112], H, 'head', 0.05, { soft: 0.08 }),
     el(hp(0.15, -0.055), [0.08, 0.07, 0.096], H, 'head', 0.06, { soft: 0.08 }),
     el(hp(0.27 * m, -0.018), [0.05, 0.058, 0.138], H, 'head', 0.06, { soft: 0.07 }),
-    el(hp(0.39 * m, -0.026), [0.043, 0.05, 0.062], H, 'head', 0.05, { mat: 2, soft: 0.06 }),
+    el(hp(0.39 * m, -0.026), [0.043, 0.05, 0.062], H, 'head', 0.05, { mat: 4, soft: 0.06 }),
     el(hp(0.43 * m, -0.014), [0.036, 0.03, 0.027], H, 'head', 0.03, { mat: 2, soft: 0.05 }),
-    el(hp(0.38 * m, -0.088), [0.036, 0.022, 0.044], H, 'head', 0.03, { mat: 2, soft: 0.05 }),
+    el(hp(0.38 * m, -0.088), [0.036, 0.022, 0.044], H, 'head', 0.03, { mat: 4, soft: 0.05 }),
     rc(hp(0.11, -0.13), hp(0.36 * m, -0.07), 0.03, 0.02, 'head', 0.05, { soft: 0.06 }),
     // a pale band behind the nose (colour only)
     el(hp(0.33 * m, -0.07), [0.05, 0.03, 0.03], H, 'head', 0.03, { mat: 4, soft: 0.05 }),
@@ -331,18 +334,18 @@ export const R_COLORS: V3[] = [
 ];
 
 /**
- * SYLVARA's colours per material channel (linear): a red-deer's summer coat,
- * warm russet-chestnut, with a cream belly, throat and rump, darker legs, a
- * black nose and hooves, and warm pinkish-cream inside the ears.
+ * AURELIA's (SYLVARA build) colours per material channel (linear): a pale
+ * cream-gold coat, white ruff, chest, muzzle, belly and rump, slightly deeper
+ * legs, a black nose and hooves, and warm pinkish-cream inside the ears.
  */
 export const S_COLORS: V3[] = [
-  [0.17, 0.088, 0.032], // AURELIA: warm golden-brown coat
+  [0.6, 0.43, 0.24], // AURELIA: pale cream-gold coat (her portrait)
   [0.035, 0.028, 0.024], // dark hooves
   [0.035, 0.026, 0.022], // black nose
-  [0.6, 0.42, 0.36], // warm inner ear
-  [0.78, 0.68, 0.52], // cream throat, rump, tail
-  [0.07, 0.04, 0.02], // legs: deep brown (never orange)
-  [0.62, 0.48, 0.32], // cream-fawn belly
+  [0.7, 0.5, 0.44], // warm inner ear
+  [0.93, 0.91, 0.87], // white ruff, chest, muzzle, rump, tail
+  [0.46, 0.32, 0.17], // legs: a shade deeper gold
+  [0.88, 0.84, 0.76], // white belly
 ];
 
 /** AURELIA's colours per material channel (linear): ivory fur, golden hooves, a dark nose, rosy ears */

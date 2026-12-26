@@ -528,9 +528,15 @@ export class PhoenixGL {
   private tipLocal: THREE.Vector3[] = [];
   private tmp = V();
 
+  /** the second eye (on the far side of the head), when the bird has two (PYRATHOS) */
+  private eyes2: THREE.Mesh[] = [];
+
   constructor(
     private layer: GLLayer,
     readonly palette: PhoenixPalette = 'fire',
+    /** twoEyes: an eye on both sides of the head, each shown when its side faces us
+     *  (the Never-Ending Hat's phoenix keeps its one, as it always had) */
+    opts: { twoEyes?: boolean } = {},
   ) {
     const defines: Record<string, string> = palette === 'storm' ? { STORM: '1' } : palette === 'inferno' ? { INFERNO: '1' } : {};
     const geo = new THREE.PlaneGeometry(1, 1, 1, 6);
@@ -618,6 +624,18 @@ export class PhoenixGL {
     this.pupil.position.set(0.572, 0.19, 0.075);
     this.pupil.renderOrder = 6;
     this.root.add(this.pupil);
+    if (opts.twoEyes) {
+      // the same eye mirrored onto the other side of the head
+      for (const o of [this.eyeRing, this.eye, this.pupil]) {
+        const m = new THREE.Mesh(o.geometry, (o.material as THREE.Material).clone());
+        m.position.copy(o.position).setZ(-o.position.z);
+        m.rotation.copy(o.rotation);
+        m.scale.copy(o.scale);
+        m.renderOrder = o.renderOrder;
+        this.root.add(m);
+        this.eyes2.push(m);
+      }
+    }
     this.root.rotation.order = 'YZX';
 
     for (let i = 0; i < TAILS; i++) {
@@ -789,6 +807,15 @@ export class PhoenixGL {
       m.uniforms.uAlpha.value = alpha;
     }
     for (const o of [this.eyeRing, this.eye, this.pupil]) (o.material as THREE.MeshBasicMaterial).opacity = alpha;
+    if (this.eyes2.length) {
+      // each eye shows unless its side of the head is turned away from us (facing us in
+      // the display pose both are seen; in profile only the near one)
+      const side = this.tmp.set(0, 0, 1).transformDirection(this.root.matrixWorld).z;
+      const near = THREE.MathUtils.smoothstep(side, -0.45, -0.15);
+      const far = THREE.MathUtils.smoothstep(-side, -0.45, -0.15);
+      for (const o of [this.eyeRing, this.eye, this.pupil]) (o.material as THREE.MeshBasicMaterial).opacity = alpha * near;
+      for (const o of this.eyes2) (o.material as THREE.MeshBasicMaterial).opacity = alpha * far;
+    }
 
     // ---- the tail follows the bird's real path through the air
     const tailRoot = this.root.localToWorld(V(-0.4, 0.0, 0));
@@ -962,6 +989,7 @@ export class PhoenixGL {
       o.geometry.dispose();
       (o.material as THREE.Material).dispose();
     }
+    for (const o of this.eyes2) (o.material as THREE.Material).dispose();
     for (const r of this.tails) r.dispose();
     this.embers.dispose();
     this.glow.geometry.dispose();

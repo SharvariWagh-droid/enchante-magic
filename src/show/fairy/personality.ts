@@ -110,7 +110,7 @@ const ELARIA_LINES: Partial<Record<AwakenBeat, string>> = {
 
 /** the Ice kingdom's lines when NIVARA is the snow leopard (the default; ?icefox: the fox) */
 const NIVARA_LEOPARD_LINES: Partial<Record<AwakenBeat, string>> = {
-  emerge: 'Nivara. The snow leopard of the frozen peaks. Look at those fangs… and the ice growing on her back!',
+  emerge: 'Nivara. The snow leopard of the frozen peaks, in her armour of silver and ice. Look at those glowing runes!',
   after: 'She let you come close. Snow leopards are the ghosts of the mountains. Almost nobody ever sees one.',
 };
 
@@ -130,7 +130,7 @@ const AWAKEN_LINES: Record<AwakenElement, Partial<Record<AwakenBeat, string>>> =
   },
   water: {
     surge: 'Listen… that is a storm, and it is coming from inside the sea.',
-    emerge: 'Nerathys. The sapphire sea dragon. Sailors used to pray they never met it.',
+    emerge: 'Nerathys. The pearl sea dragon. Look at its fins, flowing like silk in the water.',
     after: 'It circled you like you were its own. That is how dragons say: I see you.',
   },
   nature: {

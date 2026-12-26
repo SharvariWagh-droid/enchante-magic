@@ -253,11 +253,12 @@ export function sylvanTailLocks(field: BodyField, density: number): Lock[] {
   const n = Math.round(360 * density);
   // a real deer's tail: short and bushy, carried a little down over the rump, her coat's
   // russet-brown on top and cream-white underneath (not a long horse's plume)
-  const rootA = new THREE.Color(0.24, 0.1, 0.035);
-  const rootB = new THREE.Color(0.19, 0.075, 0.025);
-  const tipA = new THREE.Color(0.42, 0.2, 0.07);
-  const tipB = new THREE.Color(0.52, 0.27, 0.1);
-  const white = new THREE.Color(0.86, 0.8, 0.7);
+  // (AURELIA's portrait: a cream-gold coat over a white rump and a short white-tipped tail)
+  const rootA = new THREE.Color(0.56, 0.41, 0.23);
+  const rootB = new THREE.Color(0.48, 0.34, 0.18);
+  const tipA = new THREE.Color(0.82, 0.72, 0.55);
+  const tipB = new THREE.Color(0.93, 0.89, 0.82);
+  const white = new THREE.Color(0.95, 0.93, 0.9);
   for (let i = 0; i < n; i++) {
     const along = r() * 0.45;
     const a = chain[0].clone().lerp(chain[1], along);
@@ -266,7 +267,7 @@ export function sylvanTailLocks(field: BodyField, density: number): Lock[] {
     const root = a.add(new THREE.Vector3(Math.cos(ang) * rad, Math.sin(ang) * rad * 0.7, 0));
     const under = Math.sin(ang) < -0.3;
     const dir = new THREE.Vector3(Math.cos(ang) * 0.38, -0.25 + r() * 0.3, -1);
-    const len = 0.3 + r() * 0.12;
+    const len = 0.25 + r() * 0.1;
     const pts = grow(field, root, dir, len, 0.012, 0.5, r, 0.05);
     const spread = new THREE.Vector3(Math.cos(ang), 0.05, Math.sin(ang) * 0.6).multiplyScalar(0.015 + r() * 0.025);
     pts.forEach((p, k) => p.addScaledVector(spread, (k / SEG) ** 1.3));

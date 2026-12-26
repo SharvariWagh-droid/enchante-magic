@@ -24,6 +24,7 @@ import { BodyField, meshBody } from '../sdfMesh';
 import { JAW_HI, JAW_LO, jawPrims, LEGS, NOSE, TAIL_N, tailPoint, WOLF_COLORS, WOLF_HI, WOLF_LO, wolfBones, wolfFur, wolfPrims } from './anatomy';
 import { bodyGeometry, earGeometry, eyeMesh, fangGeometry, paintCoat } from './parts';
 import { patchWolfCoat, patchWolfFur, wolfUniforms } from './shaders';
+import { StormMarks } from './stormMarks';
 import { tuftGeometry, wolfTufts } from './tufts';
 
 export interface WolfControl {
@@ -75,6 +76,7 @@ export class StormWolf {
   private wind = { value: new THREE.Vector3() };
   private eyeU: ReturnType<typeof eyeMesh>['u'] | null = null;
   private disposables: { dispose(): void }[] = [];
+  private marks = new StormMarks();
   private light = new THREE.PointLight(0xa8c4ff, 0, 7, 1.6);
   private legs: LegSolve[] = [];
   private look = new THREE.Vector2();
@@ -104,10 +106,10 @@ export class StormWolf {
       roughness: 0.72,
       sheen: 1,
       sheenRoughness: 0.42,
-      sheenColor: new THREE.Color(0.3, 0.34, 0.46),
+      sheenColor: new THREE.Color(0.46, 0.48, 0.54),
       envMapIntensity: 0.8,
     });
-    patchCreature(coat, this.u, { key: 'keravyn-coat', ao: true, breath: true, grain: true, rim: 0.07, inner: 0.03, tint: [0.72, 0.8, 1.02], revealAt: REVEAL_AT, revealSpan: REVEAL_SPAN });
+    patchCreature(coat, this.u, { key: 'keravyn-coat', ao: true, breath: true, grain: true, rim: 0.07, inner: 0.03, tint: [0.84, 0.86, 0.93], revealAt: REVEAL_AT, revealSpan: REVEAL_SPAN });
     patchWolfCoat(coat, this.wu, 'keravyn-coat-v');
     // the body's resolution and its fur follow the quality tier
     const cell = q.tier >= 2 ? 0.0105 : q.tier === 1 ? 0.0128 : 0.0165;
@@ -139,9 +141,9 @@ export class StormWolf {
       key: 'keravyn',
       shells,
       density: q.tier >= 1 ? 150 : 120,
-      root: new THREE.Color(0.44, 0.47, 0.58),
-      tip: new THREE.Color(1.06, 1.08, 1.14),
-      sheen: new THREE.Color(0.32, 0.38, 0.55),
+      root: new THREE.Color(0.36, 0.37, 0.41),
+      tip: new THREE.Color(1.22, 1.24, 1.28),
+      sheen: new THREE.Color(0.5, 0.53, 0.6),
       droop: 0.5,
       rim: new THREE.Color(0.08, 0.18, 0.46),
       revealAt: REVEAL_AT,
@@ -156,7 +158,7 @@ export class StormWolf {
     // (a strand texture breaks every lock into hairs)
     const tuftTex = hairTexture();
     const tuftMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: tuftTex, alphaTest: 0.4, roughness: 0.78, side: THREE.DoubleSide });
-    patchCreature(tuftMat, this.u, { key: 'keravyn-tuft', rim: 0.06, tint: [0.72, 0.8, 1.02], revealAt: REVEAL_AT, revealSpan: REVEAL_SPAN });
+    patchCreature(tuftMat, this.u, { key: 'keravyn-tuft', rim: 0.06, tint: [0.84, 0.86, 0.93], revealAt: REVEAL_AT, revealSpan: REVEAL_SPAN });
     patchWolfCoat(tuftMat, this.wu, 'keravyn-tuft-v', { veins: false, tipGlow: true });
     const tuftGeo = tuftGeometry(rig.field, wolfTufts((k) => tailPoint(k * TAIL_N)), q.tier >= 2 ? 1 : q.tier === 1 ? 0.75 : 0.45);
     const tufts = new THREE.SkinnedMesh(tuftGeo, tuftMat);
@@ -195,6 +197,9 @@ export class StormWolf {
     this.disposables.push(eyes.mesh.geometry, eyes.mesh.material as THREE.Material);
 
     this.legs = LEGS.map((L) => this.legSolve(defs, B, L.joints, L.front));
+    // its storm marks: glowing runes, lightning crackling over them, the dark collar
+    this.marks.build(rig, defs, B, wolfFur);
+    this.disposables.push(this.marks);
     // above its shoulders: it rims the dark coat and lights the rock round it (in front of
     // the chest it burned a hot spot into the silver fur)
     this.light.position.set(0, 1.55, 0.2);
@@ -387,6 +392,7 @@ export class StormWolf {
     // (kept low: lit from inside it should glow, not glare white)
     this.light.intensity = (0.5 + 1.5 * c.glow + 5 * c.surge) * c.reveal * (0.85 + 0.15 * Math.sin(t * 23) * Math.sin(t * 7.3));
     this.wind.value.set(0.25 + Math.sin(t * 1.1) * 0.2, 0, -0.2 + Math.sin(t * 0.7) * 0.1);
+    this.marks.update(t, c.glow, c.surge, c.reveal);
     this.object.updateMatrixWorld(true);
     for (let i = 0; i < 4; i++) bn[this.legs[i].bones[3]].getWorldPosition(this.paws[i]);
   }
