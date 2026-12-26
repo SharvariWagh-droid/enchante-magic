@@ -175,7 +175,7 @@ export class LivingEyes {
       map: tex,
       emissiveMap: tex,
       emissive: o.glow.clone(),
-      emissiveIntensity: 0.15 * o.glowK,
+      emissiveIntensity: 0.4 * o.glowK,
       roughness: 0.35,
       clearcoat: 1,
       clearcoatRoughness: 0.03,
@@ -259,7 +259,8 @@ export class LivingEyes {
         e.ball.rotation.x = THREE.MathUtils.clamp(-look.y, -0.25, 0.25);
       }
     }
-    this.irisMat.emissiveIntensity = this.o.glowK * (0.12 + 0.88 * glow);
+    // (a living inner light even at rest: a guardian's eyes always hold some magic)
+    this.irisMat.emissiveIntensity = this.o.glowK * (0.4 + 0.6 * glow);
   }
 
   dispose() {

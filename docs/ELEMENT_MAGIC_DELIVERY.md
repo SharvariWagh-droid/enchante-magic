@@ -149,6 +149,26 @@ What remains: the GPU still compiles each world's shaders (about 9 s for the for
 a world loads (a large texture going up to the GPU, or the driver finishing a shader).
 None of them falls on the world's first frame.
 
+## Pass 4: leaner, more magical guardians with voices of their own
+
+- **No more fat look.** Most of the bulk was fur, not body: KERAVYN's and NIVARA's coats
+  were 3–9 cm of fur shells over the whole body. The coats are now about half as long
+  (still full at the ruff and tails), and the torsos are narrower: a lean wolf, a slender
+  vixen, a red deer's narrow barrel and fine legs, and a sleeker serpent body for both
+  dragons (about 15 % less girth).
+- **Eyes that hold magic.** Every guardian's eyes now glow softly even at rest (they rise
+  further with its magic); the painted iris masks the light, so the pupil stays dark.
+  SYLVARA's amber eyes were barely lit before.
+- **A stronger magic rim of light** along KERAVYN's and NIVARA's coats.
+- **Voices.** The guardians' big moments used to cue only Pip's lines; the animals were
+  silent. Now PYRATHOS roars (two growling throats, a rumble, a fiery breath),
+  NERATHYS sings a deep whale-song, KERAVYN snarls as it appears and howls a deep double
+  howl, NIVARA gives a ringing celestial fox cry, and SYLVARA a stag's bellow under the
+  forest horn (all synthesised in the browser, no files, never two at once).
+- **PYRATHOS stays in frame**: the camera aims near his head and can look up further.
+- **Performance**: shorter coats need fewer fur layers, each one a full extra draw of
+  the body: KERAVYN 7 → 6 (High) and 5 → 4 (Medium), NIVARA 8 → 6 and 6 → 5.
+
 ## Pass 2: the guardians perform
 
 After its awakening each guardian runs a performance of about 30 seconds and repeats

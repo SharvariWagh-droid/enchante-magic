@@ -20,10 +20,10 @@ export const spineZ = (i: number) => -0.32 - i * 0.3;
 export function spineR(k: number) {
   if (k < 0.2) {
     const t = k / 0.2;
-    return 0.135 + 0.055 * t * t * (3 - 2 * t);
+    return 0.12 + 0.042 * t * t * (3 - 2 * t);
   }
-  if (k < 0.36) return 0.19;
-  return 0.19 * (1 - (k - 0.36) / 0.64) ** 1.15 + 0.022;
+  if (k < 0.36) return 0.162;
+  return 0.162 * (1 - (k - 0.36) / 0.64) ** 1.15 + 0.02;
 }
 /** the spine bone that carries the root (rests on the ground) */
 export const ROOT_I = 9;

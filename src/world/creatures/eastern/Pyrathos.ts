@@ -224,7 +224,7 @@ export class Pyrathos {
               seed: 51,
             },
         glow: sea ? new THREE.Color(0.4, 1.6, 2.6) : new THREE.Color(3, 1.1, 0.15),
-        glowK: sea ? 1.4 : 2,
+        glowK: sea ? 1.8 : 2.4,
         shape: [1.35, 0.8],
         lid: sea ? new THREE.Color(0.25, 0.3, 0.35) : new THREE.Color(0.12, 0.02, 0.015),
         open: 0.85,

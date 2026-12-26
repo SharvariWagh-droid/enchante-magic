@@ -45,6 +45,9 @@ export type Sfx =
   | 'cosmos'
   | 'applause'
   | 'howl'
+  | 'snarl'
+  | 'vixen'
+  | 'stag'
   | 'crack'
   | 'hatch'
   | 'baby'
@@ -551,9 +554,36 @@ export class SoundEngine {
       case 'howl':
         // a wolf's howl: a long rising, then falling "oo-ooo", with a slow waver,
         // a quieter second voice a fifth up, and a wind gust under it
-        this.call(t, 2.6, [300, 340, 520, 560, 540, 470, 360], [[700, 4], [1100, 6]], 0.22 * v, 'sawtooth', [5.5, 9]);
-        this.call(t + 0.25, 2.3, [450, 510, 780, 830, 790, 690, 540], [[900, 5], [1500, 7]], 0.07 * v, 'triangle', [6, 12]);
-        this.noiseSweep(t, 2.8, 400, 1400, 0.05 * v, 0.8);
+        this.call(t, 3.0, [240, 290, 470, 520, 505, 440, 310], [[650, 4], [1050, 6]], 0.24 * v, 'sawtooth', [5, 8]);
+        this.call(t + 0.06, 2.9, [246, 297, 482, 533, 517, 451, 318], [[800, 5]], 0.1 * v, 'sawtooth', [5.5, 10]);
+        this.call(t + 0.3, 2.6, [360, 435, 705, 780, 757, 660, 465], [[900, 5], [1500, 7]], 0.07 * v, 'triangle', [6, 12]);
+        this.tone(60, t, 2.8, 0.08 * v, 'sine', 48);
+        this.noiseSweep(t, 3.2, 300, 1400, 0.07 * v, 0.7);
+        break;
+      case 'snarl':
+        // a deep, rolling growl that bares its teeth
+        this.call(t, 1.2, [105, 140, 118, 90], [[600, 3], [1500, 4]], 0.3 * v, 'sawtooth', [0, 0], [36, 0.6]);
+        this.tone(55, t, 1.1, 0.12 * v, 'sine', 44);
+        this.noiseSweep(t + 0.05, 1.1, 1500, 500, 0.08 * v, 0.9);
+        break;
+      case 'vixen':
+        // a celestial fox's cry: a bright, eerie call that rings like ice, twice, the
+        // second softer, over a breath of polar wind and falling crystal bells
+        this.call(t, 1.1, [640, 1180, 1020, 820], [[1400, 4], [2800, 6]], 0.12 * v, 'sawtooth', [7, 22]);
+        this.call(t + 1.0, 0.9, [700, 1240, 980], [[1500, 4], [3000, 6]], 0.07 * v, 'sawtooth', [8, 26]);
+        this.tone(1280, t + 0.05, 1.6, 0.025 * v, 'sine', 1920);
+        this.noiseSweep(t, 2.4, 2200, 700, 0.05 * v, 0.7);
+        this.arpeggio(t + 0.3, [2637, 2349.3, 3136, 2793.8, 3520], 0.16, 0.03 * v, 1.6);
+        break;
+      case 'stag':
+        // a red stag's roar, deep and guttural, ringing through the forest, then the
+        // ancient horn and wind chimes of the guardian's magic
+        this.call(t, 1.9, [105, 175, 160, 92], [[420, 3], [1100, 4]], 0.32 * v, 'sawtooth', [3, 4], [22, 0.38]);
+        this.call(t + 0.05, 1.8, [110, 184, 168, 97], [[700, 4]], 0.14 * v, 'sawtooth', [4, 5], [25, 0.3]);
+        this.tone(52, t, 1.8, 0.12 * v, 'sine', 46);
+        this.tone(147, t + 1.2, 2, 0.06 * v, 'triangle');
+        this.tone(196, t + 1.35, 1.8, 0.04 * v, 'sine');
+        this.arpeggio(t + 1.4, [1175, 1568, 1319, 1760, 2093], 0.13, 0.04 * v, 1.8);
         break;
       case 'applause': {
         // a small audience: many claps, swelling in then dying away
@@ -627,9 +657,13 @@ export class SoundEngine {
         break;
       case 'dragon':
         this.onPercussive?.(1600);
-        this.call(t, 1.6, [95, 130, 70], [[350, 2], [800, 3]], 0.5 * v, 'sawtooth', [26, 10]);
-        this.noiseSweep(t, 1.5, 1600, 200, 0.16 * v, 0.7);
-        this.tone(48, t, 1.4, 0.2 * v, 'sine', 36);
+        // a roar from a great chest: two throats a little apart, a growl shaking through
+        // them (the vowel opening "a-AAH-oh"), a rumble under the floor, and a fiery breath
+        this.call(t, 2.3, [78, 150, 128, 62], [[420, 2.5], [900, 3], [2400, 5]], 0.4 * v, 'sawtooth', [4, 5], [27, 0.42]);
+        this.call(t + 0.04, 2.2, [83, 160, 136, 66], [[520, 3], [1300, 4]], 0.26 * v, 'sawtooth', [5, 7], [31, 0.35]);
+        this.tone(46, t, 2.2, 0.24 * v, 'sine', 31);
+        this.noiseSweep(t + 0.1, 2.1, 2600, 260, 0.2 * v, 0.6);
+        this.noiseSweep(t + 1.4, 1.6, 700, 120, 0.08 * v, 0.5);
         break;
       case 'boo':
         // a soft, friendly "boo!" — a round vowel that slides down, no scary rumble
@@ -657,10 +691,12 @@ export class SoundEngine {
       case 'serpent':
         // a deep, singing call (whale-like glides) over a wash of surf
         this.onPercussive?.(2200);
-        this.noiseSweep(t, 2.2, 300, 900, 0.1 * v, 0.5);
-        this.tone(130.8, t, 1.6, 0.12 * v, 'sine', 196);
-        this.tone(196, t + 0.9, 1.3, 0.09 * v, 'triangle', 146.8);
-        this.tone(261.6, t + 0.2, 1.8, 0.04 * v, 'sine', 392);
+        this.noiseSweep(t, 2.6, 300, 900, 0.1 * v, 0.5);
+        this.call(t, 2.8, [104, 156, 140, 92], [[480, 5], [1050, 7]], 0.2 * v, 'sawtooth', [3.5, 6]);
+        this.call(t + 0.06, 2.6, [208, 312, 280, 184], [[900, 6]], 0.07 * v, 'triangle', [4, 9]);
+        this.tone(52, t, 2.6, 0.14 * v, 'sine', 46);
+        this.tone(196, t + 1.1, 1.5, 0.08 * v, 'triangle', 146.8);
+        this.arpeggio(t + 0.8, [1568, 2093, 1760, 2349.3, 2637], 0.18, 0.025 * v, 1.2);
         break;
       case 'guardian':
         // a soft, ancient horn swelling under a shimmer of wind chimes

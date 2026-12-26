@@ -14,6 +14,7 @@ import { KINGDOMS_3D, kingdomStatus, stormGuardian, takeGuardianBeats } from '..
 import { clamp } from '../../core/math';
 import { MAGIC_LINES, type AwakenElement, type MagicKey } from '../fairy/personality';
 import type { FrameContext, TrickStatus } from '../types';
+import type { Sfx } from '../../audio/SoundEngine';
 import type { TrackedHand } from '../../vision/types';
 import { FireScene } from './fireScene';
 import { PhoenixFireScene } from './phoenixFireScene';
@@ -29,6 +30,20 @@ import type { AwakenFrame, AwakenPhase, AwakenScene } from './types';
 import type { KingdomFrame } from '../../world/worldHost';
 
 /** seconds of casting before Pip dares you */
+/** the guardians' own voices at their big moments (element-beat → sound, volume) */
+const GUARDIAN_VOICES: Partial<Record<string, [Sfx, number]>> = {
+  'fire-breath': ['dragon', 1],
+  'fire-swoop': ['dragon', 0.8],
+  'water-breath': ['serpent', 1],
+  'water-swoop': ['serpent', 0.8],
+  'lightning-call': ['snarl', 0.9],
+  'lightning-howl': ['howl', 1.1],
+  'ice-prance': ['vixen', 0.9],
+  'ice-howl': ['vixen', 1],
+  'nature-rear': ['stag', 1],
+  'nature-call': ['stag', 0.9],
+};
+
 const TEASE_AFTER = 4;
 /** seconds after an awakening before the same dare comes again */
 const COOLDOWN = 25;
@@ -316,9 +331,20 @@ export class Awakening {
 
   /** what the 3D guardian's kingdom says it is doing, for Pip to react to */
   private readonly chatter = new GuardianChatter();
+  /** when a guardian last called out (ms, show time): never two calls on top of each other */
+  private voiceAt = -1e9;
   private guardianTalk(ctx: FrameContext, sc: AwakenScene | null) {
     const beats = takeGuardianBeats();
     if (!sc || (this.phase !== 'emerge' && this.phase !== 'flight') || !(sc instanceof Guardian3DScene) || !sc.in3D) return;
+    for (const b of beats) {
+      // (KAELUM, the ?kaelum griffin, neither snarls nor howls)
+      const wolfless = b.id === 'lightning' && stormGuardian() !== 'wolf';
+      const voice = b.id === sc.element && !wolfless ? GUARDIAN_VOICES[`${b.id}-${b.beat}`] : undefined;
+      if (voice && ctx.t - this.voiceAt > 2500) {
+        this.voiceAt = ctx.t;
+        ctx.sfx(voice[0], voice[1]);
+      }
+    }
     for (const b of beats) {
       const key = `guardian:${b.id}-${b.beat}`;
       if (b.id !== sc.element || !(key in MAGIC_LINES) || !this.chatter.want(b.beat, ctx.t / 1000)) continue;
@@ -335,6 +361,8 @@ export class Awakening {
     if (sc.element === 'fire') ctx.sfx(fireMode() === 'phoenix' || (sc instanceof Guardian3DScene && !sc.in3D) ? 'phoenix' : 'dragon', 1.1);
     if (sc.element === 'water') ctx.sfx('serpent', 1);
     if (sc.element === 'nature') ctx.sfx('guardian', 1);
+    if (sc.element === 'ice') ctx.sfx('vixen', 0.8);
+    if (sc.element === 'lightning' && stormGuardian() === 'wolf') ctx.sfx('snarl', 0.7);
     ctx.fairy({ kind: 'awaken', element: sc.element, beat: 'emerge' });
   }
 

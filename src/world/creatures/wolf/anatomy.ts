@@ -96,16 +96,16 @@ export function wolfPrims(B: Record<string, number>): Prim[] {
   const E = WOLF_EYE;
   const out: Prim[] = [
     // ---- the torso: deep chest and brisket, withers, a tucked waist, strong hips
-    el([0, 0.745, 0.3], [0.16, 0.245, 0.25], [0, 0, 1], 'chest', 0.1, { breath: 1, soft: 0.15 }),
-    el([0, 0.89, 0.22], [0.135, 0.09, 0.2], [0, 0.1, 1], 'chest', 0.09, { soft: 0.14 }),
+    el([0, 0.745, 0.3], [0.138, 0.24, 0.25], [0, 0, 1], 'chest', 0.1, { breath: 1, soft: 0.15 }),
+    el([0, 0.89, 0.22], [0.118, 0.09, 0.2], [0, 0.1, 1], 'chest', 0.09, { soft: 0.14 }),
     el([0, 0.71, 0.47], [0.12, 0.17, 0.1], [0, 0.25, 1], 'chest', 0.08, { breath: 0.6, soft: 0.12 }),
-    el([0, 0.77, -0.06], [0.135, 0.165, 0.3], [0, 0.06, 1], 'spine', 0.11, { breath: 0.6, soft: 0.16 }),
+    el([0, 0.775, -0.06], [0.11, 0.145, 0.3], [0, 0.06, 1], 'spine', 0.11, { breath: 0.6, soft: 0.16 }),
     el([0, 0.86, -0.13], [0.11, 0.07, 0.25], [0, 0, 1], 'spine', 0.08, { soft: 0.14 }),
-    el([0, 0.785, -0.43], [0.145, 0.165, 0.19], [0, 0.1, 1], 'root', 0.1, { soft: 0.13 }),
+    el([0, 0.79, -0.43], [0.125, 0.155, 0.19], [0, 0.1, 1], 'root', 0.1, { soft: 0.13 }),
     el([0, 0.86, -0.46], [0.11, 0.07, 0.14], [0, -0.1, 1], 'root', 0.07, { soft: 0.12 }),
     // ---- the neck and the heavy ruff round it
     rc([0, 0.88, 0.44], [0, 1.07, 0.665], 0.15, 0.093, 'neck', 0.09, { soft: 0.13 }),
-    el([0, 0.94, 0.5], [0.185, 0.2, 0.15], [0, 0.6, 0.8], 'neck', 0.1, { soft: 0.13 }),
+    el([0, 0.94, 0.5], [0.15, 0.185, 0.15], [0, 0.6, 0.8], 'neck', 0.1, { soft: 0.13 }),
     el([0, 0.9, 0.585], [0.12, 0.16, 0.1], [0, 0.8, 0.6], 'neck', 0.08, { soft: 0.12 }),
     // ---- the head: a broad skull, wide cheekbones, a brow over forward-set eyes
     el([0, 1.135, 0.735], [0.088, 0.076, 0.105], [0, 0.05, 1], 'head', 0.05),
@@ -281,9 +281,9 @@ export function wolfFur(p: V3): number {
   if (z < -0.6 && y > 0.4) {
     // the tail: a full brush
     const k = Math.min(1, (-0.6 - z) / 0.64);
-    return 0.06 + 0.05 * Math.sin(Math.min(1, k * 1.2) * Math.PI * 0.85);
+    return 0.04 + 0.04 * Math.sin(Math.min(1, k * 1.2) * Math.PI * 0.85);
   }
-  if (y < 0.45) return 0.018 + (ax < 0.1 ? 0 : 0.006); // lower legs
+  if (y < 0.45) return 0.01 + (ax < 0.1 ? 0 : 0.004); // lower legs
   // the ruff: long round the neck and over the shoulders
   const ruff = Math.exp(-(((z - 0.5) / 0.17) ** 2) - (((y - 0.9) / 0.17) ** 2));
   if (z > 0.66 && y > 1.0) {
@@ -291,7 +291,7 @@ export function wolfFur(p: V3): number {
     const cheek = Math.exp(-(((ax - 0.08) / 0.04) ** 2) - (((y - 1.08) / 0.045) ** 2) - (((z - 0.74) / 0.06) ** 2));
     return 0.012 + 0.035 * cheek;
   }
-  return 0.03 + 0.06 * ruff + 0.012 * ss(0.8, 0.95, y);
+  return 0.014 + 0.045 * ruff + 0.008 * ss(0.8, 0.95, y);
 }
 
 /** the direction fur lies at p (unit, body space): back along the body, down the legs, out on the cheeks */

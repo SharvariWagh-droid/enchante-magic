@@ -332,7 +332,7 @@ export class Alicorn {
                 seed: 7,
               },
           glow: aur ? new THREE.Color(1.1, 0.7, 0.25) : new THREE.Color(1.05, 0.58, 0.18),
-          glowK: aur ? 0.45 : 0.22,
+          glowK: aur ? 0.6 : 0.55,
           shape: [1.2, 0.86],
           lid: aur ? new THREE.Color(0.3, 0.22, 0.16) : new THREE.Color(0.11, 0.065, 0.035),
           open: 0.95,

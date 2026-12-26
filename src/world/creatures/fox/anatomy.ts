@@ -105,12 +105,12 @@ export function foxPrims(B: Record<string, number>): Prim[] {
   const hollow = (a: V3, r: number, n: string, k?: number) => kit.hollow(P(a), r, n, k);
   const out: Prim[] = [
     // ---- torso: deep chest, tucked waist, rounded hips
-    el([0, 0.87, 0.22], [0.15, 0.19, 0.22], [0, 0, 1], 'chest', 0.09, { breath: 1, soft: 0.14 }),
-    el([0, 0.85, -0.07], [0.125, 0.14, 0.27], [0, 0.05, 1], 'spine', 0.1, { breath: 0.6, soft: 0.15 }),
-    el([0, 0.86, -0.44], [0.13, 0.15, 0.17], [0, 0.1, 1], 'root', 0.09, { soft: 0.12 }),
+    el([0, 0.87, 0.22], [0.122, 0.175, 0.22], [0, 0, 1], 'chest', 0.09, { breath: 1, soft: 0.14 }),
+    el([0, 0.86, -0.07], [0.098, 0.12, 0.27], [0, 0.05, 1], 'spine', 0.1, { breath: 0.6, soft: 0.15 }),
+    el([0, 0.865, -0.44], [0.108, 0.135, 0.17], [0, 0.1, 1], 'root', 0.09, { soft: 0.12 }),
     // ---- neck and the ruff
     rc([0, 0.93, 0.36], [0, 1.13, 0.56], 0.12, 0.078, 'neck', 0.08, { soft: 0.1 }),
-    el([0, 0.95, 0.42], [0.145, 0.165, 0.12], [0, 0.55, 0.83], 'neck', 0.08, { soft: 0.1 }),
+    el([0, 0.95, 0.42], [0.118, 0.15, 0.12], [0, 0.55, 0.83], 'neck', 0.08, { soft: 0.1 }),
     // ---- head: flat brow, wide cheekbones, long fine muzzle
     el([0, 1.205, 0.6], [0.098, 0.082, 0.098], [0, 0, 1], 'head', 0.05),
     el([0.064, 1.17, 0.625], [0.056, 0.05, 0.07], [0, -0.3, 1], 'head', 0.045),
@@ -174,7 +174,7 @@ export function foxPrims(B: Record<string, number>): Prim[] {
 /** fur length (m) by where on the body a point is */
 export function foxFur(p: V3): number {
   const [x, y, z] = p;
-  if (z < -0.6 && y > 0.57) return 0.095; // tails: long, full fur
+  if (z < -0.6 && y > 0.57) return 0.075; // tails: long, full fur
   if (z > 0.74) return 0.004; // muzzle
   if (y < 0.1) return 0.006; // paws
   if (y < 0.31) return 0.012; // lower legs
@@ -182,5 +182,5 @@ export function foxFur(p: V3): number {
   const ruff = Math.exp(-(((z - 0.42) / 0.15) ** 2) - (((y - 0.78) / 0.15) ** 2));
   const cheek = Math.exp(-(((Math.abs(x) - 0.08) / 0.045) ** 2) - (((y - 0.98) / 0.055) ** 2) - (((z - 0.62) / 0.065) ** 2));
   if (y > 0.92 && z > 0.5) return 0.012 + 0.045 * cheek; // head
-  return 0.032 + 0.05 * ruff;
+  return 0.014 + 0.042 * ruff;
 }

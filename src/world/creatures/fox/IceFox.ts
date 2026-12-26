@@ -82,7 +82,7 @@ export class IceFox {
       sheenColor: new THREE.Color(0.75, 0.85, 1),
       envMapIntensity: 0.8,
     });
-    patchCreature(coat, this.u, { key: 'nivara-coat', ao: true, breath: true, grain: true, frost: true, rim: 0.1, inner: 0.06, tint: [0.62, 0.82, 1.15], revealAt: REVEAL_AT, revealSpan: 2.2 });
+    patchCreature(coat, this.u, { key: 'nivara-coat', ao: true, breath: true, grain: true, frost: true, rim: 0.18, inner: 0.06, tint: [0.62, 0.82, 1.15], revealAt: REVEAL_AT, revealSpan: 2.2 });
     const cell = q.tier >= 2 ? 0.0095 : q.tier === 1 ? 0.0115 : 0.0145;
     const rig = await buildRig(defs, foxPrims(B), FOX_LO, FOX_HI, cell, FOX_COLORS, coat, q.shadows);
     this.rig = rig;
@@ -90,7 +90,8 @@ export class IceFox {
     this.disposables.push(rig.skin.geometry, coat);
 
     // ---- fur: shells over a coarser copy of the body
-    const shells = q.tier >= 2 ? 8 : q.tier === 1 ? 6 : 3;
+    // (a sleek coat needs fewer layers: each is one more draw of the body)
+    const shells = q.tier >= 2 ? 6 : q.tier === 1 ? 5 : 3;
     const furBase = await coarseSkin(rig, FOX_LO, FOX_HI, cell * 1.6, FOX_COLORS, coat, foxFur);
     const mats = furMaterials(this.u, {
       key: 'nivara',
@@ -102,7 +103,7 @@ export class IceFox {
       tip: new THREE.Color(0.98, 1.0, 1.04),
       sheen: new THREE.Color(0.6, 0.8, 1.0),
       droop: 0.35,
-      rim: new THREE.Color(0.35, 0.6, 1.0),
+      rim: new THREE.Color(0.5, 0.82, 1.35),
       revealAt: REVEAL_AT,
       revealSpan: 2.2,
       wind: this.wind,
@@ -138,7 +139,7 @@ export class IceFox {
           seed: 31,
         },
         glow: new THREE.Color(0.35, 0.75, 1.4),
-        glowK: 0.9,
+        glowK: 1.5,
         shape: [1.45, 0.78],
         lid: new THREE.Color(0.06, 0.07, 0.09),
         open: 0.92,

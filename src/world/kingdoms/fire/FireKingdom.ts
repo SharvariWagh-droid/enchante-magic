@@ -346,12 +346,13 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.18, 0.17), smoothstep(0.55,
     if (dr && dr.object.visible && this.debug?.orbit === undefined) {
       const h = dr.headPoint(this.tmp);
       const m = dr.centrePoint(this.tmp3);
-      const fx = m.x + (h.x - m.x) * 0.65 - cam.position.x;
-      const fy = m.y + (h.y - m.y) * 0.65 - cam.position.y;
-      const fz = m.z + (h.z - m.z) * 0.65 - cam.position.z;
+      // (aimed near its head: PYRATHOS towers 2.4× life size and its head is what you meet)
+      const fx = m.x + (h.x - m.x) * 0.82 - cam.position.x;
+      const fy = m.y + (h.y - m.y) * 0.82 - cam.position.y;
+      const fz = m.z + (h.z - m.z) * 0.82 - cam.position.z;
       const ty = THREE.MathUtils.clamp(Math.atan2(-fx, -fz), -0.55, 0.55);
-      const tp = THREE.MathUtils.clamp(Math.atan2(fy, Math.hypot(fx, fz)) - 0.05, 0.04, 0.55);
-      const k = 1 - Math.exp(-dt * 1.4);
+      const tp = THREE.MathUtils.clamp(Math.atan2(fy, Math.hypot(fx, fz)) - 0.05, 0.04, 0.82);
+      const k = 1 - Math.exp(-dt * 1.8);
       this.aim.x += (ty - this.aim.x) * k;
       this.aim.y += (tp - this.aim.y) * k;
       this.followK += (1 - this.followK) * (1 - Math.exp(-dt * 0.8));

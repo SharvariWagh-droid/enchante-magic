@@ -107,7 +107,7 @@ export class StormWolf {
       sheenColor: new THREE.Color(0.26, 0.36, 0.7),
       envMapIntensity: 0.8,
     });
-    patchCreature(coat, this.u, { key: 'keravyn-coat', ao: true, breath: true, grain: true, rim: 0.06, inner: 0.03, tint: [0.4, 0.68, 1.35], revealAt: REVEAL_AT, revealSpan: REVEAL_SPAN });
+    patchCreature(coat, this.u, { key: 'keravyn-coat', ao: true, breath: true, grain: true, rim: 0.14, inner: 0.03, tint: [0.4, 0.68, 1.35], revealAt: REVEAL_AT, revealSpan: REVEAL_SPAN });
     patchWolfCoat(coat, this.wu, 'keravyn-coat-v');
     // the body's resolution and its fur follow the quality tier
     const cell = q.tier >= 2 ? 0.0105 : q.tier === 1 ? 0.0128 : 0.0165;
@@ -131,7 +131,8 @@ export class StormWolf {
     this.disposables.push(jawGeo);
 
     // ---- fur: shells over a coarser copy of the body
-    const shells = q.tier >= 2 ? 7 : q.tier === 1 ? 5 : 3;
+    // (a short storm coat needs fewer layers: each is one more draw of the body)
+    const shells = q.tier >= 2 ? 6 : q.tier === 1 ? 4 : 3;
     const furBase = await coarseSkin(rig, WOLF_LO, WOLF_HI, cell * 1.6, WOLF_COLORS, coat, wolfFur);
     paintCoat(furBase.geometry);
     const mats = furMaterials(this.u, {
@@ -142,7 +143,7 @@ export class StormWolf {
       tip: new THREE.Color(1.06, 1.08, 1.14),
       sheen: new THREE.Color(0.3, 0.42, 0.85),
       droop: 0.5,
-      rim: new THREE.Color(0.08, 0.2, 0.62),
+      rim: new THREE.Color(0.16, 0.42, 1.15),
       revealAt: REVEAL_AT,
       revealSpan: REVEAL_SPAN,
       wind: this.wind,
