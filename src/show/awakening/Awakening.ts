@@ -10,7 +10,7 @@
  * cut is done for you after a while, and putting your hand down during the
  * tease just quietly cancels it.
  */
-import { fireGuardian, waterGuardian, KINGDOMS_3D, kingdomStatus, stormGuardian, takeGuardianBeats } from '../../world/worldHost';
+import { fireGuardian, iceGuardian, waterGuardian, KINGDOMS_3D, kingdomStatus, stormGuardian, takeGuardianBeats } from '../../world/worldHost';
 import { GuardianDirector, GuardianVoice, guardianByTitle } from '../../audio/GuardianVoice';
 import { PHOENIX_EMERGE_S, PyrathosPhoenix } from './pyrathosPhoenix';
 import { NERATHYS_EMERGE_S, NerathysDragon } from './nerathysDragon';
@@ -43,6 +43,9 @@ const GUARDIAN_VOICES: Partial<Record<string, [Sfx, number]>> = {
   'lightning-howl': ['howl', 1.1],
   'ice-prance': ['vixen', 0.9],
   'ice-howl': ['vixen', 1],
+  // (NIVARA as the snow leopard: a snarling roar as it awakens and at its signature)
+  'leopard-call': ['snarl', 1.1],
+  'leopard-howl': ['snarl', 1.2],
   'nature-rear': ['stag', 1],
   'nature-call': ['stag', 0.9],
 };
@@ -90,7 +93,7 @@ export class Awakening {
               ? { title: 'PYRATHOS', subtitle: 'The Eternal Phoenix · awakened', color: '#ffb35a', emergeS: PHOENIX_EMERGE_S, holdS: GUARDIAN_HOLD_S, overlay: new PyrathosPhoenix() }
               : { title: 'PYRATHOS', subtitle: 'The Eternal Fire Dragon · awakened', color: '#ffb35a', emergeS: 2.6, holdS: GUARDIAN_HOLD_S },
           ),
-    ice: new Guardian3DScene(new IceScene(), { title: 'NIVARA', subtitle: 'The Celestial Fox · awakened', color: '#c9c2ff', emergeS: 2.2, holdS: GUARDIAN_HOLD_S }),
+    ice: new Guardian3DScene(new IceScene(), { title: 'NIVARA', subtitle: iceGuardian() === 'leopard' ? 'The Snow Leopard of the Frozen Peaks · awakened' : 'The Celestial Fox · awakened', color: '#c9c2ff', emergeS: 2.2, holdS: GUARDIAN_HOLD_S }),
     // NERATHYS in the sunken temple: the Dragon Egg's dragon as a sapphire sea dragon (?seaserpent:
     // the sculpted eastern sea dragon); the painted deep is the fallback without WebGL
     water: new Guardian3DScene(
@@ -374,14 +377,16 @@ export class Awakening {
     for (const b of beats) {
       // (VAELOR, the ?griffin, neither snarls nor howls)
       const wolfless = b.id === 'lightning' && stormGuardian() !== 'wolf';
-      const voice = b.id === sc.element && !wolfless ? GUARDIAN_VOICES[`${b.id}-${b.beat}`] : undefined;
+      // (the snow leopard has its own sounds and lines: `leopard-…`)
+      const kind = b.id === 'ice' && iceGuardian() === 'leopard' ? 'leopard' : b.id;
+      const voice = b.id === sc.element && !wolfless ? GUARDIAN_VOICES[`${kind}-${b.beat}`] : undefined;
       if (voice && ctx.t - this.voiceAt > 2500) {
         this.voiceAt = ctx.t;
         ctx.sfx(voice[0], voice[1]);
       }
     }
     for (const b of beats) {
-      const key = `guardian:${b.id}-${b.beat}`;
+      const key = `guardian:${b.id === 'ice' && iceGuardian() === 'leopard' ? 'leopard' : b.id}-${b.beat}`;
       // (Pip never talks over a guardian that is speaking, or about to)
       if (b.id !== sc.element || !(key in MAGIC_LINES) || !this.guardianVoice.free || !this.director.pipMayTalk || !this.chatter.want(b.beat, ctx.t / 1000)) continue;
       ctx.fairy({ kind: 'magic', key: key as MagicKey });

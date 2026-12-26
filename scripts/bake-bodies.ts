@@ -53,6 +53,7 @@ const { bakedName, decodeBody, encodeBody } = await import('../src/world/creatur
 const { qualityFor } = await import('../src/world/Kingdom');
 const { Pyrathos } = await import('../src/world/creatures/eastern/Pyrathos');
 const { IceFox } = await import('../src/world/creatures/fox/IceFox');
+const { SnowLeopard } = await import('../src/world/creatures/leopard/SnowLeopard');
 const { Alicorn } = await import('../src/world/creatures/alicorn/Alicorn');
 const { StormWolf } = await import('../src/world/creatures/wolf/StormWolf');
 
@@ -64,7 +65,8 @@ interface Buildable {
 const guardians: [string, () => Buildable][] = [
   ['PYRATHOS', () => new Pyrathos('fire')],
   ['NERATHYS', () => new Pyrathos('sea')],
-  ['NIVARA', () => new IceFox()],
+  ['NIVARA', () => new SnowLeopard()],
+  ['NIVARA-fox', () => new IceFox()],
   ['SYLVARA', () => new Alicorn('sylvan')],
   ['KERAVYN', () => new StormWolf()],
 ];

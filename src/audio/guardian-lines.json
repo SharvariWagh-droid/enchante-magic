@@ -55,10 +55,10 @@
     "name": "NIVARA",
     "lines": {
       "announce": "Under the moon, Nivara wakes.",
-      "intro": "I am the celestial fox. Each of my tails holds a thousand winters.",
+      "intro": "I am the snow leopard of the frozen peaks. My fangs are frost, and my roar is ice.",
       "greet": "Hello, little star. Do not be afraid of the cold.",
       "react": "Oh, your magic sparkles like fresh snow.",
-      "signature": "Starlight, frost and moon. Shine!",
+      "signature": "Fang and frost! Feel the ice!",
       "farewell": "Look up on winter nights. I will be there."
     },
     "voice": { "blend": { "af_sky": 0.5, "af_nicole": 0.3, "bf_lily": 0.2 }, "lang": "en-us", "speed": 0.84, "pitch": 1.04, "fx": "ether" },

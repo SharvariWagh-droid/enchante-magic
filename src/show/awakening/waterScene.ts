@@ -10,7 +10,7 @@
  */
 import { clamp, easeInOutCubic, easeOutCubic, lerp, rand, type Vec2 } from '../../core/math';
 import { glowSprite, ringSprite, starSprite } from '../../effects/sprites';
-import { waveCount, type PalmTrail } from './motion';
+import { circleTurns, type PalmTrail } from './motion';
 import { drawSerpentBody, spineFromTrail } from './serpent';
 import { DragonLink, preloadDragonGL } from '../../gl/dragon/dragonLink';
 import { waterGuardian } from '../../world/worldHost';
@@ -32,7 +32,7 @@ export class WaterScene implements AwakenScene {
   readonly needsCut = false;
   readonly emergeS = 2.4;
   readonly flightS = 8;
-  readonly hint = 'Secret level: wave your casting hand side to side, like the sea!';
+  readonly hint = 'Secret level: move your casting hand round in a circle, like a ripple!';
 
   private trail: Vec2[] = [];
   private splashed = false;
@@ -58,7 +58,8 @@ export class WaterScene implements AwakenScene {
 
   /** four sweeps (two full waves) wake the sea */
   progress(trail: PalmTrail, f: AwakenFrame) {
-    return clamp(waveCount(trail.samples, f.ctx.view.unit) / 4);
+    // (one round circle of the hand, like a ripple spreading on the water)
+    return clamp(circleTurns(trail.samples, f.ctx.view.unit) / 1);
   }
 
   private home(f: AwakenFrame): Vec2 {

@@ -250,7 +250,7 @@ export function sylvanTailLocks(field: BodyField, density: number): Lock[] {
   const r = rng(8642);
   const { chain, skin } = tailChain();
   const locks: Lock[] = [];
-  const n = Math.round(220 * density);
+  const n = Math.round(360 * density);
   // a real deer's tail: short and bushy, carried a little down over the rump, her coat's
   // russet-brown on top and cream-white underneath (not a long horse's plume)
   const rootA = new THREE.Color(0.24, 0.1, 0.035);
@@ -264,9 +264,9 @@ export function sylvanTailLocks(field: BodyField, density: number): Lock[] {
     const ang = r() * Math.PI * 2;
     const rad = 0.008 + r() * 0.026;
     const root = a.add(new THREE.Vector3(Math.cos(ang) * rad, Math.sin(ang) * rad * 0.7, 0));
-    const under = Math.sin(ang) < -0.45;
-    const dir = new THREE.Vector3(Math.cos(ang) * 0.3, -0.85 + r() * 0.25, -0.75);
-    const len = 0.14 + r() * 0.08;
+    const under = Math.sin(ang) < -0.3;
+    const dir = new THREE.Vector3(Math.cos(ang) * 0.38, -0.25 + r() * 0.3, -1);
+    const len = 0.3 + r() * 0.12;
     const pts = grow(field, root, dir, len, 0.012, 0.5, r, 0.05);
     const spread = new THREE.Vector3(Math.cos(ang), 0.05, Math.sin(ang) * 0.6).multiplyScalar(0.015 + r() * 0.025);
     pts.forEach((p, k) => p.addScaledVector(spread, (k / SEG) ** 1.3));

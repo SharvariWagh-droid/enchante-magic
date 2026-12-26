@@ -168,6 +168,18 @@ export function waterGuardian(): WaterGuardian {
   return typeof location === 'undefined' ? 'egg' : waterGuardianFrom(location.search);
 }
 
+/**
+ * NIVARA, the ice guardian: a snow leopard of the frozen peaks (default), or the
+ * earlier celestial fox with ?icefox.
+ */
+export type IceGuardian = 'leopard' | 'fox';
+export function iceGuardianFrom(search: string): IceGuardian {
+  return new URLSearchParams(search).has('icefox') ? 'fox' : 'leopard';
+}
+export function iceGuardian(): IceGuardian {
+  return typeof location === 'undefined' ? 'leopard' : iceGuardianFrom(location.search);
+}
+
 export function stormGuardianFrom(search: string): StormGuardian {
   const q = new URLSearchParams(search);
   return q.has('kaelum') || q.has('griffin') ? 'kaelum' : 'wolf';

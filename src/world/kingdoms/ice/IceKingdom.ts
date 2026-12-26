@@ -20,9 +20,11 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { AssetManager } from '../../../gl/assets/AssetManager';
 import { disposeObject3D } from '../../../gl/assets/AssetManager';
 import { rng, type Kingdom, type KingdomQuality } from '../../Kingdom';
-import { guardianBeat, type GuardianBeat, type KingdomFrame } from '../../worldHost';
-import { IceFox, foxControl } from '../../creatures/fox/IceFox';
+import { guardianBeat, iceGuardian, type GuardianBeat, type KingdomFrame } from '../../worldHost';
+import { IceFox } from '../../creatures/fox/IceFox';
+import { SnowLeopard, leopardControl } from '../../creatures/leopard/SnowLeopard';
 import { motes } from '../shared';
+import { IceShards } from './iceShards';
 import { frameCamera, GuardianClock, heightHit, mistSheet, NOISE_GLSL, skyDome, skyEnvironment, skyMaterial, sm } from '../elemental';
 
 /** when (s into her 30-second cycle) Pip remarks on what NIVARA is doing: the prance, the
@@ -31,6 +33,14 @@ const PIP_BEATS: [number, GuardianBeat][] = [
   [4.5, 'prance'],
   [11.0, 'hunt'],
   [16.0, 'howl'],
+  [21.0, 'dance'],
+  [25.5, 'bow'],
+];
+/** the snow leopard's beats: its roar (and its ice) comes as the roar begins */
+const LEOPARD_BEATS: [number, GuardianBeat][] = [
+  [4.5, 'prance'],
+  [11.0, 'hunt'],
+  [14.6, 'howl'],
   [21.0, 'dance'],
   [25.5, 'bow'],
 ];
@@ -122,8 +132,11 @@ export class IceKingdom implements Kingdom {
   private snow: THREE.Points | null = null;
   private frostMotes: THREE.Points | null = null;
   private mists: THREE.Mesh[] = [];
-  private fox: IceFox | null = null;
-  private ctl = foxControl();
+  /** NIVARA: the snow leopard (or, with ?icefox, the earlier fox) */
+  private fox: SnowLeopard | IceFox | null = null;
+  private ctl = leopardControl();
+  /** the ice it throws when it roars */
+  private shards: IceShards | null = null;
   private clock = new GuardianClock();
   private heading = 0;
   private pos = new THREE.Vector3();
@@ -449,8 +462,10 @@ transformed *= mix(0.0, 1.0, smoothstep(aDelay - 0.05, aDelay + 0.1, uBloom));`,
     s.add(this.handLight);
 
     // ---- NIVARA
-    const fox = new IceFox();
+    const fox = iceGuardian() === 'fox' ? new IceFox() : new SnowLeopard();
     await fox.build(q);
+    this.shards = new IceShards();
+    s.add(this.shards.mesh);
     fox.object.visible = false;
     fox.object.scale.setScalar(SCALE);
     s.add(fox.object);
@@ -540,8 +555,10 @@ transformed *= mix(0.0, 1.0, smoothstep(aDelay - 0.05, aDelay + 0.1, uBloom));`,
   private lastCyc = -1;
   private flare = 0;
   private lookAt = new THREE.Vector3();
+  private threwAt = -1;
   private foxStep(f: KingdomFrame, dt: number, time: number, active: boolean) {
     const a = this.fox;
+    this.shards?.update(dt);
     if (!a) return;
     const dbg = this.debug;
     const e = dbg?.e ?? this.clock.step(f.phase, f.pt, time, EMERGE_S);
@@ -633,10 +650,13 @@ transformed *= mix(0.0, 1.0, smoothstep(aDelay - 0.05, aDelay + 0.1, uBloom));`,
     const howlK = fk * span(14.5, 17.4, 0.7);
     const danceK = fk * span(20, 24, 0.8);
     const bowK = fk * span(25, 28.5, 0.9);
-    if (crossed(15.2) && fk > 0.5) this.groundU.uWave.value.set(this.pos.x, this.pos.z, time, 1);
+    if (crossed(15.2) && fk > 0.5) {
+      this.groundU.uWave.value.set(this.pos.x, this.pos.z, time, 1);
+      this.throwIce();
+    }
     // (Pip reacts to each part of her dance, a breath after it begins)
     if (cyc >= 0 && fk > 0.5 && dbg?.e === undefined && e < LEAVE) {
-      for (const [at, beat] of PIP_BEATS) if (crossed(at)) guardianBeat('ice', beat);
+      for (const [at, beat] of a instanceof SnowLeopard ? LEOPARD_BEATS : PIP_BEATS) if (crossed(at)) guardianBeat('ice', beat);
     }
     this.lastCyc = cyc;
 
@@ -645,6 +665,17 @@ transformed *= mix(0.0, 1.0, smoothstep(aDelay - 0.05, aDelay + 0.1, uBloom));`,
     const closed = near && !palm?.open ? 1 : 0;
     const awaken = sm((e - 6.4) / 1.2);
     const burst = Math.exp(-(((e - 7.0) / 0.7) ** 2));
+    // the snow leopard ROARS as it awakens (throwing ice at you) and again at its signature
+    // (its fangs bared, the ice on its back blazing); the fox howls instead
+    const leopard = a instanceof SnowLeopard;
+    const wakeRoar = sm((e - 6.6) / 0.35) * (1 - sm((e - 8.0) / 0.5));
+    c.roar = leopard ? Math.max(wakeRoar, howlK) : 0;
+    if (leopard && e > 7.05 && this.threwAt < 0 && dbg?.e === undefined) {
+      this.threwAt = e;
+      this.throwIce();
+      guardianBeat('ice', 'call');
+    }
+    if (e < 6) this.threwAt = -1;
     c.speed = speed;
     c.reveal = sm(e / 1.6) * (1 - sm((e - LEAVE - 0.6) / 1.4));
     c.leaving = leaving ? 1 : 0;
@@ -658,7 +689,7 @@ transformed *= mix(0.0, 1.0, smoothstep(aDelay - 0.05, aDelay + 0.1, uBloom));`,
       if (cyc < 4.2) {
         const sw = -1.0 + 2.0 * sm((cyc - 0.3) / 3.6);
         c.look = this.lookAt.set(this.pos.x + Math.sin(this.heading + sw) * 6, 1.4, this.pos.z + Math.cos(this.heading + sw) * 6);
-      } else if (howlK > 0.05) c.look = this.lookAt.set(this.pos.x + Math.sin(this.heading) * 1.5, 9, this.pos.z + Math.cos(this.heading) * 1.5);
+      } else if (howlK > 0.05) c.look = leopard ? this.camera.position : this.lookAt.set(this.pos.x + Math.sin(this.heading) * 1.5, 9, this.pos.z + Math.cos(this.heading) * 1.5);
       else if ((pu >= 0 && pu < 1) || jt >= 0) c.look = null;
     }
     if (leaving) c.look = null;
@@ -692,9 +723,20 @@ transformed *= mix(0.0, 1.0, smoothstep(aDelay - 0.05, aDelay + 0.1, uBloom));`,
     }
   }
 
+  /** a volley of ice shards out of the snow leopard's roar, toward you */
+  private throwIce() {
+    const a = this.fox;
+    if (!(a instanceof SnowLeopard) || !this.shards) return;
+    const from = a.mouthPoint(new THREE.Vector3());
+    const to = this.camera.position.clone().add(new THREE.Vector3(0, -0.3, 0));
+    this.shards.throw(from, to, 16);
+  }
+
   dispose(assets: AssetManager) {
     this.fox?.dispose();
     this.fox = null;
+    this.shards?.dispose();
+    this.shards = null;
     this.scene.environment = null;
     this.env?.dispose();
     this.env = null;

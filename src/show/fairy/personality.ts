@@ -56,7 +56,7 @@ export type AwakenElement = 'fire' | 'ice' | 'water' | 'nature' | 'lightning';
 /** the moments of the Pocket-Sized Universe */
 export type UniverseBeat = 'galaxy' | 'chant' | 'scene' | 'home' | 'dropped';
 import { fireMode } from '../awakening/fireChoice';
-import { fireGuardian, guardianKind, kingdomStatus, stormGuardian } from '../../world/worldHost';
+import { fireGuardian, guardianKind, iceGuardian, kingdomStatus, stormGuardian } from '../../world/worldHost';
 import type { PrankBeat } from './PipPrank';
 
 /** the moments of the Magical Mirror */
@@ -71,7 +71,7 @@ export type DragonBeat = 'appear' | 'crack' | 'hatch' | 'play' | 'poke' | 'dropp
 const AWAKEN_HINT: Record<AwakenElement, string> = {
   fire: 'Move your hand in a big circle',
   ice: 'Push your palm toward me, slowly',
-  water: 'Wave your hand side to side, like the sea',
+  water: 'Move your hand round in a circle, like a ripple',
   nature: 'Lift your palm from low to high, like a growing tree',
   lightning: 'Raise BOTH open palms and hold them up',
 };
@@ -106,6 +106,12 @@ const KAELUM_LINES: Partial<Record<AwakenBeat, string>> = {
 const ELARIA_LINES: Partial<Record<AwakenBeat, string>> = {
   emerge: 'Elaria. The golden-crowned guardian. Flowers grow wherever she steps.',
   after: 'Elaria bowed to you. The forest only bows to friends. Wear it well.',
+};
+
+/** the Ice kingdom's lines when NIVARA is the snow leopard (the default; ?icefox: the fox) */
+const NIVARA_LEOPARD_LINES: Partial<Record<AwakenBeat, string>> = {
+  emerge: 'Nivara. The snow leopard of the frozen peaks. Look at those fangs… and the ice growing on her back!',
+  after: 'She let you come close. Snow leopards are the ghosts of the mountains. Almost nobody ever sees one.',
 };
 
 const AWAKEN_LINES: Record<AwakenElement, Partial<Record<AwakenBeat, string>>> = {
@@ -349,6 +355,24 @@ export const MAGIC_LINES = {
   'guardian:ice-prance': [
     { text: 'Look at her run… she barely touches the snow.', mood: 'happy', hold: 3 },
     { text: 'Every pawprint she leaves turns to frost and starlight.', mood: 'happy', hold: 3.2 },
+  ],
+  // (NIVARA as the snow leopard)
+  'guardian:leopard-prance': [
+    { text: 'Look at her walk… not a sound on the snow. Not one.', mood: 'happy', hold: 3 },
+    { text: 'Those paws are as big as snowshoes. That is how she walks on fresh snow.', mood: 'happy', hold: 3.4 },
+  ],
+  'guardian:leopard-hunt': [
+    { text: 'Shh… she is stalking. Ears flat, tail still… here it comes…', mood: 'sly', hold: 2.8 },
+  ],
+  'guardian:leopard-howl': [
+    { text: 'That roar! She is throwing ice! Duck!', mood: 'surprised', action: 'surprise', hold: 3 },
+    { text: 'Ice from a roar… I have never seen anything so beautiful and so scary.', mood: 'excited', action: 'celebrate', hold: 3.6 },
+  ],
+  'guardian:leopard-dance': [
+    { text: 'Look at her tail… it is nearly as long as she is.', mood: 'happy', hold: 3.2 },
+  ],
+  'guardian:leopard-bow': [
+    { text: 'She is lowering her head to you. A snow leopard never does that.', mood: 'happy', action: 'celebrate', hold: 3.6 },
   ],
   'guardian:ice-hunt': [
     { text: 'Shh… she is hunting. Watch her…', mood: 'sly', hold: 2.6 },
@@ -752,6 +776,7 @@ export const POOLS: Record<FairyCueKind, Pool> = {
       (a.element === 'fire' && fireMode() !== 'vorkhal' && PHOENIX_LINES[a.beat]) ||
       (a.element === 'nature' && guardianKind() === 'aurelia' && ELARIA_LINES[a.beat]) ||
       (wolf && KAELUM_LINES[a.beat]) ||
+      (a.element === 'ice' && iceGuardian() === 'leopard' && NIVARA_LEOPARD_LINES[a.beat]) ||
       AWAKEN_LINES[a.element][a.beat];
     if (!text) return [];
     const mood: FairyMood = a.beat === 'after' ? 'excited' : a.beat === 'surge' ? 'worried' : 'surprised';

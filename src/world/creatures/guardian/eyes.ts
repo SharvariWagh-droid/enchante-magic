@@ -153,6 +153,8 @@ export interface EyeOptions {
   rimW?: number;
   /** size of the catchlight (fraction of r; default 0.13) */
   glint?: number;
+  /** long dark lashes curling up from the upper lid (count; default none) */
+  lashes?: number;
 }
 
 /**
@@ -208,6 +210,30 @@ export class LivingEyes {
     const catchGeo = new THREE.CircleGeometry(r * (o.glint ?? 0.13), 16);
     const lidGeo = new THREE.SphereGeometry(r * 1.12, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2);
     const rimGeo = new THREE.TorusGeometry(r * 0.98, r * (o.rimW ?? 0.11), 8, 36);
+    // lashes: fine dark curves along the upper rim, longest at the middle, curling up
+    let lashGeo: THREE.BufferGeometry | null = null;
+    let lashMat: THREE.LineBasicMaterial | null = null;
+    if (o.lashes) {
+      const pts: number[] = [];
+      for (let k = 0; k < o.lashes; k++) {
+        const u = (k + 0.5) / o.lashes;
+        const a = Math.PI * (0.12 + 0.76 * u);
+        const L = r * (0.45 + 0.35 * Math.sin(u * Math.PI));
+        const bx = Math.cos(a) * r * 1.0;
+        const by = Math.sin(a) * r * 0.98;
+        const bz = r * 0.38;
+        const ox = Math.cos(a);
+        const oy = Math.sin(a);
+        const m1 = [bx + ox * L * 0.5, by + oy * L * 0.5, bz + L * 0.45];
+        const m2 = [bx + ox * L * 0.9, by + oy * L * 0.9 + L * 0.35, bz + L * 0.5];
+        pts.push(bx, by, bz, ...m1, ...m1, ...m2);
+      }
+      lashGeo = new THREE.BufferGeometry();
+      lashGeo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+      lashMat = new THREE.LineBasicMaterial({ color: new THREE.Color(0.02, 0.015, 0.01) });
+      this.geos.push(lashGeo);
+      this.mats.push(lashMat);
+    }
     this.mats.push(this.irisMat, cornea, catchMat, lidMat, rimMat);
     this.geos.push(ball, corneaGeo, catchGeo, lidGeo, rimGeo);
     for (const pl of places) {
@@ -237,6 +263,11 @@ export class LivingEyes {
       rim.position.z = r * 0.32;
       rim.scale.set(1, 1, 0.6);
       shape.add(rim);
+      if (lashGeo) {
+        const l = new THREE.LineSegments(lashGeo, lashMat!);
+        l.frustumCulled = false;
+        shape.add(l);
+      }
       const lidU = new THREE.Mesh(lidGeo, lidMat);
       const lidL = new THREE.Mesh(lidGeo, lidMat);
       shape.add(lidU, lidL);

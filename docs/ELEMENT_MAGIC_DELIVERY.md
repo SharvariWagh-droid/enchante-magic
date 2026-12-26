@@ -679,3 +679,20 @@ How it was made, and what it does not show:
   - Covered by `tests/handGlide.test.ts`.
 - **Unchanged:** the Dragon Egg, the Hat's phoenix, the other magics and the camera code.
 - **Known issue (not new):** three.js can log a harmless "isReady" error when a guardian is disposed while its shaders are still compiling, for example when spells are re-cast very quickly.
+
+## Pass 7 (owner feedback, 26 Dec 2026)
+
+- **Ice:** NIVARA is now a **snow leopard** (`src/world/creatures/leopard/`), replacing the fox as the default. The fox is kept and still works with `?icefox`.
+  - It has thick shell fur with rosettes painted from its own body shape, a white belly, and a long thick tail with dark rings and a dark tip.
+  - Scales of living ice run along its spine and over its shoulders, and a crest of ice crystals sits on its brow. They glow when it awakens and when it roars.
+  - Its jaw is on its own bone and opens to roar, showing four fangs, a dark mouth and a tongue. It has white whiskers and ice-blue eyes with round pupils.
+  - It **throws ice**: a volley of 16 ice shards flies out of its roar toward you, when it awakens and again at its signature (`src/world/kingdoms/ice/iceShards.ts`, one instanced draw).
+  - New lines for NIVARA ("I am the snow leopard of the frozen peaks. My fangs are frost, and my roar is ice." / "Fang and frost! Feel the ice!") and for Pip. A snarling roar replaces the fox's bark.
+- **Water:** the cast is now one round **circle** of the casting hand (it was four side-to-side waves). The surge shows simple round ripples of light spreading from where the dragon then rises.
+- **Nature, AURELIA:**
+  - Its eyes are larger and almond-shaped, with long dark lashes (a new `lashes` option in `guardian/eyes.ts`; no other creature uses it), emerald irises with a dark brown outer ring, and a catchlight.
+  - Its tail is longer and fuller, carried out behind, russet on top and white underneath.
+- **Recordings removed** (replaced by the new circle wording): `0httvqg`, `0q8ull8` and `0tns0pn` (the "wave your hand side to side, like the sea" hints). They remain in git history.
+- **Recordings added:** 34 Pip lines; `nivara-intro` and `nivara-signature` were re-recorded.
+- **Tests:** `tests/snowLeopard.test.ts` covers the default guardian, its bones and its markings.
+- **Note:** taking screenshots of the nature scene at High quality timed out while the app was also open in Chrome on the same GPU. At Medium it worked normally.

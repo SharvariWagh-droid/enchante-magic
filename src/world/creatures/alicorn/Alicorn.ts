@@ -310,7 +310,8 @@ export class Alicorn {
           r: aur ? 0.02 : 0.024,
           inset: aur ? 0.6 : 0.72,
           rimW: aur ? undefined : 0.2,
-          glint: aur ? undefined : 0.17,
+          glint: aur ? undefined : 0.15,
+          lashes: aur ? undefined : 14,
           iris: aur
             ? {
                 inner: 'rgb(250,215,120)',
@@ -325,21 +326,21 @@ export class Alicorn {
               }
             : {
                 // AURELIA (the forest's deer god): rich emerald irises, gold-green round the
-                // pupil, fine pale-green fibres and a dark limbal ring
-                inner: 'rgb(176,206,92)',
-                mid: 'rgb(30,138,72)',
-                outer: 'rgb(10,72,40)',
+                // pupil, fine pale-green fibres, deepening to a dark brown ring (a doe's eye)
+                inner: 'rgb(196,214,96)',
+                mid: 'rgb(34,150,78)',
+                outer: 'rgb(30,52,24)',
                 fibre: 'rgba(170,236,150,1)',
                 limbal: 'rgb(4,20,10)',
                 sclera: 'rgb(18,16,10)',
                 pupil: { kind: 'round', r: 0.38 },
-                size: 0.5,
+                size: 0.54,
                 seed: 7,
               },
           // (her soft golden-green glow round the eyes)
           glow: aur ? new THREE.Color(1.1, 0.7, 0.25) : new THREE.Color(0.55, 1.0, 0.32),
           glowK: aur ? 0.6 : 0.32,
-          shape: aur ? [1.2, 0.86] : [1.32, 0.9],
+          shape: aur ? [1.2, 0.86] : [1.45, 0.86],
           lid: aur ? new THREE.Color(0.3, 0.22, 0.16) : new THREE.Color(0.11, 0.065, 0.035),
           open: 0.95,
         },

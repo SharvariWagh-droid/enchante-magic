@@ -7,8 +7,9 @@
  *
  * It moves calmly: one slow rise, one unhurried glide, then a slow, wide sway.
  *
- *   surge    the sea swirls, a vortex opens (the temple does this)
- *   0–2.4    it rises gently out of the vortex
+ *   surge    simple round ripples: rings of light spread out over the water, one after
+ *            another, from the place it will rise
+ *   0–2.4    it rises gently out of the middle of the ripples
  *   2.4–8    it glides in one slow, wide arc out to the side and back
  *   8–10.4   it rears its head before you and ROARS (the sea rushes to it)
  *   10.4–    it sways slowly from side to side in front of you: its guardian pose
@@ -38,6 +39,7 @@ export class NerathysDragon implements GuardianOverlay {
   private leaveAt = -1;
   private alpha = 0;
   private jaw = 0;
+  private nextRing = 0;
   /** which way its body trails (−1: out to the right as it swims left … 1: out to the left) */
   private side = -1;
 
@@ -51,12 +53,27 @@ export class NerathysDragon implements GuardianOverlay {
     this.leaveAt = -1;
     this.alpha = 0;
     this.side = -1;
+    this.nextRing = 0;
   }
 
   takeMoment() {
     const m = this.moment;
     this.moment = false;
     return m;
+  }
+
+  /** round ripples spreading from where it will rise: a ring every half second */
+  private ripples(f: AwakenFrame) {
+    const { ctx } = f;
+    const t = ctx.t / 1000;
+    if (t < this.nextRing) return;
+    if (this.nextRing === 0 || t - this.nextRing > 2) this.nextRing = t;
+    this.nextRing += 0.5;
+    const c = this.vortex(f);
+    const u = ctx.view.unit;
+    ctx.particles.spawn({ sprite: ringSprite('#cff4ff'), additive: true, x: c.x, y: c.y, size: u * 0.07, grow: 9, max: 2.2, alpha: 0.9 });
+    ctx.particles.spawn({ sprite: ringSprite('#7fd8ff'), additive: true, x: c.x, y: c.y, size: u * 0.04, grow: 7, max: 1.8, alpha: 0.6 });
+    ctx.particles.spawn({ sprite: glowSprite('#9fe6ff'), additive: true, x: c.x, y: c.y, size: u * 0.12, grow: 1.6, max: 0.9, alpha: 0.5 });
   }
 
   private vortex(f: AwakenFrame): Vec2 {
@@ -86,7 +103,11 @@ export class NerathysDragon implements GuardianOverlay {
 
   update(f: AwakenFrame) {
     const { ctx, phase, pt } = f;
-    if (phase === 'surge') preloadDragonGL();
+    if (phase === 'surge') {
+      preloadDragonGL();
+      this.ripples(f);
+    }
+    if (phase === 'emerge' && pt < 1.2) this.ripples(f);
     if (phase !== 'emerge' && phase !== 'flight' && phase !== 'after') {
       this.alpha = 0;
       if (this.gl) {

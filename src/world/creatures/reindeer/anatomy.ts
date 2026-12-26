@@ -270,8 +270,10 @@ export function sylvaraPrims(): Prim[] {
     // cream belly and rump patch, just inside the skin (colour only)
     el([0, 1.0, 0.08], [0.11, 0.05, 0.33], [0, 0, 1], 'root', 0.06, { mat: 6, soft: 0.15 }),
     el([0, 1.32, -0.85], [0.14, 0.19, 0.07], [0, 0, 1], 'root', 0.06, { mat: 4, soft: 0.1 }),
-    rc([0, 1.42, -0.88], [0, 1.3, -1.0], 0.075, 0.048, 'tail0', 0.05, { soft: 0.06, mat: 4 }),
-    rc([0, 1.3, -1.0], [0, 1.2, -1.03], 0.048, 0.03, 'tail1', 0.03, { soft: 0.05, mat: 4 }),
+    // a deer's tail: broad at the root, carried a little out behind, white beneath
+    rc([0, 1.44, -0.86], [0, 1.4, -1.06], 0.08, 0.062, 'tail0', 0.05, { soft: 0.06 }),
+    rc([0, 1.4, -1.06], [0, 1.31, -1.17], 0.062, 0.034, 'tail1', 0.03, { soft: 0.05 }),
+    el([0, 1.37, -1.06], [0.05, 0.03, 0.1], [0, -0.4, -1], 'tail0', 0.02, { mat: 4, soft: 0.05 }),
 
     // ---- neck: broad where it springs from the chest, tapering to a fine throat
     el([0, 1.44, 0.6], [0.17, 0.25, 0.21], [0, 0.55, 0.83], 'neck1', 0.14, { soft: 0.15 }),
