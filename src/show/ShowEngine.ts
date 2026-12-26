@@ -15,6 +15,7 @@ import { glowSprite, starSprite } from '../effects/sprites';
 import { GestureEngine, describeShape, type GestureEvent } from '../gestures/GestureEngine';
 import { DEFAULT_GESTURE_SETTINGS, THRESHOLDS, type GestureSettings, type TrickId } from '../gestures/gestureConfig';
 import { HandTracker, type RawHand } from '../vision/HandTracker';
+import { HandGlide } from '../vision/handGlide';
 import { PoseTracker } from '../vision/PoseTracker';
 import type { LoadStep, SegmentationFrame, VisionCapabilities } from '../vision/VisionEngine';
 import { VisionClient } from '../vision/VisionClient';
@@ -188,6 +189,8 @@ export class ShowEngine {
     this.perf[key] = this.perf[key] * 0.92 + ms * 0.08;
   }
   private hands: { left: TrackedHand | null; right: TrackedHand | null } = { left: null, right: null };
+  /** the hands as drawn: eased between camera results so the magic glides (gestures read `hands`) */
+  private glide = new HandGlide();
   private head: HeadState | null = null;
   private seg: SegmentationFrame | null = null;
   private pendingTransients: number[] = [];
@@ -1108,7 +1111,9 @@ export class ShowEngine {
       view: this.view,
       particles: this.particles,
       intensity: INTENSITY[this.quality].k,
-      hands: this.hands,
+      // (each drawn frame eases the hands toward the latest camera result; a context made
+      // outside the frame loop, with dt 0, sees the tracked hands as they are)
+      hands: dt > 0 ? this.glide.update(this.hands, dt) : this.hands,
       head: this.head,
       frame: { width: vw, height: vh },
       events,

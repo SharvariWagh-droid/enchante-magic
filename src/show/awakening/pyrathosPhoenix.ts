@@ -10,9 +10,9 @@
  *   0–2.6    a fireball in the ring bursts, and it is born out of the flames:
  *            upright, facing you, its wings unfolding wide
  *   2.6–4.6  it raises its head and cries: rings of fire roll out of it
- *   4.6–10.6 one slow, majestic figure-eight over the volcano, embers streaming
- *            from its wings and tail
- *   10.6–    back before you, wings raised, beating slowly: its guardian pose
+ *   4.6–     it roams the sky: long, sweeping loops from one side of the night to the
+ *            other, high over the volcano and low across it, nearer and farther,
+ *            embers streaming from its wings and tail
  *   after    it climbs away into the night, still whole, and the night closes
  *
  * It is always the whole bird: its aura is a soft glow behind it, never over it,
@@ -29,8 +29,7 @@ const TAU = Math.PI * 2;
 export const PHOENIX_EMERGE_S = 2.6;
 const CRY_AT = 3.3;
 const LOOP_FROM = 4.6;
-const LOOP_S = 6;
-const SETTLE_S = 1.2;
+const EASE_IN_S = 1.2;
 
 export class PyrathosPhoenix implements GuardianOverlay {
   private gl: PhoenixLink | null = null;
@@ -87,17 +86,30 @@ export class PyrathosPhoenix implements GuardianOverlay {
       const cry = clamp((s + 0.1) / 0.2) * (1 - clamp((s - 0.9) / 0.35));
       return { p: { x: H.x, y: H.y + bob }, display: 1, cry, size: u };
     }
-    if (e < LOOP_FROM + LOOP_S) {
-      // a slow figure-eight over the volcano, out to the right first
-      const q = easeInOutCubic((e - LOOP_FROM) / LOOP_S);
-      const a = q * TAU;
-      const p = { x: H.x + Math.sin(a) * v.w * 0.3, y: H.y - v.h * 0.04 + Math.sin(2 * a) * v.h * 0.1 };
-      const edge = Math.min(clamp((e - LOOP_FROM) / 0.7), clamp((LOOP_FROM + LOOP_S - e) / 0.7));
-      return { p: { x: lerp(H.x, p.x, edge), y: lerp(H.y + bob, p.y, edge) }, display: 1 - edge, cry: 0, size: u * (1 + 0.12 * Math.cos(a)) };
-    }
-    // its guardian pose, before you: wings raised, slow beats, a gentle rise and fall
-    const s = e - LOOP_FROM - LOOP_S;
-    return { p: { x: H.x, y: H.y + bob }, display: clamp(s / SETTLE_S), cry: 0, size: u };
+    return this.roam(f, e - LOOP_FROM, bob);
+  }
+
+  /**
+   * Roaming the sky, s seconds after the cry: a never-repeating, smooth sweep made of
+   * slow waves, across nearly the whole width of the sky, high and low, and in depth
+   * (it grows as it swoops near and shrinks as it soars far away).
+   */
+  private roam(f: AwakenFrame, s: number, bob: number) {
+    const v = f.ctx.view;
+    const u = v.unit * 0.34;
+    const H = this.hover(f);
+    const a = s * 0.42;
+    // (kept inside the frame: wings and tail never leave the sky)
+    const x = v.w * 0.5 + v.w * 0.29 * Math.sin(a) + v.w * 0.05 * Math.sin(a * 2.3 + 0.8);
+    const y = v.h * 0.36 + v.h * 0.1 * Math.sin(a * 1.6 + 0.4) + v.h * 0.04 * Math.sin(a * 3.1);
+    const depth = 0.5 + 0.5 * Math.sin(a * 0.9 - 0.6);
+    const edge = easeInOutCubic(clamp(s / EASE_IN_S));
+    return {
+      p: { x: lerp(H.x, x, edge), y: lerp(H.y + bob, y, edge) },
+      display: 1 - edge,
+      cry: 0,
+      size: u * lerp(1, lerp(0.62, 1.12, depth), edge),
+    };
   }
 
   update(f: AwakenFrame) {

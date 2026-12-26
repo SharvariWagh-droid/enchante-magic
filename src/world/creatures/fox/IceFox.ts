@@ -107,8 +107,8 @@ export class IceFox {
       // (silver-blue at the roots under white tips: depth in the coat instead of a flat,
       // speckled white that disappeared into the snow)
       density: 170,
-      root: new THREE.Color(0.52, 0.6, 0.78),
-      tip: new THREE.Color(0.98, 1.0, 1.04),
+      root: new THREE.Color(0.66, 0.66, 0.86),
+      tip: new THREE.Color(1.0, 1.0, 1.05),
       sheen: new THREE.Color(0.78, 0.74, 1.0),
       droop: 0.35,
       rim: new THREE.Color(0.78, 0.66, 1.3),
@@ -133,8 +133,10 @@ export class IceFox {
     }));
     this.eyes = new LivingEyes(
       {
-        r: 0.0155,
-        inset: 0.45,
+        r: 0.019,
+        inset: 0.32,
+        rimW: 0.17,
+        glint: 0.16,
         iris: {
           inner: 'rgb(210,240,255)',
           mid: 'rgb(110,190,240)',
@@ -147,8 +149,8 @@ export class IceFox {
           seed: 31,
         },
         glow: new THREE.Color(0.35, 0.75, 1.4),
-        glowK: 1.5,
-        shape: [1.45, 0.78],
+        glowK: 1.1,
+        shape: [1.45, 0.82],
         lid: new THREE.Color(0.06, 0.07, 0.09),
         open: 0.92,
       },
@@ -357,14 +359,14 @@ export class IceFox {
       const ph = i * 2.1;
       const gather = (1 - fan) * k * 1.6;
       for (let s = 0; s < TAIL_SEG; s++) {
-        const w = 0.5 + s * 0.35;
-        const sway = Math.sin(t * (0.72 + i * 0.09) - s * 0.75 + ph) * 0.15 * w * (1 + wk * 0.6);
-        const lift = Math.sin(t * 0.6 + ph - s * 0.5) * 0.06 * w;
+        const w = 0.5 + s * 0.28;
+        const sway = Math.sin(t * (0.62 + i * 0.08) - s * 0.7 + ph) * 0.12 * w * (1 + wk * 0.6);
+        const lift = Math.sin(t * 0.55 + ph - s * 0.5) * 0.05 * w;
         // fanned, they open like a peacock's train: the outer tails lean far out, every tip curls
         // (staggered front and back so the fan has depth; each tail curls toward its tip)
-        const stag = (i % 2 === 0 ? 1 : -1) * 0.16 * fan;
-        if (s === 0) rot(`t${i}_${s}`, 0.35 * (1 - fan) - 0.1 * wk + lift + stag, -gather * 0.4 + sway * 0.6, gather * 0.6 + sway * 0.4 - k * fan * 0.4);
-        else rot(`t${i}_${s}`, lift + 0.05 * (1 - fan) + 0.13 * s * fan, sway * 0.5, sway * 0.8 - k * fan * 0.1 * s);
+        const stag = (i % 2 === 0 ? 1 : -1) * 0.1 * fan;
+        if (s === 0) rot(`t${i}_${s}`, 0.3 * (1 - fan) - 0.1 * wk + lift + stag, -gather * 0.4 + sway * 0.6, gather * 0.6 + sway * 0.4 - k * fan * 0.3);
+        else rot(`t${i}_${s}`, lift + 0.04 * (1 - fan) + 0.05 * s * fan, sway * 0.5, sway * 0.7 - k * fan * 0.05 * s);
       }
     }
 

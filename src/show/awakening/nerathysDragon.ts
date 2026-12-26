@@ -2,14 +2,16 @@
  * WATER — NERATHYS over the 3D sunken temple: the Dragon Egg's dragon (DragonGL, the
  * same body, scales, head, horns, teeth and claws) as an eastern sea dragon, in the
  * 'sapphire' palette: deep sapphire and turquoise scales, silver-aqua belly, silver
- * horns, long whiskers and a flowing mane, four strong limbs with spread claws, no
- * wings. Its body is solid scale; the water is around it (ribbons, droplets, mist).
+ * horns, long whiskers and a flowing mane; a legless serpent, no wings. Its body is
+ * solid scale; the water is around it (ribbons, droplets, mist).
+ *
+ * It moves calmly: one slow rise, one unhurried glide, then a slow, wide sway.
  *
  *   surge    the sea swirls, a vortex opens (the temple does this)
- *   0–2.4    it spirals up out of the vortex
- *   2.4–8    it swims a great serpentine circle around you
+ *   0–2.4    it rises gently out of the vortex
+ *   2.4–8    it glides in one slow, wide arc out to the side and back
  *   8–10.4   it rears its head before you and ROARS (the sea rushes to it)
- *   10.4–    it coils slowly in front of you, head high: its guardian pose
+ *   10.4–    it sways slowly from side to side in front of you: its guardian pose
  *   after    it swims away up into the light, its water trails dissolving
  */
 import { clamp, easeInOutCubic, easeOutCubic, lerp, rand, type Vec2 } from '../../core/math';
@@ -36,6 +38,8 @@ export class NerathysDragon implements GuardianOverlay {
   private leaveAt = -1;
   private alpha = 0;
   private jaw = 0;
+  /** which way its body trails (−1: out to the right as it swims left … 1: out to the left) */
+  private side = -1;
 
   reset() {
     this.gl?.dispose();
@@ -46,6 +50,7 @@ export class NerathysDragon implements GuardianOverlay {
     this.splashed = false;
     this.leaveAt = -1;
     this.alpha = 0;
+    this.side = -1;
   }
 
   takeMoment() {
@@ -65,25 +70,18 @@ export class NerathysDragon implements GuardianOverlay {
     const top = v.h * 0.26;
     if (e < NERATHYS_EMERGE_S) {
       const q = easeOutCubic(e / NERATHYS_EMERGE_S);
-      return { x: c.x + Math.sin(q * TAU) * v.unit * 0.14 * (1 - q * 0.5), y: lerp(c.y, top, q) };
+      return { x: c.x + Math.sin(q * Math.PI) * v.unit * 0.06, y: lerp(c.y, top, q) };
     }
-    const wob = Math.sin(e * 2.6) * v.unit * 0.03;
     if (e < CIRCLE_TO) {
-      // one great serpentine circle around you, starting at the top heading right
+      // one slow, wide arc: out to the right, dipping a little, and back to the middle
       const q = easeInOutCubic((e - NERATHYS_EMERGE_S) / (CIRCLE_TO - NERATHYS_EMERGE_S));
-      const a = -Math.PI / 2 + q * TAU;
-      const rx = v.w * 0.34;
-      const ry = v.h * 0.25;
-      const cy = top + ry;
-      return { x: v.w / 2 + Math.cos(a) * (rx + wob), y: cy + Math.sin(a) * (ry + wob) };
+      const a = q * Math.PI;
+      return { x: v.w / 2 + Math.sin(a) * v.w * 0.2, y: top + Math.sin(a) * v.h * 0.07 + Math.sin(a * 2) * v.h * 0.02 };
     }
-    // before you, head high, coiling slowly: a small, lazy figure-eight keeps the body alive
+    // before you, head high: a slow, wide sway from side to side (about 30 s a swing)
     const s = e - CIRCLE_TO;
-    const settle = clamp(s / 1.2);
-    const a = s * 0.55;
-    const pose = { x: v.w / 2 + Math.sin(a) * v.w * 0.12, y: v.h * 0.3 + Math.sin(2 * a) * v.h * 0.05 };
-    const from = { x: v.w / 2, y: top };
-    return { x: lerp(from.x, pose.x, settle), y: lerp(from.y, pose.y, settle) };
+    const a = s * 0.21;
+    return { x: v.w / 2 - Math.sin(a) * v.w * 0.16, y: top + v.h * 0.02 * (1 - Math.cos(a * 2)) };
   }
 
   update(f: AwakenFrame) {
@@ -191,8 +189,31 @@ export class NerathysDragon implements GuardianOverlay {
     g.restore();
     this.gl ??= new DragonLink('sapphire');
     if (!this.gl.ready) return;
+    const seg = (S * 1.15) / 34;
+    let spine = spineFromTrail(this.trail, 34, seg, { x: 0, y: 1 });
+    // Once it has risen, its body no longer just follows where its head has been (slow
+    // swimming would leave it hanging straight down): it floats in a calm S, a slow wave
+    // rolling down it from head to tail, trailing away from the way it swims.
+    const mix = clamp((e - NERATHYS_EMERGE_S - 0.4) / 2.2) * (this.leaveAt >= 0 ? 1 - clamp((e - this.leaveAt) / 0.9) : 1);
+    if (mix > 0 && this.trail.length > 8) {
+      const ref = this.trail[Math.min(this.trail.length - 1, 24)];
+      const vx = head.x - ref.x;
+      const want = Math.abs(vx) > v.unit * 0.004 ? Math.sign(vx) : this.side;
+      this.side += (want - this.side) * Math.min(1, ctx.dt * 0.7);
+      // (nearly level, so the whole dragon lies across the water in view, its neck raised)
+      const base = Math.PI / 2 + this.side * (Math.PI / 2 - 0.1);
+      const calm: Vec2[] = [{ ...head }];
+      let q = { ...head };
+      for (let j = 1; j < 34; j++) {
+        const u = j / 33;
+        const a = base + 0.85 * Math.sin(u * TAU - t * 1.0 + 0.6) * (0.5 + 0.5 * u) - this.side * 0.45 * (1 - u) ** 2;
+        q = { x: q.x + Math.cos(a) * seg, y: q.y + Math.sin(a) * seg };
+        calm.push(q);
+      }
+      spine = spine.map((p, j) => ({ x: lerp(p.x, calm[j].x, mix), y: lerp(p.y, calm[j].y, mix) }));
+    }
     this.gl.update({
-      spine: spineFromTrail(this.trail, 34, (S * 1.15) / 34, { x: 0, y: 1 }),
+      spine,
       S: S * 0.8,
       flap: 0,
       breath: 0,

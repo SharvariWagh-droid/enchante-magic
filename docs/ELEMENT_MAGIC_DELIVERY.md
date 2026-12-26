@@ -658,3 +658,24 @@ How it was made, and what it does not show:
 - Recording put extra load on the laptop, and auto quality dropped to Low from the
   nature scene onward.
 - The pass-1 video above is kept.
+
+## Pass 6 (owner feedback, 26 Dec 2026)
+
+- **Ice, NIVARA:** rebuilt the fox's shape.
+  - Fuller, fluffier body and thicker legs.
+  - Three kitsune tails, each a smooth taper from a slim root to a fine lavender point, rising in a flame-like curve (no more paddle-shaped tails).
+  - Brighter white and lavender coat.
+  - Larger eyes with dark rims and a catchlight, and a bigger black nose.
+  - Calmer tail sway and a narrower fan.
+- **Water, NERATHYS:** no legs or claws now; it is a serpent.
+  - It moves calmly: a gentle rise, one slow arc, then a slow side-to-side sway.
+  - Its body floats in an S, with a slow wave rolling down it, instead of hanging straight down.
+- **Nature, AURELIA:** her eyes are larger, almond-shaped and dark-rimmed, with emerald irises and a catchlight.
+  - The long, horse-like tail is replaced by a short, bushy deer's tail: russet on top, cream-white underneath, held down.
+- **Fire, PYRATHOS:** after its cry the phoenix keeps roaming the sky until it leaves.
+  - It flies long, sweeping, never-repeating loops across the sky, nearer and farther, kept inside the frame.
+- **Smooth hands (every magic):** the drawn hands now glide between camera results (`src/vision/handGlide.ts`) instead of stepping 15–30 times a second.
+  - Gesture recognition still reads the tracked hands directly, so gestures behave exactly as before.
+  - Covered by `tests/handGlide.test.ts`.
+- **Unchanged:** the Dragon Egg, the Hat's phoenix, the other magics and the camera code.
+- **Known issue (not new):** three.js can log a harmless "isReady" error when a guardian is disposed while its shaders are still compiling, for example when spells are re-cast very quickly.

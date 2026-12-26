@@ -306,8 +306,11 @@ export class Alicorn {
       // within by soft gold.
       this.living = new LivingEyes(
         {
-          r: 0.02,
-          inset: aur ? 0.6 : 0.78,
+          // AURELIA's are large, dark-rimmed almond eyes, clearly defined in her face
+          r: aur ? 0.02 : 0.024,
+          inset: aur ? 0.6 : 0.72,
+          rimW: aur ? undefined : 0.2,
+          glint: aur ? undefined : 0.17,
           iris: aur
             ? {
                 inner: 'rgb(250,215,120)',
@@ -329,14 +332,14 @@ export class Alicorn {
                 fibre: 'rgba(170,236,150,1)',
                 limbal: 'rgb(4,20,10)',
                 sclera: 'rgb(18,16,10)',
-                pupil: { kind: 'round', r: 0.4 },
-                size: 0.56,
+                pupil: { kind: 'round', r: 0.38 },
+                size: 0.5,
                 seed: 7,
               },
           // (her soft golden-green glow round the eyes)
           glow: aur ? new THREE.Color(1.1, 0.7, 0.25) : new THREE.Color(0.55, 1.0, 0.32),
-          glowK: aur ? 0.6 : 0.6,
-          shape: [1.2, 0.86],
+          glowK: aur ? 0.6 : 0.32,
+          shape: aur ? [1.2, 0.86] : [1.32, 0.9],
           lid: aur ? new THREE.Color(0.3, 0.22, 0.16) : new THREE.Color(0.11, 0.065, 0.035),
           open: 0.95,
         },

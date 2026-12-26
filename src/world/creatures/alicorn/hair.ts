@@ -250,27 +250,28 @@ export function sylvanTailLocks(field: BodyField, density: number): Lock[] {
   const r = rng(8642);
   const { chain, skin } = tailChain();
   const locks: Lock[] = [];
-  const n = Math.round(210 * density);
-  // her own coat's russet at the root, warming to burnished gold at the tips (never
-  // cream-white: a pale tail read as a broom stuck on a red deer)
-  const rootA = new THREE.Color(0.3, 0.1, 0.035);
-  const rootB = new THREE.Color(0.22, 0.072, 0.025);
-  const tipA = new THREE.Color(0.58, 0.29, 0.085);
-  const tipB = new THREE.Color(0.74, 0.42, 0.14);
+  const n = Math.round(220 * density);
+  // a real deer's tail: short and bushy, carried a little down over the rump, her coat's
+  // russet-brown on top and cream-white underneath (not a long horse's plume)
+  const rootA = new THREE.Color(0.24, 0.1, 0.035);
+  const rootB = new THREE.Color(0.19, 0.075, 0.025);
+  const tipA = new THREE.Color(0.42, 0.2, 0.07);
+  const tipB = new THREE.Color(0.52, 0.27, 0.1);
+  const white = new THREE.Color(0.86, 0.8, 0.7);
   for (let i = 0; i < n; i++) {
-    const along = r() * 0.9;
+    const along = r() * 0.45;
     const a = chain[0].clone().lerp(chain[1], along);
     const ang = r() * Math.PI * 2;
-    const rad = 0.01 + r() * 0.032;
+    const rad = 0.008 + r() * 0.026;
     const root = a.add(new THREE.Vector3(Math.cos(ang) * rad, Math.sin(ang) * rad * 0.7, 0));
-    // carried out behind her, arching and falling in a soft plume (a round bundle, not a flat fan)
-    const dir = new THREE.Vector3(Math.cos(ang) * 0.42, 0.18 + r() * 0.32, -1);
-    const len = 0.46 + r() * 0.3;
-    const pts = grow(field, root, dir, len, 0.012, 0.5, r, 0.12);
-    // fuller toward the ends
-    const spread = new THREE.Vector3(Math.cos(ang), 0.1, Math.sin(ang) * 0.8).multiplyScalar(0.04 + r() * 0.08);
-    pts.forEach((p, k) => p.addScaledVector(spread, (k / SEG) ** 1.5));
-    locks.push({ pts, width: 0.026 + r() * 0.024, bones: skin, tint: tipA.clone().lerp(tipB, r()), root: rootA.clone().lerp(rootB, r()), seed: r() });
+    const under = Math.sin(ang) < -0.45;
+    const dir = new THREE.Vector3(Math.cos(ang) * 0.3, -0.85 + r() * 0.25, -0.75);
+    const len = 0.14 + r() * 0.08;
+    const pts = grow(field, root, dir, len, 0.012, 0.5, r, 0.05);
+    const spread = new THREE.Vector3(Math.cos(ang), 0.05, Math.sin(ang) * 0.6).multiplyScalar(0.015 + r() * 0.025);
+    pts.forEach((p, k) => p.addScaledVector(spread, (k / SEG) ** 1.3));
+    const tint = under ? white.clone().lerp(tipB, r() * 0.15) : tipA.clone().lerp(tipB, r());
+    locks.push({ pts, width: 0.026 + r() * 0.02, bones: skin, tint, root: under ? white.clone().multiplyScalar(0.85) : rootA.clone().lerp(rootB, r()), seed: r() });
   }
   return locks;
 }

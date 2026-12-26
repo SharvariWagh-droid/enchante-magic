@@ -82,6 +82,8 @@ interface Pal {
   /** an eastern dragon's long whiskers, a flowing mane behind the head, and four strong
    *  limbs reaching out with spread claws as it swims (instead of tucked under it) */
   eastern?: boolean;
+  /** false: a legless sea serpent (no limbs, no claws) */
+  legs?: boolean;
 }
 const lin = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
 const PALETTES: Record<DragonPalette, Pal> = {
@@ -184,6 +186,7 @@ const PALETTES: Record<DragonPalette, Pal> = {
     wings: false,
     head: 1.15,
     eastern: true,
+    legs: false,
   },
   shadow: {
     back: lin(0.01, 0.005, 0.02),
@@ -955,7 +958,8 @@ export class DragonGL {
 
     // ---- legs
     const legMat = hide(false, pal.back, pal.side);
-    for (let i = 0; i < LEGS; i++) {
+    if (pal.legs === false) this.claws.visible = false;
+    for (let i = 0; i < (pal.legs === false ? 0 : LEGS); i++) {
       const t = new Tube(6, 8);
       const m = new THREE.Mesh(t.geo, legMat);
       m.frustumCulled = false;

@@ -149,6 +149,10 @@ export interface EyeOptions {
   open: number;
   /** how deep the eye sits in its socket (fraction of r, along the gaze) */
   inset?: number;
+  /** thickness of the dark rim of lid and lashes round the eye (fraction of r; default 0.11) */
+  rimW?: number;
+  /** size of the catchlight (fraction of r; default 0.13) */
+  glint?: number;
 }
 
 /**
@@ -201,9 +205,9 @@ export class LivingEyes {
     const corneaGeo = new THREE.SphereGeometry(r * 1.04, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.42);
     corneaGeo.rotateX(Math.PI / 2);
     corneaGeo.translate(0, 0, r * 0.06);
-    const catchGeo = new THREE.CircleGeometry(r * 0.13, 16);
+    const catchGeo = new THREE.CircleGeometry(r * (o.glint ?? 0.13), 16);
     const lidGeo = new THREE.SphereGeometry(r * 1.12, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2);
-    const rimGeo = new THREE.TorusGeometry(r * 0.98, r * 0.11, 8, 36);
+    const rimGeo = new THREE.TorusGeometry(r * 0.98, r * (o.rimW ?? 0.11), 8, 36);
     this.mats.push(this.irisMat, cornea, catchMat, lidMat, rimMat);
     this.geos.push(ball, corneaGeo, catchGeo, lidGeo, rimGeo);
     for (const pl of places) {
