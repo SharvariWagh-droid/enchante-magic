@@ -43,7 +43,7 @@ export type CreatureKind = 'alicorn' | 'reindeer' | 'aurelia' | 'sylvan';
 /** SYLVARA's light: the low sun through the trees */
 const SUN: [number, number, number] = [1.0, 0.74, 0.4];
 /** AURELIA's coat under the low sun: warm, but kept pale (her portrait is cream-gold) */
-const CREAM_SUN: [number, number, number] = [1.0, 0.93, 0.8];
+const CREAM_SUN: [number, number, number] = [1.0, 0.88, 0.7];
 /** the reindeer's magic light: warm spring gold */
 const SPRING: [number, number, number] = [1.0, 0.86, 0.45];
 
@@ -200,7 +200,7 @@ export class Alicorn {
           envMapIntensity: 0.55,
           sheen: 0.75,
           sheenRoughness: 0.42,
-          sheenColor: new THREE.Color(1.0, 0.9, 0.66),
+          sheenColor: new THREE.Color(1.0, 0.76, 0.46),
         })
       : aur
       ? new THREE.MeshPhysicalMaterial({
@@ -513,12 +513,12 @@ export class Alicorn {
     const syl = this.kind === 'sylvan';
     const mat = syl
       ? new THREE.MeshPhysicalMaterial({
-          // SYLVARA's antlers: living wood, dark bark under soft velvet, mossy in patches
-          color: new THREE.Color(0.2, 0.12, 0.065),
+          // AURELIA's antlers: living wood, warm bark under soft velvet
+          color: new THREE.Color(0.15, 0.08, 0.035),
           roughness: 0.82,
-          sheen: 0.55,
+          sheen: 0.45,
           sheenRoughness: 0.6,
-          sheenColor: new THREE.Color(0.55, 0.42, 0.26),
+          sheenColor: new THREE.Color(0.38, 0.25, 0.14),
         })
       : aur
       ? new THREE.MeshPhysicalMaterial({
@@ -554,7 +554,8 @@ export class Alicorn {
         inner: syl ? 0.08 : aur ? 0.1 : 0.25,
         tint: syl ? SUN : SPRING,
         veins: aur || syl ? undefined : 0.9,
-        moss: syl,
+        // (wood-coloured: bark, not moss)
+        moss: false,
       });
       const mesh = new THREE.Mesh(geo, mk);
       mesh.position.copy(base.clone().sub(headAt));
@@ -745,7 +746,7 @@ export class Alicorn {
     void head;
     void headAt;
     // (a deer's ears are big: they frame her face, raised and turned toward you)
-    this.buildEars([0.62, 0.46, 0.28], [0.8, 0.6, 0.52], [1.0, 0.86, 0.6], 1.32, 0.62);
+    this.buildEars([0.3, 0.15, 0.06], [0.72, 0.52, 0.44], [1.0, 0.7, 0.4], 1.32, 0.62);
     const neck = this.bones[B.neck1];
     const n0 = v3(JOINT.neck1);
     // ---- her necklace (the portrait): a vine of living gold round the base of her neck,
@@ -1090,10 +1091,9 @@ export class Alicorn {
       this.tailFlickStart = t;
       this.tailFlickAt = t + 2 + Math.random() * 4;
     }
-    // (SYLVARA's long plume swings up slowly instead: a flick would whip it)
-    const syl = this.kind === 'sylvan';
-    const tf = (t - this.tailFlickStart) / (syl ? 1.1 : 0.45);
-    const tailFlick = deer && tf > 0 && tf < 1 ? Math.sin(tf * Math.PI) ** 2 * (syl ? 0.4 : 1) : 0;
+    // (AURELIA's is a real deer's tail now: short, so it flicks like one too)
+    const tf = (t - this.tailFlickStart) / 0.45;
+    const tailFlick = deer && tf > 0 && tf < 1 ? Math.sin(tf * Math.PI) ** 2 : 0;
     R('tail0').x = 0.12 + 0.18 * wk + 0.35 * c.rear + 1.2 * c.fly + Math.sin(t * 0.8) * 0.04 - tailFlick * 0.9;
     for (let k = 1; k < 6; k++) {
       const n = `tail${k}` as 'tail1';

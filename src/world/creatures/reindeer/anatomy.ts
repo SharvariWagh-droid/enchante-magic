@@ -270,10 +270,11 @@ export function sylvaraPrims(): Prim[] {
     // cream belly and rump patch, just inside the skin (colour only)
     el([0, 1.0, 0.08], [0.11, 0.05, 0.33], [0, 0, 1], 'root', 0.06, { mat: 6, soft: 0.15 }),
     el([0, 1.32, -0.85], [0.14, 0.19, 0.07], [0, 0, 1], 'root', 0.06, { mat: 4, soft: 0.1 }),
-    // a deer's tail: broad at the root, carried a little out behind, white beneath
-    rc([0, 1.44, -0.86], [0, 1.4, -1.06], 0.08, 0.062, 'tail0', 0.05, { soft: 0.06 }),
-    rc([0, 1.4, -1.06], [0, 1.31, -1.17], 0.062, 0.034, 'tail1', 0.03, { soft: 0.05 }),
-    el([0, 1.37, -1.06], [0.05, 0.03, 0.1], [0, -0.4, -1], 'tail0', 0.02, { mat: 4, soft: 0.05 }),
+    // a deer's tail: short, broad and flat, held down over the white rump, brown on top
+    // and white beneath (it flicks up to flash the white)
+    el([0, 1.4, -0.95], [0.075, 0.03, 0.11], [0, -0.55, -1], 'tail0', 0.05, { soft: 0.06 }),
+    el([0, 1.33, -1.03], [0.06, 0.025, 0.07], [0, -0.75, -1], 'tail1', 0.03, { soft: 0.05 }),
+    el([0, 1.358, -0.985], [0.05, 0.012, 0.085], [0, -0.6, -1], 'tail0', 0.02, { mat: 4, soft: 0.04 }),
 
     // ---- neck: broad where it springs from the chest, tapering to a fine throat
     el([0, 1.44, 0.6], [0.17, 0.25, 0.21], [0, 0.55, 0.83], 'neck1', 0.14, { soft: 0.15 }),
@@ -334,18 +335,18 @@ export const R_COLORS: V3[] = [
 ];
 
 /**
- * AURELIA's (SYLVARA build) colours per material channel (linear): a pale
- * cream-gold coat, white ruff, chest, muzzle, belly and rump, slightly deeper
- * legs, a black nose and hooves, and warm pinkish-cream inside the ears.
+ * AURELIA's (SYLVARA build) colours per material channel (linear): a warm
+ * wood-brown coat, white throat, chest, muzzle and rump, darker legs, a fawn
+ * belly, a black nose and hooves, and warm pinkish-cream inside the ears.
  */
 export const S_COLORS: V3[] = [
-  [0.6, 0.43, 0.24], // AURELIA: pale cream-gold coat (her portrait)
+  [0.2, 0.1, 0.04], // AURELIA: a warm wood-brown coat, like polished oak
   [0.035, 0.028, 0.024], // dark hooves
   [0.035, 0.026, 0.022], // black nose
-  [0.7, 0.5, 0.44], // warm inner ear
-  [0.93, 0.91, 0.87], // white ruff, chest, muzzle, rump, tail
-  [0.46, 0.32, 0.17], // legs: a shade deeper gold
-  [0.88, 0.84, 0.76], // white belly
+  [0.6, 0.42, 0.36], // warm inner ear
+  [0.9, 0.87, 0.8], // white throat, chest, muzzle, rump and under the tail
+  [0.16, 0.08, 0.03], // legs: darker wood
+  [0.7, 0.58, 0.42], // pale fawn belly
 ];
 
 /** AURELIA's colours per material channel (linear): ivory fur, golden hooves, a dark nose, rosy ears */

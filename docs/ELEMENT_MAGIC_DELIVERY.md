@@ -768,3 +768,44 @@ that are not in `lines.json`.
 - `public/voice/0co3ogo.mp3`: "Nerathys. The sapphire sea dragon. Sailors used to pray they never met it."
 - `public/voice/00y6sz2.mp3`: "The sapphire sea dragon."
 - `public/voice/1fekwn7.mp3`: "Sailors used to pray they never met it."
+
+## Pass 9 (owner feedback, 26 Dec 2026)
+
+- **NIVARA: real and dangerous, not fluffy.**
+  - The fur is now a sleek, short coat lying flat: about a third of the old length, finer
+    and denser; only the tail stays thick.
+  - The coat is smoky grey, not white, so the rosettes stand out.
+  - Its face now has the dark tear lines of a big cat and a heavy brow angled down over
+    narrowed, brighter eyes.
+  - Its long fangs are bared all the time in a low snarl; they are now sharp-tipped,
+    wide at the gum.
+  - It carries its head low and stalking, with its ears pressed back.
+  - The armour is unchanged.
+- **NERATHYS shows its face and moves smoothly.**
+  - Before, its head was rolled toward the camera like its back, so you saw only the top
+    of its head. Now it holds its head level and turned three-quarters toward you, eased
+    frame to frame (a new `face` pose option, used only by NERATHYS).
+  - The dragon is now created and its shaders compiled while the ripples spread, not on
+    its first visible frame.
+  - Its eyes are a deeper blue.
+- **Lag (whole show).**
+  - At start-up the show painted 30 fire textures on the main thread "in idle moments".
+    In a busy spell there is no idle time, so the browser forced one through about every
+    2 s, each tens of ms: a stutter.
+  - A CPU profile of the water scene (dev server, headless, GPU shared with an open Chrome
+    tab, so indicative only) showed it as about 16% of main-thread time.
+  - They are now painted in a worker (`src/effects/fireTex.worker.ts`; the maths moved to
+    `fireTexPaint.ts`), with the same pixels, so the fire magics look exactly as before.
+    Without workers, the old idle painting is still used.
+  - In the same profile setup, main-thread idle time went from 1.7 s to 2.5 s of a 5.4 s
+    sample. New test: `tests/fireTexPaint.test.ts`.
+- **AURELIA: wood colour and a deer's tail.**
+  - The coat is now a warm wood-brown with darker legs; the throat, chest, muzzle and rump
+    stay white.
+  - The antlers are dark bark, with the moss tint removed.
+  - The tail is a real deer's tail: short, broad and flat, held down over the white rump,
+    brown on top and white beneath, with a quick flick like a deer's.
+  - The body was re-baked.
+
+No files were deleted in pass 9.
+

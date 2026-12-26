@@ -28,7 +28,7 @@ describe('NIVARA, the snow leopard', () => {
     expect(dark).toBeGreaterThan(3);
   });
 
-  it('wears its armour (with glowing runes and gems), and bares its fangs only when it roars', async () => {
+  it('wears its armour (with glowing runes and gems), its fangs always bared', async () => {
     // the textures are painted in code: a stand-in canvas is enough to build it here
     const gradient = { addColorStop() {} };
     const ctx = () =>
@@ -50,7 +50,7 @@ describe('NIVARA, the snow leopard', () => {
       const priv = l as unknown as { fangs: { visible: boolean }[]; glowMats: unknown[] };
       expect(priv.glowMats.length).toBe(3);
       expect(priv.fangs.length).toBeGreaterThan(0);
-      expect(priv.fangs.every((f) => !f.visible)).toBe(true);
+      expect(priv.fangs.every((f) => f.visible)).toBe(true);
       c.roar = 1;
       l.update(1 / 30, 1.1, c);
       expect(priv.fangs.every((f) => f.visible)).toBe(true);

@@ -19,7 +19,8 @@ export const TAIL_SEG = 6;
 export const TAIL_ROOT: V3 = [0, 0.6, -0.64];
 
 export const LEOPARD_COLORS: V3[] = [
-  [0.74, 0.74, 0.78],
+  // smoky grey (a real snow leopard's coat, not white)
+  [0.42, 0.42, 0.45],
   [0.04, 0.035, 0.04],
   [0.5, 0.24, 0.27],
   [0.93, 0.93, 0.96],
@@ -120,6 +121,9 @@ export function leopardPrims(B: Record<string, number>): Prim[] {
     rc([-0.045, 0.693, 0.74], [-0.012, 0.69, 0.81], 0.007, 0.005, 'head', 0.005, { mat: 1 }),
     // ---- the lower jaw and chin (its own bone: it opens to roar)
     el([0, 0.675, 0.74], [0.05, 0.026, 0.065], [0, -0.1, 1], 'jaw', 0.012, { mat: 3, soft: 0.02 }),
+    // ---- a heavy brow over each eye, angled down toward the nose: a hunter's glare
+    rc([0.022, 0.79, 0.77], [0.075, 0.808, 0.722], 0.012, 0.014, 'head', 0.02),
+    rc([-0.022, 0.79, 0.77], [-0.075, 0.808, 0.722], 0.012, 0.014, 'head', 0.02),
     // ---- dark rims round the eyes, set into sockets
     sph([0.047, 0.775, 0.738], 0.027, 'head', 0.012, { mat: 4 }),
     sph([-0.047, 0.775, 0.738], 0.027, 'head', 0.012, { mat: 4 }),
@@ -161,14 +165,16 @@ export function leopardPrims(B: Record<string, number>): Prim[] {
 
 /** fur length (m) by where on the body a point is */
 export function leopardFur(p: V3): number {
+  // a sleek, short coat lying flat over the muscle (a real big cat, not a plush toy);
+  // only the great tail stays thick
   const [, y, z] = p;
-  if (z < -0.62 && y > 0.12) return 0.06; // the tail: long, thick, soft
-  if (z > 0.76 && y < 0.8) return 0.004; // muzzle and nose
-  if (y < 0.07) return 0.008; // paws
-  if (y < 0.3) return 0.016; // lower legs
-  if (z > 0.55 && y > 0.66) return 0.014; // head
-  if (y < 0.48) return 0.045; // the long fur of its belly
-  return 0.032;
+  if (z < -0.62 && y > 0.12) return 0.03; // the tail
+  if (z > 0.76 && y < 0.8) return 0.002; // muzzle and nose
+  if (y < 0.07) return 0.003; // paws
+  if (y < 0.3) return 0.005; // lower legs
+  if (z > 0.55 && y > 0.66) return 0.005; // head
+  if (y < 0.48) return 0.014; // its belly
+  return 0.009;
 }
 
 /** a hash-jittered 3D grid: the distance to the nearest feature point, in cells */
@@ -208,6 +214,14 @@ export function leopardMarks(p: V3): number {
     return Math.min(1, Math.max(ring * (0.5 + 0.5 * u), tip));
   }
   if (y < 0.47 && Math.abs(x) < 0.1 && z > -0.4 && z < 0.5) return 0; // belly
+  // the dark tear lines of a big cat's face: from the inner corner of each eye down
+  // beside the nose to the lips (they make its stare fierce)
+  if (z > 0.7 && y > 0.69 && y < 0.79) {
+    const ax = Math.abs(x);
+    const want = 0.03 + (0.775 - y) * 0.35;
+    const dz = 0.765 + (0.775 - y) * 0.4;
+    if (Math.abs(ax - want) < 0.006 && Math.abs(z - dz) < 0.04) return 1;
+  }
   if (z > 0.76) return 0; // muzzle
   const head = z > 0.55 && y > 0.66;
   const leg = y < 0.36;

@@ -105,12 +105,15 @@ export class NerathysDragon implements GuardianOverlay {
     const { ctx, phase, pt } = f;
     if (phase === 'surge') {
       preloadDragonGL();
+      // made (and its shaders compiled) while the ripples spread, so it rises smoothly
+      // instead of stalling on its first frame
+      this.gl ??= new DragonLink('sapphire');
       this.ripples(f);
     }
     if (phase === 'emerge' && pt < 1.2) this.ripples(f);
     if (phase !== 'emerge' && phase !== 'flight' && phase !== 'after') {
       this.alpha = 0;
-      if (this.gl) {
+      if (this.gl && phase !== 'surge') {
         this.gl.dispose();
         this.gl = null;
       }
@@ -243,6 +246,8 @@ export class NerathysDragon implements GuardianOverlay {
       dt: ctx.dt,
       alpha: this.alpha,
       aim: null,
+      // its face toward you once it has risen out of the water
+      face: clamp((e - 0.6) / 1.4),
     });
   }
 }

@@ -41,6 +41,9 @@ export interface DragonPose {
   alpha: number;
   /** aim the breath at this stage point (it still leaves the jaws) */
   aim?: { x: number; y: number } | null;
+  /** 0 … 1: turn its head to show you its face (a three-quarter view, eyes and jaws
+   *  toward you) instead of the top of its head; its orientation eases, never snaps */
+  face?: number;
 }
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -184,7 +187,7 @@ const PALETTES: Record<DragonPalette, Pal> = {
     horn1: lin(0.96, 0.96, 1.0),
     memTop: lin(0.42, 0.45, 0.75),
     memLit: lin(0.85, 0.88, 1.25),
-    eye: lin(0.5, 1.6, 2.6),
+    eye: lin(0.12, 0.55, 1.6),
     mouth: lin(0.4, 1.0, 1.8),
     spec: 1.2,
     heat: 0.16,
@@ -963,6 +966,9 @@ export class DragonGL {
   private ventral: FinStrip | null = null;
   private pectoral: FinStrip[] = [];
   private headFins: THREE.Mesh[] = [];
+  /** the head's eased frame (pose.face) */
+  private headF = V();
+  private headU = V();
 
   constructor(
     private layer: GLLayer,
@@ -1243,6 +1249,25 @@ export class DragonGL {
     const hs = S * 0.115 * (this.pal.head ?? 1);
     const Fh = this.T[0].clone().lerp(this.T[2], 0.5).normalize();
     const Uh = this.D[0].clone().addScaledVector(Fh, -this.D[0].dot(Fh)).normalize();
+    const fk = p.face ?? 0;
+    if (fk > 0) {
+      // its face toward you: from its raised neck it holds its head level, looking out
+      // ahead and turned three-quarters toward you, its crown up (not rolled toward you
+      // like its back, and not pointing at the sky)
+      const hx = this.facing >= 0 ? 1 : -1;
+      const ahead = V(hx * 0.8, 0.12 + 0.25 * Math.max(-0.5, Math.min(0.5, Fh.y)), 0.55).normalize();
+      Fh.lerp(ahead, fk).normalize();
+      const crown = V(0, 1, 0.15).addScaledVector(Fh, -V(0, 1, 0.15).dot(Fh)).normalize();
+      Uh.lerp(crown, fk).addScaledVector(Fh, -Uh.dot(Fh)).normalize();
+      // (eased, so the head glides instead of twitching with every step of the spine)
+      if (this.headF.lengthSq() > 0) {
+        const k = 1 - Math.exp(-p.dt * 7);
+        Fh.copy(this.headF.lerp(Fh, k).normalize());
+        Uh.copy(this.headU.lerp(Uh, k)).addScaledVector(Fh, -Uh.dot(Fh)).normalize();
+      }
+      this.headF.copy(Fh);
+      this.headU.copy(Uh);
+    }
     const Bh = V().crossVectors(Fh, Uh);
     this.m4.makeBasis(Fh.clone().multiplyScalar(hs), Uh.clone().multiplyScalar(hs), Bh.clone().multiplyScalar(hs));
     this.m4.setPosition(H.clone().addScaledVector(Fh, hs * 0.15).addScaledVector(Uh, hs * 0.05));

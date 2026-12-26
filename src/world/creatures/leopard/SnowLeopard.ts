@@ -93,10 +93,10 @@ export class SnowLeopard {
     const B = Object.fromEntries(defs.map((d, i) => [d.name, i])) as Record<string, number>;
     const coat = new THREE.MeshPhysicalMaterial({
       vertexColors: true,
-      roughness: 0.8,
+      roughness: 0.62,
       sheen: 1,
-      sheenRoughness: 0.45,
-      sheenColor: new THREE.Color(0.82, 0.84, 1),
+      sheenRoughness: 0.35,
+      sheenColor: new THREE.Color(0.75, 0.78, 0.92),
       envMapIntensity: 0.7,
     });
     patchCreature(coat, this.u, { key: 'nivara-leopard-coat', ao: true, breath: true, grain: true, frost: true, rim: 0.16, inner: 0.05, tint: [0.92, 0.94, 1.08], revealAt: REVEAL_AT, revealSpan: 1.8 });
@@ -111,14 +111,15 @@ export class SnowLeopard {
     const shells = q.tier >= 2 ? 7 : q.tier === 1 ? 5 : 3;
     const furBase = await coarseSkin(rig, LEOPARD_LO, LEOPARD_HI, cell * 1.6, LEOPARD_COLORS, coat, leopardFur);
     paintMarks(furBase.geometry);
+    // (fine and dense: a sleek coat with a soft sheen, not tufts)
     const mats = furMaterials(this.u, {
       key: 'nivara-leopard',
       shells,
-      density: 190,
-      root: new THREE.Color(0.55, 0.56, 0.64),
-      tip: new THREE.Color(1.02, 1.02, 1.06),
-      sheen: new THREE.Color(0.8, 0.84, 1.0),
-      droop: 0.3,
+      density: 640,
+      root: new THREE.Color(0.78, 0.78, 0.84),
+      tip: new THREE.Color(1.08, 1.08, 1.12),
+      sheen: new THREE.Color(0.7, 0.74, 0.9),
+      droop: 0.6,
       rim: new THREE.Color(0.6, 0.8, 1.3),
       revealAt: REVEAL_AT,
       revealSpan: 1.8,
@@ -139,7 +140,7 @@ export class SnowLeopard {
     // ---- eyes: a snow leopard's pale eyes, ice-blue here, with round pupils
     this.eyes = new LivingEyes(
       {
-        r: 0.019,
+        r: 0.022,
         inset: 0.36,
         rimW: 0.18,
         glint: 0.16,
@@ -154,11 +155,12 @@ export class SnowLeopard {
           size: 0.48,
           seed: 41,
         },
-        glow: new THREE.Color(0.4, 0.8, 1.4),
-        glowK: 0.9,
-        shape: [1.32, 0.95],
+        glow: new THREE.Color(0.5, 1.0, 1.9),
+        glowK: 1.6,
+        shape: [1.4, 0.8],
         lid: new THREE.Color(0.05, 0.05, 0.06),
-        open: 0.9,
+        // narrowed: a predator's stare
+        open: 0.62,
       },
       [1, -1].map((sx) => ({
         at: v3([LEOPARD_EYE[0] * sx, LEOPARD_EYE[1], LEOPARD_EYE[2]]).sub(headAt),
@@ -177,8 +179,10 @@ export class SnowLeopard {
   /** the fangs (four ivory canines and a row of small teeth), the dark mouth, the tongue */
   private buildMouth(head: THREE.Bone, headAt: THREE.Vector3, jaw: THREE.Bone, jawAt: THREE.Vector3) {
     const toothMat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0.92, 0.89, 0.8), roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.1 });
-    const fang = new THREE.ConeGeometry(0.0085, 0.04, 10, 1);
-    fang.translate(0, -0.02, 0);
+    // (long, sharp, white: it is dangerous)
+    const fang = new THREE.ConeGeometry(0.009, 0.052, 10, 1);
+    fang.rotateX(Math.PI);
+    fang.translate(0, -0.026, 0);
     const small = new THREE.ConeGeometry(0.0055, 0.022, 8, 1);
     small.translate(0, -0.011, 0);
     for (const sx of [1, -1]) {
@@ -546,16 +550,18 @@ export class SnowLeopard {
     this.look.x += (yaw - this.look.x) * Math.min(1, dt * 2.2);
     this.look.y += (pit - this.look.y) * Math.min(1, dt * 2.2);
     const tilt = (Math.sin(t * 0.37) * 0.08 + Math.sin(t * 1.01 + 2) * 0.03) * idle * (1 - roar);
-    rot('neck', 0.02 + bow * 0.45 + this.look.y * 0.35 + roar * 0.12, this.look.x * 0.45, 0);
-    rot('head', this.look.y * 0.55 + bow * 0.25 - roar * 0.3, this.look.x * 0.5, tilt);
-    // the jaw: closed, a breath of an opening at rest, wide when it roars
-    rot('jaw', 0.02 + 0.015 * Math.max(0, Math.sin(t * 0.7)) + roar * 0.62, 0, 0);
-    if (this.mouthMesh) this.mouthMesh.visible = roar > 0.03;
+    // (it stalks: its head carried low, level, its eyes fixed up at you)
+    rot('neck', 0.16 + bow * 0.45 + this.look.y * 0.35 + roar * 0.04, this.look.x * 0.45, 0);
+    rot('head', -0.12 + this.look.y * 0.55 + bow * 0.25 - roar * 0.25, this.look.x * 0.5, tilt * 0.4);
+    // the jaw: a low snarl at rest (fangs bared, a growl in its breath), wide when it roars
+    const snarl = 0.09 + 0.03 * Math.max(0, Math.sin(t * 0.9));
+    rot('jaw', snarl + roar * 0.55, 0, 0);
+    if (this.mouthMesh) this.mouthMesh.visible = true;
 
     // ---- ears: alert, swivelling; flattened back when it roars
     const flick = (k: number) => Math.max(0, Math.sin(t * 0.79 + k * 2.3)) ** 14 * 0.5;
-    rot('earL', -0.05 + flick(1) * 0.3 + roar * 0.5, 0.12 + Math.sin(t * 0.5) * 0.14 + this.look.x * 0.3 - roar * 0.4, -flick(1) * 0.25);
-    rot('earR', -0.05 + flick(2) * 0.3 + roar * 0.5, -0.12 + Math.sin(t * 0.5 + 1.7) * 0.14 + this.look.x * 0.3 + roar * 0.4, flick(2) * 0.25);
+    rot('earL', 0.2 + flick(1) * 0.15 + roar * 0.35, 0.12 + Math.sin(t * 0.5) * 0.14 + this.look.x * 0.3 - roar * 0.4, -flick(1) * 0.25);
+    rot('earR', 0.2 + flick(2) * 0.15 + roar * 0.35, -0.12 + Math.sin(t * 0.5 + 1.7) * 0.14 + this.look.x * 0.3 + roar * 0.4, flick(2) * 0.25);
 
     // ---- the great tail: a slow heavy sweep rolling out to the tip, which curls; raised
     // and lashing when it roars (`fan`: its magic, lifting the tail)
@@ -572,8 +578,8 @@ export class SnowLeopard {
     const g = Math.max(c.glow, roar);
     this.glowMats.forEach((m, i) => (m.emissiveIntensity = (i === 2 ? 0.9 : i === 0 ? 0.25 : 0.4) + (i === 2 ? 2.2 : 1.8) * g));
     this.updateWisps(t, c.reveal * (0.45 + 0.55 * g) * (1 - 0.9 * (c.leaving ?? 0)));
-    // its fangs show only when its jaw opens (the reference: a closed, calm mouth)
-    for (const f of this.fangs) f.visible = roar > 0.04;
+    // its fangs are always bared: it is dangerous
+    for (const f of this.fangs) f.visible = true;
     this.light.intensity = 4 * Math.max(c.glow, roar) * c.reveal;
     this.wind.value.set(Math.sin(t * 0.7) * 0.12, 0, -0.3 * wk - 0.05);
     this.object.updateMatrixWorld(true);

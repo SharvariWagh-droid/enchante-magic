@@ -253,21 +253,22 @@ export function sylvanTailLocks(field: BodyField, density: number): Lock[] {
   const n = Math.round(360 * density);
   // a real deer's tail: short and bushy, carried a little down over the rump, her coat's
   // russet-brown on top and cream-white underneath (not a long horse's plume)
-  // (AURELIA's portrait: a cream-gold coat over a white rump and a short white-tipped tail)
-  const rootA = new THREE.Color(0.56, 0.41, 0.23);
-  const rootB = new THREE.Color(0.48, 0.34, 0.18);
-  const tipA = new THREE.Color(0.82, 0.72, 0.55);
-  const tipB = new THREE.Color(0.93, 0.89, 0.82);
-  const white = new THREE.Color(0.95, 0.93, 0.9);
+  // (a real deer's tail: wood-brown on top, white beneath and round its edges)
+  const rootA = new THREE.Color(0.25, 0.12, 0.045);
+  const rootB = new THREE.Color(0.2, 0.095, 0.035);
+  const tipA = new THREE.Color(0.3, 0.15, 0.06);
+  const tipB = new THREE.Color(0.38, 0.2, 0.08);
+  const white = new THREE.Color(0.93, 0.91, 0.86);
   for (let i = 0; i < n; i++) {
     const along = r() * 0.45;
     const a = chain[0].clone().lerp(chain[1], along);
     const ang = r() * Math.PI * 2;
-    const rad = 0.008 + r() * 0.026;
-    const root = a.add(new THREE.Vector3(Math.cos(ang) * rad, Math.sin(ang) * rad * 0.7, 0));
-    const under = Math.sin(ang) < -0.3;
-    const dir = new THREE.Vector3(Math.cos(ang) * 0.38, -0.25 + r() * 0.3, -1);
-    const len = 0.25 + r() * 0.1;
+    // broad and flat: the hairs spread across it, short, lying back along it
+    const rad = 0.008 + r() * 0.03;
+    const root = a.add(new THREE.Vector3(Math.cos(ang) * rad * 1.6, Math.sin(ang) * rad * 0.45, 0));
+    const under = Math.sin(ang) < -0.35;
+    const dir = new THREE.Vector3(Math.cos(ang) * 0.45, -0.55 + r() * 0.2, -1);
+    const len = 0.1 + r() * 0.06;
     const pts = grow(field, root, dir, len, 0.012, 0.5, r, 0.05);
     const spread = new THREE.Vector3(Math.cos(ang), 0.05, Math.sin(ang) * 0.6).multiplyScalar(0.015 + r() * 0.025);
     pts.forEach((p, k) => p.addScaledVector(spread, (k / SEG) ** 1.3));
