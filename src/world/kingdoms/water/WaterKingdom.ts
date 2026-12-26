@@ -17,7 +17,7 @@ import * as THREE from 'three';
 import type { AssetManager } from '../../../gl/assets/AssetManager';
 import { disposeObject3D } from '../../../gl/assets/AssetManager';
 import { rng, type Kingdom, type KingdomQuality } from '../../Kingdom';
-import { guardianBeat, type KingdomFrame } from '../../worldHost';
+import { guardianBeat, waterGuardian, type KingdomFrame } from '../../worldHost';
 import { Pyrathos, dragonControl } from '../../creatures/eastern/Pyrathos';
 import { frameCamera, GuardianClock, heightHit, NOISE_GLSL, skyDome, skyEnvironment, skyMaterial, sm } from '../elemental';
 import { SerpentFlight, type FlightBeat, type FlightStage } from '../../creatures/eastern/flight';
@@ -430,7 +430,9 @@ void main() { vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.); vN = nor
     this.roar = motes(Math.round(380 * Math.max(0.6, d)), new THREE.Vector3(AT.x, 6, AT.y), new THREE.Vector3(0.9, 6, 0.9), new THREE.Color(0.85, 1.1, 1.2), 0.07, 2.4, 47);
     s.add(this.bubbles, this.plankton, this.roar);
 
-    // ---- NERATHYS
+    // ---- the sculpted eastern sea dragon (?seaserpent): by default NERATHYS is the Dragon
+    // Egg's dragon, drawn on the WebGL layer over this world, and no dragon is built here
+    if (waterGuardian() !== 'serpent') return;
     const dr = new Pyrathos('sea');
     await dr.build(q);
     dr.object.visible = false;
@@ -523,15 +525,16 @@ void main() { vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.); vN = nor
    */
   private dragonStep(f: KingdomFrame, dt: number, time: number, active: boolean, g: number) {
     const a = this.dragon;
-    if (!a) return;
     const dbg = this.debug;
     const e = dbg?.e ?? this.clock.step(f.phase, f.pt, time, EMERGE_S);
-    a.object.visible = active && e >= 0;
-    const ringK = e < 0 ? 0.2 * g : sm(e / 1.2) * (1 - 0.6 * sm((e - 8) / 3));
+    const ringK = !active ? 0 : e < 0 ? 0.2 * g : sm(e / 1.2) * (1 - 0.6 * sm((e - 8) / 3));
     this.groundU.uTrench.value.w = ringK;
     this.trenchLight.intensity = 10 * ringK;
-    const roarK = e > 4.6 && e < 6.6 ? sm((e - 4.6) / 0.3) * (1 - sm((e - 6.1) / 0.5)) : 0;
+    // (the Dragon Egg's NERATHYS roars at 8.8 s: the sea rises toward her then)
+    const roarK = a ? (e > 4.6 && e < 6.6 ? sm((e - 4.6) / 0.3) * (1 - sm((e - 6.1) / 0.5)) : 0) : e > 8.5 && e < 10.6 ? sm((e - 8.5) / 0.3) * (1 - sm((e - 10.1) / 0.5)) : 0;
     if (this.roar) (this.roar.material as THREE.ShaderMaterial).uniforms.uK.value = roarK;
+    if (!a) return;
+    a.object.visible = active && e >= 0;
     if (!a.object.visible) return;
 
     // ---- NERATHYS swims: up out of the trench in a spiral, lifting her head to roar a

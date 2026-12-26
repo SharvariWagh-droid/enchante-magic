@@ -1,0 +1,133 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import LINES from '../src/audio/guardian-lines.json';
+import MANIFEST from '../public/voice/guardians/manifest.json';
+import { GuardianDirector, guardianByTitle, type GuardianId, type GuardianLine, type GuardianVoice } from '../src/audio/GuardianVoice';
+import { speechFloor } from '../src/audio/speechFloor';
+import { fireGuardianFrom, waterGuardianFrom } from '../src/world/worldHost';
+
+const SLOTS: GuardianLine[] = ['announce', 'intro', 'greet', 'react', 'signature', 'farewell'];
+/** the recordings that ship (only their names are needed) */
+const FILES = Object.keys(import.meta.glob('../public/voice/guardians/*.mp3', { query: '?url', eager: true })).map((f) => f.split('/').pop());
+
+/** a voice whose lines last `ms` of a simulated clock */
+function fakeVoice(ms = 2600) {
+  const v = {
+    now: 0,
+    until: 0,
+    said: [] as { line: GuardianLine; at: number; end: number }[],
+    get free() {
+      return v.now >= v.until && !speechFloor.pipSpeaking();
+    },
+    say(_id: GuardianId, line: GuardianLine) {
+      v.until = v.now + ms;
+      v.said.push({ line, at: v.now / 1000, end: (v.now + ms) / 1000 });
+      return ms;
+    },
+    stop() {
+      v.until = 0;
+    },
+    prefetch() {},
+  };
+  return v;
+}
+
+function run(d: GuardianDirector, v: ReturnType<typeof fakeVoice>, endE: number, opts: { moment?: number; openFrom?: number; openTo?: number; pipUntil?: number } = {}) {
+  const dt = 1 / 30;
+  for (let e = 0; e < endE + 3; e += dt) {
+    v.now = e * 1000;
+    speechFloor.pipSpeaking = () => e < (opts.pipUntil ?? 0);
+    if (opts.moment !== undefined && Math.abs(e - opts.moment) < dt / 2) d.bigMoment(e);
+    const open = opts.openFrom !== undefined && e > opts.openFrom && e < (opts.openTo ?? 1e9);
+    d.step(e, endE, dt, open ? { open: true } : null, 0);
+  }
+}
+
+afterEach(() => {
+  speechFloor.pipSpeaking = () => false;
+});
+
+describe('guardian voices', () => {
+  it('every guardian has its six lines, each recorded', () => {
+    const man = MANIFEST as Record<string, number>;
+    for (const [id, g] of Object.entries(LINES)) {
+      expect(Object.keys(g.lines).sort()).toEqual([...SLOTS].sort());
+      for (const slot of SLOTS) {
+        const key = `${id}-${slot}`;
+        expect(man[key], key).toBeGreaterThan(500);
+        expect(FILES, key).toContain(`${key}.mp3`);
+      }
+    }
+  });
+
+  it('the five guardians speak; other creatures (alternates) stay silent', () => {
+    expect(['PYRATHOS', 'NERATHYS', 'AURELIA', 'KAELUM', 'NIVARA'].map(guardianByTitle)).toEqual(['pyrathos', 'nerathys', 'aurelia', 'kaelum', 'nivara']);
+    for (const t of ['IGNARA', 'VORKHAL', 'VAELOR', 'ELARIA']) expect(guardianByTitle(t)).toBeNull();
+  });
+
+  it('a whole awakening: announce, introduction, signature after its big moment, greeting, reaction, then farewell before it goes', () => {
+    const v = fakeVoice();
+    const d = new GuardianDirector(v as unknown as GuardianVoice);
+    d.begin('pyrathos');
+    const endE = 2.6 + 18 + 1.2;
+    run(d, v, endE, { moment: 3.3, openFrom: 9, openTo: 11 });
+    const order = v.said.map((s) => s.line);
+    expect(order[0]).toBe('announce');
+    expect(order.at(-1)).toBe('farewell');
+    expect([...order].sort()).toEqual([...SLOTS].sort());
+    // never two lines at once
+    for (let i = 1; i < v.said.length; i++) expect(v.said[i].at).toBeGreaterThanOrEqual(v.said[i - 1].end - 1e-6);
+    // the farewell is over before Pip's closing line (when the flight ends, 1.2 s before endE)
+    const bye = v.said.at(-1)!;
+    expect(bye.end).toBeLessThanOrEqual(endE - 1.2 + 1e-6);
+  });
+
+  it('waits for Pip to finish before it speaks', () => {
+    const v = fakeVoice();
+    const d = new GuardianDirector(v as unknown as GuardianVoice);
+    d.begin('nivara');
+    run(d, v, 21, { pipUntil: 4.5 });
+    expect(v.said[0].line).toBe('announce');
+    expect(v.said[0].at).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('Pip only chats once the guardian has introduced itself, and not just before its farewell', () => {
+    const v = fakeVoice();
+    const d = new GuardianDirector(v as unknown as GuardianVoice);
+    d.begin('kaelum');
+    expect(d.pipMayTalk).toBe(false);
+    const endE = 21;
+    let mayAfterIntro = false;
+    let mayNearEnd = false;
+    const dt = 1 / 30;
+    for (let e = 0; e < endE; e += dt) {
+      v.now = e * 1000;
+      d.step(e, endE, dt, null, 0);
+      if (e > 10 && e < 11) mayAfterIntro ||= d.pipMayTalk;
+      if (e > endE - 7) mayNearEnd ||= d.pipMayTalk;
+    }
+    expect(mayAfterIntro).toBe(true);
+    expect(mayNearEnd).toBe(false);
+  });
+
+  it('a new awakening silences the old guardian', () => {
+    const v = fakeVoice();
+    const d = new GuardianDirector(v as unknown as GuardianVoice);
+    d.begin('aurelia');
+    v.now = 1000;
+    d.step(1, 21, 1 / 30, null, 0);
+    expect(v.free).toBe(false);
+    d.begin(null);
+    expect(v.free).toBe(true);
+    d.step(2, 21, 1 / 30, null, 0);
+    expect(v.said.length).toBe(1);
+  });
+});
+
+describe('the fire and water guardians', () => {
+  it('PYRATHOS is the Hat phoenix unless ?firedragon; NERATHYS is the Dragon Egg dragon unless ?seaserpent', () => {
+    expect(fireGuardianFrom('')).toBe('phoenix');
+    expect(fireGuardianFrom('?debug&firedragon')).toBe('dragon');
+    expect(waterGuardianFrom('')).toBe('egg');
+    expect(waterGuardianFrom('?seaserpent')).toBe('serpent');
+  });
+});

@@ -10,7 +10,10 @@
  * cut is done for you after a while, and putting your hand down during the
  * tease just quietly cancels it.
  */
-import { KINGDOMS_3D, kingdomStatus, stormGuardian, takeGuardianBeats } from '../../world/worldHost';
+import { fireGuardian, waterGuardian, KINGDOMS_3D, kingdomStatus, stormGuardian, takeGuardianBeats } from '../../world/worldHost';
+import { GuardianDirector, GuardianVoice, guardianByTitle } from '../../audio/GuardianVoice';
+import { PHOENIX_EMERGE_S, PyrathosPhoenix } from './pyrathosPhoenix';
+import { NERATHYS_EMERGE_S, NerathysDragon } from './nerathysDragon';
 import { clamp } from '../../core/math';
 import { MAGIC_LINES, type AwakenElement, type MagicKey } from '../fairy/personality';
 import type { FrameContext, TrickStatus } from '../types';
@@ -67,7 +70,10 @@ const LOADING_WORDS: Partial<Record<AwakenElement, string>> = {
 
 /** how long a 3D guardian performs after it has emerged (s): then it goes home
  *  (its kingdom plays its departure in the 'after' phase while the world fades) */
-const GUARDIAN_HOLD_S = 10;
+const GUARDIAN_HOLD_S = 18;
+
+/** the beat that is each guardian's big moment: its signature line follows it */
+const SIGNATURE_BEATS = new Set(['water-breath', 'nature-rear', 'lightning-howl', 'ice-howl']);
 
 export class Awakening {
   private scenes: Partial<Record<AwakenElement, AwakenScene>> = {
@@ -76,17 +82,30 @@ export class Awakening {
         ? new FireScene()
         : fireMode() === 'phoenix'
         ? new PhoenixFireScene()
-        : new Guardian3DScene(new PhoenixFireScene(), { title: 'PYRATHOS', subtitle: 'The Eternal Fire Dragon · awakened', color: '#ffb35a', emergeS: 2.6, holdS: GUARDIAN_HOLD_S }),
-    ice: new Guardian3DScene(new IceScene(), { title: 'NIVARA', subtitle: 'The Celestial Ice Guardian · awakened', color: '#9fe6ff', emergeS: 2.2, holdS: GUARDIAN_HOLD_S }),
-    // NERATHYS in the sunken temple (the painted deep is the fallback without WebGL)
-    water: new Guardian3DScene(new WaterScene(), { title: 'NERATHYS', subtitle: 'The Storm-Tide Dragon · awakened', color: '#7fe0ff', emergeS: 2.4, holdS: GUARDIAN_HOLD_S }),
+        : // PYRATHOS: the Never-Ending Hat's own phoenix over the 3D volcano (?firedragon: the
+          // eastern fire dragon); the painted volcano and phoenix are the fallback without WebGL
+          new Guardian3DScene(
+            new PhoenixFireScene({ palette: 'fire', title: 'PYRATHOS', subtitle: 'The Eternal Phoenix · awakened' }),
+            fireGuardian() === 'phoenix'
+              ? { title: 'PYRATHOS', subtitle: 'The Eternal Phoenix · awakened', color: '#ffb35a', emergeS: PHOENIX_EMERGE_S, holdS: GUARDIAN_HOLD_S, overlay: new PyrathosPhoenix() }
+              : { title: 'PYRATHOS', subtitle: 'The Eternal Fire Dragon · awakened', color: '#ffb35a', emergeS: 2.6, holdS: GUARDIAN_HOLD_S },
+          ),
+    ice: new Guardian3DScene(new IceScene(), { title: 'NIVARA', subtitle: 'The Celestial Fox · awakened', color: '#c9c2ff', emergeS: 2.2, holdS: GUARDIAN_HOLD_S }),
+    // NERATHYS in the sunken temple: the Dragon Egg's dragon as a sapphire sea dragon (?seaserpent:
+    // the sculpted eastern sea dragon); the painted deep is the fallback without WebGL
+    water: new Guardian3DScene(
+      new WaterScene(),
+      waterGuardian() === 'egg'
+        ? { title: 'NERATHYS', subtitle: 'The Sapphire Sea Dragon · awakened', color: '#7fe0ff', emergeS: NERATHYS_EMERGE_S, holdS: GUARDIAN_HOLD_S, overlay: new NerathysDragon() }
+        : { title: 'NERATHYS', subtitle: 'The Storm-Tide Dragon · awakened', color: '#7fe0ff', emergeS: 2.4, holdS: GUARDIAN_HOLD_S },
+    ),
     nature: new NatureScene(),
-    // KERAVYN the storm wolf (?kaelum shows KAELUM the griffin; the painted griffin is the fallback without WebGL)
+    // KAELUM the storm wolf (?griffin or ?kaelum shows VAELOR the griffin; the painted griffin is the fallback without WebGL)
     lightning: new Guardian3DScene(
       new LightningScene(),
       stormGuardian() === 'wolf'
-        ? { title: 'KERAVYN', subtitle: 'The Storm Wolf · awakened', color: '#b9b2ff', emergeS: 1.9, holdS: GUARDIAN_HOLD_S }
-        : { title: 'KAELUM', subtitle: 'The Thunderstorm Griffin · awakened', color: '#b9b2ff', emergeS: 1.9, holdS: GUARDIAN_HOLD_S },
+        ? { title: 'KAELUM', subtitle: 'The Storm Wolf · awakened', color: '#b9b2ff', emergeS: 1.9, holdS: GUARDIAN_HOLD_S }
+        : { title: 'VAELOR', subtitle: 'The Thunderstorm Griffin · awakened', color: '#b9b2ff', emergeS: 1.9, holdS: GUARDIAN_HOLD_S },
     ),
   };
   phase: AwakenPhase = 'idle';
@@ -110,6 +129,13 @@ export class Awakening {
   private lastElement: AwakenElement | null = null;
   /** how much of the world the 3D kingdom draws (set by the engine); the painted world steps back */
   kingdomK = 0;
+  /** the guardians' own voices (and their captions) */
+  readonly guardianVoice = new GuardianVoice();
+  private readonly director = new GuardianDirector(this.guardianVoice);
+  /** seconds since the guardian began to emerge, and the hand's speed (view heights / s) */
+  private guardianE = -1;
+  private handSpeed = 0;
+  private lastPalm: { x: number; y: number } | null = null;
 
   /** the element whose kingdom may be needed soon (preload while you cast or are dared) */
   get kingdomWanted(): AwakenElement | null {
@@ -152,6 +178,8 @@ export class Awakening {
   }
 
   reset() {
+    this.director.begin(null);
+    this.guardianE = -1;
     this.go('idle', 0);
     this.castTime = 0;
     this.env = 0;
@@ -231,6 +259,7 @@ export class Awakening {
     const pt = (t - this.phaseAt) / 1000;
     const sc = this.scene;
     this.guardianTalk(ctx, sc);
+    this.guardianSpeech(ctx, sc, palm, pt);
     // the world fades in with the surge and out afterwards
     const wantEnv = this.phase === 'idle' || this.phase === 'tease' ? 0 : this.phase === 'after' ? 0 : 1;
     this.env = clamp(this.env + dt * (wantEnv > this.env ? 0.7 : -0.45));
@@ -319,6 +348,8 @@ export class Awakening {
         break;
       case 'after':
         if (pt > AFTER_S) {
+          if (sc instanceof Guardian3DScene) sc.release();
+          this.director.end();
           this.readyAt = t + (this.released ? 2000 : COOLDOWN * 1000);
           this.released = false;
           this.castTime = 0;
@@ -335,9 +366,13 @@ export class Awakening {
   private voiceAt = -1e9;
   private guardianTalk(ctx: FrameContext, sc: AwakenScene | null) {
     const beats = takeGuardianBeats();
-    if (!sc || (this.phase !== 'emerge' && this.phase !== 'flight') || !(sc instanceof Guardian3DScene) || !sc.in3D) return;
+    if (!sc || (this.phase !== 'emerge' && this.phase !== 'flight')) return;
+    // the guardian's big moment (its kingdom's beat, or the overlay guardian's): its signature line follows
+    for (const b of beats) if (b.id === sc.element && SIGNATURE_BEATS.has(`${b.id}-${b.beat}`)) this.director.bigMoment(this.guardianE);
+    if (!(sc instanceof Guardian3DScene) || !sc.in3D) return;
+    if (sc.takeMoment()) this.director.bigMoment(this.guardianE);
     for (const b of beats) {
-      // (KAELUM, the ?kaelum griffin, neither snarls nor howls)
+      // (VAELOR, the ?griffin, neither snarls nor howls)
       const wolfless = b.id === 'lightning' && stormGuardian() !== 'wolf';
       const voice = b.id === sc.element && !wolfless ? GUARDIAN_VOICES[`${b.id}-${b.beat}`] : undefined;
       if (voice && ctx.t - this.voiceAt > 2500) {
@@ -347,14 +382,31 @@ export class Awakening {
     }
     for (const b of beats) {
       const key = `guardian:${b.id}-${b.beat}`;
-      if (b.id !== sc.element || !(key in MAGIC_LINES) || !this.chatter.want(b.beat, ctx.t / 1000)) continue;
+      // (Pip never talks over a guardian that is speaking, or about to)
+      if (b.id !== sc.element || !(key in MAGIC_LINES) || !this.guardianVoice.free || !this.director.pipMayTalk || !this.chatter.want(b.beat, ctx.t / 1000)) continue;
       ctx.fairy({ kind: 'magic', key: key as MagicKey });
       break;
     }
   }
 
+  /** the guardian speaks: when, and which line, is the director's */
+  private guardianSpeech(ctx: FrameContext, sc: AwakenScene | null, palm: { x: number; y: number } | null, pt: number) {
+    const p = palm ? { x: palm.x / ctx.view.h, y: palm.y / ctx.view.h } : null;
+    const sp = p && this.lastPalm && ctx.dt > 0 ? Math.hypot(p.x - this.lastPalm.x, p.y - this.lastPalm.y) / ctx.dt : 0;
+    this.handSpeed += (sp - this.handSpeed) * Math.min(1, ctx.dt * 6);
+    this.lastPalm = p;
+    if (!sc || !this.director.guardian) return;
+    if (this.phase === 'emerge') this.guardianE = pt;
+    else if (this.phase === 'flight') this.guardianE = sc.emergeS + pt;
+    else if (this.phase === 'after') this.guardianE = sc.emergeS + sc.flightS + pt;
+    else return;
+    this.director.step(this.guardianE, sc.emergeS + sc.flightS + 1.2, ctx.dt, this.palmN, this.handSpeed);
+  }
+
   private emerge(ctx: FrameContext, sc: AwakenScene) {
     this.chatter.reset();
+    this.director.begin(guardianByTitle(sc.title));
+    this.guardianE = 0;
     this.go('emerge', ctx.t);
     this.titleAt = ctx.t;
     ctx.sfx('awaken', 1);
@@ -383,6 +435,29 @@ export class Awakening {
     sc.renderFront(g, this.frame(ctx, null));
     if (sc instanceof Guardian3DScene) this.renderLoading(g, ctx, sc);
     this.renderTitle(g, ctx, sc);
+    this.renderCaption(g, ctx, sc);
+  }
+
+  /** what the guardian is saying, under the stage, in its own colour */
+  private renderCaption(g: CanvasRenderingContext2D, ctx: FrameContext, sc: AwakenScene) {
+    const c = this.guardianVoice.caption;
+    if (!c) return;
+    const left = (c.until - performance.now()) / 1000;
+    if (left <= 0) return;
+    const v = ctx.view;
+    const fs = Math.round(clamp(v.unit * 0.034, 15, 30));
+    g.save();
+    g.globalAlpha = clamp(left / 0.4);
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = `italic 600 ${fs}px "Cormorant Garamond", Georgia, serif`;
+    g.shadowColor = 'rgba(0,0,0,0.85)';
+    g.shadowBlur = fs * 0.4;
+    g.fillStyle = sc.color;
+    g.fillText(`${sc.title}:`, v.w / 2, v.h * 0.83);
+    g.fillStyle = '#fff8ea';
+    g.fillText(`“${c.text}”`, v.w / 2, v.h * 0.83 + fs * 1.25);
+    g.restore();
   }
 
   /** a 3D kingdom still on its way while the surge waits for it: a ring of light and a word */

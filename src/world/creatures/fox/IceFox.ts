@@ -15,6 +15,7 @@ import { creatureUniforms, patchCreature } from '../alicorn/shaders';
 import { LivingEyes } from '../guardian/eyes';
 import { furMaterials, furShells } from '../guardian/fur';
 import { buildRig, coarseSkin, restPose, smooth, v3, type Rig } from '../guardian/rig';
+import { StarTrail } from './starTrail';
 import { FOX_COLORS, FOX_EYE, FOX_HI, FOX_LO, foxBones, foxFur, foxPrims, P, TAIL_SEG, TAILS, tailChain } from './anatomy';
 
 export interface FoxControl {
@@ -55,6 +56,9 @@ export class IceFox {
   private crystalMat: THREE.MeshPhysicalMaterial | null = null;
   private disposables: { dispose(): void }[] = [];
   private light = new THREE.PointLight(0x9fd0ff, 0, 6, 1.6);
+  /** the constellation trail from her tail tips (world space: the kingdom adds it to its scene) */
+  trail: StarTrail | null = null;
+  private tailTips: number[] = [];
   private walkPh = 0;
   private walkK = 0;
   private look = new THREE.Vector2();
@@ -79,13 +83,17 @@ export class IceFox {
       roughness: 0.78,
       sheen: 1,
       sheenRoughness: 0.4,
-      sheenColor: new THREE.Color(0.75, 0.85, 1),
+      sheenColor: new THREE.Color(0.84, 0.78, 1),
       envMapIntensity: 0.8,
     });
-    patchCreature(coat, this.u, { key: 'nivara-coat', ao: true, breath: true, grain: true, frost: true, rim: 0.18, inner: 0.06, tint: [0.62, 0.82, 1.15], revealAt: REVEAL_AT, revealSpan: 2.2 });
+    // (white and silver fur, lavender where the moonlight grazes it, crystalline frost markings)
+    patchCreature(coat, this.u, { key: 'nivara-coat', ao: true, breath: true, grain: true, frost: true, rim: 0.18, inner: 0.06, tint: [0.8, 0.74, 1.18], revealAt: REVEAL_AT, revealSpan: 2.2 });
     const cell = q.tier >= 2 ? 0.0095 : q.tier === 1 ? 0.0115 : 0.0145;
     const rig = await buildRig(defs, foxPrims(B), FOX_LO, FOX_HI, cell, FOX_COLORS, coat, q.shadows);
     this.rig = rig;
+    this.tailTips = Array.from({ length: TAILS }, (_, i) => B[`t${i}_${TAIL_SEG - 1}`]);
+    this.trail = new StarTrail(TAILS);
+    this.disposables.push(this.trail);
     this.body.add(rig.skin);
     this.disposables.push(rig.skin.geometry, coat);
 
@@ -101,9 +109,9 @@ export class IceFox {
       density: 170,
       root: new THREE.Color(0.52, 0.6, 0.78),
       tip: new THREE.Color(0.98, 1.0, 1.04),
-      sheen: new THREE.Color(0.6, 0.8, 1.0),
+      sheen: new THREE.Color(0.78, 0.74, 1.0),
       droop: 0.35,
-      rim: new THREE.Color(0.5, 0.82, 1.35),
+      rim: new THREE.Color(0.78, 0.66, 1.3),
       revealAt: REVEAL_AT,
       revealSpan: 2.2,
       wind: this.wind,
@@ -341,8 +349,10 @@ export class IceFox {
 
     // ---- three tails: gathered or fanned, each flowing on its own (slow, heavy waves
     // rolling out to the tips: great tails, not whips)
-    const fan = smooth(c.fan);
+    // (they unfold one by one: the middle tail first, then one side, then the other)
     for (let i = 0; i < TAILS; i++) {
+      const ord = i === 1 ? 0 : i === 0 ? 1 : 2;
+      const fan = smooth(Math.min(1, Math.max(0, c.fan * 2.4 - ord * 0.45 - 0.2)));
       const k = TAILS > 1 ? i / (TAILS - 1) - 0.5 : 0;
       const ph = i * 2.1;
       const gather = (1 - fan) * k * 1.6;
@@ -366,6 +376,7 @@ export class IceFox {
     this.light.intensity = 5 * c.glow * c.reveal;
     this.wind.value.set(Math.sin(t * 0.7) * 0.15, 0, -0.35 * wk - 0.05);
     this.object.updateMatrixWorld(true);
+    this.trail?.update(t, dt, c.glow * c.reveal, (i, out) => (this.rig ? out.setFromMatrixPosition(this.rig.bones[this.tailTips[i]].matrixWorld) : out));
     void this.q;
   }
 

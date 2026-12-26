@@ -56,7 +56,7 @@ export type AwakenElement = 'fire' | 'ice' | 'water' | 'nature' | 'lightning';
 /** the moments of the Pocket-Sized Universe */
 export type UniverseBeat = 'galaxy' | 'chant' | 'scene' | 'home' | 'dropped';
 import { fireMode } from '../awakening/fireChoice';
-import { guardianKind, kingdomStatus, stormGuardian } from '../../world/worldHost';
+import { fireGuardian, guardianKind, kingdomStatus, stormGuardian } from '../../world/worldHost';
 import type { PrankBeat } from './PipPrank';
 
 /** the moments of the Magical Mirror */
@@ -82,23 +82,30 @@ const PHOENIX_LINES: Partial<Record<AwakenBeat, string>> = {
   after: 'She left a little of her fire in you. Phoenixes only do that for brave hearts.',
 };
 
-/** PYRATHOS, the eternal fire dragon (the 3D volcano): it rises without the cut */
+/** PYRATHOS, the eternal phoenix of the 3D volcano (the Hat's own phoenix): it rises without the cut */
 const PYRATHOS_LINES: Partial<Record<AwakenBeat, string>> = {
+  surge: 'Feel that? The mountain has a heartbeat… and it is getting faster.',
+  emerge: 'Pyrathos. The eternal phoenix. Every time it burns, it is born again.',
+  after: 'Pyrathos chose to guard you. Kings have begged for that, and never got it.',
+};
+
+/** the eastern fire dragon that rose in the volcano before (?firedragon) */
+const PYRATHOS_DRAGON_LINES: Partial<Record<AwakenBeat, string>> = {
   surge: 'Feel that? The mountain has a heartbeat… and it is getting faster.',
   emerge: 'Pyrathos. The eternal fire dragon. Older than the mountains themselves.',
   after: 'Pyrathos chose to guard you. Kings have begged for that, and never got it.',
 };
 
-/** KERAVYN, the storm wolf (the 3D storm peaks' guardian; the painted fallback is still the griffin) */
-const KERAVYN_LINES: Partial<Record<AwakenBeat, string>> = {
-  emerge: 'Keravyn. The storm wolf of the thunder peaks. When it howls, the whole sky answers.',
+/** KAELUM, the storm wolf (the 3D storm peaks' guardian; the painted fallback is still the griffin) */
+const KAELUM_LINES: Partial<Record<AwakenBeat, string>> = {
+  emerge: 'Kaelum. The storm wolf of the thunder peaks. When it howls, the whole sky answers.',
   after: 'It looked at you like you belong to its pack. Nobody gets that look. Nobody.',
 };
 
-/** AURELIA, the golden-crowned guardian (the earlier forest guardian, ?aurelia) */
-const AURELIA_LINES: Partial<Record<AwakenBeat, string>> = {
-  emerge: 'Aurelia. The golden-crowned guardian. Flowers grow wherever she steps.',
-  after: 'Aurelia bowed to you. The forest only bows to friends. Wear it well.',
+/** ELARIA, the golden-crowned white deer (the earlier forest guardian, ?aurelia) */
+const ELARIA_LINES: Partial<Record<AwakenBeat, string>> = {
+  emerge: 'Elaria. The golden-crowned guardian. Flowers grow wherever she steps.',
+  after: 'Elaria bowed to you. The forest only bows to friends. Wear it well.',
 };
 
 const AWAKEN_LINES: Record<AwakenElement, Partial<Record<AwakenBeat, string>>> = {
@@ -117,17 +124,17 @@ const AWAKEN_LINES: Record<AwakenElement, Partial<Record<AwakenBeat, string>>> =
   },
   water: {
     surge: 'Listen… that is a storm, and it is coming from inside the sea.',
-    emerge: 'Nerathys. The storm-tide dragon. Sailors used to pray they never met it.',
+    emerge: 'Nerathys. The sapphire sea dragon. Sailors used to pray they never met it.',
     after: 'It circled you like you were its own. That is how dragons say: I see you.',
   },
   nature: {
     surge: 'Listen. The whole forest is waking up at once.',
-    emerge: 'Sylvara. Her antlers are a living tree. Flowers grow wherever she steps.',
-    after: 'Sylvara bowed to you. The forest only bows to friends. Wear it well.',
+    emerge: 'Aurelia. The deer god of the forest. Her antlers are a living tree.',
+    after: 'Aurelia bowed to you. The forest only bows to friends. Wear it well.',
   },
   lightning: {
     surge: 'Feel that? The air is humming. Something is coming through the storm.',
-    emerge: 'Kaelum. The Storm Griffin. Half eagle, half lion, all thunder. Every storm is born under its wings.',
+    emerge: 'Vaelor. The Storm Griffin. Half eagle, half lion, all thunder. Every storm is born under its wings.',
     after: 'It tested you and you are still standing. My wings are still buzzing.',
   },
 };
@@ -333,7 +340,7 @@ export const MAGIC_LINES = {
   ],
   'guardian:lightning-land': [
     { text: 'Thunder! It landed on a bolt of lightning!', mood: 'surprised', action: 'surprise', hold: 2.8 },
-    { text: 'Did you feel the ground shake? That was Kaelum, landing.', mood: 'surprised', action: 'surprise', hold: 3.2 },
+    { text: 'Did you feel the ground shake? That was Vaelor, landing.', mood: 'surprised', action: 'surprise', hold: 3.2 },
   ],
   'guardian:lightning-display': [
     { text: 'It is spreading its wings for you. That means you passed its test.', mood: 'happy', hold: 3.8 },
@@ -736,15 +743,15 @@ export const POOLS: Record<FairyCueKind, Pool> = {
         { text: "Should we try something a LITTLE dangerous? I know a secret about this magic.", mood: 'sly', action: 'poke', hold: 4.5 },
       ];
     if (a.beat === 'hint') return [{ text: `Go on! ${AWAKEN_HINT[a.element]}. I promise nothing terrible will happen!`, mood: 'sly', action: 'point', hold: 5.5 }];
-    const fs3 = kingdomStatus('fire');
-    const fm = fireMode() === 'pyrathos' && fs3 !== 'ready' && fs3 !== 'loading' ? 'phoenix' : fireMode();
     const ls3 = kingdomStatus('lightning');
     const wolf = a.element === 'lightning' && stormGuardian() === 'wolf' && (ls3 === 'ready' || ls3 === 'loading');
     const text =
-      (a.element === 'fire' && fm === 'pyrathos' && PYRATHOS_LINES[a.beat]) ||
-      (a.element === 'fire' && fm !== 'vorkhal' && PHOENIX_LINES[a.beat]) ||
-      (a.element === 'nature' && guardianKind() === 'aurelia' && AURELIA_LINES[a.beat]) ||
-      (wolf && KERAVYN_LINES[a.beat]) ||
+      // (PYRATHOS is a phoenix in the 3D volcano and in its painted fallback alike)
+      (a.element === 'fire' && fireMode() === 'pyrathos' && fireGuardian() === 'phoenix' && PYRATHOS_LINES[a.beat]) ||
+      (a.element === 'fire' && fireMode() === 'pyrathos' && fireGuardian() === 'dragon' && (kingdomStatus('fire') === 'ready' || kingdomStatus('fire') === 'loading') && PYRATHOS_DRAGON_LINES[a.beat]) ||
+      (a.element === 'fire' && fireMode() !== 'vorkhal' && PHOENIX_LINES[a.beat]) ||
+      (a.element === 'nature' && guardianKind() === 'aurelia' && ELARIA_LINES[a.beat]) ||
+      (wolf && KAELUM_LINES[a.beat]) ||
       AWAKEN_LINES[a.element][a.beat];
     if (!text) return [];
     const mood: FairyMood = a.beat === 'after' ? 'excited' : a.beat === 'surge' ? 'worried' : 'surprised';

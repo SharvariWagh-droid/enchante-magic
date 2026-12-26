@@ -13,6 +13,7 @@ import { glowSprite, ringSprite, starSprite } from '../../effects/sprites';
 import { waveCount, type PalmTrail } from './motion';
 import { drawSerpentBody, spineFromTrail } from './serpent';
 import { DragonLink, preloadDragonGL } from '../../gl/dragon/dragonLink';
+import { waterGuardian } from '../../world/worldHost';
 import { waterBeadSprite } from '../../effects/sprites';
 import type { AwakenFrame, AwakenScene } from './types';
 
@@ -502,7 +503,7 @@ export class WaterScene implements AwakenScene {
     const L = S * 1.25;
     const N = 36;
     const spine = spineFromTrail(this.trail, N, L / N, { x: 0, y: 1 });
-    this.gl ??= new DragonLink('tide');
+    this.gl ??= new DragonLink(waterGuardian() === 'egg' ? 'sapphire' : 'tide');
     if (this.gl.ready) {
       const br = this.breath(e);
       const out = clamp((this.emergeS + this.flightS - e) / 0.6);

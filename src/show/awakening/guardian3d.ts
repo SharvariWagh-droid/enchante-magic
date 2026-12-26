@@ -9,6 +9,18 @@ import { kingdomStatus, type KingdomId } from '../../world/worldHost';
 import type { PalmTrail } from './motion';
 import type { AwakenFrame, AwakenScene } from './types';
 
+/**
+ * A creature drawn over the 3D kingdom on the WebGL layer (fire's phoenix, water's
+ * Dragon Egg dragon): the kingdom builds the world only, this flies the guardian.
+ */
+export interface GuardianOverlay {
+  update(f: AwakenFrame): void;
+  renderFront(g: CanvasRenderingContext2D, f: AwakenFrame): void;
+  reset(): void;
+  /** true once, right after the guardian's big moment (its cry, its roar) */
+  takeMoment(): boolean;
+}
+
 export interface GuardianSpec {
   title: string;
   subtitle: string;
@@ -16,6 +28,8 @@ export interface GuardianSpec {
   /** the 3D guardian's emerge phase (s) and how long it then holds its guardian pose */
   emergeS: number;
   holdS: number;
+  /** the guardian itself, over a kingdom that builds only its world */
+  overlay?: GuardianOverlay;
 }
 
 export class Guardian3DScene implements AwakenScene {
@@ -77,6 +91,17 @@ export class Guardian3DScene implements AwakenScene {
 
   update(f: AwakenFrame) {
     if (!this.in3D) this.fallback.update(f);
+    else this.spec.overlay?.update(f);
+  }
+
+  /** the overlay guardian's big moment (once) */
+  takeMoment() {
+    return this.in3D && !!this.spec.overlay?.takeMoment();
+  }
+
+  /** the awakening is over: let go of the overlay guardian's GPU resources */
+  release() {
+    this.spec.overlay?.reset();
   }
 
   renderBehind(g: CanvasRenderingContext2D, f: AwakenFrame) {
@@ -85,10 +110,12 @@ export class Guardian3DScene implements AwakenScene {
 
   renderFront(g: CanvasRenderingContext2D, f: AwakenFrame) {
     if (!this.in3D) this.fallback.renderFront(g, f);
+    else this.spec.overlay?.renderFront(g, f);
   }
 
   reset() {
     this.mode = null;
+    this.spec.overlay?.reset();
     this.fallback.reset();
   }
 }

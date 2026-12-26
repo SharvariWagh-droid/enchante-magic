@@ -54,7 +54,7 @@ interface Bolt {
 
 export class LightningScene implements AwakenScene {
   readonly element = 'lightning' as const;
-  readonly title = 'KAELUM';
+  readonly title = 'VAELOR';
   readonly subtitle = 'The Storm Griffin · awakened';
   readonly color = '#9fd0ff';
   readonly surgeS = 3.6;

@@ -143,6 +143,31 @@ export function guardianKind(): 'alicorn' | 'reindeer' | 'aurelia' | 'sylvan' {
 
 /** the Lightning kingdom's guardian: KERAVYN the storm wolf by default; ?kaelum (or ?griffin) shows KAELUM the storm griffin */
 export type StormGuardian = 'wolf' | 'kaelum';
+/**
+ * The fire kingdom's guardian: PYRATHOS is the phoenix of the Never-Ending Hat (the same
+ * bird, drawn on the WebGL layer over the volcano); ?firedragon brings back the eastern
+ * fire dragon that rose in the volcano before. Either way the volcano shows one creature.
+ */
+export type FireGuardian = 'phoenix' | 'dragon';
+export function fireGuardianFrom(search: string): FireGuardian {
+  return new URLSearchParams(search).has('firedragon') ? 'dragon' : 'phoenix';
+}
+export function fireGuardian(): FireGuardian {
+  return typeof location === 'undefined' ? 'phoenix' : fireGuardianFrom(location.search);
+}
+/**
+ * The water kingdom's guardian: NERATHYS is the Dragon Egg's dragon (the same 3D body,
+ * in sapphire and silver, wingless, swimming like a serpent); ?seaserpent brings back
+ * the sculpted eastern sea dragon.
+ */
+export type WaterGuardian = 'egg' | 'serpent';
+export function waterGuardianFrom(search: string): WaterGuardian {
+  return new URLSearchParams(search).has('seaserpent') ? 'serpent' : 'egg';
+}
+export function waterGuardian(): WaterGuardian {
+  return typeof location === 'undefined' ? 'egg' : waterGuardianFrom(location.search);
+}
+
 export function stormGuardianFrom(search: string): StormGuardian {
   const q = new URLSearchParams(search);
   return q.has('kaelum') || q.has('griffin') ? 'kaelum' : 'wolf';

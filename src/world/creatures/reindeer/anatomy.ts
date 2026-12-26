@@ -334,12 +334,12 @@ export const R_COLORS: V3[] = [
  * black nose and hooves, and warm pinkish-cream inside the ears.
  */
 export const S_COLORS: V3[] = [
-  [0.21, 0.07, 0.022], // russet-chestnut coat
+  [0.17, 0.088, 0.032], // AURELIA: warm golden-brown coat
   [0.035, 0.028, 0.024], // dark hooves
   [0.035, 0.026, 0.022], // black nose
   [0.6, 0.42, 0.36], // warm inner ear
   [0.78, 0.68, 0.52], // cream throat, rump, tail
-  [0.1, 0.038, 0.015], // legs: deeper chestnut
+  [0.07, 0.04, 0.02], // legs: deep brown (never orange)
   [0.62, 0.48, 0.32], // cream-fawn belly
 ];
 

@@ -15,6 +15,7 @@ import { emberSprite, flameTongue } from '../../effects/elementFx';
 import { glowSprite } from '../../effects/sprites';
 import { circleTurns, type PalmTrail } from './motion';
 import { PhoenixLink, preloadPhoenixGL } from '../../gl/phoenix/phoenixLink';
+import type { PhoenixPalette } from '../../gl/phoenix/PhoenixGL';
 import type { AwakenFrame, AwakenScene } from './types';
 
 const TAU = Math.PI * 2;
@@ -40,8 +41,15 @@ const SWEEP_S = 2.4;
 
 export class PhoenixFireScene implements AwakenScene {
   readonly element = 'fire' as const;
-  readonly title = 'IGNARA';
-  readonly subtitle = 'The Volcano Phoenix · awakened';
+  readonly title: string;
+  readonly subtitle: string;
+  /** IGNARA is the volcano's crimson phoenix (?phoenix); PYRATHOS's painted fallback flies the Hat's golden one */
+  private readonly palette: PhoenixPalette;
+  constructor(o: { palette?: PhoenixPalette; title?: string; subtitle?: string } = {}) {
+    this.palette = o.palette ?? 'inferno';
+    this.title = o.title ?? 'IGNARA';
+    this.subtitle = o.subtitle ?? 'The Volcano Phoenix · awakened';
+  }
   readonly color = '#ff4a2a';
   readonly surgeS = 2.8;
   readonly needsCut = true;
@@ -455,7 +463,7 @@ export class PhoenixFireScene implements AwakenScene {
     const t = ctx.t / 1000;
     const S = this.size(f, e);
     if (this.alpha > 0.01) {
-      this.gl ??= new PhoenixLink('inferno');
+      this.gl ??= new PhoenixLink(this.palette);
       if (this.gl.ready) {
         this.gl.update({ x: this.pos.x, y: this.pos.y, heading: this.heading, size: S, e, t, dt: ctx.dt, alpha: this.alpha, display: this.display });
       } else {

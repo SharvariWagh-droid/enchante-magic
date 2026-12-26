@@ -63,7 +63,8 @@ export function tailChain(i: number): V3[] {
   for (let s = 0; s < TAIL_SEG; s++) {
     const up = 0.2 + s * 0.42 - Math.abs(k) * 0.32;
     const d = norm([Math.sin(side) * (0.6 + s * 0.12), up, -Math.cos(side * 0.55) * (0.92 - s * 0.16)]);
-    const len = [0.3, 0.42, 0.44, 0.38][s] * vary;
+    // (enormous, flowing tails: each longer than her body)
+    const len = [0.36, 0.55, 0.6, 0.52][s] * vary;
     p = [p[0] + d[0] * len, p[1] + d[1] * len, p[2] + d[2] * len];
     pts.push(p);
   }
@@ -91,8 +92,8 @@ export function foxBones(): BoneDef[] {
 }
 
 export const FOX_EYE: V3 = P([0.05, 1.232, 0.715]);
-export const FOX_LO: V3 = [-1.05, -0.03, -1.85];
-export const FOX_HI: V3 = [1.05, 2.25, 0.95];
+export const FOX_LO: V3 = [-1.42, -0.03, -2.38];
+export const FOX_HI: V3 = [1.42, 2.85, 0.95];
 /** her brow (for the frost tracery and the crystals) */
 export const FOX_BROW: V3 = P([0, 1.29, 0.73]);
 
@@ -155,7 +156,7 @@ export function foxPrims(B: Record<string, number>): Prim[] {
     );
   }
   // ---- three great tails: full and soft, swelling then tapering to an icy tip
-  const rad = [0.072, 0.115, 0.11, 0.072];
+  const rad = [0.08, 0.14, 0.14, 0.09];
   for (let i = 0; i < TAILS; i++) {
     const c = tailChain(i);
     for (let s = 0; s < TAIL_SEG; s++) {
@@ -174,7 +175,7 @@ export function foxPrims(B: Record<string, number>): Prim[] {
 /** fur length (m) by where on the body a point is */
 export function foxFur(p: V3): number {
   const [x, y, z] = p;
-  if (z < -0.6 && y > 0.57) return 0.075; // tails: long, full fur
+  if (z < -0.6 && y > 0.57) return 0.09; // tails: long, full, fluffy fur
   if (z > 0.74) return 0.004; // muzzle
   if (y < 0.1) return 0.006; // paws
   if (y < 0.31) return 0.012; // lower legs

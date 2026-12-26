@@ -252,6 +252,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "00y6sz2",
+  "text": "The sapphire sea dragon.",
+  "tts": "The sapphire sea dragon.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "00yqkjx",
   "text": "a flash, and the universe opens all around you.",
   "tts": "a flash, and the universe opens all around you.",
@@ -368,20 +375,6 @@
   "text": "The Magical Mirror! Ooh, I've been waiting for this one.",
   "tts": "The Magical Mirror! ooooh, I've been waiting for this one.",
   "style": "excited",
-  "from": "pool"
- },
- {
-  "key": "01hdygr",
-  "text": "Sylvara. Her antlers are a living tree. Flowers grow wherever she steps.",
-  "tts": "Sylvara. Her antlers are a living tree. Flowers grow wherever she steps.",
-  "style": "surprised",
-  "from": "pool"
- },
- {
-  "key": "01hgdp7",
-  "text": "Kaelum. The Storm Griffin. Half eagle, half lion, all thunder. Every storm is born under its wings.",
-  "tts": "Kaelum. The Storm Griffin. Half eagle, half lion, all thunder. Every storm is born under its wings.",
-  "style": "surprised",
   "from": "pool"
  },
  {
@@ -1160,6 +1153,13 @@
   "tts": "The Ghost Behind You! Oh, this one is delicious.",
   "style": "mischief",
   "from": "pool"
+ },
+ {
+  "key": "04u21qj",
+  "text": "Elaria bowed to you. The forest only bows to friends. Wear it well.",
+  "tts": "Elaria bowed to you. The forest only bows to friends. Wear it well.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "04umprt",
@@ -3346,6 +3346,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0co3ogo",
+  "text": "Nerathys. The sapphire sea dragon. Sailors used to pray they never met it.",
+  "tts": "Nerathys. The sapphire sea dragon. Sailors used to pray they never met it.",
+  "style": "surprised",
+  "from": "pool"
+ },
+ {
   "key": "0cocbk3",
   "text": "Your hand is in the right place. Now make just your index finger pointing up.",
   "tts": "Your hand is in the right place. Now make just your index finger pointing up.",
@@ -3657,8 +3664,8 @@
   "key": "0dlifft",
   "text": "The ground is shaking... that is not a good sign.",
   "tts": "The ground is shaking... that is not a good sign.",
-  "style": "encourage",
-  "from": "pool"
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0dljv29",
@@ -3804,13 +3811,6 @@
   "key": "0e3lknw",
   "text": "Sailors waited their whole lives for that.",
   "tts": "Sailors waited their whole lives for that.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "0e4z4qd",
-  "text": "Keravyn.",
-  "tts": "Keravyn.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
@@ -4249,6 +4249,13 @@
   "from": "pool"
  },
  {
+  "key": "0fwgiot",
+  "text": "Elaria.",
+  "tts": "Elaria.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0fwqdgj",
   "text": "Secret level: push your casting palm slowly toward the camera!",
   "tts": "Secret level: push your casting palm slowly toward the camera!",
@@ -4431,13 +4438,6 @@
   "from": "pool"
  },
  {
-  "key": "0gls82b",
-  "text": "The storm-tide dragon.",
-  "tts": "The storm-tide dragon.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "0gnckky",
   "text": "Why is it looking at YOU?",
   "tts": "Why is it looking at you?",
@@ -4476,8 +4476,8 @@
   "key": "0gsfdho",
   "text": "She left a little of her fire in you. Phoenixes only do that for brave hearts.",
   "tts": "She left a little of her fire in you. Phoenixes only do that for brave hearts.",
-  "style": "excited",
-  "from": "pool"
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0gsyp3o",
@@ -4539,8 +4539,8 @@
   "key": "0h0b2sk",
   "text": "Aurelia bowed to you. The forest only bows to friends. Wear it well.",
   "tts": "Aurelia bowed to you. The forest only bows to friends. Wear it well.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
+  "style": "excited",
+  "from": "pool"
  },
  {
   "key": "0h2uex8",
@@ -4770,13 +4770,6 @@
   "key": "0hn49hx",
   "text": "Even its baby teeth could cut steel.",
   "tts": "Even its baby teeth could cut steel.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "0httbf6",
-  "text": "Sylvara bowed to you.",
-  "tts": "Sylvara bowed to you.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
@@ -5278,6 +5271,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0jyfht8",
+  "text": "Elaria bowed to you.",
+  "tts": "Elaria bowed to you.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0jyrsgi",
   "text": "Big Smile! Boo gave you a makeover!",
   "tts": "Big Smile! Boo gave you a makeover!",
@@ -5295,8 +5295,8 @@
   "key": "0jzgkyt",
   "text": "Feel that? The mountain has a heartbeat... and it is getting faster.",
   "tts": "Feel that? The mountain has a heartbeat... and it is getting faster.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
+  "style": "encourage",
+  "from": "pool"
  },
  {
   "key": "0k05apk",
@@ -7777,6 +7777,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0tufvgq",
+  "text": "Aurelia. The deer god of the forest. Her antlers are a living tree.",
+  "tts": "Aurelia. The deer god of the forest. Her antlers are a living tree.",
+  "style": "surprised",
+  "from": "pool"
+ },
+ {
   "key": "0tw3kga",
   "text": "Do not run.",
   "tts": "Do not run.",
@@ -8323,6 +8330,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0w2je5e",
+  "text": "Vaelor.",
+  "tts": "Vaelor.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0w4u0fm",
   "text": "How did a tree frog even fit in there?",
   "tts": "How did a tree frog even fit in there?",
@@ -8356,13 +8370,6 @@
   "tts": "swing the wand one more time!",
   "style": "encourage",
   "from": "src/show/tricks/HatTrick.ts"
- },
- {
-  "key": "0w88bbx",
-  "text": "Sylvara bowed to you. The forest only bows to friends. Wear it well.",
-  "tts": "Sylvara bowed to you. The forest only bows to friends. Wear it well.",
-  "style": "excited",
-  "from": "pool"
  },
  {
   "key": "0w8xnyp",
@@ -8432,13 +8439,6 @@
   "text": "Vanishing Spell? Fancy! Let's do it.",
   "tts": "Vanishing Spell? Fancy! Let's do it.",
   "style": "warm",
-  "from": "pool"
- },
- {
-  "key": "0wh8bjl",
-  "text": "Nerathys. The storm-tide dragon. Sailors used to pray they never met it.",
-  "tts": "Nerathys. The storm-tide dragon. Sailors used to pray they never met it.",
-  "style": "surprised",
   "from": "pool"
  },
  {
@@ -9002,6 +9002,13 @@
   "from": "pool"
  },
  {
+  "key": "0yrrml1",
+  "text": "That was Vaelor, landing.",
+  "tts": "That was Vaelor, landing.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0ytgjwm",
   "text": "The Pillars of Creation!",
   "tts": "The Pillars of Creation!",
@@ -9063,6 +9070,13 @@
   "tts": "Bring both hands back around the seed",
   "style": "guide",
   "from": "src/show/tricks/LivingFlowerTrick.ts"
+ },
+ {
+  "key": "0yvomdf",
+  "text": "Pyrathos. The eternal phoenix. Every time it burns, it is born again.",
+  "tts": "Pyrathos. The eternal phoenix. Every time it burns, it is born again.",
+  "style": "surprised",
+  "from": "pool"
  },
  {
   "key": "0yx2lgw",
@@ -10647,6 +10661,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "14oen5o",
+  "text": "Did you feel the ground shake? That was Vaelor, landing.",
+  "tts": "Did you feel the ground shake? That was Vaelor, landing.",
+  "style": "surprised",
+  "from": "pool"
+ },
+ {
   "key": "14qvfho",
   "text": "Psst... make a little cup with both hands. Fireflies love cosy places.",
   "tts": "Psst... make a little cup with both hands. Fireflies love cosy places.",
@@ -10741,8 +10762,8 @@
   "key": "152cbtm",
   "text": "Pyrathos chose to guard you. Kings have begged for that, and never got it.",
   "tts": "Pyrathos chose to guard you. Kings have begged for that, and never got it.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
+  "style": "excited",
+  "from": "pool"
  },
  {
   "key": "1530bb9",
@@ -11147,13 +11168,6 @@
   "key": "168rlf7",
   "text": "There are three more bloodlines.",
   "tts": "There are three more bloodlines.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "16a1mv9",
-  "text": "Keravyn. The storm wolf of the thunder peaks. When it howls, the whole sky answers.",
-  "tts": "Keravyn. The storm wolf of the thunder peaks. When it howls, the whole sky answers.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
@@ -11683,6 +11697,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "1893p3d",
+  "text": "Vaelor. The Storm Griffin. Half eagle, half lion, all thunder. Every storm is born under its wings.",
+  "tts": "Vaelor. The Storm Griffin. Half eagle, half lion, all thunder. Every storm is born under its wings.",
+  "style": "surprised",
+  "from": "pool"
+ },
+ {
   "key": "189skjh",
   "text": "Press your thumb against your middle finger.",
   "tts": "Press your thumb against your middle finger.",
@@ -12131,13 +12152,6 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "19ozxrv",
-  "text": "Sylvara.",
-  "tts": "Sylvara.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "19q1xxo",
   "text": "Go on! Push your palm toward me, slowly. I promise nothing terrible will happen!",
   "tts": "Go on! Push your palm toward me, slowly. I promise nothing terrible will happen!",
@@ -12516,13 +12530,6 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "1b1tzzn",
-  "text": "That was Kaelum, landing.",
-  "tts": "That was Kaelum, landing.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "1b2323t",
   "text": "Gone into the night. Shall we wake another? There are three more bloodlines.",
   "tts": "Gone into the night. Shall we wake another? There are three more bloodlines.",
@@ -12591,6 +12598,13 @@
   "tts": "A baby elephant! Quick, say something nice to it!",
   "style": "excited",
   "from": "pool"
+ },
+ {
+  "key": "1bf14h0",
+  "text": "The eternal phoenix.",
+  "tts": "The eternal phoenix.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1bfc9sg",
@@ -13496,6 +13510,13 @@
   "from": "pool"
  },
  {
+  "key": "1elc8qp",
+  "text": "The deer god of the forest.",
+  "tts": "The deer god of the forest.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "1eljw81",
   "text": "It looked you right in the eyes...",
   "tts": "It looked you right in the eyes...",
@@ -14054,6 +14075,13 @@
   "tts": "And we're back! Total accident. Completely.",
   "style": "mischief",
   "from": "pool"
+ },
+ {
+  "key": "1ggd9um",
+  "text": "Kaelum. The storm wolf of the thunder peaks. When it howls, the whole sky answers.",
+  "tts": "Kaelum. The storm wolf of the thunder peaks. When it howls, the whole sky answers.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1ggy498",
@@ -15172,8 +15200,8 @@
   "key": "1k9o5al",
   "text": "Ignara. The phoenix of the volcano. She is born again every time the mountain wakes.",
   "tts": "Ignara. The phoenix of the volcano. She is born again every time the mountain wakes.",
-  "style": "surprised",
-  "from": "pool"
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1ka96iy",
@@ -16184,13 +16212,6 @@
   "from": "pool"
  },
  {
-  "key": "1o3drk4",
-  "text": "Aurelia. The golden-crowned guardian. Flowers grow wherever she steps.",
-  "tts": "Aurelia. The golden-crowned guardian. Flowers grow wherever she steps.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "1o41fcy",
   "text": "Pip is chanting... keep holding the galaxy!",
   "tts": "Pip is chanting... keep holding the galaxy!",
@@ -16317,6 +16338,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "1ola9yv",
+  "text": "Elaria. The golden-crowned guardian. Flowers grow wherever she steps.",
+  "tts": "Elaria. The golden-crowned guardian. Flowers grow wherever she steps.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "1olxvy3",
   "text": "Look, a Pink Rose! I want to sleep inside it.",
   "tts": "Look, a Pink Rose! I want to sleep inside it.",
@@ -16406,6 +16434,13 @@
   "tts": "Look at those ears! The bunny is hopping all over the wall!",
   "style": "excited",
   "from": "pool"
+ },
+ {
+  "key": "1p38qnc",
+  "text": "Every time it burns, it is born again.",
+  "tts": "Every time it burns, it is born again.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1p5hxgw",
@@ -18786,13 +18821,6 @@
   "tts": "Being invisible is fun, but I miss your face.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "1y2hhsa",
-  "text": "Did you feel the ground shake? That was Kaelum, landing.",
-  "tts": "Did you feel the ground shake? That was Kaelum, landing.",
-  "style": "surprised",
-  "from": "pool"
  },
  {
   "key": "1y3hvpu",

@@ -198,7 +198,7 @@ export class Alicorn {
           envMapIntensity: 0.55,
           sheen: 0.75,
           sheenRoughness: 0.42,
-          sheenColor: new THREE.Color(1.0, 0.6, 0.3),
+          sheenColor: new THREE.Color(1.0, 0.74, 0.42),
         })
       : aur
       ? new THREE.MeshPhysicalMaterial({
@@ -321,18 +321,21 @@ export class Alicorn {
                 seed: 11,
               }
             : {
-                inner: 'rgb(222,150,58)',
-                mid: 'rgb(156,82,24)',
-                outer: 'rgb(72,32,10)',
-                fibre: 'rgba(246,188,96,1)',
-                limbal: 'rgb(18,8,2)',
-                sclera: 'rgb(26,16,9)',
-                pupil: { kind: 'round', r: 0.42 },
+                // AURELIA (the forest's deer god): rich emerald irises, gold-green round the
+                // pupil, fine pale-green fibres and a dark limbal ring
+                inner: 'rgb(176,206,92)',
+                mid: 'rgb(30,138,72)',
+                outer: 'rgb(10,72,40)',
+                fibre: 'rgba(170,236,150,1)',
+                limbal: 'rgb(4,20,10)',
+                sclera: 'rgb(18,16,10)',
+                pupil: { kind: 'round', r: 0.4 },
                 size: 0.56,
                 seed: 7,
               },
-          glow: aur ? new THREE.Color(1.1, 0.7, 0.25) : new THREE.Color(1.05, 0.58, 0.18),
-          glowK: aur ? 0.6 : 0.55,
+          // (her soft golden-green glow round the eyes)
+          glow: aur ? new THREE.Color(1.1, 0.7, 0.25) : new THREE.Color(0.55, 1.0, 0.32),
+          glowK: aur ? 0.6 : 0.6,
           shape: [1.2, 0.86],
           lid: aur ? new THREE.Color(0.3, 0.22, 0.16) : new THREE.Color(0.11, 0.065, 0.035),
           open: 0.95,

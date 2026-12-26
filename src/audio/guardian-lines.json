@@ -1,0 +1,67 @@
+{
+  "pyrathos": {
+    "name": "PYRATHOS",
+    "lines": {
+      "announce": "Behold. Pyrathos rises from the flame!",
+      "intro": "I am the eternal phoenix. From every ash, I am born again.",
+      "greet": "You raise your hand to me? Then I greet you, young mage.",
+      "react": "Your spark burns brightly. I can feel its warmth.",
+      "signature": "Fire does not end. It begins again!",
+      "farewell": "When the embers call, I will return."
+    },
+    "voice": { "blend": { "bm_george": 0.6, "am_onyx": 0.4 }, "lang": "en-gb", "speed": 0.84, "pitch": 0.86, "fx": "hall" },
+    "browser": { "pitch": 0.55, "rate": 0.82, "prefer": "male" }
+  },
+  "nerathys": {
+    "name": "NERATHYS",
+    "lines": {
+      "announce": "From the deepest tide, Nerathys awakens.",
+      "intro": "I am the guardian of the endless sea. Every current answers me.",
+      "greet": "Be calm, little one. The ocean welcomes you.",
+      "react": "Your magic ripples through my waters.",
+      "signature": "Hear the deep, and rise with the tide!",
+      "farewell": "Return to the shore. The sea will remember you."
+    },
+    "voice": { "blend": { "am_onyx": 0.55, "bm_fable": 0.45 }, "lang": "en-gb", "speed": 0.8, "pitch": 0.9, "fx": "deep" },
+    "browser": { "pitch": 0.6, "rate": 0.78, "prefer": "male" }
+  },
+  "aurelia": {
+    "name": "AURELIA",
+    "lines": {
+      "announce": "Hush. The forest wakes. I am Aurelia.",
+      "intro": "I am the heart of every leaf and root. Where I walk, the flowers bloom.",
+      "greet": "Hello, gentle one. Come, walk with me a while.",
+      "react": "There is kindness in your hands. The forest feels it.",
+      "signature": "Bloom, all of you. Awaken!",
+      "farewell": "Go softly, child. The forest will keep your name."
+    },
+    "voice": { "blend": { "bf_alice": 0.5, "af_kore": 0.3, "af_aoede": 0.2 }, "lang": "en-gb", "speed": 0.86, "pitch": 0.97, "fx": "grove" },
+    "browser": { "pitch": 0.95, "rate": 0.86, "prefer": "female" }
+  },
+  "kaelum": {
+    "name": "KAELUM",
+    "lines": {
+      "announce": "Thunder answers. Kaelum has come!",
+      "intro": "I am the storm wolf. Lightning runs in my blood.",
+      "greet": "You stand before the storm, and you do not run. Good.",
+      "react": "Ha! Your power crackles like the sky.",
+      "signature": "Hear me, storm. Strike!",
+      "farewell": "Listen for the thunder. That is me, watching over you."
+    },
+    "voice": { "blend": { "am_fenrir": 0.6, "bm_lewis": 0.4 }, "lang": "en-us", "speed": 0.88, "pitch": 0.84, "fx": "rough" },
+    "browser": { "pitch": 0.45, "rate": 0.88, "prefer": "male" }
+  },
+  "nivara": {
+    "name": "NIVARA",
+    "lines": {
+      "announce": "Under the moon, Nivara wakes.",
+      "intro": "I am the celestial fox. Each of my tails holds a thousand winters.",
+      "greet": "Hello, little star. Do not be afraid of the cold.",
+      "react": "Oh, your magic sparkles like fresh snow.",
+      "signature": "Starlight, frost and moon. Shine!",
+      "farewell": "Look up on winter nights. I will be there."
+    },
+    "voice": { "blend": { "af_sky": 0.5, "af_nicole": 0.3, "bf_lily": 0.2 }, "lang": "en-us", "speed": 0.84, "pitch": 1.04, "fx": "ether" },
+    "browser": { "pitch": 1.25, "rate": 0.84, "prefer": "female" }
+  }
+}

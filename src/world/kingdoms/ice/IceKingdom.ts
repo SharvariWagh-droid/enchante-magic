@@ -454,6 +454,8 @@ transformed *= mix(0.0, 1.0, smoothstep(aDelay - 0.05, aDelay + 0.1, uBloom));`,
     fox.object.visible = false;
     fox.object.scale.setScalar(SCALE);
     s.add(fox.object);
+    // her constellation trail lives in the world, not on her
+    if (fox.trail) s.add(fox.trail.points);
     this.fox = fox;
   }
 

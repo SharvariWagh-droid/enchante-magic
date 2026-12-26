@@ -33,18 +33,19 @@ const BOW_S = 2.4;
 
 export class NatureScene implements AwakenScene {
   readonly element = 'nature' as const;
-  // the guardian on stage names the awakening (AURELIA with ?aurelia)
-  readonly title = guardianKind() === 'aurelia' ? 'AURELIA' : 'SYLVARA';
-  readonly subtitle = guardianKind() === 'aurelia' ? 'The Golden-Crowned Guardian · awakened' : 'The Moss-Crowned Guardian · awakened';
+  // the guardian on stage names the awakening: AURELIA, the forest's deer god (ELARIA, the
+  // white winged deer, with ?aurelia)
+  readonly title = guardianKind() === 'aurelia' ? 'ELARIA' : 'AURELIA';
+  readonly subtitle = guardianKind() === 'aurelia' ? 'The Golden-Crowned Guardian · awakened' : 'The Forest Deer God · awakened';
   readonly color = '#b8f5a0';
   readonly surgeS = 3.6;
   readonly needsCut = false;
   readonly emergeS = 1.6;
-  /** in the 3D forest SYLVARA performs for 10 s, then walks back into the trees as
-   *  the forest fades; the painted fallback walks off after 11 s */
+  /** in the 3D forest AURELIA performs (and speaks) for 18 s, then walks back into the
+   *  trees as the forest fades; the painted fallback walks off after 11 s */
   get flightS() {
     const s = kingdomStatus('nature');
-    return s === 'ready' || s === 'loading' ? 10 : 11;
+    return s === 'ready' || s === 'loading' ? 18 : 11;
   }
   readonly hint = 'Secret level: lift your casting palm from low to high, like a growing tree!';
 

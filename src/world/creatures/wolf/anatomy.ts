@@ -191,9 +191,9 @@ export function jawPrims(B: Record<string, number>): Prim[] {
 
 // ------------------------------------------------------------------ the coat
 
-const STORM: V3 = [0.013, 0.016, 0.03];
-const SLATE: V3 = [0.05, 0.066, 0.125];
-const SILVER: V3 = [0.42, 0.46, 0.56];
+const STORM: V3 = [0.016, 0.017, 0.022]; // charcoal
+const SLATE: V3 = [0.07, 0.076, 0.094]; // storm grey, a breath of blue
+const SILVER: V3 = [0.5, 0.52, 0.57]; // silver-grey
 
 const fract = (x: number) => x - Math.floor(x);
 const hash3 = (x: number, y: number, z: number) => fract(Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453);

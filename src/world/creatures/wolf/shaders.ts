@@ -57,7 +57,9 @@ float kvPulse(vec3 p, float t) {
 vec3 kvLight(vec3 p, float t, float glow) {
   float v = kvVein(p, t) * kvMask(p);
   // (thin lines at rest, never a blanket of light over the coat; they blaze in a surge)
-  return vec3(0.3, 0.62, 1.9) * v * kvPulse(p, t) * (0.03 + 0.5 * glow + 2.3 * uVein);
+  // (KAELUM is solid fur: the storm shows as thin electric-blue lines on it, never as a glow
+  // that washes the coat out or lets the body read as see-through)
+  return vec3(0.3, 0.62, 1.9) * v * kvPulse(p, t) * (0.02 + 0.28 * glow + 0.9 * uVein);
 }`;
 
 /** wraps a material's onBeforeCompile (keeps what it did) and renames its program */
@@ -89,7 +91,7 @@ export function patchWolfCoat(mat: THREE.Material, wu: WolfUniforms, key: string
         `#include <emissivemap_fragment>
 ${opts.veins === false ? '' : 'totalEmissiveRadiance += kvLight(vRP, uTime, uGlow);'}
 ${opts.glowAttr ? 'totalEmissiveRadiance += vec3(0.28, 0.72, 1.7) * vGlow * (0.18 + 1.3 * uGlow + 1.5 * uVein) * (0.85 + 0.15 * sin(uTime * 7. + vRP.y * 40.));' : ''}
-${opts.tipGlow ? 'totalEmissiveRadiance += vec3(0.2, 0.5, 1.5) * pow(vAlong2, 2.5) * (0.01 + 0.16 * uGlow + 0.8 * uVein);' : ''}`,
+${opts.tipGlow ? 'totalEmissiveRadiance += vec3(0.2, 0.5, 1.5) * pow(vAlong2, 2.5) * (0.004 + 0.06 * uGlow + 0.25 * uVein);' : ''}`,
       );
   });
 }
@@ -106,8 +108,8 @@ export function patchWolfFur(mats: THREE.Material[], wu: WolfUniforms, key: stri
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${VEIN_GLSL}`).replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
-if (uLayer < 0.75) totalEmissiveRadiance += kvLight(vRP, uTime, uGlow) * (1. - uLayer) * 0.55;
-totalEmissiveRadiance += vec3(0.16, 0.42, 1.3) * pow(uLayer, 3.) * smoothstep(0.015, 0.05, vFur) * (0.01 + 0.12 * uGlow + 0.45 * uVein);`,
+if (uLayer < 0.75) totalEmissiveRadiance += kvLight(vRP, uTime, uGlow) * (1. - uLayer) * 0.3;
+totalEmissiveRadiance += vec3(0.16, 0.42, 1.3) * pow(uLayer, 3.) * smoothstep(0.015, 0.05, vFur) * (0.004 + 0.045 * uGlow + 0.14 * uVein);`,
       );
     }),
   );

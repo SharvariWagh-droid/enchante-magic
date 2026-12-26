@@ -18,7 +18,7 @@ import * as THREE from 'three';
 import type { AssetManager } from '../../../gl/assets/AssetManager';
 import { disposeObject3D } from '../../../gl/assets/AssetManager';
 import { rng, type Kingdom, type KingdomQuality } from '../../Kingdom';
-import { guardianBeat, type KingdomFrame } from '../../worldHost';
+import { fireGuardian, guardianBeat, type KingdomFrame } from '../../worldHost';
 import { Pyrathos, dragonControl } from '../../creatures/eastern/Pyrathos';
 import { frameCamera, GuardianClock, heightHit, NOISE_GLSL, skyDome, skyEnvironment, skyMaterial, sm } from '../elemental';
 import { SerpentFlight, type FlightBeat, type FlightStage } from '../../creatures/eastern/flight';
@@ -311,7 +311,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.18, 0.17), smoothstep(0.55,
     this.fire = new FireParticles(Math.round(5200 * Math.max(0.45, d)));
     s.add(this.fire.points);
 
-    // ---- PYRATHOS
+    // ---- the eastern fire dragon (?firedragon): by default PYRATHOS is the Hat's phoenix,
+    // drawn on the WebGL layer over this world, and no dragon is built here at all
+    if (fireGuardian() !== 'dragon') return;
     const dr = new Pyrathos();
     await dr.build(q);
     dr.object.visible = false;
@@ -406,15 +408,21 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.18, 0.17), smoothstep(0.55,
   private dragonStep(f: KingdomFrame, dt: number, time: number, active: boolean, g: number) {
     const a = this.dragon;
     const fp = this.fire;
-    if (!a || !fp) return;
+    if (!fp) return;
     const dbg = this.debug;
     const e = dbg?.e ?? this.clock.step(f.phase, f.pt, time, EMERGE_S);
     this.groundU.uHeat.value = 0.25 * g + 0.75 * sm((e - 0.2) / 3);
     this.sky.uniforms.uHeat.value = this.groundU.uHeat.value;
-    a.object.visible = active && e >= 0;
-    const ringK = e < 0 ? 0 : sm(e / 1.2) * (1 - 0.6 * sm((e - 8) / 3));
+    const ringK = !active || e < 0 ? 0 : sm(e / 1.2) * (1 - 0.6 * sm((e - 8) / 3));
     this.groundU.uRing.value.w = ringK;
     this.lava.intensity = 3 * this.groundU.uHeat.value + 5 * ringK;
+    if (!a) {
+      // the phoenix is born out of this circle of fire (it flies on the WebGL layer)
+      this.ringFire(dt, ringK, fp);
+      this.breathLight.intensity = 0;
+      return;
+    }
+    a.object.visible = active && e >= 0;
     if (!a.object.visible) {
       this.breathLight.intensity = 0;
       return;
@@ -477,15 +485,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.18, 0.17), smoothstep(0.55,
     if (beat.roarStart && dbg?.e === undefined) this.shake = 1;
     a.update(dbg?.e !== undefined ? 1 / 30 : dt, time, c);
 
-    // ---- the circle of fire
-    this.emitAcc.ring += dt * 200 * ringK * this.density;
-    while (this.emitAcc.ring > 1) {
-      this.emitAcc.ring--;
-      const ang = Math.random() * Math.PI * 2;
-      const x = AT.x + Math.cos(ang) * RING_R;
-      const zz = AT.y + Math.sin(ang) * RING_R;
-      fp.emit(x, basaltHeight(x, zz) + 0.05, zz, (Math.random() - 0.5) * 0.3, 0.6 + Math.random() * 1.2, (Math.random() - 0.5) * 0.3, 0.6 + Math.random() * 0.5, 0.12 + Math.random() * 0.1, 0.7 + Math.random() * 0.25, 3);
-    }
+    this.ringFire(dt, ringK, fp);
     // ---- flames flowing along its body and from its mane
     this.emitAcc.body += dt * 40 * c.glow * c.reveal * this.density;
     while (this.emitAcc.body > 1) {
@@ -527,6 +527,18 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.18, 0.17), smoothstep(0.55,
         cam.lookAt(this.pos.x, this.pos.y + 1.8, this.pos.z);
       }
       cam.updateMatrixWorld();
+    }
+  }
+
+  /** the circle of fire on the ground where the guardian is born */
+  private ringFire(dt: number, ringK: number, fp: FireParticles) {
+    this.emitAcc.ring += dt * 200 * ringK * this.density;
+    while (this.emitAcc.ring > 1) {
+      this.emitAcc.ring--;
+      const ang = Math.random() * Math.PI * 2;
+      const x = AT.x + Math.cos(ang) * RING_R;
+      const zz = AT.y + Math.sin(ang) * RING_R;
+      fp.emit(x, basaltHeight(x, zz) + 0.05, zz, (Math.random() - 0.5) * 0.3, 0.6 + Math.random() * 1.2, (Math.random() - 0.5) * 0.3, 0.6 + Math.random() * 0.5, 0.12 + Math.random() * 0.1, 0.7 + Math.random() * 0.25, 3);
     }
   }
 

@@ -19,6 +19,7 @@
  */
 import { sound } from './SoundEngine';
 import { planLine, planRecordedParts, speakable } from './voiceText';
+import { speechFloor } from './speechFloor';
 
 export { speakable };
 
@@ -64,6 +65,8 @@ export class PipVoice {
   lastMode: 'recorded' | 'browser' | 'none' = 'none';
 
   constructor() {
+    // (the guardians of Element Magic wait for her to finish)
+    speechFloor.pipSpeaking = () => this.speaking || (this.lastMode === 'browser' && !!this.synth?.speaking);
     if (typeof window === 'undefined') return;
     void fetch(`${BASE}manifest.json`)
       .then((r) => (r.ok ? r.json() : null))

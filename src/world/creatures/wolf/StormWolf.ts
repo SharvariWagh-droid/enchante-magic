@@ -75,7 +75,7 @@ export class StormWolf {
   private wind = { value: new THREE.Vector3() };
   private eyeU: ReturnType<typeof eyeMesh>['u'] | null = null;
   private disposables: { dispose(): void }[] = [];
-  private light = new THREE.PointLight(0x7fb4ff, 0, 7, 1.6);
+  private light = new THREE.PointLight(0xa8c4ff, 0, 7, 1.6);
   private legs: LegSolve[] = [];
   private look = new THREE.Vector2();
   private shift = 0;
@@ -104,10 +104,10 @@ export class StormWolf {
       roughness: 0.72,
       sheen: 1,
       sheenRoughness: 0.42,
-      sheenColor: new THREE.Color(0.26, 0.36, 0.7),
+      sheenColor: new THREE.Color(0.3, 0.34, 0.46),
       envMapIntensity: 0.8,
     });
-    patchCreature(coat, this.u, { key: 'keravyn-coat', ao: true, breath: true, grain: true, rim: 0.14, inner: 0.03, tint: [0.4, 0.68, 1.35], revealAt: REVEAL_AT, revealSpan: REVEAL_SPAN });
+    patchCreature(coat, this.u, { key: 'keravyn-coat', ao: true, breath: true, grain: true, rim: 0.07, inner: 0.03, tint: [0.72, 0.8, 1.02], revealAt: REVEAL_AT, revealSpan: REVEAL_SPAN });
     patchWolfCoat(coat, this.wu, 'keravyn-coat-v');
     // the body's resolution and its fur follow the quality tier
     const cell = q.tier >= 2 ? 0.0105 : q.tier === 1 ? 0.0128 : 0.0165;
@@ -141,9 +141,9 @@ export class StormWolf {
       density: q.tier >= 1 ? 150 : 120,
       root: new THREE.Color(0.44, 0.47, 0.58),
       tip: new THREE.Color(1.06, 1.08, 1.14),
-      sheen: new THREE.Color(0.3, 0.42, 0.85),
+      sheen: new THREE.Color(0.32, 0.38, 0.55),
       droop: 0.5,
-      rim: new THREE.Color(0.16, 0.42, 1.15),
+      rim: new THREE.Color(0.08, 0.18, 0.46),
       revealAt: REVEAL_AT,
       revealSpan: REVEAL_SPAN,
       wind: this.wind,
@@ -156,7 +156,7 @@ export class StormWolf {
     // (a strand texture breaks every lock into hairs)
     const tuftTex = hairTexture();
     const tuftMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: tuftTex, alphaTest: 0.4, roughness: 0.78, side: THREE.DoubleSide });
-    patchCreature(tuftMat, this.u, { key: 'keravyn-tuft', rim: 0.06, tint: [0.4, 0.68, 1.35], revealAt: REVEAL_AT, revealSpan: REVEAL_SPAN });
+    patchCreature(tuftMat, this.u, { key: 'keravyn-tuft', rim: 0.06, tint: [0.72, 0.8, 1.02], revealAt: REVEAL_AT, revealSpan: REVEAL_SPAN });
     patchWolfCoat(tuftMat, this.wu, 'keravyn-tuft-v', { veins: false, tipGlow: true });
     const tuftGeo = tuftGeometry(rig.field, wolfTufts((k) => tailPoint(k * TAIL_N)), q.tier >= 2 ? 1 : q.tier === 1 ? 0.75 : 0.45);
     const tufts = new THREE.SkinnedMesh(tuftGeo, tuftMat);
@@ -168,7 +168,7 @@ export class StormWolf {
 
     // ---- the ears (glowing inside), teeth and claws
     const earMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide });
-    patchCreature(earMat, this.u, { key: 'keravyn-ear', rim: 0.1, tint: [0.4, 0.68, 1.35], revealAt: REVEAL_AT, revealSpan: REVEAL_SPAN });
+    patchCreature(earMat, this.u, { key: 'keravyn-ear', rim: 0.1, tint: [0.72, 0.8, 1.02], revealAt: REVEAL_AT, revealSpan: REVEAL_SPAN });
     patchWolfCoat(earMat, this.wu, 'keravyn-ear-v', { veins: false, glowAttr: true });
     const earGeo = earGeometry(B);
     const ears = new THREE.SkinnedMesh(earGeo, earMat);
@@ -385,7 +385,7 @@ export class StormWolf {
       this.eyeU.uShow.value = c.reveal > 0.55 ? 1 : 0;
     }
     // (kept low: lit from inside it should glow, not glare white)
-    this.light.intensity = (0.6 + 2.4 * c.glow + 9 * c.surge) * c.reveal * (0.85 + 0.15 * Math.sin(t * 23) * Math.sin(t * 7.3));
+    this.light.intensity = (0.5 + 1.5 * c.glow + 5 * c.surge) * c.reveal * (0.85 + 0.15 * Math.sin(t * 23) * Math.sin(t * 7.3));
     this.wind.value.set(0.25 + Math.sin(t * 1.1) * 0.2, 0, -0.2 + Math.sin(t * 0.7) * 0.1);
     this.object.updateMatrixWorld(true);
     for (let i = 0; i < 4; i++) bn[this.legs[i].bones[3]].getWorldPosition(this.paws[i]);

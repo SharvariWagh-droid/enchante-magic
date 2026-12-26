@@ -1,0 +1,206 @@
+/**
+ * WATER — NERATHYS over the 3D sunken temple: the Dragon Egg's dragon (DragonGL, the
+ * same body, scales, head, horns, teeth and claws) as an eastern sea dragon, in the
+ * 'sapphire' palette: deep sapphire and turquoise scales, silver-aqua belly, silver
+ * horns, long whiskers and a flowing mane, four strong limbs with spread claws, no
+ * wings. Its body is solid scale; the water is around it (ribbons, droplets, mist).
+ *
+ *   surge    the sea swirls, a vortex opens (the temple does this)
+ *   0–2.4    it spirals up out of the vortex
+ *   2.4–8    it swims a great serpentine circle around you
+ *   8–10.4   it rears its head before you and ROARS (the sea rushes to it)
+ *   10.4–    it coils slowly in front of you, head high: its guardian pose
+ *   after    it swims away up into the light, its water trails dissolving
+ */
+import { clamp, easeInOutCubic, easeOutCubic, lerp, rand, type Vec2 } from '../../core/math';
+import { glowSprite, ringSprite } from '../../effects/sprites';
+import { waterBeadSprite } from '../../effects/sprites';
+import { DragonLink, preloadDragonGL } from '../../gl/dragon/dragonLink';
+import { spineFromTrail } from './serpent';
+import type { GuardianOverlay } from './guardian3d';
+import type { AwakenFrame } from './types';
+
+const TAU = Math.PI * 2;
+export const NERATHYS_EMERGE_S = 2.4;
+const CIRCLE_TO = 8;
+const ROAR_AT = 8.8;
+const ROAR_S = 1.6;
+
+export class NerathysDragon implements GuardianOverlay {
+  private gl: DragonLink | null = null;
+  private trail: Vec2[] = [];
+  private moment = false;
+  private roared = false;
+  private splashed = false;
+  private lastE = 0;
+  private leaveAt = -1;
+  private alpha = 0;
+  private jaw = 0;
+
+  reset() {
+    this.gl?.dispose();
+    this.gl = null;
+    this.trail = [];
+    this.moment = false;
+    this.roared = false;
+    this.splashed = false;
+    this.leaveAt = -1;
+    this.alpha = 0;
+  }
+
+  takeMoment() {
+    const m = this.moment;
+    this.moment = false;
+    return m;
+  }
+
+  private vortex(f: AwakenFrame): Vec2 {
+    return { x: f.ctx.view.w / 2, y: f.ctx.view.h * 0.66 };
+  }
+
+  /** where its head is, e seconds after it began to emerge */
+  private path(f: AwakenFrame, e: number): Vec2 {
+    const v = f.ctx.view;
+    const c = this.vortex(f);
+    const top = v.h * 0.26;
+    if (e < NERATHYS_EMERGE_S) {
+      const q = easeOutCubic(e / NERATHYS_EMERGE_S);
+      return { x: c.x + Math.sin(q * TAU) * v.unit * 0.14 * (1 - q * 0.5), y: lerp(c.y, top, q) };
+    }
+    const wob = Math.sin(e * 2.6) * v.unit * 0.03;
+    if (e < CIRCLE_TO) {
+      // one great serpentine circle around you, starting at the top heading right
+      const q = easeInOutCubic((e - NERATHYS_EMERGE_S) / (CIRCLE_TO - NERATHYS_EMERGE_S));
+      const a = -Math.PI / 2 + q * TAU;
+      const rx = v.w * 0.34;
+      const ry = v.h * 0.25;
+      const cy = top + ry;
+      return { x: v.w / 2 + Math.cos(a) * (rx + wob), y: cy + Math.sin(a) * (ry + wob) };
+    }
+    // before you, head high, coiling slowly: a small, lazy figure-eight keeps the body alive
+    const s = e - CIRCLE_TO;
+    const settle = clamp(s / 1.2);
+    const a = s * 0.55;
+    const pose = { x: v.w / 2 + Math.sin(a) * v.w * 0.12, y: v.h * 0.3 + Math.sin(2 * a) * v.h * 0.05 };
+    const from = { x: v.w / 2, y: top };
+    return { x: lerp(from.x, pose.x, settle), y: lerp(from.y, pose.y, settle) };
+  }
+
+  update(f: AwakenFrame) {
+    const { ctx, phase, pt } = f;
+    if (phase === 'surge') preloadDragonGL();
+    if (phase !== 'emerge' && phase !== 'flight' && phase !== 'after') {
+      this.alpha = 0;
+      if (this.gl) {
+        this.gl.dispose();
+        this.gl = null;
+      }
+      return;
+    }
+    const v = ctx.view;
+    const k = ctx.intensity;
+    const t = ctx.t / 1000;
+    const e = phase === 'emerge' ? pt : phase === 'flight' ? NERATHYS_EMERGE_S + pt : this.lastE + ctx.dt;
+    this.lastE = e;
+    if (phase === 'after' && this.leaveAt < 0) this.leaveAt = e;
+    let p = this.path(f, this.leaveAt >= 0 ? this.leaveAt : e);
+    let alpha = clamp(e / 0.3);
+    if (this.leaveAt >= 0) {
+      // home, up into the light, gathering speed
+      const q = easeInOutCubic(clamp((e - this.leaveAt) / 2.6));
+      p = { x: lerp(p.x, v.w * 1.25, q), y: lerp(p.y, -v.h * 0.35, q) };
+      alpha *= 1 - clamp((q - 0.8) / 0.2);
+    }
+    this.alpha = alpha;
+    if (!this.trail.length || Math.hypot(p.x - this.trail[0].x, p.y - this.trail[0].y) > 1) this.trail.unshift(p);
+    if (this.trail.length > 600) this.trail.pop();
+
+    if (!this.splashed) {
+      // out of the vortex in a fountain of spray
+      this.splashed = true;
+      const c = this.vortex(f);
+      ctx.sfx('whoosh', 0.7);
+      for (let i = 0; i < Math.round(45 * k + 16); i++) {
+        const a = rand(-Math.PI * 0.85, -Math.PI * 0.15);
+        const sp = rand(220, 650);
+        ctx.particles.spawn({ sprite: glowSprite('#bfefff'), x: c.x + rand(-40, 40), y: c.y + rand(-10, 10), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, size: rand(5, 12), max: rand(0.9, 1.6), gravity: 650, drag: 0.4 });
+      }
+    }
+    // the roar: head raised, jaws wide, the sea rushing toward it in rings
+    const r = e - ROAR_AT;
+    const roar = r > -0.3 && r < ROAR_S ? clamp((r + 0.3) / 0.3) * (1 - clamp((r - ROAR_S + 0.4) / 0.4)) : 0;
+    this.jaw = Math.max(roar * (0.85 + 0.08 * Math.sin(t * 13)), 0.12 + 0.06 * Math.sin(t * 2.3));
+    if (!this.roared && roar > 0.6) {
+      this.roared = true;
+      this.moment = true;
+      ctx.sfx('serpent', 1.1);
+      ctx.sfx('dragon', 0.7);
+    }
+    if (alpha > 0.1 && this.trail.length > 10) {
+      // water ribbons: droplets and bubbles streaming off its body and its claws
+      const rate = 1.6 * k;
+      let n = Math.floor(rate) + (Math.random() < rate % 1 ? 1 : 0);
+      while (n-- > 0) {
+        const q = this.trail[Math.floor(rand(6, Math.min(this.trail.length - 1, 160)))];
+        const bead = Math.random() < 0.5;
+        ctx.particles.spawn({
+          sprite: bead ? waterBeadSprite() : ringSprite('#cfefff'),
+          additive: !bead,
+          x: q.x + rand(-14, 14),
+          y: q.y + rand(-14, 14),
+          vx: rand(-25, 25),
+          vy: bead ? rand(10, 60) : -rand(40, 110),
+          size: rand(4, 10),
+          max: rand(0.8, 1.6),
+          gravity: bead ? 120 : 0,
+          turb: 25,
+          alpha: 0.7,
+        });
+      }
+    }
+    if (roar > 0.3 && Math.random() < 3 * k * roar) {
+      // the sea rushes in toward its open jaws
+      const head = this.trail[0];
+      const a = rand(0, TAU);
+      const d = v.unit * rand(0.3, 0.5);
+      ctx.particles.spawn({ sprite: glowSprite('#cff6ff'), x: head.x + Math.cos(a) * d, y: head.y + Math.sin(a) * d, vx: -Math.cos(a) * d * 2.2, vy: -Math.sin(a) * d * 2.2, size: rand(4, 9), max: 0.45, drag: 0.5 });
+    }
+  }
+
+  renderFront(g: CanvasRenderingContext2D, f: AwakenFrame) {
+    const { ctx, phase } = f;
+    if ((phase !== 'emerge' && phase !== 'flight' && phase !== 'after') || this.trail.length < 2) return;
+    const v = ctx.view;
+    const t = ctx.t / 1000;
+    const e = this.lastE;
+    if (this.leaveAt >= 0 && e - this.leaveAt >= 2.6) {
+      if (this.gl) {
+        this.gl.dispose();
+        this.gl = null;
+      }
+      return;
+    }
+    const grow = e < NERATHYS_EMERGE_S ? lerp(0.55, 1, easeOutCubic(e / NERATHYS_EMERGE_S)) : 1;
+    const S = v.unit * 1.2 * grow;
+    const head = this.trail[0];
+    // a soft mist of sea light around it (on the stage, under the 3D layer: never over it)
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    g.globalAlpha = this.alpha * 0.22;
+    g.drawImage(glowSprite('#7fe0ff'), head.x - S * 0.45, head.y - S * 0.4, S * 0.9, S * 0.8);
+    g.restore();
+    this.gl ??= new DragonLink('sapphire');
+    if (!this.gl.ready) return;
+    this.gl.update({
+      spine: spineFromTrail(this.trail, 34, (S * 1.15) / 34, { x: 0, y: 1 }),
+      S: S * 0.8,
+      flap: 0,
+      breath: 0,
+      jaw: this.jaw,
+      t,
+      dt: ctx.dt,
+      alpha: this.alpha,
+      aim: null,
+    });
+  }
+}

@@ -22,7 +22,7 @@ import * as THREE from 'three';
 import type { GLLayer } from '../GLLayer';
 import { FIRE_GLSL, NOISE_GLSL } from '../shaders/fireGlsl';
 
-export type DragonPalette = 'fire' | 'frost' | 'obsidian' | 'ember' | 'tide' | 'shadow' | 'solar' | 'crystal' | 'venom';
+export type DragonPalette = 'fire' | 'frost' | 'obsidian' | 'ember' | 'tide' | 'shadow' | 'solar' | 'crystal' | 'venom' | 'sapphire';
 
 export interface DragonPose {
   /** body spine, head first, in stage px */
@@ -79,6 +79,9 @@ interface Pal {
   wings?: boolean;
   /** head size relative to the default */
   head?: number;
+  /** an eastern dragon's long whiskers, a flowing mane behind the head, and four strong
+   *  limbs reaching out with spread claws as it swims (instead of tucked under it) */
+  eastern?: boolean;
 }
 const lin = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
 const PALETTES: Record<DragonPalette, Pal> = {
@@ -160,6 +163,27 @@ const PALETTES: Record<DragonPalette, Pal> = {
     liquid: true,
     wings: false,
     head: 1.2,
+  },
+  // NERATHYS, the water guardian: the Dragon Egg dragon's body as an eastern sea dragon,
+  // solid overlapping scales in deep sapphire and turquoise, a silver-aqua belly, turquoise
+  // light between the scales, silver horns, whiskers and mane, aqua eyes (never see-through)
+  sapphire: {
+    back: lin(0.008, 0.045, 0.15),
+    side: lin(0.025, 0.2, 0.4),
+    belly: lin(0.5, 0.72, 0.76),
+    crev: lin(0.15, 0.85, 1.05),
+    horn0: lin(0.3, 0.4, 0.5),
+    horn1: lin(0.9, 0.95, 1.0),
+    memTop: lin(0.1, 0.3, 0.45),
+    memLit: lin(0.4, 0.9, 1.2),
+    eye: lin(0.7, 2.4, 2.8),
+    mouth: lin(0.4, 1.2, 1.8),
+    spec: 1.0,
+    heat: 0.26,
+    jet: [lin(0.2, 0.55, 0.85), lin(0.85, 0.98, 1.0)],
+    wings: false,
+    head: 1.15,
+    eastern: true,
   },
   shadow: {
     back: lin(0.01, 0.005, 0.02),
@@ -854,6 +878,9 @@ export class DragonGL {
   private m4 = new THREE.Matrix4();
   private mouth = V();
   private pal: Pal;
+  /** the eastern dragon's whiskers and mane strands (swaying in the water) */
+  private whiskers: THREE.Mesh[] = [];
+  private mane: THREE.Mesh[] = [];
 
   constructor(
     private layer: GLLayer,
@@ -997,6 +1024,26 @@ export class DragonGL {
       const nostril = part(this.mouthMat, [1.36, 0.08, 0.08 * sd], [0.035, 0.025, 0.03]);
       nostril.renderOrder = 1;
     }
+    if (pal.eastern) {
+      // long whiskers from the snout, and a mane of silver strands flowing back from the head
+      const silver = horn(pal.horn1.clone().multiplyScalar(0.7), pal.horn1);
+      for (const sd of [-1, 1]) {
+        const w = new THREE.Mesh(hornGeometry([V(0, 0, 0), V(-0.25, -0.22, 0.22 * sd), V(-0.85, -0.42, 0.42 * sd), V(-1.55, -0.3, 0.5 * sd), V(-2.1, -0.05, 0.48 * sd)], 0.028, 0.004, 16, 6), silver);
+        w.position.set(1.22, -0.02, 0.13 * sd);
+        w.frustumCulled = false;
+        this.head.add(w);
+        this.whiskers.push(w);
+        for (let i = 0; i < 6; i++) {
+          const z = (0.06 + i * 0.05) * sd;
+          const len = 1.2 + 0.35 * Math.sin(i * 1.7);
+          const m = new THREE.Mesh(hornGeometry([V(0, 0, 0), V(-0.35 * len, 0.12, z * 0.6), V(-0.8 * len, 0.02, z), V(-1.25 * len, -0.18, z * 1.2)], 0.05, 0.006, 12, 6), silver);
+          m.position.set(-0.32 + i * 0.03, 0.28 - i * 0.025, 0.05 * sd);
+          m.frustumCulled = false;
+          this.head.add(m);
+          this.mane.push(m);
+        }
+      }
+    }
     this.group.add(this.head);
 
     // ---- breath
@@ -1118,6 +1165,13 @@ export class DragonGL {
     this.head.matrix.copy(this.m4);
     this.head.matrixWorldNeedsUpdate = true;
     this.jawPivot.rotation.z = -(0.06 + 0.55 * p.jaw);
+    // the whiskers and the mane drift in the water
+    this.whiskers.forEach((w, i) => {
+      w.rotation.set(Math.sin(p.t * 1.7 + i * 2) * 0.12, Math.sin(p.t * 1.1 + i) * 0.15, Math.sin(p.t * 1.3 + i * 1.3) * 0.18);
+    });
+    this.mane.forEach((m, i) => {
+      m.rotation.set(Math.sin(p.t * 2.1 + i * 0.7) * 0.1, 0, Math.sin(p.t * 1.6 + i * 0.9) * 0.14);
+    });
     this.mouth.copy(H).addScaledVector(Fh, hs * 1.15).addScaledVector(Uh, -hs * 0.22);
 
     // ---- wings at the shoulders, the membrane meeting the body at the hips
@@ -1136,10 +1190,14 @@ export class DragonGL {
       place(this.claws, LEGS * 3 + wi, wrist, this.T[si].clone().addScaledVector(this.D[si], 0.5), O, S * 0.03, S * 0.012);
     });
 
-    // ---- legs tucked under the body, claws trailing
+    // ---- legs tucked under the body, claws trailing (an eastern dragon reaches out with them)
+    if (this.pal.eastern) {
+      this.reachLegs(p, ry, rx, place);
+      this.claws.instanceMatrix.needsUpdate = true;
+    }
     const legAt = [0.22, 0.22, 0.43, 0.43];
     let c = 0;
-    this.legs.forEach((tube, li) => {
+    if (!this.pal.eastern) this.legs.forEach((tube, li) => {
       const sd = li % 2 ? 1 : -1;
       const i = Math.round(legAt[li] * (n - 1));
       const O = this.B[i].clone().multiplyScalar(sd);
@@ -1196,6 +1254,40 @@ export class DragonGL {
     }
     this.eyeMat.uniforms.uPower.value = glowK;
     this.mouthMat.uniforms.uPower.value = 0.15 + 1.4 * Math.max(br, p.jaw * 0.3);
+  }
+
+  /**
+   * The eastern dragon's four strong limbs: a muscled upper leg out from the body, a
+   * forearm reaching forward and down, and a foot with three long spread claws; each
+   * pair paddles slowly in turn as it swims.
+   */
+  private reachLegs(p: DragonPose, ry: number[], rx: number[], place: (mesh: THREE.InstancedMesh, k: number, at: THREE.Vector3, axis: THREE.Vector3, side: THREE.Vector3, h: number, w: number, flat?: number) => void) {
+    const n = BODY_RINGS;
+    const S = p.S;
+    const legAt = [0.2, 0.2, 0.46, 0.46];
+    let c = 0;
+    this.legs.forEach((tube, li) => {
+      const sd = li % 2 ? 1 : -1;
+      const hind = li >= 2;
+      const i = Math.round(legAt[li] * (n - 1));
+      const O = this.B[i].clone().multiplyScalar(sd);
+      const F = this.T[i];
+      const Dn = this.D[i].clone().negate();
+      const r = ry[i];
+      const ph = p.t * 2.2 + (hind ? Math.PI : 0) + (sd > 0 ? 0.5 : 0);
+      const sw = Math.sin(ph);
+      const L = S * (hind ? 0.13 : 0.115);
+      const hipP = this.C[i].clone().addScaledVector(Dn, r * 0.35).addScaledVector(O, rx[i] * 0.7);
+      const knee = hipP.clone().addScaledVector(Dn, L * 0.55).addScaledVector(O, L * 0.45).addScaledVector(F, L * (0.15 + 0.35 * sw) * (hind ? -1 : 1));
+      const foot = knee.clone().addScaledVector(Dn, L * 0.5).addScaledVector(F, L * (0.45 + 0.25 * sw)).addScaledVector(O, L * 0.1);
+      tube.rod([hipP, knee, foot], S * (hind ? 0.042 : 0.036), S * 0.014, this.D[i]);
+      for (let k = 0; k < 3; k++) {
+        const ax = F.clone()
+          .addScaledVector(O, (k - 1) * 0.6)
+          .addScaledVector(Dn, 0.6 + 0.2 * Math.cos(ph));
+        place(this.claws, c++, foot, ax, this.D[i], S * 0.045, S * 0.012);
+      }
+    });
   }
 
   hide() {
