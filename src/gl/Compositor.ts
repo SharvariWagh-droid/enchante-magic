@@ -722,8 +722,10 @@ export class Compositor {
     // a kingdom keeps its own colours: the moonlit grade only tints it
     f.uGrade.value = L.grade * (world ? 0.35 : 1);
     f.uExposure.value = L.exposure;
-    f.uVignette.value = L.vignette;
-    f.uGrain.value = L.grain;
+    // (in a 3D kingdom you stand in its bottom corner: a heavy vignette darkened you there,
+    // and film grain made the camera picture look dirty: a light vignette and no grain)
+    f.uVignette.value = L.vignette * (world ? 0.3 : 1);
+    f.uGrain.value = world ? 0 : L.grain;
     f.uTime.value = opts.still ? 0 : opts.time;
     f.uRes.value.set(this.size.x, this.size.y);
     this.pass(this.final, null);

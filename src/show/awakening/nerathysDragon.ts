@@ -1,11 +1,12 @@
 /**
  * WATER — NERATHYS over the 3D sunken temple: the Dragon Egg's dragon (DragonGL, the
- * same body, head, horns and teeth) as an eastern sea dragon made of living water, in the
- * 'sapphire' palette (built on the Dragon Egg's water dragon): deep moving water with
- * foam streaming along it, a mane and frills of breaking spray, glowing ice-blue eyes,
- * jaws open and fangs bared; a legless serpent, no wings, dense (never see-through).
+ * same body, head, horns, wings and teeth) in the 'sapphire' palette, from the owner's
+ * character sheet "Nerathys · The Water Dragon": iridescent sea-blue scales, a cream
+ * belly of broad plates, wide translucent aqua wings, pale antler horns, fin fans by the
+ * head, whiskers, four clawed legs, a fin-tipped tail and glowing aqua eyes.
  *
- * It moves calmly: one slow rise, one unhurried glide, then a slow, wide sway.
+ * It moves calmly: one slow rise, one unhurried glide, then a slow, wide sway, its wings
+ * beating slowly all the while (a little faster as it rises and when it roars).
  *
  *   surge    simple round ripples: rings of light spread out over the water, one after
  *            another, from the place it will rise
@@ -40,6 +41,8 @@ export class NerathysDragon implements GuardianOverlay {
   private alpha = 0;
   private jaw = 0;
   private nextRing = 0;
+  /** wingbeat phase (rad) */
+  private flap = 0;
   /** which way its body trails (−1: out to the right as it swims left … 1: out to the left) */
   private side = -1;
 
@@ -54,6 +57,7 @@ export class NerathysDragon implements GuardianOverlay {
     this.alpha = 0;
     this.side = -1;
     this.nextRing = 0;
+    this.flap = 0;
   }
 
   takeMoment() {
@@ -124,6 +128,8 @@ export class NerathysDragon implements GuardianOverlay {
     const t = ctx.t / 1000;
     const e = phase === 'emerge' ? pt : phase === 'flight' ? NERATHYS_EMERGE_S + pt : this.lastE + ctx.dt;
     this.lastE = e;
+    // slow, wide wingbeats; quicker while it rises out of the water, roars or leaves
+    this.flap += ctx.dt * (e < NERATHYS_EMERGE_S ? 4.2 : this.leaveAt >= 0 ? 5 : 2.4);
     if (phase === 'after' && this.leaveAt < 0) this.leaveAt = e;
     let p = this.path(f, this.leaveAt >= 0 ? this.leaveAt : e);
     let alpha = clamp(e / 0.3);
@@ -153,6 +159,7 @@ export class NerathysDragon implements GuardianOverlay {
     const roar = r > -0.3 && r < ROAR_S ? clamp((r + 0.3) / 0.3) * (1 - clamp((r - ROAR_S + 0.4) / 0.4)) : 0;
     // (its jaws stay open, fangs bared, as in its picture; wide when it roars)
     this.jaw = Math.max(roar * (0.85 + 0.08 * Math.sin(t * 13)), 0.34 + 0.08 * Math.sin(t * 1.7));
+    if (roar > 0) this.flap += ctx.dt * 2.2 * roar;
     if (!this.roared && roar > 0.6) {
       this.roared = true;
       this.moment = true;
@@ -204,7 +211,7 @@ export class NerathysDragon implements GuardianOverlay {
       return;
     }
     const grow = e < NERATHYS_EMERGE_S ? lerp(0.55, 1, easeOutCubic(e / NERATHYS_EMERGE_S)) : 1;
-    const S = v.unit * 1.2 * grow;
+    const S = v.unit * 1.05 * grow;
     const head = this.trail[0];
     // a soft mist of sea light around it (on the stage, under the 3D layer: never over it)
     g.save();
@@ -225,14 +232,14 @@ export class NerathysDragon implements GuardianOverlay {
       const vx = head.x - ref.x;
       const want = Math.abs(vx) > v.unit * 0.004 ? Math.sign(vx) : this.side;
       this.side += (want - this.side) * Math.min(1, ctx.dt * 0.7);
-      // (nearly level, so the whole dragon lies across the water in view, its neck raised)
-      const base = Math.PI / 2 + this.side * (Math.PI / 2 - 0.1);
+      // (hovering as in its portrait: neck and chest upright under its head, wings spread,
+      // its long tail sweeping out to the right and curling round, a slow wave along it)
       const calm: Vec2[] = [{ ...head }];
       let q = { ...head };
       for (let j = 1; j < 34; j++) {
         const u = j / 33;
-        // (deep coils, like a sea dragon churning the waves)
-        const a = base + 1.15 * Math.sin(u * TAU * 1.2 - t * 1.0 + 0.6) * (0.5 + 0.5 * u) - this.side * 0.45 * (1 - u) ** 2;
+        // (the tail curls round to the right: you stand in the bottom-left corner of the world)
+        const a = Math.PI / 2 + 0.12 * this.side * (1 - u) - 2.5 * u ** 1.7 + 0.2 * Math.sin(u * TAU * 1.2 - t * 0.9) * (0.3 + 0.7 * u);
         q = { x: q.x + Math.cos(a) * seg, y: q.y + Math.sin(a) * seg };
         calm.push(q);
       }
@@ -241,15 +248,17 @@ export class NerathysDragon implements GuardianOverlay {
     this.gl.update({
       spine,
       S: S * 0.8,
-      flap: 0,
+      flap: this.flap,
       breath: 0,
       jaw: this.jaw,
       t,
       dt: ctx.dt,
       alpha: this.alpha,
       aim: null,
-      // its face toward you once it has risen out of the water
+      // its face toward you once it has risen out of the water, and its chest and belly
+      // as it settles into its hover
       face: clamp((e - 0.6) / 1.4),
+      show: 0.62 * mix,
     });
   }
 }

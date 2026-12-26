@@ -21,6 +21,15 @@ export type GuardianLine = 'announce' | 'intro' | 'greet' | 'react' | 'signature
 
 const BASE = `${import.meta.env.BASE_URL}voice/guardians/`;
 
+/** the guardians' spoken lines are off (the owner does not want the creatures to speak)
+ *  unless the page asks for them with ?guardianspeak; their roars and calls are not lines */
+export function guardiansSpeakFrom(search: string): boolean {
+  return new URLSearchParams(search).has('guardianspeak');
+}
+export function guardiansSpeak(): boolean {
+  return typeof location !== 'undefined' && guardiansSpeakFrom(location.search);
+}
+
 /** the guardian whose awakening shows this title, if it speaks */
 export function guardianByTitle(title: string): GuardianId | null {
   const id = title.toLowerCase();

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import LINES from '../src/audio/guardian-lines.json';
 import MANIFEST from '../public/voice/guardians/manifest.json';
-import { GuardianDirector, guardianByTitle, type GuardianId, type GuardianLine, type GuardianVoice } from '../src/audio/GuardianVoice';
+import { GuardianDirector, guardianByTitle, guardiansSpeakFrom, type GuardianId, type GuardianLine, type GuardianVoice } from '../src/audio/GuardianVoice';
 import { speechFloor } from '../src/audio/speechFloor';
 import { fireGuardianFrom, waterGuardianFrom } from '../src/world/worldHost';
 
@@ -147,5 +147,14 @@ describe('the fire and water guardians', () => {
     expect(fireGuardianFrom('?debug&firedragon')).toBe('dragon');
     expect(waterGuardianFrom('')).toBe('egg');
     expect(waterGuardianFrom('?seaserpent')).toBe('serpent');
+  });
+});
+
+describe('guardian speech switch', () => {
+  it('keeps the guardians silent unless ?guardianspeak asks for their lines', () => {
+    expect(guardiansSpeakFrom('')).toBe(false);
+    expect(guardiansSpeakFrom('?debug&icefox')).toBe(false);
+    expect(guardiansSpeakFrom('?guardianspeak')).toBe(true);
+    expect(guardiansSpeakFrom('?debug&guardianspeak')).toBe(true);
   });
 });

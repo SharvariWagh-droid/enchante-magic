@@ -96,8 +96,9 @@ export class PersonLayer {
         const a = acc * inv;
         sum += a;
         // confident pixels solid, a soft rim kept soft; the unsure fringe (where
-        // the room behind shows through as a halo) is dropped
-        const k = a < 0.38 ? 0 : a > 0.8 ? 1 : (a - 0.38) / 0.42;
+        // the room behind shows through as a halo) is dropped (a clean edge: the
+        // cut-out starts at even odds, never on the room's side of the line)
+        const k = a < 0.5 ? 0 : a > 0.85 ? 1 : (a - 0.5) / 0.35;
         solid += k;
         solidX += k * x;
         const o = (y * w + x) * 4;

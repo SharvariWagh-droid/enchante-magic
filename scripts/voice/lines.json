@@ -847,6 +847,13 @@
   "from": "pool"
  },
  {
+  "key": "03s0fth",
+  "text": "Nerathys, the water dragon!",
+  "tts": "Nerathys, the water dragon!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "03ukjrv",
   "text": "I asked for a cupcake. But a squirrel monkey is even better!",
   "tts": "I asked for a cupcake. But a squirrel monkey is even better!",
@@ -4982,13 +4989,6 @@
   "tts": "stay still or use \"Capture background\"",
   "style": "guide",
   "from": "src/show/tricks/VanishTrick.ts"
- },
- {
-  "key": "0ihs104",
-  "text": "Nerathys. The dragon of the living sea. Its whole body is made of water!",
-  "tts": "Nerathys. The dragon of the living sea. Its whole body is made of water!",
-  "style": "surprised",
-  "from": "pool"
  },
  {
   "key": "0ii25ma",
@@ -9765,13 +9765,6 @@
   "from": "pool"
  },
  {
-  "key": "10sod0h",
-  "text": "Nerathys.",
-  "tts": "Nerathys.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "10txzq2",
   "text": "Look, butterflies! I tucked them in this morning.",
   "tts": "Look, butterflies! I tucked them in this morning.",
@@ -14126,6 +14119,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "1g6smvr",
+  "text": "Nerathys, the water dragon! Look at its shimmering wings!",
+  "tts": "Nerathys, the water dragon! Look at its shimmering wings!",
+  "style": "surprised",
+  "from": "pool"
+ },
+ {
   "key": "1g700w5",
   "text": "Pip!",
   "tts": "Pip!",
@@ -15435,6 +15435,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "1klmp89",
+  "text": "Look at its shimmering wings!",
+  "tts": "Look at its shimmering wings!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "1km23s2",
   "text": "Jupiter's Great Red Spot",
   "tts": "Jupiter's Great Red Spot",
@@ -15712,13 +15719,6 @@
   "text": "act three is a secret egg.",
   "tts": "act three is a secret egg.",
   "style": "whisper",
-  "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "1lssa6i",
-  "text": "Its whole body is made of water!",
-  "tts": "Its whole body is made of water!",
-  "style": "encourage",
   "from": "src/show/fairy/personality.ts"
  },
  {
@@ -16831,13 +16831,6 @@
   "key": "1q6r4y4",
   "text": "The mirror says: a wish you made long ago is on its way.",
   "tts": "The mirror says: a wish you made long ago is on its way.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "1q7bqin",
-  "text": "The dragon of the living sea.",
-  "tts": "The dragon of the living sea.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },

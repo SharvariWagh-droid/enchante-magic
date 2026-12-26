@@ -852,3 +852,44 @@ No files were deleted in pass 9.
     is the demo video.
 - Nothing inside the project's source was removed.
 
+## Pass 11 (owner feedback with the "Nerathys · The Water Dragon" sheet, 26 Dec 2026)
+
+- **The creatures no longer speak.** The guardians' spoken lines and their captions are
+  off. Their roars, calls, snarls and howls stay, and Pip still names them. The code and
+  the recordings in `public/voice/guardians` are kept; `?guardianspeak` turns the lines
+  back on (`guardiansSpeakFrom` in `src/audio/GuardianVoice.ts`, with a test).
+- **NERATHYS follows the owner's character sheet.** It is still the Dragon Egg's dragon
+  (DragonGL) in the 'sapphire' palette, which only NERATHYS uses:
+  - iridescent sea-blue scales with a teal sheen (new `seaSheen` option) instead of a body
+    of water;
+  - a cream belly of broad plates;
+  - wide translucent aqua wings (`wingSpan` 1.3), beating slowly;
+  - pale antler horns with tines (new `antlers` option);
+  - fin fans by the head (gentler than before), whiskers, no silver mane;
+  - four clawed legs, a fin ridge down its back and a fin-tipped tail;
+  - a stouter chest and belly (new `girth` option).
+  - In its hover it turns its chest toward you (new `show` pose option: 0 keeps the old
+    view of its back, which every other user of DragonGL still gets), wings spread, its
+    tail curling round to the right, away from you in the bottom-left corner.
+  - The subtitle is now 'The Water Dragon'. Pip's line is now 'Nerathys, the water
+    dragon! Look at its shimmering wings!' (re-recorded).
+  - Every new option is off unless a palette sets it, so the Dragon Egg's dragons and
+    the fire kingdom's dragon are unchanged.
+- **Camera and lighting in the 3D worlds.**
+  - No film grain over a 3D kingdom, and the vignette is 30% as strong there: you stand
+    in the world's bottom-left corner, which the vignette was darkening. Other magics keep
+    their look.
+  - The cut-out of you (`PersonLayer`) now starts at 50% confidence instead of 38%, so the
+    fringe where the room showed round your edge is gone.
+  - Checked with a test camera feed made from MediaPipe's sample portrait (kept outside
+    the repository): the person in the corner is brighter and the red fringe from the room
+    behind them is gone.
+
+### Files deleted in pass 11
+
+- Pip recordings of the old NERATHYS line (replaced):
+  - `public/voice/0ihs104.mp3`: "Nerathys. The dragon of the living sea. Its whole body is made of water!"
+  - `public/voice/10sod0h.mp3`: "Nerathys."
+  - `public/voice/1lssa6i.mp3`: "Its whole body is made of water!"
+  - `public/voice/1q7bqin.mp3`: "The dragon of the living sea."
+- Nothing else was removed.

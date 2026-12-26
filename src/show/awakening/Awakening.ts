@@ -11,7 +11,7 @@
  * tease just quietly cancels it.
  */
 import { fireGuardian, iceGuardian, waterGuardian, KINGDOMS_3D, kingdomStatus, stormGuardian, takeGuardianBeats } from '../../world/worldHost';
-import { GuardianDirector, GuardianVoice, guardianByTitle } from '../../audio/GuardianVoice';
+import { GuardianDirector, GuardianVoice, guardianByTitle, guardiansSpeak } from '../../audio/GuardianVoice';
 import { PHOENIX_EMERGE_S, PyrathosPhoenix } from './pyrathosPhoenix';
 import { NERATHYS_EMERGE_S, NerathysDragon } from './nerathysDragon';
 import { clamp } from '../../core/math';
@@ -94,12 +94,12 @@ export class Awakening {
               : { title: 'PYRATHOS', subtitle: 'The Eternal Fire Dragon · awakened', color: '#ffb35a', emergeS: 2.6, holdS: GUARDIAN_HOLD_S },
           ),
     ice: new Guardian3DScene(new IceScene(), { title: 'NIVARA', subtitle: iceGuardian() === 'leopard' ? 'The Snow Leopard of the Frozen Peaks · awakened' : 'The Celestial Fox · awakened', color: '#c9c2ff', emergeS: 2.2, holdS: GUARDIAN_HOLD_S }),
-    // NERATHYS in the sunken temple: the Dragon Egg's living-water dragon as an eastern sea dragon (?seaserpent:
+    // NERATHYS in the sunken temple: the Dragon Egg's dragon as the winged water dragon of the owner's sheet (?seaserpent:
     // the sculpted eastern sea dragon); the painted deep is the fallback without WebGL
     water: new Guardian3DScene(
       new WaterScene(),
       waterGuardian() === 'egg'
-        ? { title: 'NERATHYS', subtitle: 'The Dragon of the Living Sea · awakened', color: '#8fe3ff', emergeS: NERATHYS_EMERGE_S, holdS: GUARDIAN_HOLD_S, overlay: new NerathysDragon() }
+        ? { title: 'NERATHYS', subtitle: 'The Water Dragon · awakened', color: '#8fe3ff', emergeS: NERATHYS_EMERGE_S, holdS: GUARDIAN_HOLD_S, overlay: new NerathysDragon() }
         : { title: 'NERATHYS', subtitle: 'The Storm-Tide Dragon · awakened', color: '#7fe0ff', emergeS: 2.4, holdS: GUARDIAN_HOLD_S },
     ),
     nature: new NatureScene(),
@@ -410,7 +410,9 @@ export class Awakening {
 
   private emerge(ctx: FrameContext, sc: AwakenScene) {
     this.chatter.reset();
-    this.director.begin(guardianByTitle(sc.title));
+    // (the guardians do not speak: the owner's wish. Their roars and calls stay; their
+    // spoken lines and captions come back only with ?guardianspeak)
+    this.director.begin(guardiansSpeak() ? guardianByTitle(sc.title) : null);
     this.guardianE = 0;
     this.go('emerge', ctx.t);
     this.titleAt = ctx.t;
