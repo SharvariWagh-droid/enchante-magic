@@ -134,7 +134,7 @@ export class StormWolf {
 
     // ---- fur: shells over a coarser copy of the body
     // (a short storm coat needs fewer layers: each is one more draw of the body)
-    const shells = q.tier >= 2 ? 6 : q.tier === 1 ? 4 : 3;
+    const shells = q.tier >= 2 ? 5 : q.tier === 1 ? 4 : 3;
     const furBase = await coarseSkin(rig, WOLF_LO, WOLF_HI, cell * 1.6, WOLF_COLORS, coat, wolfFur);
     paintCoat(furBase.geometry);
     const mats = furMaterials(this.u, {

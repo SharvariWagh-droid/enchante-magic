@@ -89,6 +89,8 @@ interface Pal {
   legs?: boolean;
   /** pearlescent scales: a thin-film sheen (lilac, blue, rose) that shifts with the angle */
   pearl?: boolean;
+  /** (liquid) dense water: foam streaks rolling along it, and barely see-through */
+  dense?: boolean;
   /** translucent fin frills: down the back, a flowing tail fin, fans either side of the
    *  head and a pair of pectoral fins (instead of dorsal spikes) */
   fins?: boolean;
@@ -174,29 +176,30 @@ const PALETTES: Record<DragonPalette, Pal> = {
     wings: false,
     head: 1.2,
   },
-  // NERATHYS, the water guardian (its portrait): a pearlescent white-silver eastern sea
-  // dragon, iridescent scales with a lilac and blue sheen, translucent fin frills down its
-  // back, round its head and along a long flowing tail, swept-back pearl horns, a slender
-  // head, aqua eyes (solid, never see-through)
+  // NERATHYS, the water guardian (the owner's picture, on the Dragon Egg's living-water
+  // dragon): an eastern sea dragon made of the sea itself, deep blue water with white foam
+  // rolling along it in streaks, a mane and frills of breaking spray, glowing ice-blue
+  // eyes, a roaring fanged mouth; dense water, never see-through; no legs, no wings
   sapphire: {
-    back: lin(0.5, 0.5, 0.6),
-    side: lin(0.72, 0.72, 0.8),
-    belly: lin(0.86, 0.86, 0.9),
-    crev: lin(0.55, 0.62, 1.1),
-    horn0: lin(0.5, 0.5, 0.58),
-    horn1: lin(0.96, 0.96, 1.0),
-    memTop: lin(0.42, 0.45, 0.75),
-    memLit: lin(0.85, 0.88, 1.25),
-    eye: lin(0.12, 0.55, 1.6),
-    mouth: lin(0.4, 1.0, 1.8),
-    spec: 1.2,
-    heat: 0.16,
+    back: lin(0.005, 0.035, 0.13),
+    side: lin(0.03, 0.17, 0.4),
+    belly: lin(0.72, 0.9, 1.0),
+    crev: lin(0.45, 1.1, 1.6),
+    horn0: lin(0.3, 0.6, 0.8),
+    horn1: lin(0.9, 0.98, 1.0),
+    memTop: lin(0.2, 0.5, 0.78),
+    memLit: lin(0.85, 0.97, 1.15),
+    eye: lin(1.3, 2.7, 3.6),
+    mouth: lin(0.5, 1.3, 2.0),
+    spec: 1.3,
+    heat: 0.3,
     jet: [lin(0.2, 0.55, 0.85), lin(0.85, 0.98, 1.0)],
+    liquid: true,
+    dense: true,
     wings: false,
-    head: 1.0,
+    head: 1.1,
     eastern: true,
     legs: false,
-    pearl: true,
     fins: true,
   },
   shadow: {
@@ -372,6 +375,17 @@ void main() {
   base = mix(base, uBelly, foam * 0.85);
   crev = 0.15 * fl2;
   gloss = 90.0;
+#ifdef DENSE
+  // deep moving water, its currents streaming along it in long thin lines of white foam
+  // (swept back from the head, rolling round the body), whitest along the crest of its back
+  base = mix(uBack, uSide, 0.25 + 0.75 * fl);
+  float lane = sin(ar * 6.2832 * 5.0 + vUv.x * 0.22 - uTime * 1.6 + fl * 3.5);
+  float streak = smoothstep(0.86, 0.985, lane) * (0.5 + 0.5 * fl2);
+  float crestK = dors * smoothstep(0.45, 0.8, fl2);
+  base = mix(base, uBelly, clamp(streak * 0.85 + crestK * 0.8, 0.0, 1.0));
+  base *= 0.8 + 0.35 * smoothstep(-0.6, 0.9, lane);
+  crev = 0.2 * streak + 0.08 * fl2;
+#endif
 #endif
 #else
   float n = vnoise(vObj.xy * 9.0 + vObj.z * 5.0);
@@ -382,7 +396,13 @@ void main() {
   gloss = 30.0;
 #ifdef LIQUID
   float hf = fbm(vObj.xy * 3.0 + vec2(0.0, -uTime * 1.5));
+#ifdef DENSE
+  // the head: deep water, thin foam lines running back over it
+  float hl = sin(vObj.y * 40.0 + vObj.x * 8.0 - uTime * 2.0 + hf * 4.0);
+  base = mix(mix(uBack, uSide, 0.35 + 0.65 * hf), uBelly, smoothstep(0.88, 0.99, hl) * 0.8);
+#else
   base = mix(uSide, uBelly, smoothstep(0.55, 0.85, hf) * 0.7);
+#endif
   crev = 0.0;
   gloss = 90.0;
 #endif
@@ -402,7 +422,11 @@ void main() {
   // a glassy fresnel sheen; the middle of the body lets the room show through
   float fr = pow(1.0 - max(0.0, dot(N, V)), 2.0);
   col += vec3(0.55, 0.85, 1.0) * fr * 0.7;
+#ifdef DENSE
+  float a = uAlpha * (0.9 + 0.1 * fr);
+#else
   float a = uAlpha * (0.62 + 0.38 * fr);
+#endif
   gl_FragColor = vec4(toSRGB(col) * a, a);
 #else
   gl_FragColor = vec4(toSRGB(col) * uAlpha, uAlpha);
@@ -983,7 +1007,7 @@ export class DragonGL {
         new THREE.ShaderMaterial({
           vertexShader: HIDE_VS,
           fragmentShader: HIDE_FS,
-          defines: { ...(body ? { BODY: '1' } : {}), ...(pal.liquid ? { LIQUID: '1' } : {}), ...(pal.pearl ? { PEARL: '1' } : {}) },
+          defines: { ...(body ? { BODY: '1' } : {}), ...(pal.liquid ? { LIQUID: '1' } : {}), ...(pal.pearl ? { PEARL: '1' } : {}), ...(pal.dense ? { DENSE: '1' } : {}) },
           uniforms: { ...common(), uBack: { value: back }, uSide: { value: side }, uBelly: { value: pal.belly }, uCrev: { value: pal.crev }, uSpec: { value: pal.spec }, uHeat: { value: pal.heat ?? (palette === 'fire' ? 0.5 : 0.35) } },
           side: THREE.DoubleSide,
         }),
@@ -1444,7 +1468,7 @@ export class DragonGL {
       for (let k = 0; k < K; k++) {
         const u = k / (K - 1);
         const th = th0 + (th1 - th0) * u;
-        const l = len * (0.72 + 0.28 * Math.abs(Math.sin(u * Math.PI * rays))) * (0.75 + 0.25 * Math.sin(u * Math.PI));
+        const l = len * (0.5 + 0.5 * Math.abs(Math.sin(u * Math.PI * rays)) ** 2) * (0.75 + 0.25 * Math.sin(u * Math.PI));
         f.set(k, o, V(Math.cos(th) * l, Math.sin(th) * l, sd * (0.12 + 0.35 * u) * l));
       }
       f.commit();
@@ -1456,7 +1480,7 @@ export class DragonGL {
       this.headFins.push(m);
     };
     for (const sd of [-1, 1]) {
-      fan(sd, V(-0.32, 0.12, 0.3 * sd), Math.PI * 0.45, Math.PI * 1.15, 1.35, 7);
+      fan(sd, V(-0.32, 0.12, 0.3 * sd), Math.PI * 0.4, Math.PI * 1.15, 1.6, 9);
       fan(sd, V(0.0, -0.12, 0.3 * sd), Math.PI * 0.95, Math.PI * 1.35, 0.8, 5);
     }
   }
@@ -1483,7 +1507,7 @@ export class DragonGL {
       D.normalize().multiplyScalar(0.85).addScaledVector(this.D[i], 0.3).normalize();
       const flutter = Math.sin(u * 18 - p.t * 3) * 0.25;
       // down the back: a scalloped frill, flaring into the great tail fin
-      const h = S * (0.05 * (0.7 + 0.3 * Math.abs(Math.sin(u * Math.PI * 17))) * (1 - 0.3 * u) + 0.2 * ss(0.76, 1, u));
+      const h = S * (0.06 * (0.45 + 0.55 * Math.abs(Math.sin(u * Math.PI * 17)) ** 3) * (1 - 0.3 * u) + 0.2 * ss(0.76, 1, u));
       b.copy(this.C[i]).addScaledVector(D, ry[i] * 0.75);
       d.copy(D).multiplyScalar(0.8).addScaledVector(T, -0.6).addScaledVector(this.B[i], flutter).normalize();
       this.dorsal!.set(i - i0, b, tip.copy(b).addScaledVector(d, h));

@@ -130,7 +130,7 @@ const AWAKEN_LINES: Record<AwakenElement, Partial<Record<AwakenBeat, string>>> =
   },
   water: {
     surge: 'Listen… that is a storm, and it is coming from inside the sea.',
-    emerge: 'Nerathys. The pearl sea dragon. Look at its fins, flowing like silk in the water.',
+    emerge: 'Nerathys. The dragon of the living sea. Its whole body is made of water!',
     after: 'It circled you like you were its own. That is how dragons say: I see you.',
   },
   nature: {

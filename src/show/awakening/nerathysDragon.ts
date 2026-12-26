@@ -1,9 +1,9 @@
 /**
  * WATER — NERATHYS over the 3D sunken temple: the Dragon Egg's dragon (DragonGL, the
- * same body, scales, head, horns, teeth and claws) as an eastern sea dragon, in the
- * 'sapphire' palette: deep sapphire and turquoise scales, silver-aqua belly, silver
- * horns, long whiskers and a flowing mane; a legless serpent, no wings. Its body is
- * solid scale; the water is around it (ribbons, droplets, mist).
+ * same body, head, horns and teeth) as an eastern sea dragon made of living water, in the
+ * 'sapphire' palette (built on the Dragon Egg's water dragon): deep moving water with
+ * foam streaming along it, a mane and frills of breaking spray, glowing ice-blue eyes,
+ * jaws open and fangs bared; a legless serpent, no wings, dense (never see-through).
  *
  * It moves calmly: one slow rise, one unhurried glide, then a slow, wide sway.
  *
@@ -151,7 +151,8 @@ export class NerathysDragon implements GuardianOverlay {
     // the roar: head raised, jaws wide, the sea rushing toward it in rings
     const r = e - ROAR_AT;
     const roar = r > -0.3 && r < ROAR_S ? clamp((r + 0.3) / 0.3) * (1 - clamp((r - ROAR_S + 0.4) / 0.4)) : 0;
-    this.jaw = Math.max(roar * (0.85 + 0.08 * Math.sin(t * 13)), 0.12 + 0.06 * Math.sin(t * 2.3));
+    // (its jaws stay open, fangs bared, as in its picture; wide when it roars)
+    this.jaw = Math.max(roar * (0.85 + 0.08 * Math.sin(t * 13)), 0.34 + 0.08 * Math.sin(t * 1.7));
     if (!this.roared && roar > 0.6) {
       this.roared = true;
       this.moment = true;
@@ -230,7 +231,8 @@ export class NerathysDragon implements GuardianOverlay {
       let q = { ...head };
       for (let j = 1; j < 34; j++) {
         const u = j / 33;
-        const a = base + 0.85 * Math.sin(u * TAU - t * 1.0 + 0.6) * (0.5 + 0.5 * u) - this.side * 0.45 * (1 - u) ** 2;
+        // (deep coils, like a sea dragon churning the waves)
+        const a = base + 1.15 * Math.sin(u * TAU * 1.2 - t * 1.0 + 0.6) * (0.5 + 0.5 * u) - this.side * 0.45 * (1 - u) ** 2;
         q = { x: q.x + Math.cos(a) * seg, y: q.y + Math.sin(a) * seg };
         calm.push(q);
       }

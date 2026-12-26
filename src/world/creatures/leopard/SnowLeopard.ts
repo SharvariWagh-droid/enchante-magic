@@ -108,7 +108,8 @@ export class SnowLeopard {
     this.disposables.push(rig.skin.geometry, coat);
 
     // ---- fur: thick shells over a coarser copy of the body, carrying the same markings
-    const shells = q.tier >= 2 ? 7 : q.tier === 1 ? 5 : 3;
+    // (a short sleek coat needs only a few layers: each is one more draw of the whole body)
+    const shells = q.tier >= 2 ? 4 : q.tier === 1 ? 3 : 2;
     const furBase = await coarseSkin(rig, LEOPARD_LO, LEOPARD_HI, cell * 1.6, LEOPARD_COLORS, coat, leopardFur);
     paintMarks(furBase.geometry);
     // (fine and dense: a sleek coat with a soft sheen, not tufts)
@@ -145,18 +146,19 @@ export class SnowLeopard {
         rimW: 0.18,
         glint: 0.16,
         iris: {
-          inner: 'rgb(226,246,255)',
-          mid: 'rgb(130,200,236)',
-          outer: 'rgb(58,120,176)',
-          fibre: 'rgba(235,250,255,1)',
-          limbal: 'rgb(16,30,52)',
-          sclera: 'rgb(30,38,56)',
-          pupil: { kind: 'round', r: 0.3 },
-          size: 0.48,
+          // black eyeballs, glossy, with only a cold thread of ice-blue round the pupil
+          inner: 'rgb(30,52,70)',
+          mid: 'rgb(10,16,24)',
+          outer: 'rgb(4,6,9)',
+          fibre: 'rgba(70,120,150,1)',
+          limbal: 'rgb(1,2,3)',
+          sclera: 'rgb(3,3,4)',
+          pupil: { kind: 'round', r: 0.42 },
+          size: 0.9,
           seed: 41,
         },
-        glow: new THREE.Color(0.5, 1.0, 1.9),
-        glowK: 1.6,
+        glow: new THREE.Color(0.3, 0.7, 1.4),
+        glowK: 0.25,
         shape: [1.4, 0.8],
         lid: new THREE.Color(0.05, 0.05, 0.06),
         // narrowed: a predator's stare

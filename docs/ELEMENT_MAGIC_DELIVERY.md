@@ -809,3 +809,46 @@ that are not in `lines.json`.
 
 No files were deleted in pass 9.
 
+## Pass 10 (owner feedback with a water-dragon picture, 26 Dec 2026)
+
+- **Black eyes.** NIVARA and AURELIA now have glossy black eyeballs with a bright glint.
+  NIVARA keeps only a faint thread of ice-blue round the pupil; AURELIA a hint of deep
+  brown.
+- **NERATHYS remade from the owner's picture**, on the Dragon Egg's living-water dragon
+  (the `tide` look):
+  - Its body is deep moving water, not pearl scales. Thin lines of white foam stream along
+    it and round it, and its back is whitest along the crest.
+  - The water is dense: 90% opaque, so it is never see-through.
+  - Its head is water with foam lines running back over it.
+  - The frills are spikier, like breaking spray, with a bigger mane fan on the head.
+  - Its eyes glow ice-blue; its jaws stay open with fangs bared and open wide when it roars.
+  - It coils more deeply.
+  - The new `dense` option only affects the 'sapphire' palette, which only NERATHYS uses;
+    the Dragon Egg's own palettes are unchanged.
+  - The subtitle is now 'The Dragon of the Living Sea'.
+  - Pip's line is now 'Nerathys. The dragon of the living sea. Its whole body is made of
+    water!'
+- **Performance.** Each fur shell is one more draw of the whole body.
+  - NIVARA's coat is now short, so it uses 4/3/2 shells (High/Medium/Low) instead of 7/5/3.
+  - KAELUM uses 5 shells on High instead of 6.
+  - AURELIA uses 4 shells on High instead of 5.
+
+### Files deleted in pass 10
+
+- Pip recordings of the old NERATHYS line (replaced):
+  - `public/voice/0uvxjbh.mp3`: "Nerathys. The pearl sea dragon. Look at its fins, flowing like silk in the water."
+  - `public/voice/17qbtpc.mp3`: "The pearl sea dragon."
+  - `public/voice/0ql48ss.mp3`: "Look at its fins, flowing like silk in the water."
+- Leftovers outside the repository. The owner asked for unnecessary files to be deleted.
+  Each folder was checked first for junctions/links (none) and none was a registered git
+  worktree:
+  - `D:/Enchante-wt-test`: an old test worktree copy, 74 MB.
+  - `D:/Enchante-wt-test-shots`: two old screenshots.
+  - `D:/enchante-verify-f208284` and `D:/enchante-verify-13ad473`: clean checkouts used to
+    verify older commits, about 480 MB each.
+  - `D:/enchante-voice-tools/scratch-from-C`: old temporary build outputs and demo frames.
+  - `D:/ENCHANTE_DELIVERY/Enchante-source-5a6d154.zip`, `-f208284.zip`, `-8368b47.zip`:
+    older source archives, superseded by `Enchante-source-13ad473.zip`, which is kept, as
+    is the demo video.
+- Nothing inside the project's source was removed.
+

@@ -327,21 +327,21 @@ export class Alicorn {
                 seed: 11,
               }
             : {
-                // AURELIA (her portrait): a doe's big dark brown eyes, warm amber round the
-                // pupil, fine golden fibres, a near-black ring
-                inner: 'rgb(150,96,44)',
-                mid: 'rgb(84,48,22)',
-                outer: 'rgb(36,20,10)',
-                fibre: 'rgba(214,160,96,1)',
-                limbal: 'rgb(8,4,2)',
-                sclera: 'rgb(18,16,10)',
-                pupil: { kind: 'round', r: 0.38 },
-                size: 0.54,
+                // AURELIA: a real deer's eyes, black and glossy all over (no white, barely
+                // a hint of deep brown round the pupil), with a bright wet glint
+                inner: 'rgb(34,20,10)',
+                mid: 'rgb(14,8,4)',
+                outer: 'rgb(5,3,2)',
+                fibre: 'rgba(60,36,18,1)',
+                limbal: 'rgb(2,1,1)',
+                sclera: 'rgb(3,3,3)',
+                pupil: { kind: 'round', r: 0.45 },
+                size: 0.9,
                 seed: 7,
               },
           // (her soft golden-green glow round the eyes)
           glow: aur ? new THREE.Color(1.1, 0.7, 0.25) : new THREE.Color(0.55, 1.0, 0.32),
-          glowK: aur ? 0.6 : 0.32,
+          glowK: aur ? 0.6 : 0.05,
           shape: aur ? [1.2, 0.86] : [1.45, 0.86],
           lid: aur ? new THREE.Color(0.3, 0.22, 0.16) : new THREE.Color(0.11, 0.065, 0.035),
           open: 0.95,
@@ -674,7 +674,7 @@ export class Alicorn {
     furBase.bind(base.skeleton, base.bindMatrix);
     const mats = furMaterials(this.u, {
       key: aur ? 'aurelia' : 'sylvara',
-      shells: q.tier >= 2 ? (aur ? 6 : 5) : 3,
+      shells: q.tier >= 2 ? (aur ? 6 : 4) : 3,
       density: aur ? 480 : 420,
       // AURELIA: ivory fur with cool roots and sun-gold tips, a warm golden rim
       root: aur ? new THREE.Color(0.7, 0.66, 0.66) : new THREE.Color(0.62, 0.55, 0.5),

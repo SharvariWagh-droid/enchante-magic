@@ -4984,6 +4984,13 @@
   "from": "src/show/tricks/VanishTrick.ts"
  },
  {
+  "key": "0ihs104",
+  "text": "Nerathys. The dragon of the living sea. Its whole body is made of water!",
+  "tts": "Nerathys. The dragon of the living sea. Its whole body is made of water!",
+  "style": "surprised",
+  "from": "pool"
+ },
+ {
   "key": "0ii25ma",
   "text": "Touch a bubble to pop it! Push a palm forward for more bubbles",
   "tts": "Touch a bubble to pop it! Push a palm forward for more bubbles",
@@ -7112,13 +7119,6 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
-  "key": "0ql48ss",
-  "text": "Look at its fins, flowing like silk in the water.",
-  "tts": "Look at its fins, flowing like silk in the water.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
- },
- {
   "key": "0qlevao",
   "text": "Completely invisible! Quick, go steal a cookie.",
   "tts": "Completely invisible! Quick, go steal a cookie.",
@@ -8118,13 +8118,6 @@
   "tts": "Did you miss me?",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
- },
- {
-  "key": "0uvxjbh",
-  "text": "Nerathys. The pearl sea dragon. Look at its fins, flowing like silk in the water.",
-  "tts": "Nerathys. The pearl sea dragon. Look at its fins, flowing like silk in the water.",
-  "style": "surprised",
-  "from": "pool"
  },
  {
   "key": "0uwc30c",
@@ -11646,13 +11639,6 @@
   "tts": "Chubby Cheeks! I can't stop looking!",
   "style": "mischief",
   "from": "pool"
- },
- {
-  "key": "17qbtpc",
-  "text": "The pearl sea dragon.",
-  "tts": "The pearl sea dragon.",
-  "style": "guide",
-  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "17s971x",
@@ -15729,6 +15715,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "1lssa6i",
+  "text": "Its whole body is made of water!",
+  "tts": "Its whole body is made of water!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "1ltzolp",
   "text": "Hands up!",
   "tts": "Hands up!",
@@ -16838,6 +16831,13 @@
   "key": "1q6r4y4",
   "text": "The mirror says: a wish you made long ago is on its way.",
   "tts": "The mirror says: a wish you made long ago is on its way.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1q7bqin",
+  "text": "The dragon of the living sea.",
+  "tts": "The dragon of the living sea.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
