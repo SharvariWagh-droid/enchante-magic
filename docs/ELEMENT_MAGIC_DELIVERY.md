@@ -8,9 +8,10 @@ Your real camera, a visible browser window, battery mode and other open programs
 the numbers. This laptop also slows itself down when it gets hot: numbers taken minutes
 apart can differ by 20–30 % with no code change (noted where it mattered).
 
-The work came in two passes: the first made the five elements load, stay and run; the
+The work came in three passes: the first made the five elements load, stay and run; the
 second (sections marked **pass 2**) made the guardians perform, gave Pip a voice for
-what they do, and polished the casts, the worlds, the site and the memory use.
+what they do, and polished the casts, the worlds, the site and the memory use; the
+third (**pass 3**, right below) answered the owner's review of the guardians.
 
 ## The five elements
 
@@ -20,15 +21,133 @@ movement). Water and Ice stay two distinct guardians.
 
 | Element | Guardian | World |
 |---|---|---|
-| Fire | **PYRATHOS**, obsidian-and-crimson Eastern dragon, molten-gold slit eyes, antler horns, whiskers, flame mane, fire breath | volcano, weathered basalt spires with glowing fissures, a crusted lava river, ember circle |
-| Ice | **NIVARA**, white celestial fox, seven long kitsune tails, living blue eyes | crystal kingdom, aurora, snowfall, clear polar air |
-| Water | **NERATHYS**, pearl sea dragon: deep sea-blue back, pearl flanks and belly plates, aqua fins, ice-blue eyes (no fire colours) | sunken temple: fluted columns, an arch of wedge stones, giant kelp, light rays, caustics, sea lilies, bubbles, plankton |
-| Lightning | **KAELUM**, storm griffin: white eagle head, storm-dark body and wings, lightning that flickers through its feathers | storm, rain, branching lightning, weathered standing stones |
-| Nature | **SYLVARA**, brown-gold red deer, emerald living eyes, a royal crown of living-wood antlers with leaves and blossoms | the ancient forest (scanned trees, ferns, sunbeams, pollen, butterflies) |
+| Fire | **PYRATHOS**, obsidian-and-crimson Eastern dragon with no legs (a true serpent dragon), fine overlapping scales, molten-gold slit eyes, bronze antler horns, whiskers, a rising flame mane down its whole length, a finned tail, fire breath | volcano, weathered basalt spires with glowing fissures, a crusted lava river, ember circle |
+| Ice | **NIVARA**, silver-white celestial fox with **three** great plume tails tipped in blue, a proud black nose, solid dark-tipped ears, living blue eyes | crystal kingdom, aurora, snowfall, clear polar air |
+| Water | **NERATHYS**, pearl sea dragon with no legs: deep sea-blue back, pearl flanks and belly plates, pearl antlers, a foam-white crest, ice-blue eyes (no fire colours) | sunken temple: fluted columns, an arch of wedge stones, giant kelp, light rays, caustics, sea lilies, bubbles, plankton |
+| Lightning | **KERAVYN**, the storm wolf: storm-charcoal saddle and mask, slate flanks, a silver ruff and chest, electric-blue eyes, lightning veins under the fur; it howls the lightning down | storm, rain, branching lightning, weathered standing stones |
+| Nature | **SYLVARA**, brown-gold red deer, warm **amber** eyes, a full russet tail that warms to gold at the tips, a royal crown of living-wood antlers with leaves and blossoms | the ancient forest (scanned trees, ferns, sunbeams, pollen, butterflies) |
 
-Alternates kept behind URL flags: `?aurelia` (white deer with fairy wings),
-`?phoenix` / `?vorkhal` (earlier fire legends). The unfinished storm-wolf experiment was
-not merged (it stays on branch `xf/wolf`).
+Alternates kept behind URL flags: `?kaelum` or `?griffin` (KAELUM, the storm griffin
+that was the Lightning guardian before KERAVYN), `?aurelia` (white deer with fairy
+wings), `?phoenix` / `?vorkhal` (earlier fire legends).
+
+## Pass 3: the owner's review (majestic guardians, they leave, faster loading, no freezes)
+
+What was asked, and what was done:
+
+- **Dragons without legs, smooth fine scales, smooth movement.** PYRATHOS and
+  NERATHYS lost their legs (bones, bodies and animation). Their bodies are slimmer and
+  bend smoothly (softer joint blending: no knuckles at the turns); the scales are small
+  and overlap like a fish's, and they fade out smoothly at a distance instead of
+  shimmering (anti-aliased in the shader). The head path is now followed through a
+  critically damped spring, so a turn in the flight path is a curve, never a corner;
+  the ripple down the body is gentler. To keep them imposing without legs: a crest
+  that runs the whole length of the back, a flame (or sea-foam) mane, a finned tail,
+  bronze (or pearl) antlers, a broader muzzle, a head 18 % larger, and both are bigger
+  in frame (PYRATHOS ×2.4, NERATHYS ×1.6, the camera lower, looking up at them).
+- **Every guardian leaves about 10 seconds after it appears**, with a real departure:
+  the dragons climb away, accelerating, into the sky or toward the surface; SYLVARA
+  walks back into the forest as she fades; NIVARA turns and lopes off into the snow
+  behind a wave of frost; KERAVYN crouches, a last bolt strikes it and it is gone in
+  the flash. The dissolve no longer flares white as they go.
+- **SYLVARA**: warm amber eyes (were green) and a full, flowing tail (russet at the
+  root, cream and gold at the tips) that sways slowly.
+- **NIVARA**: three tails instead of seven, each a big full plume; a real fox face (a
+  black nose that stands out, whisker pads, solid ears with dark tips instead of paper
+  cones), silver-blue roots in her fur so she is not a white blur, larger in frame.
+  Pip's lines now say three tails.
+- **Thunder changed**: KERAVYN, the storm wolf, replaces the griffin. It appears in a
+  lightning strike, rises and snarls at you, strikes the rock with a forepaw and calls a
+  bolt down in front of you, throws its head back and HOWLS while lightning lands all
+  around it, then stands over you, watching. Its own Pip lines: "Keravyn. The storm wolf
+  of the thunder peaks. When it howls, the whole sky answers." and, at the howl, "Listen
+  to that howl… even the thunder is answering it." The griffin is kept (`?kaelum`).
+- **Faster loading, and the whole site no longer freezes while a world loads**: see
+  the two sections below.
+
+### Faster loading: the guardians' bodies are baked ahead
+
+Every guardian's body is a mathematical shape that had to be turned into a mesh in
+the browser the first time it appeared (5–10 s of heavy work on two CPU cores, which
+also slowed hand tracking while it ran). Those meshes are now made once, ahead of time,
+by `scripts/prepare-assets.mjs` (it already runs before `npm run dev` and
+`npm run build`): every default guardian at every quality level, 36 bodies, about
+20 s the first time, written to `public/bodies` (21 MB, not in git; a browser fetches
+only its own quality level, about 1.4 MB per guardian). It is skipped when the creature
+code has not changed, and anything not baked (an alternate guardian, an anatomy changed
+since) is meshed in the browser as before. Measured in headless Chromium on this
+laptop, through the dev server, choosing Lightning (Fire, the first element, loads
+beside it):
+
+| | Lightning world ready | its build step | Fire world ready | its build step |
+|---|---|---|---|---|
+| before (meshed in the browser) | 13.1 s | 10.1 s | 19.5 s | 16.7 s |
+| after (baked bodies) | 6.3 s | 1.4 s | 8.8 s | 3.5 s |
+
+KERAVYN's fur shells now share one shader program instead of one per shell, so there is
+less to compile. What remains is mostly the GPU compiling the world's shaders, beside
+the show: see the next section.
+
+### No more freezes while a world loads
+
+While a world loaded, the whole page used to freeze for seconds at a time: the 2D show,
+Pip and the hand tracking all stopped together. In headless Chromium on this laptop,
+through the dev server, loading the forest showed single freezes of 5.8 s, 8 s, 4.7 s
+and 7.6 s, and the world's first frames then hung for another 3–7 s. The causes, and
+what was done:
+
+- **The light filter.** Each world's lighting is prefiltered on the GPU (PMREM). Its
+  shaders were compiled the moment the first world lit itself, and the page waited for
+  them: one takes seconds to compile on Direct3D (7.9 s measured). They now compile in
+  the background as soon as the 3D renderer starts, at exactly the size the worlds use.
+- **Too many shaders at once.** A world's 40–90 shaders were handed to the graphics
+  driver all at once, and the browser's own drawing queued behind them (a 3.2 s stall in
+  a Chrome trace). They now go to the driver four at a time, through one queue shared by
+  everything that compiles ahead (the world, the light filter, the cinematic
+  compositor), in the order they are needed.
+- **The world compiled once instead of twice.** three.js picks shaders by the number of
+  lights in view, and each guardian carries a light of its own, so the whole world was
+  compiled twice, with and without that light. Now, while the guardian is hidden, a dark
+  stand-in light takes its light's place: it adds nothing to the picture and keeps the
+  count the same. The forest now needs 64 shader programs instead of 92.
+- **Nothing left for the world's first frame.** These used to compile or load on the
+  world's first frame; they are now done while the world loads:
+  - the shadow pass's own shaders;
+  - the compositor's passes;
+  - every texture (now decoded off the main thread);
+  - each shader's first check (three.js reads a shader's settings the first time it
+    draws with it).
+
+  Questions three.js asks the GPU about its features are now asked while the show is
+  idle.
+
+Measured afterwards (headless Chromium, this laptop; numbers vary from run to run, as
+noted at the top):
+
+| Forest world | Before | After |
+|---|---|---|
+| Longest freeze while it loads (dev server) | 8 s | 0.25–1.3 s (several runs) |
+| Cast → world ready (dev server) | 21–24 s | 10.5–16 s (several runs) |
+| Cast → world ready (production build) | not measured | 13.9 s and 14.2 s |
+| Longest single task while it loads (production build) | not measured | 0.66 s and 1.0 s |
+
+Fire, production build: ready 7.0 s after the cast, longest task 0.41 s. In all five
+worlds no shader is compiled after the world is ready, through the guardian's whole
+visit (checked by listing the GPU's programs when the world was ready and again 40 s
+later, after the guardian had appeared and left). Shader programs per world: forest 64,
+fire 39, lightning 41, ice 45, water 47.
+
+Frame rate in the same production build (Medium, a 1440×860 window, the stage drawn at
+717×660, a guardian on stage; the forest was measured first, while the trackers were
+still starting, which slows the first world, see pass 2 below): forest 32.3 fps, fire
+48.8, ice 39.1, water 48.5, lightning 56.5; the median frame was 16.7–17 ms in every
+world, so the averages are pulled down by occasional long frames. The window and stage
+differ from the pass 2 table below, so the two are not directly comparable.
+
+What remains: the GPU still compiles each world's shaders (about 9 s for the forest,
+3–4 s for the others) while the show goes on, and a few pauses of 0.3–1.3 s remain while
+a world loads (a large texture going up to the GPU, or the driver finishing a shader).
+None of them falls on the world's first frame.
 
 ## Pass 2: the guardians perform
 
@@ -195,7 +314,8 @@ lilies replace plain cones.
      start of every cast on a loaded world) compiled the world's shaders again. Measured
      on fire: four shaders recompiled at the second cast, each differing from its
      warm-up version only in the point-light count (4, then 3). The warm-up now compiles
-     both versions and waits until all of them are linked.
+     both versions and waits until all of them are linked. (Pass 3 replaced the two
+     versions with a dark stand-in light: one version, the same count in every frame.)
   After both fixes, no shader is compiled after a world is ready, through a cast and a
   second cast on the loaded world (checked by listing the GPU programs; before: the
   compositor's eight at every cast, and four of the world's at a cast on a loaded
@@ -307,20 +427,35 @@ is shader compilation in the GPU process and asset decoding.
 
 - **Nature is the heaviest world**: about 33 fps on Medium on this laptop, and only by
   drawing fewer pixels (the adaptive scale steps its stage down to 768×762); its first
-  load takes ~20–40 s (the loading ring shows "The ancient forest is waking…").
+  load took about 14 s in the production build measured in pass 3 (headless; a visible
+  window with your real camera, or a hot laptop, takes longer; the loading ring shows
+  "The ancient forest is waking…").
+- A few pauses of 0.3–1.3 s remain while a world loads (see "No more freezes while a
+  world loads"); the show goes on between them.
 - The other worlds run at about 45–55 fps on Medium at the stage size measured above;
   with a bigger stage (panels closed, full screen) they drop toward the 30 fps pacing.
 - For about a minute after the page opens, while the trackers start, the first world
   runs at about 35 fps with visible hitches (frames of 67 ms).
 - Hand tracking shares the GPU with the 3D world: about 6–7 updates per second while
   a world is on stage (9–11 in the 2D spells).
-- KAELUM's wing feathers are flat cards (they read as planks seen edge-on when folded),
-  and NIVARA's face is simpler than the dragons'.
+- KAELUM, now the `?kaelum` alternate, still has flat-card wing feathers (they read as
+  planks seen edge-on when folded).
 - NERATHYS's back fins are fur shells: at a close distance they look like frosty fuzz.
 - MediaPipe prints two "INFO: Created TensorFlow Lite XNNPACK delegate for CPU" lines
   as console errors when the trackers start; they are information, not failures.
 - The demo video was recorded in pass 1, with Chrome's screencast running (which costs
   CPU; the quality setting fell to Low during part of it). It does not show pass 2.
+
+## Files deleted
+
+Only files that nothing can play or load any more, each checked against the code first:
+
+- Pass 3 (commit 6184e45): 13 of Pip's voice recordings in `public/voice/` whose lines
+  no longer exist in the code: 5 of the replaced "seven tails" lines and 8 left over
+  from NIVARA's old ice-wolf lines (their text left the code in 4c5bbf1): `068j6jg`,
+  `071rd13`, `0akibze`, `0go9iso`, `0xa3eyr`, `12j2b4x`, `12z7yzb`, `13xik7t`,
+  `17zz8bv`, `18pirbl`, `1lgrw1u`, `1o3rj91`, `1p4vvbq` (all `.mp3`). They remain in
+  git history.
 
 ## Demo video
 
