@@ -68,7 +68,7 @@ describe('guardian voices', () => {
     const v = fakeVoice();
     const d = new GuardianDirector(v as unknown as GuardianVoice);
     d.begin('pyrathos');
-    const endE = 2.6 + 18 + 1.2;
+    const endE = 2.6 + 24 + 1.2;
     run(d, v, endE, { moment: 3.3, openFrom: 9, openTo: 11 });
     const order = v.said.map((s) => s.line);
     expect(order[0]).toBe('announce');
@@ -81,6 +81,25 @@ describe('guardian voices', () => {
     expect(bye.end).toBeLessThanOrEqual(endE - 1.2 + 1e-6);
   });
 
+  it('with the real recordings and Pip naming it first, every guardian says all its lines but the greeting in 24 s', () => {
+    for (const id of Object.keys(LINES) as GuardianId[]) {
+      const man = MANIFEST as Record<string, number>;
+      const v = fakeVoice();
+      v.say = (gid: GuardianId, line: GuardianLine) => {
+        const ms = man[`${gid}-${line}`] + 250;
+        v.until = v.now + ms;
+        v.said.push({ line, at: v.now / 1000, end: (v.now + ms) / 1000 });
+        return ms;
+      };
+      const d = new GuardianDirector(v as unknown as GuardianVoice);
+      d.begin(id);
+      const endE = 2.4 + 24 + 1.2;
+      run(d, v, endE, { pipUntil: 5, moment: 9 });
+      expect([...v.said.map((x) => x.line)].sort(), id).toEqual(['announce', 'farewell', 'intro', 'react', 'signature']);
+      expect(v.said.at(-1)!.end, id).toBeLessThanOrEqual(endE - 1.2 + 0.5);
+    }
+  });
+
   it('waits for Pip to finish before it speaks', () => {
     const v = fakeVoice();
     const d = new GuardianDirector(v as unknown as GuardianVoice);
@@ -90,23 +109,22 @@ describe('guardian voices', () => {
     expect(v.said[0].at).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('Pip only chats once the guardian has introduced itself, and not just before its farewell', () => {
+  it('Pip waits while the guardian has lines to say, and chats freely again once it has gone', () => {
     const v = fakeVoice();
     const d = new GuardianDirector(v as unknown as GuardianVoice);
     d.begin('kaelum');
     expect(d.pipMayTalk).toBe(false);
     const endE = 21;
-    let mayAfterIntro = false;
     let mayNearEnd = false;
     const dt = 1 / 30;
     for (let e = 0; e < endE; e += dt) {
       v.now = e * 1000;
       d.step(e, endE, dt, null, 0);
-      if (e > 10 && e < 11) mayAfterIntro ||= d.pipMayTalk;
-      if (e > endE - 7) mayNearEnd ||= d.pipMayTalk;
+      if (e > endE - 8) mayNearEnd ||= d.pipMayTalk;
     }
-    expect(mayAfterIntro).toBe(true);
     expect(mayNearEnd).toBe(false);
+    d.end();
+    expect(d.pipMayTalk).toBe(true);
   });
 
   it('a new awakening silences the old guardian', () => {

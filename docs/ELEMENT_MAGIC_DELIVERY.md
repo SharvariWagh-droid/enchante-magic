@@ -1,4 +1,4 @@
-# Element Magic: delivery report (25 Dec 2026)
+# Element Magic: delivery report (26 Dec 2026)
 
 Branch `transformation` (safety tag before this work: `checkpoint-pre-transformation`).
 All numbers below were **measured** on the owner's laptop (Intel Iris Xe, 7.7 GB RAM,
@@ -21,15 +21,135 @@ movement). Water and Ice stay two distinct guardians.
 
 | Element | Guardian | World |
 |---|---|---|
-| Fire | **PYRATHOS**, obsidian-and-crimson Eastern dragon with no legs (a true serpent dragon), fine overlapping scales, molten-gold slit eyes, bronze antler horns, whiskers, a rising flame mane down its whole length, a finned tail, fire breath | volcano, weathered basalt spires with glowing fissures, a crusted lava river, ember circle |
-| Ice | **NIVARA**, silver-white celestial fox with **three** great plume tails tipped in blue, a proud black nose, solid dark-tipped ears, living blue eyes | crystal kingdom, aurora, snowfall, clear polar air |
-| Water | **NERATHYS**, pearl sea dragon with no legs: deep sea-blue back, pearl flanks and belly plates, pearl antlers, a foam-white crest, ice-blue eyes (no fire colours) | sunken temple: fluted columns, an arch of wedge stones, giant kelp, light rays, caustics, sea lilies, bubbles, plankton |
-| Lightning | **KERAVYN**, the storm wolf: storm-charcoal saddle and mask, slate flanks, a silver ruff and chest, electric-blue eyes, lightning veins under the fur; it howls the lightning down | storm, rain, branching lightning, weathered standing stones |
-| Nature | **SYLVARA**, brown-gold red deer, warm **amber** eyes, a full russet tail that warms to gold at the tips, a royal crown of living-wood antlers with leaves and blossoms | the ancient forest (scanned trees, ferns, sunbeams, pollen, butterflies) |
+| Fire | **PYRATHOS**, the eternal phoenix: **the Never-Ending Hat's own phoenix** (same PhoenixGL bird, the Hat's 'fire' palette: ember, orange, amber and gold feathers in flame filigree, hooked beak, molten amber eye, eleven flame plumes). Born out of the ring of fire, it unfolds its wings, raises its head and cries, flies one slow figure-eight trailing embers and holds its wings raised before you | volcano, weathered basalt spires with glowing fissures, a crusted lava river, the ring of fire |
+| Ice | **NIVARA**, the celestial white fox: thick white and silver fur with lavender highlights, ice-blue eyes, **three enormous tails** that unfold one by one, crystals on brow and tail tips, a trail of little stars from the tail tips | crystal kingdom, aurora, snowfall, moonlight |
+| Water | **NERATHYS**, the sapphire sea dragon: **the Dragon Egg's dragon** (same DragonGL body: overlapping scales, head, horns, teeth, claws) in a new 'sapphire' palette, wingless, with eastern whiskers, a silver mane and four reaching limbs with spread claws; solid scales, never see-through | sunken temple: fluted columns, an arch, giant kelp, light rays, caustics, sea lilies, bubbles |
+| Lightning | **KAELUM**, the storm wolf: solid charcoal and silver-grey fur, thin electric-blue lines that flare when it howls, electric-blue eyes | storm, rain, branching lightning, weathered standing stones |
+| Nature | **AURELIA**, the deer god of the forest: golden-brown coat, deep brown legs, **emerald eyes** with a soft golden-green glow, a crown of living-wood antlers with moss, leaves and blossoms | the ancient forest (scanned trees, ferns, sunbeams, pollen, butterflies) |
 
-Alternates kept behind URL flags: `?kaelum` or `?griffin` (KAELUM, the storm griffin
-that was the Lightning guardian before KERAVYN), `?aurelia` (white deer with fairy
-wings), `?phoenix` / `?vorkhal` (earlier fire legends).
+Alternates kept behind URL flags: `?firedragon` (the eastern fire dragon that was
+PYRATHOS before), `?seaserpent` (the sculpted pearl sea dragon that was NERATHYS before),
+`?griffin` or `?kaelum` (VAELOR, the storm griffin), `?aurelia` (ELARIA, the white deer
+with fairy wings), `?phoenix` / `?vorkhal` (the painted fire legends).
+
+## Pass 5: the final guardians, their voices, and measured performance
+
+### What changed
+
+- **Fire, PYRATHOS: the Hat's phoenix.** `src/show/awakening/pyrathosPhoenix.ts` drives
+  `PhoenixLink('fire')`, the very same PhoenixGL bird and palette the Never-Ending Hat
+  uses (`src/gl/phoenix/` and `src/show/hat/` are not changed at all; `git diff` on them
+  is empty). It flies on the WebGL layer over the 3D volcano: born in a fireball out of
+  the ring of fire, wings unfolding, a cry with rings of fire, one slow figure-eight
+  with embers streaming off its wings and tail, then its guardian pose (upright,
+  facing you, wings raised, slow beats). When its time is up it climbs away whole; it
+  never bursts into particles. Its aura is a glow drawn *under* the 3D layer, so it
+  never covers the bird. The volcano no longer builds the eastern dragon at all
+  (`?firedragon` brings it back), which also makes the fire world lighter.
+- **Water, NERATHYS: the Dragon Egg dragon.** `src/show/awakening/nerathysDragon.ts`
+  drives `DragonLink('sapphire')`, the Dragon Egg's DragonGL dragon with a new palette
+  entry in `DragonGL.ts`: deep sapphire and turquoise scales, silver-aqua belly,
+  turquoise light between the scales, silver horns, aqua eyes, no wings, plus an
+  `eastern` option used only by this palette: long swaying whiskers, a silver mane, and
+  four limbs that reach out and paddle with three spread claws each. The body is
+  opaque scale (the old 'tide' palette's see-through "living water" look is not used).
+  The other nine palettes, and so the Dragon Egg and the Hat's dragon, draw exactly as
+  before (the new code runs only when `eastern` is set). The temple no longer builds
+  the sculpted sea dragon (`?seaserpent` brings it back).
+- **Nature, AURELIA.** The forest deer god (before: SYLVARA) has rich emerald irises
+  with gold-green round the pupil and a soft golden-green glow, a golden-brown coat
+  (it was russet-orange) and deep brown legs. The white winged deer behind `?aurelia`
+  is now called ELARIA, so there is only one AURELIA.
+- **Lightning, KAELUM.** The storm wolf (before: KERAVYN) has charcoal and silver-grey
+  fur; the lightning in it is now thin blue lines (vein light about halved, and cut to 40 %
+  when it howls; the fur tips' glow to about a third; the blue rim to about 40 %; its own light dimmer and
+  whiter), so the coat reads solid instead of washed out in blue light. The griffin
+  alternate is VAELOR.
+- **Ice, NIVARA.** Her three tails are about a third longer and fuller (longer fur too),
+  they unfold one by one (the middle tail, then one side, then the other), the coat has
+  lavender and silver highlights, and a constellation trail of little stars
+  (`fox/starTrail.ts`, one point cloud, added light) streams from her tail tips.
+- **Every guardian speaks** (`src/audio/GuardianVoice.ts`, lines in
+  `src/audio/guardian-lines.json`): six lines each (it announces itself, introduces
+  itself, greets you when you hold up an open hand, reacts to your magic, says its
+  signature line right after its big moment, and says farewell before it leaves), shown
+  as captions under the stage. The voices were recorded offline with the same Kokoro
+  model as Pip (`scripts/voice/guardians.py`; 30 clips, 0.96 MB): PYRATHOS deep and
+  ancient with a long echo, NERATHYS deep and calm with an underwater chorus, AURELIA
+  gentle and warm, KAELUM deep and rough (soft clipping), NIVARA soft and ethereal with a
+  shimmer. A guardian never talks over Pip (it waits until she has finished) or over
+  itself, and its farewell is timed to end before Pip's closing line. Pip still names each
+  guardian as it appears and speaks after it leaves, but her moment-by-moment chatter
+  ("Look up!" and so on) now waits until the guardian has said its lines, so during a
+  guardian's performance she is mostly quiet: a deliberate trade so they never talk
+  over each other. Without the recordings it uses the browser's voice
+  (tuned deep or light per guardian); without that, the caption alone. Guardians now
+  perform for 24 s (was 10) so there is time for all of it (with 18 s the reaction line
+  never fitted in the recorded demo).
+- Pip's lines that named the old guardians were rewritten and re-recorded (see Files
+  deleted).
+
+### Measured performance (pass 5, production build)
+
+Production build (`vite build` + `vite preview`), headless Chromium on this laptop's
+GPU (Iris Xe, D3D11), 1280×720 window, synthetic camera feed, 26 Dec 2026. Script:
+a Playwright run that samples every animation frame for 12 s (8 s at Low/High) while
+the guardian performs. "World ready" is the time from the cast until the guardian
+starts to emerge, on a cold page (new browser profile, nothing cached).
+
+**Initial load:** the page shell arrived in 0.18–0.27 s; the show was running (camera
+on, trackers started) 3.8–5.7 s after opening the page.
+
+**Each guardian, Medium quality, cold:**
+
+| Guardian | World ready | Avg fps | Median frame | 95th pct | 99th pct | Longest | Frames > 50 ms | JS heap |
+|---|---|---|---|---|---|---|---|---|
+| PYRATHOS (fire) | 6.7 s | 52.3 | 16.7 ms | 33.4 ms | 49.9 ms | 66 ms | 4 / 630 | 21 MB |
+| NERATHYS (water) | 4.6 s | 57.7 | 16.7 ms | 17.6 ms | 33.5 ms | 50 ms | 1 / 693 | 24 MB |
+| AURELIA (nature) | 10.0 s | 33.6 | 16.8 ms | 66.3 ms | 116 ms | 883 ms | 41 / 407 | 55 MB |
+| KAELUM (lightning) | 9.3 s | 50.9 | 16.7 ms | 33.6 ms | 66.4 ms | 117 ms | 9 / 610 | 32 MB |
+| NIVARA (ice) | 5.2 s | 41.3 | 16.7 ms | 50.1 ms | 66.7 ms | 183 ms | 34 / 495 | 40 MB |
+
+**Quality levels** (one page per level, all five in turn; the guardian was on stage and
+visible in every one of the 15 runs, at every level):
+
+| Guardian | Low fps (p95) | Medium fps (p95) | High fps (p95) |
+|---|---|---|---|
+| PYRATHOS | 59.1 (17 ms) | 52.3 (33 ms) | 54.8 (33 ms) |
+| NERATHYS | 60.0 (17 ms) | 57.7 (18 ms) | 48.0 (50 ms) |
+| AURELIA | 40.7 (50 ms) | 33.6 (66 ms) | 19.7 (100 ms) |
+| KAELUM | 59.0 (17 ms) | 50.9 (34 ms) | 49.4 (50 ms) |
+| NIVARA | 58.8 (17 ms) | 41.3 (50 ms) | 38.8 (67 ms) |
+
+**Switching** (one page, Medium, fire → water → nature → lightning → ice, three times;
+counted 6 s into each guardian after a forced garbage collection): the second and third
+rounds come back to the same numbers, so nothing piles up. Per guardian in rounds 2
+and 3: geometries 61 / 64 / 108 / 113 / 55, textures 23 / 21 / 67 / 69 / 25, shader
+programs 70 / 61 / 86 / 90 / 74, JS heap 57–59 / 49 / 71 / 77 / 64 MB. At most two
+worlds are kept built at once. A world built before is ready again in 3.2–5.2 s
+(first time: 4.0–10.7 s).
+
+**Five minutes of back-to-back awakenings** (Medium, a new guardian every ~14 s):
+heap 49–77 MB from start to end, with the same resource counts each round. The frame
+rate dropped a little in the last minute: fire 51.7 → 57.9 fps, water 59.6 → 49.5,
+lightning 59.4 → 48.6, ice 54.4 → 47, nature 39.5 → 24.8. Memory did not grow, so this
+is most likely the laptop warming up (see the note at the top), not a leak; but it was
+measured, not proven.
+
+**Not measured:** GPU memory and GPU/CPU load (the browser does not report them to a
+page); a visible window with a real camera (it costs more than headless).
+
+**Seen once:** in the first Low-quality run the page stopped drawing frames altogether
+for the 8 s sample of AURELIA (no frames counted, the run ended with an error). A rerun
+of all fifteen quality runs did not repeat it. The cause was not found.
+
+### Tests added
+
+`tests/guardianVoice.test.ts` (7 tests): every line has its recording; only the five
+guardians speak; a whole awakening says all six lines in a sensible order with no
+overlap and the farewell done before Pip's closing line; it waits for Pip; Pip only
+chats once the guardian has introduced itself; a new awakening silences the old
+guardian; the fire/water guardian flags.
 
 ## Pass 3: the owner's review (majestic guardians, they leave, faster loading, no freezes)
 
@@ -445,6 +565,18 @@ is shader compilation in the GPU process and asset decoding.
 
 ## Known limitations (honest)
 
+- **Pass 5, still true:** AURELIA's forest is still the heaviest world (34 fps on
+  Medium, 20 on High; a single 0.88 s stall was measured during her performance on
+  Medium). Low is the setting for this laptop if the forest stutters.
+- The guardians' greeting needs a real open hand in view: the recorded demo uses a
+  synthetic camera, so it shows the other five lines (the greeting is covered by
+  `tests/guardianVoice.test.ts`).
+- NERATHYS is drawn on the 2D-driven WebGL layer like the Dragon Egg's dragon, so it
+  swims across the picture in front of the temple rather than between its columns; the
+  same is true of PYRATHOS over the volcano. Their limbs are clear but slim when it is
+  seen from far.
+- KAELUM's world is lit cold blue, so its silver-grey fur still reads blue-grey there.
+
 - **Nature is the heaviest world**: about 33 fps on Medium on this laptop, and only by
   drawing fewer pixels (the adaptive scale steps its stage down to 768×762); its first
   load took about 14 s in the production build measured in pass 3 (headless; a visible
@@ -458,9 +590,9 @@ is shader compilation in the GPU process and asset decoding.
   runs at about 35 fps with visible hitches (frames of 67 ms).
 - Hand tracking shares the GPU with the 3D world: about 6–7 updates per second while
   a world is on stage (9–11 in the 2D spells).
-- KAELUM, now the `?kaelum` alternate, still has flat-card wing feathers (they read as
+- VAELOR (the griffin, `?griffin`), still has flat-card wing feathers (they read as
   planks seen edge-on when folded).
-- NERATHYS's back fins are fur shells: at a close distance they look like frosty fuzz.
+- The sculpted sea dragon (`?seaserpent`)'s back fins are fur shells: at a close distance they look like frosty fuzz.
 - MediaPipe prints two "INFO: Created TensorFlow Lite XNNPACK delegate for CPU" lines
   as console errors when the trackers start; they are information, not failures.
 - The demo video was recorded in pass 1, with Chrome's screencast running (which costs
@@ -470,6 +602,13 @@ is shader compilation in the GPU process and asset decoding.
 
 Only files that nothing can play or load any more, each checked against the code first:
 
+- Pass 5: 12 of Pip's voice recordings whose sentences were renamed (the new sentences
+  were recorded in the same voice, 16 clips): `01hdygr`, `0httbf6`, `0w88bbx`, `19ozxrv`
+  (Sylvara lines), `0e4z4qd`, `16a1mv9` (Keravyn), `01hgdp7`, `1b1tzzn`, `1y2hhsa`
+  (Kaelum as the griffin), `0gls82b`, `0wh8bjl` (the storm-tide dragon), `1o3drk4`
+  (Aurelia as the winged deer) (all `.mp3`). `scripts/voice/generate.py` removes a
+  recording only when its sentence is gone from `scripts/voice/lines.json`. No code,
+  creature or asset file was deleted.
 - Pass 3 (commit 6184e45): 13 of Pip's voice recordings in `public/voice/` whose lines
   no longer exist in the code: 5 of the replaced "seven tails" lines and 8 left over
   from NIVARA's old ice-wolf lines (their text left the code in 4c5bbf1): `068j6jg`,
@@ -483,3 +622,39 @@ Only files that nothing can play or load any more, each checked against the code
 build, recorded in Chromium on this laptop. Each element: the awakening as it plays, a
 slow orbit round the guardian, a close look at its face and eyes, then the switch to
 the next element. Fire → Water → Ice → Lightning → Nature.
+
+**Pass 5 video (with the guardians' voices):**
+`D:/ENCHANTE_DELIVERY/Element-Magic-demo/`
+
+- `ENCHANTE-Element-Magic-demo-with-voices.webm`: the compact copy to watch
+  (VP9 + Opus).
+- `ENCHANTE-Element-Magic-demo-MASTER-high-bitrate.webm`: the same recording at full
+  quality (261 MB).
+- `recording-log.json`: the timeline and which lines each guardian spoke.
+
+It runs 3 min 37 s at 1280×720 and shows only Element Magic. The audio is the app's
+own sound (the guardians' recorded voices, Pip and the effects), captured from the
+page's Web Audio output. The production build was recorded in headless Chromium on
+this laptop.
+
+| Time | What plays |
+|---|---|
+| 0:00–0:04 | Opening |
+| 0:04–0:37 | Fire: PYRATHOS, the Hat's phoenix |
+| 0:38–1:11 | Water: NERATHYS, the sapphire dragon |
+| 1:12–1:58 | Nature: AURELIA |
+| 1:59–2:32 | Lightning: KAELUM |
+| 2:34–3:08 | Ice: NIVARA |
+| 3:09–3:37 | Quick switching: fire → lightning → water |
+
+Every guardian speaks its announcement, introduction, signature, reaction and farewell,
+each with a caption.
+
+How it was made, and what it does not show:
+- The camera was a synthetic feed and the awakenings were started through the app's
+  command API, so no hands appear.
+- The greeting needs a real open palm, so it is not in the video. It is covered by the
+  tests.
+- Recording put extra load on the laptop, and auto quality dropped to Low from the
+  nature scene onward.
+- The pass-1 video above is kept.

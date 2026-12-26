@@ -204,7 +204,7 @@ export class GuardianDirector {
   get pipMayTalk() {
     if (!this.id) return true;
     const left = this.endE - this.lastE;
-    return this.done.has('intro') && this.signatureDue < 0 && left > 8;
+    return this.done.has('intro') && this.done.has('signature') && this.done.has('react') && left > 9;
   }
 
   /** the guardian's big moment just happened: its signature line follows */
@@ -232,7 +232,7 @@ export class GuardianDirector {
     this.endE = endE;
     const left = endE - e;
     // its farewell comes first when time is short: it must end before Pip's closing line
-    if (left < 5.6) {
+    if (left < 7) {
       if (!this.done.has('farewell')) this.sayOnce('farewell');
       return;
     }
@@ -251,6 +251,6 @@ export class GuardianDirector {
     // (no big moment came: the signature line anyway, after the introduction)
     if (!this.done.has('signature') && this.signatureDue < 0 && e > 9) this.signatureDue = e;
     if (this.openFor > 0.5 && this.sayOnce('greet')) return;
-    if (this.done.has('signature') && !this.done.has('react') && (moving > 0.6 || (this.done.has('greet') && e > 11) || left < 9)) this.sayOnce('react');
+    if (this.done.has('signature') && !this.done.has('react') && (moving > 0.6 || (this.done.has('greet') && e > 11) || left < 14)) this.sayOnce('react');
   }
 }

@@ -70,7 +70,7 @@ const LOADING_WORDS: Partial<Record<AwakenElement, string>> = {
 
 /** how long a 3D guardian performs after it has emerged (s): then it goes home
  *  (its kingdom plays its departure in the 'after' phase while the world fades) */
-const GUARDIAN_HOLD_S = 18;
+const GUARDIAN_HOLD_S = 24;
 
 /** the beat that is each guardian's big moment: its signature line follows it */
 const SIGNATURE_BEATS = new Set(['water-breath', 'nature-rear', 'lightning-howl', 'ice-howl']);

@@ -190,6 +190,19 @@ settings (voice blend, speed, pitch) are at the top of `generate.py`. Pip's voic
 soft and angelic: a natural warm voice blended with a breathy one, only slightly
 lifted, with a faint shimmer.
 
+### The guardians' voices (optional: regenerate the recordings)
+
+The Element Magic guardians' lines are in `src/audio/guardian-lines.json`, with each
+guardian's voice settings (Kokoro voice blend, speed, pitch, and an effect). The
+recordings are already in `public/voice/guardians/`. To re-record them after
+changing a line (same setup as Pip's voice above):
+
+```bash
+.venv-voice/bin/python scripts/voice/guardians.py --models <that folder>
+```
+
+Only changed lines are re-recorded (`--force` redoes all of them).
+
 ### Other commands
 
 ```powershell
@@ -271,11 +284,16 @@ bar shows the movement; the world appears **behind you** (you stay in front):
 
 | Element | Movement | Legend |
 |---|---|---|
-| Fire | Draw a big **circle** with your casting palm; when the burning vortex forms, **slash** a hand across it (done for you after 12 s). | A volcano rises behind you; the vortex splits and Vorkhal, an obsidian dragon with lava in its scales, dives at the camera, hangs in the air and breathes a column of fire at you. |
-| Ice | **Push your palm slowly toward the camera.** | A frozen night and a great crystal that cracks open; Glaciarch, a 3D frost dragon, swoops in, hovers facing you and breathes frost at you: ice cracks spread across the glass. |
-| Water | **Wave** your casting hand side to side (2 full waves). | A storm-dark sea and a whirlpool; Nerathys, a dragon made of living water, rises from the waves, circles you and blasts a torrent of sea water at you. |
-| Nature | **Lift** your casting palm from low to high. | The 3D forest kingdom grows around you; **AURELIA**, the guardian of the ancient forest (built in code: a white deer with golden filigree, golden antlers hung with blossoms and swinging crystals, translucent fairy wings with golden veins, a flowing luminous tail), walks out of the trees with flowers springing up in her hoofprints, the ferns leaning away as she passes and glowing butterflies around her. She faces you and **bows**, wings spread, in a burst of light and a ring of flowers. Close your hand and she bows again; open your palm and she spreads her wings and glows. (`?reindeer` shows the forest reindeer, `?alicorn` the alicorn.) |
-| Lightning | Raise **both open palms** into the top half of the picture and hold. | A storm and an electric portal; Kaelum, a 3D Thunderbird, loops across the sky, screams with its wings spread while lightning strikes, then dives at you and throws lightning from its beak. |
+| Fire | Draw a big **circle** with your casting palm. | The 3D volcano wakes, a ring of fire ignites and **PYRATHOS**, the eternal phoenix (the same phoenix as in the Never-Ending Hat: ember, orange and gold feathers, a hooked beak, a molten amber eye, eleven flame plumes), is born out of the flames, unfolds its wings, raises its head and cries, flies one slow figure-eight over the volcano trailing embers, then holds its wings raised before you. (`?firedragon` shows the eastern fire dragon instead; `?phoenix` the painted IGNARA; `?vorkhal` the painted ember dragon.) |
+| Ice | **Push your palm slowly toward the camera.** | The frozen north under the aurora; **NIVARA**, the celestial white fox (thick white and silver fur with lavender highlights, ice-blue eyes, three enormous tails), forms out of the snow, trots toward you, unfolds her tails one by one, lights her crystals and howls, leaving a trail of little stars from her tail tips. |
+| Water | **Wave** your casting hand side to side (2 full waves). | The sunken temple; **NERATHYS**, the Dragon Egg's dragon as a sapphire sea dragon (solid sapphire and turquoise scales, silver horns, long whiskers and mane, four limbs with spread claws, no wings), spirals out of the vortex, swims a great circle around you, rears and roars, then coils before you. (`?seaserpent` shows the sculpted sea dragon.) |
+| Nature | **Lift** your casting palm from low to high. | The 3D forest grows around you; **AURELIA**, the deer god of the forest (a golden-brown deer with emerald eyes and living antlers of wood, moss and blossoms), walks out of the trees with flowers springing up in her hoofprints, rears, calls and bows to you. (`?aurelia` shows ELARIA, the white winged deer; `?reindeer` the forest reindeer.) |
+| Lightning | Raise **both open palms** into the top half of the picture and hold. | The storm peaks; **KAELUM**, the storm wolf (solid charcoal and silver-grey fur, thin electric-blue lines), steps out of the lightning, snarls, howls the lightning down and stands guard. (`?griffin` shows VAELOR, the storm griffin.) |
+
+**The guardians speak.** Each has its own voice and six lines: it announces itself,
+introduces itself, greets you when you raise an open hand, reacts to your magic,
+says its signature line after its big moment, and says farewell before it goes.
+The words are also shown as captions. They never talk over Pip.
 
 What each element looks like (both hands glow with an **aura** in the element's colours):
 - **Fire:** tall layered flame tongues (white-hot core, orange body, red tips), rising embers, smoke and heat shimmer.

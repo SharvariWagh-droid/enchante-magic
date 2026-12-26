@@ -1849,7 +1849,12 @@ export class ShowEngine {
       mirror: { phase: this.tricks.mirror.phase, world: this.tricks.mirror.worldInfo.id, visited: this.tricks.mirror.visited.size, wiped: Math.round(this.tricks.mirror.wiped * 100) / 100, secret: Math.round(this.tricks.mirror.secretK * 100) / 100, hold: Math.round(this.tricks.mirror.secretHold * 100) / 100 },
       rose: { phase: this.tricks.rose.phase, fallen: this.tricks.rose.fallen, bloom: Math.round(this.tricks.rose.bloom * 100) / 100, castle: Math.round(this.tricks.rose.castleK * 100) / 100, dark: Math.round(this.tricks.rose.dark * 100) / 100, push: Math.round(this.tricks.rose.push * 100) / 100 },
       dragon: { phase: this.tricks.dragon.phase, warmth: Math.round(this.tricks.dragon.warmth * 100) / 100, stage: this.tricks.dragon.stage, variant: this.tricks.dragon.variant.name, action: this.tricks.dragon.action },
-      awaken: { phase: this.tricks.elements.awakening.phase, progress: Math.round(this.tricks.elements.awakening.progress * 100) / 100 },
+      awaken: {
+        phase: this.tricks.elements.awakening.phase,
+        progress: Math.round(this.tricks.elements.awakening.progress * 100) / 100,
+        // what the guardians said (in order) and how the last line was voiced
+        voice: { said: [...this.tricks.elements.awakening.guardianVoice.said], mode: this.tricks.elements.awakening.guardianVoice.lastMode },
+      },
       voice: { mode: this.voice.lastMode, speaking: this.voice.speaking, recordings: this.voice.recordings, misses: this.voice.misses.slice(-10) },
       fairy: { mode: this.fairy.mode, line: this.fairy.currentLine, activity: this.fairy.currentActivity, x: this.fairy.pos.x, y: this.fairy.pos.y },
       particles: this.particles.count,
