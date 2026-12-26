@@ -133,7 +133,7 @@ export class FireKingdom implements Kingdom {
     const d = (this.density = q.density);
 
     s.add(skyDome(this.sky));
-    this.env = skyEnvironment(assets, this.sky);
+    this.env = await skyEnvironment(assets, this.sky);
     s.environment = this.env;
     s.environmentIntensity = 0.5;
     s.add(this.hemi);

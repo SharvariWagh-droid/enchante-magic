@@ -67,6 +67,11 @@ export class GLLayer {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 0.95;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    // the kingdoms' soft shadows, chosen once here: three.js keys every shader by the
+    // shadow-map type (shadows or not), so changing it when the first kingdom loaded made
+    // every shader compiled ahead before then the wrong variant, compiled again on first use
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.askExtensionsWhenIdle();
     c.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
       this.lost = true;
@@ -84,6 +89,57 @@ export class GLLayer {
     setKingdomLoader((id) => this.loadKingdom(id));
   }
 
+  /**
+   * three.js asks the driver for an extension the first time it needs it (texture
+   * filtering, compressed textures for the models, parallel compiling): a question that
+   * waits for the GPU process to finish all its queued work, 0.2 to 0.5 s each while a
+   * kingdom loaded. Asked once while the show is quiet; three.js keeps the answers.
+   */
+  private askExtensionsWhenIdle() {
+    const ask = () => {
+      if (this.lost) return;
+      const ext = this.renderer.extensions;
+      for (const name of [
+        'EXT_texture_filter_anisotropic',
+        'KHR_parallel_shader_compile',
+        'WEBGL_compressed_texture_astc',
+        'WEBGL_compressed_texture_etc1',
+        'WEBGL_compressed_texture_etc',
+        'WEBGL_compressed_texture_s3tc',
+        'EXT_texture_compression_bptc',
+        'WEBGL_compressed_texture_pvrtc',
+        'WEBKIT_WEBGL_compressed_texture_pvrtc',
+      ]) {
+        try {
+          ext.has(name);
+        } catch {
+          // (asked again when needed)
+        }
+      }
+      this.renderer.capabilities.getMaxAnisotropy();
+    };
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(ask, { timeout: 3000 });
+    else setTimeout(ask, 500);
+  }
+
+  /**
+   * the cinematic compositor, made the first time it is needed, or as soon as a kingdom is
+   * on its way (a kingdom is drawn through it): its passes then compile beside the show
+   * while the kingdom loads, not on the frame the guardian's world appears
+   */
+  private ensureCompositor() {
+    if (this.compositor || this.compositorFailed || this.lost) return;
+    try {
+      this.compositor = new Compositor(this.renderer, this.stage);
+      // ?debug: the look can be tuned live from the console (window.__enchanteLook)
+      if (new URLSearchParams(location.search).has('debug')) Object.assign(window as unknown as object, { __enchanteLook: this.compositor.look, __enchanteComp: this.compositor, __enchanteGL: this, __enchanteAtmos: ATMOSPHERES });
+    } catch (err) {
+      console.warn('[enchanté] cinematic compositor unavailable', err);
+      this.compositor = null;
+      this.compositorFailed = true;
+    }
+  }
+
   private loadKingdom(id: KingdomId) {
     if (this.lost || !KINGDOMS_3D.has(id)) return;
     setKingdomStatus(id, 'loading');
@@ -94,6 +150,10 @@ export class GLLayer {
     });
     this.worldLoading.then(
       (w) => {
+        // made after the world renderer, which starts compiling the light filter: shaders
+        // compile ahead in the order asked for, and the world's build waits on the filter,
+        // the compositor's passes only on the finished world
+        this.ensureCompositor();
         w.setTier(this.tier);
         return w.load(id);
       },
@@ -144,17 +204,7 @@ export class GLLayer {
     }
     const cinematic = (!!kf || (!!info.cinematic && info.tier >= 1)) && !this.lost && !this.compositorFailed;
     if (cinematic) {
-      if (!this.compositor) {
-        try {
-          this.compositor = new Compositor(this.renderer, this.stage);
-          // ?debug: the look can be tuned live from the console (window.__enchanteLook)
-          if (new URLSearchParams(location.search).has('debug')) Object.assign(window as unknown as object, { __enchanteLook: this.compositor.look, __enchanteComp: this.compositor, __enchanteGL: this, __enchanteAtmos: ATMOSPHERES });
-        } catch (err) {
-          console.warn('[enchanté] cinematic compositor unavailable', err);
-          this.compositor = null;
-          this.compositorFailed = true;
-        }
-      }
+      this.ensureCompositor();
       if (this.compositor) {
         if (!this.shown) {
           this.canvas.style.display = 'block';

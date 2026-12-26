@@ -70,13 +70,15 @@ export function skyDome(mat: THREE.ShaderMaterial) {
 }
 
 /** the sky (and anything glowing added to `extra`) prefiltered as the world's light */
-export function skyEnvironment(assets: AssetManager, mat: THREE.ShaderMaterial, extra: THREE.Object3D[] = []) {
+export async function skyEnvironment(assets: AssetManager, mat: THREE.ShaderMaterial, extra: THREE.Object3D[] = []) {
   const s = new THREE.Scene();
   const dome = new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), mat);
   s.add(dome, ...extra);
-  const env = assets.environmentFromScene(s);
-  dome.geometry.dispose();
-  return env;
+  try {
+    return await assets.environmentFromScene(s);
+  } finally {
+    dome.geometry.dispose();
+  }
 }
 
 const MIST_FS = /* glsl */ `

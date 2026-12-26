@@ -7,7 +7,7 @@
  */
 import * as THREE from 'three';
 import { AssetManager } from '../gl/assets/AssetManager';
-import { compileWorld } from './compileWorld';
+import { compileWorld, uploadTextures, type CompiledWorld } from './compileWorld';
 import { MESH_STATS } from './creatures/sdfMesh';
 import { qualityFor, type Kingdom } from './Kingdom';
 import { setKingdomStatus, type KingdomFrame, type KingdomId } from './worldHost';
@@ -29,6 +29,8 @@ export class WorldRenderer {
   readonly assets: AssetManager;
   /** (public for ?debug inspection) */
   readonly kingdoms = new Map<KingdomId, Kingdom>();
+  /** what each built world's shader compile keeps alive (its shadow pass's and lights' stand-ins) */
+  private compiled = new Map<KingdomId, CompiledWorld>();
   private lastDrawn = new Map<KingdomId, number>();
   private lastT = 0;
   private tier = 1;
@@ -36,7 +38,7 @@ export class WorldRenderer {
   stats = { calls: 0, triangles: 0 };
   /** how creature bodies were meshed: in the worker, on the main thread, from the cache (?debug) */
   readonly mesh = MESH_STATS;
-  /** where each kingdom's load time went, ms: its code, building its world, compiling its shaders (?debug) */
+  /** where each kingdom's load time went, ms: its code, building its world, compiling its shaders and uploading its textures (?debug) */
   readonly timings: Partial<Record<KingdomId, { code: number; build: number; shaders: number }>> = {};
   private frameNo = 0;
   private lastShadowId: KingdomId | null = null;
@@ -44,7 +46,13 @@ export class WorldRenderer {
   constructor(private readonly renderer: THREE.WebGLRenderer) {
     this.assets = new AssetManager(renderer);
     renderer.shadowMap.enabled = true;
+    // (the GL layer already chose it: see there)
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // the environment filter's shaders take seconds to compile on Direct3D: start now,
+    // beside the show, so they are ready by the time the first kingdom lights its world.
+    // (After the shadow settings: three.js keys every shader by the shadow-map type, so
+    // compiled before them they were the wrong variant and compiled again on first use.)
+    void this.assets.warmEnvironments();
   }
 
   setTier(tier: number) {
@@ -66,9 +74,13 @@ export class WorldRenderer {
       // an HDR target like the compositor's (compiling for the screen meant compiling
       // everything again on the first real frame: a freeze of many seconds on Direct3D)
       k.update({ id, k: 0, phase: 'idle', pt: 0, palm: null }, 0, 0, 16 / 9);
+      // the textures go up first, while the GPU is otherwise idle (each was uploaded on its
+      // first draw: all of them on the world's first frame)
+      await uploadTextures(this.renderer, k.scene);
       const probe = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: true, samples: 2 });
-      await compileWorld(this.renderer, k.scene, k.camera, probe);
+      const compiled = await compileWorld(this.renderer, k.scene, k.camera, probe);
       probe.dispose();
+      this.compiled.set(id, compiled);
       this.timings[id] = { code: Math.round(t1 - t0), build: Math.round(t2 - t1), shaders: Math.round(performance.now() - t2) };
       this.kingdoms.set(id, k);
       this.lastDrawn.set(id, performance.now());
@@ -93,6 +105,8 @@ export class WorldRenderer {
     this.lastT = now;
     this.lastDrawn.set(f.id, now);
     k.update(f, dt, time, target.width / Math.max(1, target.height));
+    // (the guardian may have emerged or left: its light's dark stand-in follows)
+    this.compiled.get(f.id)?.beforeFrame();
     const r = this.renderer;
     const prevClear = r.getClearAlpha();
     r.setRenderTarget(target);
@@ -116,11 +130,7 @@ export class WorldRenderer {
   sweep() {
     const now = performance.now();
     for (const [id, k] of this.kingdoms) {
-      if (now - (this.lastDrawn.get(id) ?? 0) > KEEP_S * 1000) {
-        k.dispose(this.assets);
-        this.kingdoms.delete(id);
-        setKingdomStatus(id, 'none');
-      }
+      if (now - (this.lastDrawn.get(id) ?? 0) > KEEP_S * 1000) this.free(id, k);
     }
     // never more than MAX_LOADED kingdoms in GPU memory at once: drop the least recently drawn
     while (this.kingdoms.size > MAX_LOADED) {
@@ -131,19 +141,21 @@ export class WorldRenderer {
         if (t < at) { at = t; oldest = id; }
       }
       if (!oldest) break;
-      this.kingdoms.get(oldest)!.dispose(this.assets);
-      this.kingdoms.delete(oldest);
-      setKingdomStatus(oldest, 'none');
+      this.free(oldest, this.kingdoms.get(oldest)!);
     }
+  }
+
+  private free(id: KingdomId, k: Kingdom) {
+    k.dispose(this.assets);
+    this.compiled.get(id)?.release();
+    this.compiled.delete(id);
+    this.kingdoms.delete(id);
+    setKingdomStatus(id, 'none');
   }
 
   /** context lost / leaving the show */
   dispose() {
-    for (const [id, k] of this.kingdoms) {
-      k.dispose(this.assets);
-      setKingdomStatus(id, 'none');
-    }
-    this.kingdoms.clear();
+    for (const [id, k] of [...this.kingdoms]) this.free(id, k);
     this.assets.dispose();
   }
 }

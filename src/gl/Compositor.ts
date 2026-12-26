@@ -24,6 +24,7 @@
  * bloom pyramid at ½ (high) or ¼ (medium) resolution. The low tier does not use it.
  */
 import * as THREE from 'three';
+import { queueCompile, whenLinked } from './programs';
 import { atmosphereFor, type Atmosphere } from './atmosphere';
 
 const VERT = /* glsl */ `
@@ -491,6 +492,8 @@ export class Compositor {
   private raysRT: THREE.WebGLRenderTarget | null = null;
   /** the world's atmosphere, faded in and out (kept while it fades) */
   private atmos: Atmosphere | null = null;
+  /** set when freed: passes still waiting to compile ahead are left */
+  private disposed = false;
 
   constructor(
     private readonly renderer: THREE.WebGLRenderer,
@@ -503,6 +506,48 @@ export class Compositor {
     this.stageTex = this.makeStageTex();
     const ext = renderer.extensions;
     this.rtType = ext.has('EXT_color_buffer_float') || ext.has('EXT_color_buffer_half_float') ? THREE.HalfFloatType : THREE.UnsignedByteType;
+    this.compileAhead();
+  }
+
+  /**
+   * Hands every pass's shader to the driver now, each for the target it draws into (the
+   * screen or a float target: their variants differ), to compile beside the show, in turn
+   * with everything else compiled ahead (see ./programs). The kingdom's two passes and the
+   * air's were compiled on their first use, on the frame a guardian's world appeared: ~0.6 s
+   * frozen on Direct3D.
+   */
+  private compileAhead() {
+    const r = this.renderer;
+    if (typeof r.compile !== 'function') return;
+    const probe = new THREE.WebGLRenderTarget(4, 4, { type: this.rtType, depthBuffer: false, stencilBuffer: false });
+    const passes: [THREE.ShaderMaterial, THREE.WebGLRenderTarget | null][] = [
+      [this.blit, null], [this.over, null], [this.worldMat, null], [this.final, null],
+      [this.prefilter, probe], [this.downMat, probe], [this.upMat, probe], [this.atmosMat, probe], [this.raysMat, probe],
+    ];
+    const compiled = passes.map(([mat, target]) =>
+      queueCompile(r, () => {
+        // (freed meanwhile: its materials went with it)
+        if (this.disposed) return;
+        const prevTarget = r.getRenderTarget();
+        const prevTone = r.toneMapping;
+        const prevMat = this.quad.material;
+        try {
+          // (every pass draws with tone mapping off: see render())
+          r.toneMapping = THREE.NoToneMapping;
+          r.setRenderTarget(target);
+          this.quad.material = mat;
+          r.compile(this.quadScene, this.quadCam);
+        } finally {
+          this.quad.material = prevMat;
+          r.setRenderTarget(prevTarget);
+          r.toneMapping = prevTone;
+        }
+      }),
+    );
+    void Promise.allSettled(compiled).then(() => probe.dispose());
+    // (each looked over as soon as it is linked, not on its first use; a pass that could
+    // not be compiled ahead compiles on its first use)
+    for (const c of compiled) c.then((made) => whenLinked(r, made)).catch(() => undefined);
   }
 
   private makeStageTex() {
@@ -764,6 +809,7 @@ export class Compositor {
   }
 
   dispose() {
+    this.disposed = true;
     this.atmosRT?.dispose();
     this.raysRT?.dispose();
     for (const rt of [...this.down, ...this.up]) rt.dispose();

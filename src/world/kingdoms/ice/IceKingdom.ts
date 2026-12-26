@@ -151,7 +151,7 @@ export class IceKingdom implements Kingdom {
 
     // ---- sky and its light
     s.add(skyDome(this.sky));
-    this.env = skyEnvironment(assets, this.sky);
+    this.env = await skyEnvironment(assets, this.sky);
     s.environment = this.env;
     s.environmentIntensity = 0.5;
     s.add(this.hemi);
@@ -390,7 +390,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.12, 0.16, 0.24), rock * 0.7);`,
       }
     const heart = new THREE.IcosahedronGeometry(0.018, 0);
     heart.translate(0, 0.035, 0);
-    parts.push(heart.toNonIndexed());
+    // (an icosahedron is built without an index already: asked again, three.js only warns)
+    parts.push(heart.index ? heart.toNonIndexed() : heart);
     const flowerGeo = mergeGeometries(parts)!;
     flowerGeo.computeVertexNormals();
     const fn = Math.round(40 * Math.max(0.6, d));

@@ -96,7 +96,7 @@ async function bakeBodies() {
   const fingerprint = h.digest('hex');
   const stamp = join(dir, 'source.hash');
   if (existsSync(join(dir, 'index.json')) && existsSync(stamp) && (await readFile(stamp, 'utf8')) === fingerprint) return;
-  console.log('[enchanté] preparing the guardians’ bodies (once; about a minute) …');
+  console.log('[enchanté] preparing the guardians’ bodies (only after the creature code changed; under a minute) …');
   const t0 = Date.now();
   await mkdir(dir, { recursive: true });
   const tiers = [0, 1, 2];

@@ -152,7 +152,7 @@ export class StormKingdom implements Kingdom {
 
     // ---- sky and its light
     s.add(skyDome(this.sky));
-    this.env = skyEnvironment(assets, this.sky);
+    this.env = await skyEnvironment(assets, this.sky);
     s.environment = this.env;
     s.environmentIntensity = 0.6;
     s.add(this.hemi);
