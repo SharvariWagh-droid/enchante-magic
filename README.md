@@ -14,7 +14,7 @@ Around it: a vanishing spell that burns you away into flame, elemental magic,
 butterflies, a portal, a floral heart and a grand finale.
 
 **Phase 2 (The Living Fantasy Universe)** adds:
-- **Pip**, a mischievous fairy companion who reacts to everything you do (or a quiet guide, if you prefer);
+- **Pip**, a mischievous fairy companion who reacts to everything you do (or a quiet guide, if you prefer). She remembers a little, in this browser only: she welcomes you back on a return visit, avoids opening with the jokes she told last time, notices when you choose a spell again, cheers your 3rd, 5th, 8th and 12th spell, and celebrates once when you have met all five guardians (only her own lines, as short hashes, and the guardians' element names are saved; nothing about you or your camera);
 - **The Living Flower**: grow a flower from an invisible seed between your palms;
 - **The Never-Ending Hat**: six fluffy magical creatures (a fox kit, a bunny, a kitten, a baby deer, a moon-puff, a winged kitten; the 19 photo animals with `?hatphotos`), a staged failure, a Phoenix and a Dragon;
 - **The Ghost Behind You**: Pip tricks you into turning around, and a ghost gives you one of 10 face filters;

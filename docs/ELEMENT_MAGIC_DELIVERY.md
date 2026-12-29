@@ -1080,3 +1080,38 @@ was deleted.
   `globe-weather`, `finger-heart`. A globe made by command stays in the middle until two
   fists, or until real hands take it.
 - **No files were deleted in this part.**
+
+## Pass 13 (the owner's "improve models performance and Pip's dialogues", 29 Dec 2026)
+
+- **Guardian performance (the forest deer):** every frame, the deer's update switched
+  shadow casting on for *every* mesh on her body, so the outer fur shells (the fur code
+  meant only the first to cast), the 28 antler crystals, their threads and the eye glints
+  were all drawn a second time into the shadow map. Now only the parts chosen when she is
+  built (body, first fur shell, antlers, hair) follow the reveal, and parts smaller than
+  ~4.5 cm never cast. Counted headless on this machine (Medium): a shadow frame (every
+  other frame) went from 176 to 124 draw calls and from ~859k to ~738k triangles. The time
+  this saves could not be measured reliably here: in an A/B in one session (old and new
+  behaviour alternated four times, 30 synced renders each) the two were equal within the
+  noise, and the same frame cost drifted from ~17 ms to ~35 ms over the session as the
+  machine warmed up. So this removes wasted work; it is not claimed as an fps gain. No other
+  creature had the pattern (each sets its shadow flags once, when built).
+- **Measured and left alone:** sharper shadow filtering (PCF instead of PCF-soft) and
+  plants not receiving shadows made no measurable difference; the adaptive render scale
+  already steps down once when the forest is slow. The hand-tracking pipeline (hands in
+  their own worker, body models on the CPU) was already tuned and is unchanged.
+- **Pip's dialogues** (`src/show/fairy/pipMemory.ts`, `MEMORY_POOLS` in personality.ts):
+  - First visit: she introduces herself. Return visit: "welcome back" lines (one for a
+    return after two weeks or more); a night-owl line late in the evening and a morning
+    line. "Welcome back to the magic show!" is no longer said to a first-time visitor.
+  - She remembers her last 160 lines across visits (as short hashes, in localStorage) and
+    prefers lines you have not heard lately, so a new visit does not open with the last
+    visit's jokes.
+  - A spell chosen again after it was finished this visit gets its own lines ("Snow Globe
+    again? I knew you'd miss it!"); the 3rd, 5th, 8th and 12th finished spell get a
+    milestone line; meeting all five guardians (across visits) gets a one-time
+    celebration. Guide mode has calm versions.
+  - 126 new recordings in `public/voice/` (Pip's voice, made locally with the same tools);
+    every line has a recording.
+  - Privacy: only Pip's own lines (as hashes), a visit count and date, and the guardians'
+    element names are stored; nothing about the person or the camera.
+- **No files were deleted in this part.**

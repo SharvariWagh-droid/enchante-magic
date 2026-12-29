@@ -108,6 +108,8 @@ export class Alicorn {
   private rest: THREE.Vector3[] = [];
   private skeleton: THREE.Skeleton | null = null;
   private skin: THREE.SkinnedMesh | null = null;
+  /** the meshes that cast shadows once she is revealed (collected on the first update) */
+  private casters: THREE.Mesh[] | null = null;
   private u = creatureUniforms();
   private wings: Wings | null = null;
   private fairy: FairyWings | null = null;
@@ -1141,9 +1143,22 @@ export class Alicorn {
     u.uStream.value.set(0, 0.12 * c.fly + 0.06 * c.rear, -0.42 * c.fly - 0.07 * wk - 0.14 * c.rear);
     if (this.skin === null) this.skin = this.body.children.find((o) => (o as THREE.SkinnedMesh).isSkinnedMesh) as THREE.SkinnedMesh;
     const castShadow = this.shadows && c.reveal > 0.6;
-    this.body.traverse((o) => {
-      if ((o as THREE.Mesh).isMesh) o.castShadow = castShadow;
-    });
+    // only the parts chosen to cast when she was built (body, first fur shell, antlers,
+    // hair) follow the reveal. Before, every mesh on her was switched on here: the outer
+    // fur shells, the crystals, threads and eye glints were all drawn a second time into
+    // the shadow map (about 57 extra draw calls a shadow frame) for shadows too small to see
+    if (!this.casters) {
+      const casters: THREE.Mesh[] = (this.casters = []);
+      this.body.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh || !m.castShadow || (m.material as THREE.Material).type === 'MeshBasicMaterial') return;
+        if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+        const r = (m.geometry.boundingSphere?.radius ?? 1) * Math.max(m.scale.x, m.scale.y, m.scale.z);
+        if (r >= 0.045 || (m as THREE.SkinnedMesh).isSkinnedMesh) casters.push(m);
+        else m.castShadow = false;
+      });
+    }
+    for (const m of this.casters) m.castShadow = castShadow;
 
     // ---- light and sparkles
     this.light.intensity = 9 * c.glow * c.reveal;

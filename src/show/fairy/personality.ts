@@ -58,6 +58,7 @@ export type UniverseBeat = 'galaxy' | 'chant' | 'scene' | 'home' | 'dropped';
 import { fireMode } from '../awakening/fireChoice';
 import { fireGuardian, guardianKind, iceGuardian, kingdomStatus, stormGuardian } from '../../world/worldHost';
 import type { PrankBeat } from './PipPrank';
+import { PipMemory } from './pipMemory';
 
 /** the moments of the Magical Mirror */
 export type MirrorBeat = 'appear' | 'hint-wipe' | 'reveal' | 'world' | 'touch' | 'hint-swipe' | 'hint-secret' | 'secret' | 'bye';
@@ -187,6 +188,8 @@ export interface PersonalityContext {
  */
 export interface FairyPersonality {
   respond(cue: FairyCue, ctx: PersonalityContext): FairyLine | null;
+  /** the spell now on stage (so she knows which one a success belongs to) */
+  noteSpell?(spell: string): void;
 }
 
 type Pool = (cue: FairyCue) => FairyLine[];
@@ -539,7 +542,6 @@ export const POOLS: Record<FairyCueKind, Pool> = {
   hello: () => [
     { text: "Hi hi! I'm Pip, your fairy. Click me if I get too chatty!", mood: 'excited', action: 'celebrate', hold: 4.5 },
     { text: "Oh! A new magician! Hello, I'm Pip. Shall we make some magic?", mood: 'excited', action: 'celebrate', hold: 4.5 },
-    { text: "Welcome back to the magic show! I saved you the best seat.", mood: 'happy', action: 'celebrate', hold: 4.5 },
     { text: "Hello hello! I’m Pip. I’ve been polishing my wand all morning for you!", mood: 'excited', action: 'celebrate', hold: 4.5 },
     { text: "Oh, you’re here! I’m Pip, the smallest fairy with the biggest ideas.", mood: 'excited', action: 'celebrate', hold: 4.5 },
     { text: "Psst... hi! I’m Pip. Want to see something magical? Raise your hands!", mood: 'sly', hold: 4.5 },
@@ -1288,6 +1290,72 @@ export function commonLines(): string[] {
   return kinds.flatMap((c) => POOLS[c.kind](c).map((l) => l.text));
 }
 
+/**
+ * Lines that depend on what Pip remembers (see pipMemory.ts and ScriptedPersonality):
+ * a returning magician's greeting, a spell done once already this visit, how many spells
+ * have been finished, and meeting all five guardians.
+ * (exported for the voice-recording tools, scripts/voice)
+ */
+export const MEMORY_POOLS = {
+  /** a returning magician */
+  helloBack: (): FairyLine[] => [
+    { text: 'Welcome back to the magic show! I saved you the best seat.', mood: 'happy', action: 'celebrate', hold: 4.5 },
+    { text: 'You came back! I told the butterflies you would. They owe me a dewdrop.', mood: 'laughing', action: 'celebrate', hold: 4.8 },
+    { text: 'Oh, it’s you again! My favourite magician. Don’t tell the others.', mood: 'sly', action: 'celebrate', hold: 4.5 },
+    { text: 'Welcome back! I kept the magic warm for you.', mood: 'happy', action: 'celebrate', hold: 4 },
+    { text: 'There you are! The wand missed you. Okay, fine, I missed you too.', mood: 'happy', action: 'celebrate', hold: 4.6 },
+  ],
+  /** back after two weeks or more */
+  helloLong: (): FairyLine[] => [
+    { text: 'It’s been ages! I nearly forgot what your sparkle looked like. Welcome back!', mood: 'excited', action: 'celebrate', hold: 4.8 },
+  ],
+  /** late in the evening or at night */
+  helloNight: (): FairyLine[] => [
+    { text: 'Up so late? Good. The best magic happens after dark.', mood: 'sly', hold: 4.2 },
+  ],
+  /** in the morning */
+  helloMorning: (): FairyLine[] => [
+    { text: 'Good morning, magician! Fresh magic, still warm from the oven.', mood: 'happy', action: 'celebrate', hold: 4.2 },
+  ],
+  guideHelloBack: (): FairyLine[] => [
+    { text: 'Welcome back. Let’s take it gently, one step at a time, like before.', mood: 'helpful', hold: 4.6 },
+    { text: 'Hello again. I’m glad you came back. Ready whenever you are.', mood: 'helpful', hold: 4.4 },
+  ],
+  /** a spell already finished this visit is chosen again */
+  again: (spell: string): FairyLine[] => [
+    { text: `${spell} again? I knew you’d miss it!`, mood: 'laughing' },
+    { text: `Back to ${spell}! Round two, and this time, extra sparkle.`, mood: 'excited' },
+    { text: `${spell} once more? Show-off. I love it.`, mood: 'sly' },
+  ],
+  guideAgain: (spell: string): FairyLine[] => [{ text: `${spell} again. You know this one now, so let’s make it even smoother.`, mood: 'helpful' }],
+  /** the n-th spell finished this visit (see MILESTONES) */
+  milestone: (n: number): FairyLine[] => {
+    const t: Record<number, string> = {
+      3: 'That’s three spells already! You’re officially a magician now.',
+      5: 'Five spells! I’m running out of ways to say wow. Wow!',
+      8: 'Eight spells! The other fairies are asking for your autograph.',
+      12: 'Twelve spells! I need a little nap… just kidding, keep going!',
+    };
+    return t[n] ? [{ text: t[n], mood: 'excited', action: 'celebrate', hold: 4.4 }] : [];
+  },
+  guideMilestone: (n: number): FairyLine[] => {
+    const t: Record<number, string> = {
+      3: 'That’s three spells. You’re learning beautifully.',
+      5: 'Five spells now. Your hands really know the magic.',
+      8: 'Eight spells. That’s a real magician’s evening.',
+      12: 'Twelve spells. Wonderful work. Rest whenever you like.',
+    };
+    return t[n] ? [{ text: t[n], mood: 'happy', action: 'celebrate', hold: 4.2 }] : [];
+  },
+  /** once ever: the last of the five guardians has been met */
+  allGuardians: (): FairyLine[] => [
+    { text: 'That’s all five guardians! Fire, water, forest, ice and storm… and every one of them knows your name now.', mood: 'excited', action: 'celebrate', hold: 6.5 },
+  ],
+};
+/** the counts of finished spells she celebrates */
+export const MILESTONES = [3, 5, 8, 12] as const;
+const GUARDIAN_COUNT = 5;
+
 /** Cues the fairy voices in Guide mode: coaching, calm praise and greetings (no teasing, idle chatter or pokes). */
 const GUIDE_ALLOWED: ReadonlySet<FairyCueKind> = new Set(['help', 'mode', 'placement', 'wrong-hand', 'no-hands', 'rotate-wrist', 'step', 'success', 'fail', 'hello', 'spell-change']);
 
@@ -1351,7 +1419,53 @@ export class ScriptedPersonality implements FairyPersonality {
   private lastAt = new Map<FairyCueKind, number>();
   /** when each line was last said: she prefers lines she hasn't said for the longest */
   private saidAt = new Map<string, number>();
-  constructor(private rand: () => number = Math.random) {}
+  /** this visit: the spell on stage, the spells finished, how many successes */
+  private spell: string | null = null;
+  private finished = new Set<string>();
+  private successes = 0;
+  constructor(
+    private rand: () => number = Math.random,
+    /** what she remembers between visits (a fresh, unsaved memory when none is given) */
+    readonly memory: PipMemory = new PipMemory(null),
+    private clock: () => Date = () => new Date(),
+  ) {
+    memory.startVisit(clock().getTime());
+  }
+
+  noteSpell(spell: string) {
+    this.spell = spell;
+  }
+
+  /** her pool for this cue, with what she remembers taken into account */
+  private poolFor(cue: FairyCue, ctx: PersonalityContext): FairyLine[] {
+    const guide = ctx.mode === 'guide';
+    const base = () => ((guide && GUIDE_POOLS[cue.kind]) || POOLS[cue.kind])(cue);
+    if (cue.kind === 'hello') {
+      const h = this.clock().getHours();
+      const timely = guide ? [] : [...(h >= 22 || h < 5 ? MEMORY_POOLS.helloNight() : []), ...(h >= 5 && h < 10 ? MEMORY_POOLS.helloMorning() : [])];
+      if (!this.memory.returning) return [...base(), ...timely];
+      if (guide) return MEMORY_POOLS.guideHelloBack();
+      return [...(this.memory.awayDays >= 14 ? MEMORY_POOLS.helloLong() : MEMORY_POOLS.helloBack()), ...timely];
+    }
+    if (cue.kind === 'spell-change' && this.finished.has(cue.spell)) return guide ? MEMORY_POOLS.guideAgain(cue.spell) : MEMORY_POOLS.again(cue.spell);
+    if (cue.kind === 'success') {
+      this.successes++;
+      if (this.spell) this.finished.add(this.spell);
+      const m = (MILESTONES as readonly number[]).includes(this.successes) ? (guide ? MEMORY_POOLS.guideMilestone : MEMORY_POOLS.milestone)(this.successes) : [];
+      if (m.length) return m;
+    }
+    if (cue.kind === 'awaken' && (cue.beat === 'emerge' || cue.beat === 'after')) {
+      const complete = this.memory.meet(cue.element, GUARDIAN_COUNT);
+      // (met at its entrance; the celebration waits for the guardian's farewell)
+      if (complete && cue.beat === 'emerge') this.allMetPending = true;
+      if (cue.beat === 'after' && (complete || this.allMetPending)) {
+        this.allMetPending = false;
+        return MEMORY_POOLS.allGuardians();
+      }
+    }
+    return base();
+  }
+  private allMetPending = false;
 
   respond(cue: FairyCue, ctx: PersonalityContext): FairyLine | null {
     // story beats are part of the act, so even the Guide says them (but never the mischievous tease)
@@ -1372,16 +1486,23 @@ export class ScriptedPersonality implements FairyPersonality {
     const cd = cue.kind === 'magic' && cue.key.startsWith('show:') ? 0 : (COOLDOWN[cue.kind] ?? 0);
     const last = this.lastAt.get(cue.kind);
     if (last !== undefined && ctx.time - last < cd) return null;
-    const pool = ((ctx.mode === 'guide' && GUIDE_POOLS[cue.kind]) || POOLS[cue.kind])(cue);
+    const pool = this.poolFor(cue, ctx);
     if (!pool.length) return null;
-    // avoid repeating herself: pick among the lines said longest ago (never
-    // said counts as oldest), at random within that group
-    const age = (l: FairyLine) => this.saidAt.get(l.text) ?? -Infinity;
+    // avoid repeating herself: pick among the lines said longest ago (never said
+    // counts as oldest; lines from her last visits come next, then this visit's),
+    // at random within that group
+    const age = (l: FairyLine) => {
+      const t = this.saidAt.get(l.text);
+      if (t !== undefined) return t;
+      const r = this.memory.recentRank(l.text);
+      return r < 0 ? -Infinity : -1e9 + r;
+    };
     const sorted = [...pool].sort((a, b) => age(a) - age(b));
     const fresh = sorted.slice(0, Math.max(1, Math.ceil(sorted.length / 2)));
     const line = fresh[Math.floor(this.rand() * fresh.length) % fresh.length];
     this.lastAt.set(cue.kind, ctx.time);
     this.saidAt.set(line.text, ctx.time);
+    this.memory.said(line.text);
     return line;
   }
 }

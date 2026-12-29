@@ -322,6 +322,7 @@ export class ShowEngine {
     this.voice.setMuted(!prefs.soundOn);
     this.voice.setEnabled(prefs.pipVoice !== false);
     this.tricks.elements.awakening.guardianVoice.setEnabled(prefs.pipVoice !== false);
+    this.fairy.spellNow(trickInfo(this.store.get().trick).name);
     this.fairy.onLine = (text) => {
       this.store.set({ fairyLine: text });
       if (text && this.store.get().phase === 'running' && !this.store.get().paused) this.voice.say(text);
@@ -537,6 +538,7 @@ export class ShowEngine {
       this.transition = { to: id, startAt: ctx.t, enterMs: this.trickSwitchAt - tIn, totalMs: -1, firstFrameMs: -1 };
       this.liveStatus = null;
       this.fairy.reset();
+      this.fairy.spellNow(trickInfo(id).name);
       this.voice.stop(); // the old spell's line ends with the spell
       if (!silent) {
         sound.play('select');

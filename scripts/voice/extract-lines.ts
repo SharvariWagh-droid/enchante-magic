@@ -17,7 +17,7 @@ import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
-import { GUIDE_POOLS, MAGIC_LINES, POOLS, SHAPE_WORDS } from '../../src/show/fairy/personality';
+import { GUIDE_POOLS, MAGIC_LINES, MEMORY_POOLS, MILESTONES, POOLS, SHAPE_WORDS } from '../../src/show/fairy/personality';
 import type { FairyCue, FairyCueKind } from '../../src/show/fairy/personality';
 import { TRICKS } from '../../src/show/tricks';
 import { ANIMALS, FLUFFIES } from '../../src/show/hat/animals';
@@ -111,6 +111,11 @@ for (const kind of Object.keys(POOLS) as FairyCueKind[]) {
       for (const l of lines) add(l.text, l.mood, 'pool', false);
     }
   }
+}
+// ---- the lines that depend on what she remembers (greetings, a spell again, milestones, all guardians)
+for (const [name, pool] of Object.entries(MEMORY_POOLS) as [string, (x?: unknown) => { text: string; mood: LineMood }[]][]) {
+  const args: unknown[] = /again/i.test(name) ? values.spell : /milestone/i.test(name) ? [...MILESTONES] : [undefined];
+  for (const a of args) for (const l of pool(a)) add(l.text, l.mood, 'pool', false);
 }
 const fromPools = out.size;
 

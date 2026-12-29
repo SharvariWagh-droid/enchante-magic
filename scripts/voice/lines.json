@@ -84,6 +84,13 @@
   "from": "pool"
  },
  {
+  "key": "007zvcl",
+  "text": "My favourite magician.",
+  "tts": "My favourite magician.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "00806kg",
   "text": "Hee-hee, that tickles! Gently, I'm very small.",
   "tts": "hee hee, that tickles! Gently, I'm very small.",
@@ -101,6 +108,13 @@
   "key": "00cqhzv",
   "text": "Well done.",
   "tts": "Well done.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "00d4aib",
+  "text": "Twelve spells.",
+  "tts": "Twelve spells.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
@@ -124,6 +138,13 @@
   "tts": "Just kidding, it's magic.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "00eqdkm",
+  "text": "Enchanted Flower Ritual again. You know this one now, so let's make it even smoother.",
+  "tts": "Enchanted Flower Ritual again. You know this one now, so let's make it even smoother.",
+  "style": "guide",
+  "from": "pool"
  },
  {
   "key": "00g02xr",
@@ -392,6 +413,13 @@
   "from": "pool"
  },
  {
+  "key": "01ho5wv",
+  "text": "Heart Magic again. You know this one now, so let's make it even smoother.",
+  "tts": "Heart Magic again. You know this one now, so let's make it even smoother.",
+  "style": "guide",
+  "from": "pool"
+ },
+ {
   "key": "01il30y",
   "text": "A heart of petals blooms for you",
   "tts": "A heart of petals blooms for you",
@@ -420,9 +448,30 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "01lhgst",
+  "text": "Welcome back. Let's take it gently, one step at a time, like before.",
+  "tts": "Welcome back. Let's take it gently, one step at a time, like before.",
+  "style": "guide",
+  "from": "pool"
+ },
+ {
   "key": "01lm45u",
   "text": "I asked for a cupcake. But a llama is even better!",
   "tts": "I asked for a cupcake. But a llama is even better!",
+  "style": "mischief",
+  "from": "pool"
+ },
+ {
+  "key": "01o4xod",
+  "text": "Five spells now. Your hands really know the magic.",
+  "tts": "Five spells now. Your hands really know the magic.",
+  "style": "warm",
+  "from": "pool"
+ },
+ {
+  "key": "01oodgq",
+  "text": "Heart Magic once more? Show-off. I love it.",
+  "tts": "Heart Magic once more? Show-off. I love it.",
   "style": "mischief",
   "from": "pool"
  },
@@ -432,6 +481,13 @@
   "tts": "Sacred Lotus! The bees are going to be so jealous.",
   "style": "mischief",
   "from": "pool"
+ },
+ {
+  "key": "01qteh6",
+  "text": "Five spells now.",
+  "tts": "Five spells now.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "01r3asl",
@@ -623,6 +679,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "02p4csp",
+  "text": "Back to Pocket-Sized Universe! Round two, and this time, extra sparkle.",
+  "tts": "Back to Pocket-Sized Universe! Round two, and this time, extra sparkle.",
+  "style": "excited",
+  "from": "pool"
+ },
+ {
   "key": "02suv2e",
   "text": "Big Smile! I can't stop looking!",
   "tts": "Big Smile! I can't stop looking!",
@@ -656,6 +719,13 @@
   "tts": "Slow and smooth works best.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "02wm2mt",
+  "text": "Back to Heart Magic! Round two, and this time, extra sparkle.",
+  "tts": "Back to Heart Magic! Round two, and this time, extra sparkle.",
+  "style": "excited",
+  "from": "pool"
  },
  {
   "key": "02ym5lz",
@@ -931,6 +1001,13 @@
   "from": "src/show/tricks.ts"
  },
  {
+  "key": "03yz4iy",
+  "text": "Twelve spells!",
+  "tts": "Twelve spells!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "03z6e41",
   "text": "Ooh, smooth! Were you a wizard in another life?",
   "tts": "ooooh, smooth! Were you a wizard in another life?",
@@ -997,6 +1074,13 @@
   "key": "0439anf",
   "text": "Deep breath...",
   "tts": "Deep breath...",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0473b5c",
+  "text": "Let's take it gently, one step at a time, like before.",
+  "tts": "Let's take it gently, one step at a time, like before.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
@@ -1097,6 +1181,13 @@
   "tts": "If you ever need help, just tap me. I'll switch to Guide mode.",
   "style": "guide",
   "from": "pool"
+ },
+ {
+  "key": "04jau53",
+  "text": "just kidding, keep going!",
+  "tts": "just kidding, keep going!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "04jx7qk",
@@ -1211,6 +1302,13 @@
   "from": "pool"
  },
  {
+  "key": "04wcc7y",
+  "text": "The Magical Mirror again. You know this one now, so let's make it even smoother.",
+  "tts": "The Magical Mirror again. You know this one now, so let's make it even smoother.",
+  "style": "guide",
+  "from": "pool"
+ },
+ {
   "key": "04x2tdn",
   "text": "Ears flat, tail still...",
   "tts": "Ears flat, tail still...",
@@ -1253,6 +1351,13 @@
   "from": "src/show/ShowEngine.ts"
  },
  {
+  "key": "04yt2gx",
+  "text": "Grand Finale again? I knew you'd miss it!",
+  "tts": "Grand Finale again? I knew you'd miss it!",
+  "style": "mischief",
+  "from": "pool"
+ },
+ {
   "key": "04z9gat",
   "text": "Hey, that one's home! Wave hello! Hi, everyone!",
   "tts": "Hey, that one's home! Wave hello! Hi, everyone!",
@@ -1264,6 +1369,13 @@
   "text": "Let's try Grand Finale together. Follow my lead.",
   "tts": "Let's try Grand Finale together. Follow my lead.",
   "style": "guide",
+  "from": "pool"
+ },
+ {
+  "key": "04zw99d",
+  "text": "You came back! I told the butterflies you would. They owe me a dewdrop.",
+  "tts": "You came back! I told the butterflies you would. They owe me a dewdrop.",
+  "style": "mischief",
   "from": "pool"
  },
  {
@@ -1286,6 +1398,13 @@
   "tts": "One fast swipe, straight across!",
   "style": "encourage",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "052c72g",
+  "text": "The Enchanted Rose again? I knew you'd miss it!",
+  "tts": "The Enchanted Rose again? I knew you'd miss it!",
+  "style": "mischief",
+  "from": "pool"
  },
  {
   "key": "053wzpu",
@@ -1463,6 +1582,13 @@
   "from": "pool"
  },
  {
+  "key": "05kjsqw",
+  "text": "I nearly forgot what your sparkle looked like.",
+  "tts": "I nearly forgot what your sparkle looked like.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "05lcqdq",
   "text": "Including you!",
   "tts": "Including you!",
@@ -1582,6 +1708,13 @@
   "from": "pool"
  },
  {
+  "key": "0603gki",
+  "text": "Elemental Magic again. You know this one now, so let's make it even smoother.",
+  "tts": "Elemental Magic again. You know this one now, so let's make it even smoother.",
+  "style": "guide",
+  "from": "pool"
+ },
+ {
   "key": "060gshz",
   "text": "That's all it needs.",
   "tts": "That's all it needs.",
@@ -1664,6 +1797,13 @@
   "tts": "Tulip! The bees are going to be so jealous.",
   "style": "mischief",
   "from": "pool"
+ },
+ {
+  "key": "06cau2w",
+  "text": "I need a little nap...",
+  "tts": "I need a little nap...",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "06ccrzr",
@@ -1974,6 +2114,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0783ywa",
+  "text": "The Magical Mirror again? I knew you'd miss it!",
+  "tts": "The Magical Mirror again? I knew you'd miss it!",
+  "style": "mischief",
+  "from": "pool"
+ },
+ {
   "key": "0786cfs",
   "text": "Hear how they ring?",
   "tts": "Hear how they ring?",
@@ -2135,6 +2282,13 @@
   "from": "pool"
  },
  {
+  "key": "07n14hz",
+  "text": "Hello again.",
+  "tts": "Hello again.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "07oc0p8",
   "text": "A piglet! Quick, say something nice to it!",
   "tts": "A piglet! Quick, say something nice to it!",
@@ -2161,6 +2315,13 @@
   "tts": "The Magical Mirror. Good choice, magician.",
   "style": "mischief",
   "from": "pool"
+ },
+ {
+  "key": "07trbub",
+  "text": "The other fairies are asking for your autograph.",
+  "tts": "The other fairies are asking for your autograph.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "07ui28x",
@@ -2408,10 +2569,24 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "08m1mkk",
+  "text": "That's a real magician's evening.",
+  "tts": "That's a real magician's evening.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "08n091s",
   "text": "Oh, hello there, baby elephant!",
   "tts": "Oh, hello there, baby elephant!",
   "style": "excited",
+  "from": "pool"
+ },
+ {
+  "key": "08qof1j",
+  "text": "Butterflies again. You know this one now, so let's make it even smoother.",
+  "tts": "Butterflies again. You know this one now, so let's make it even smoother.",
+  "style": "guide",
   "from": "pool"
  },
  {
@@ -2490,6 +2665,13 @@
   "tts": "Shh, stay very still.",
   "style": "whisper",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "08zcu2r",
+  "text": "The Living Flower again. You know this one now, so let's make it even smoother.",
+  "tts": "The Living Flower again. You know this one now, so let's make it even smoother.",
+  "style": "guide",
+  "from": "pool"
  },
  {
   "key": "08zi12c",
@@ -2590,6 +2772,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "09bz9x8",
+  "text": "Back to The Magical Mirror! Round two, and this time, extra sparkle.",
+  "tts": "Back to The Magical Mirror! Round two, and this time, extra sparkle.",
+  "style": "excited",
+  "from": "pool"
+ },
+ {
   "key": "09g3je6",
   "text": "Move your hands to move it, turn them to turn it, bring them closer to squeeze it, apart to let it grow.",
   "tts": "Move your hands to move it, turn them to turn it, bring them closer to squeeze it, apart to let it grow.",
@@ -2623,6 +2812,13 @@
   "tts": "Good. Nice and calm, just like that.",
   "style": "warm",
   "from": "pool"
+ },
+ {
+  "key": "09jon22",
+  "text": "I'm glad you came back.",
+  "tts": "I'm glad you came back.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "09jtbns",
@@ -2891,6 +3087,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0aga13q",
+  "text": "Back to The Enchanted Rose! Round two, and this time, extra sparkle.",
+  "tts": "Back to The Enchanted Rose! Round two, and this time, extra sparkle.",
+  "style": "excited",
+  "from": "pool"
+ },
+ {
   "key": "0aghzp1",
   "text": "Mars?",
   "tts": "Mars?",
@@ -3085,6 +3288,13 @@
   "tts": "Hold the plant between your hands to let it grow",
   "style": "guide",
   "from": "src/show/tricks/LivingFlowerTrick.ts"
+ },
+ {
+  "key": "0ayorti",
+  "text": "Firefly Bubbles again? I knew you'd miss it!",
+  "tts": "Firefly Bubbles again? I knew you'd miss it!",
+  "style": "mischief",
+  "from": "pool"
  },
  {
   "key": "0ayvseq",
@@ -3668,6 +3878,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0d0xc1s",
+  "text": "Your hands really know the magic.",
+  "tts": "Your hands really know the magic.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0d1kixa",
   "text": "Red Rose... smells like magic!",
   "tts": "Red Rose... smells like magic!",
@@ -3787,6 +4004,13 @@
   "from": "pool"
  },
  {
+  "key": "0dakewo",
+  "text": "Welcome back.",
+  "tts": "Welcome back.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0dbcf6k",
   "text": "A shadow butterfly, made with both your hands.",
   "tts": "A shadow butterfly, made with both your hands.",
@@ -3885,6 +4109,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0dliu3t",
+  "text": "Ready whenever you are.",
+  "tts": "Ready whenever you are.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0dljv29",
   "text": "A panda cub from a hat. Your magic is getting wild!",
   "tts": "A panda cub from a hat. Your magic is getting wild!",
@@ -3904,6 +4135,13 @@
   "tts": "It's coming out of the mirror!",
   "style": "encourage",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0dm5jr3",
+  "text": "Enchanted Flower Ritual once more? Show-off. I love it.",
+  "tts": "Enchanted Flower Ritual once more? Show-off. I love it.",
+  "style": "mischief",
+  "from": "pool"
  },
  {
   "key": "0do606t",
@@ -4114,6 +4352,13 @@
   "tts": "They follow your hands!",
   "style": "encourage",
   "from": "src/show/tricks/FireflyTrick.ts"
+ },
+ {
+  "key": "0efhmfv",
+  "text": "Pocket-Sized Universe again. You know this one now, so let's make it even smoother.",
+  "tts": "Pocket-Sized Universe again. You know this one now, so let's make it even smoother.",
+  "style": "guide",
+  "from": "pool"
  },
  {
   "key": "0efzl1n",
@@ -4431,6 +4676,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0fexvhh",
+  "text": "Pocket-Sized Universe again? I knew you'd miss it!",
+  "tts": "Pocket-Sized Universe again? I knew you'd miss it!",
+  "style": "mischief",
+  "from": "pool"
+ },
+ {
   "key": "0fg08b6",
   "text": "Sunflower! The bees are going to be SO jealous.",
   "tts": "Sunflower! The bees are going to be so jealous.",
@@ -4457,6 +4709,13 @@
   "tts": "Finger heart! Make more, with either hand",
   "style": "guide",
   "from": "src/show/tricks/HeartTrick.ts"
+ },
+ {
+  "key": "0fneol0",
+  "text": "The Never-Ending Hat again? I knew you'd miss it!",
+  "tts": "The Never-Ending Hat again? I knew you'd miss it!",
+  "style": "mischief",
+  "from": "pool"
  },
  {
   "key": "0fnt6xo",
@@ -4532,6 +4791,13 @@
   "key": "0g1hjid",
   "text": "wasn't supposed to happen.",
   "tts": "wasn't supposed to happen.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0g2xky8",
+  "text": "They owe me a dewdrop.",
+  "tts": "They owe me a dewdrop.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
@@ -4617,6 +4883,13 @@
   "text": "Pink Rose! It's even prettier than me. Almost.",
   "tts": "Pink Rose! It's even prettier than me. Almost.",
   "style": "mischief",
+  "from": "pool"
+ },
+ {
+  "key": "0gcezz9",
+  "text": "Back to Butterflies! Round two, and this time, extra sparkle.",
+  "tts": "Back to Butterflies! Round two, and this time, extra sparkle.",
+  "style": "excited",
   "from": "pool"
  },
  {
@@ -4802,6 +5075,20 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0h32p2x",
+  "text": "The Snow Globe again. You know this one now, so let's make it even smoother.",
+  "tts": "The Snow Globe again. You know this one now, so let's make it even smoother.",
+  "style": "guide",
+  "from": "pool"
+ },
+ {
+  "key": "0h3520s",
+  "text": "Shadow Puppets once more? Show-off. I love it.",
+  "tts": "Shadow Puppets once more? Show-off. I love it.",
+  "style": "mischief",
+  "from": "pool"
+ },
+ {
   "key": "0h4wb46",
   "text": "My favourite colour is sparkle. Is that a colour? It is now.",
   "tts": "My favourite colour is sparkle. Is that a colour? It is now.",
@@ -4954,6 +5241,13 @@
   "tts": "Hold your right palm open...",
   "style": "guide",
   "from": "src/show/tricks/HatTrick.ts"
+ },
+ {
+  "key": "0hhj46x",
+  "text": "Rest whenever you like.",
+  "tts": "Rest whenever you like.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0hihrej",
@@ -5222,6 +5516,13 @@
   "from": "pool"
  },
  {
+  "key": "0ipdor8",
+  "text": "Wonderful work.",
+  "tts": "Wonderful work.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0ipzt6r",
   "text": "The flower is still blooming , wait for the clap, then try again.",
   "tts": "The flower is still blooming , wait for the clap, then try again.",
@@ -5481,6 +5782,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0jq6qsd",
+  "text": "Vanishing Spell again? I knew you'd miss it!",
+  "tts": "Vanishing Spell again? I knew you'd miss it!",
+  "style": "mischief",
+  "from": "pool"
+ },
+ {
   "key": "0jqaoe7",
   "text": "Okay, you can turn back now!",
   "tts": "Okay, you can turn back now!",
@@ -5493,6 +5801,13 @@
   "tts": "Earthset over the Moon",
   "style": "guide",
   "from": "src/show/universe/photos.ts"
+ },
+ {
+  "key": "0jqyykj",
+  "text": "Twelve spells! I need a little nap... just kidding, keep going!",
+  "tts": "Twelve spells! I need a little nap... just kidding, keep going!",
+  "style": "excited",
+  "from": "pool"
  },
  {
   "key": "0juuaon",
@@ -5513,6 +5828,13 @@
   "text": "Look at the white tiger! I think it likes you.",
   "tts": "Look at the white tiger! I think it likes you.",
   "style": "warm",
+  "from": "pool"
+ },
+ {
+  "key": "0jwtst8",
+  "text": "Hello again. I'm glad you came back. Ready whenever you are.",
+  "tts": "Hello again. I'm glad you came back. Ready whenever you are.",
+  "style": "guide",
   "from": "pool"
  },
  {
@@ -5673,6 +5995,13 @@
   "key": "0katn42",
   "text": "My wings are still buzzing.",
   "tts": "My wings are still buzzing.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0kce2qp",
+  "text": "I kept the magic warm for you.",
+  "tts": "I kept the magic warm for you.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
@@ -5870,6 +6199,13 @@
   "text": "Nerathys never gives those away.",
   "tts": "Nerathys never gives those away.",
   "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0kuxmvg",
+  "text": "You came back!",
+  "tts": "You came back!",
+  "style": "encourage",
   "from": "src/show/fairy/personality.ts"
  },
  {
@@ -6293,6 +6629,13 @@
   "from": "src/show/universe/photos.ts"
  },
  {
+  "key": "0mjp4z9",
+  "text": "The Dragon Egg again. You know this one now, so let's make it even smoother.",
+  "tts": "The Dragon Egg again. You know this one now, so let's make it even smoother.",
+  "style": "guide",
+  "from": "pool"
+ },
+ {
   "key": "0mlfz1r",
   "text": "Learning your background... stay still or use \"Capture background\"",
   "tts": "Learning your background... stay still or use \"Capture background\"",
@@ -6396,6 +6739,13 @@
   "tts": "Enchanted Flower Ritual. I'll show you each step as we go.",
   "style": "guide",
   "from": "pool"
+ },
+ {
+  "key": "0muxr40",
+  "text": "You know this one now, so let's make it even smoother.",
+  "tts": "You know this one now, so let's make it even smoother.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0mv48qu",
@@ -6570,6 +6920,13 @@
   "text": "Shall we wake another?",
   "tts": "Shall we wake another?",
   "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0nhktu6",
+  "text": "That's all five guardians!",
+  "tts": "That's all five guardians!",
+  "style": "encourage",
   "from": "src/show/fairy/personality.ts"
  },
  {
@@ -6811,6 +7168,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0o626sr",
+  "text": "Five spells!",
+  "tts": "Five spells!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0o6pjlg",
   "text": "Ooh, Vanishing Spell. Let me just fluff my wings first.",
   "tts": "ooooh, Vanishing Spell. Let me just fluff my wings first.",
@@ -7007,6 +7371,20 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0oycqx4",
+  "text": "The Enchanted Rose again. You know this one now, so let's make it even smoother.",
+  "tts": "The Enchanted Rose again. You know this one now, so let's make it even smoother.",
+  "style": "guide",
+  "from": "pool"
+ },
+ {
+  "key": "0oyvxvq",
+  "text": "Okay, fine, I missed you too.",
+  "tts": "Okay, fine, I missed you too.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0ozdugv",
   "text": "Look at the hedgehog! I think it likes you.",
   "tts": "Look at the hedgehog! I think it likes you.",
@@ -7061,6 +7439,13 @@
   "tts": "Nothing to put away.",
   "style": "guide",
   "from": "src/show/tricks/ButterflyTrick.ts"
+ },
+ {
+  "key": "0p5myp5",
+  "text": "Shadow Puppets again. You know this one now, so let's make it even smoother.",
+  "tts": "Shadow Puppets again. You know this one now, so let's make it even smoother.",
+  "style": "guide",
+  "from": "pool"
  },
  {
   "key": "0p96its",
@@ -7147,6 +7532,13 @@
   "from": "src/show/tricks.ts"
  },
  {
+  "key": "0pkhhte",
+  "text": "Butterflies once more? Show-off. I love it.",
+  "tts": "Butterflies once more? Show-off. I love it.",
+  "style": "mischief",
+  "from": "pool"
+ },
+ {
   "key": "0pkm5fp",
   "text": "The wand is materialising...",
   "tts": "The wand is materialising...",
@@ -7201,6 +7593,13 @@
   "tts": "Farewell, little dragon.",
   "style": "guide",
   "from": "src/show/tricks/DragonEggTrick.ts"
+ },
+ {
+  "key": "0pousru",
+  "text": "Twelve spells. Wonderful work. Rest whenever you like.",
+  "tts": "Twelve spells. Wonderful work. Rest whenever you like.",
+  "style": "warm",
+  "from": "pool"
  },
  {
   "key": "0pp2dks",
@@ -7546,6 +7945,13 @@
   "from": "src/show/tricks.ts"
  },
  {
+  "key": "0r7ph00",
+  "text": "Oh, it's you again! My favourite magician. Don't tell the others.",
+  "tts": "Oh, it's you again! My favourite magician. Don't tell the others.",
+  "style": "mischief",
+  "from": "pool"
+ },
+ {
   "key": "0rabhfc",
   "text": "Dragons cannot see you if you are very, very still.",
   "tts": "Dragons cannot see you if you are very, very still.",
@@ -7644,6 +8050,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0rno1uw",
+  "text": "The Dragon Egg once more? Show-off. I love it.",
+  "tts": "The Dragon Egg once more? Show-off. I love it.",
+  "style": "mischief",
+  "from": "pool"
+ },
+ {
   "key": "0ro5l84",
   "text": "the hat is appearing",
   "tts": "the hat is appearing",
@@ -7663,6 +8076,13 @@
   "tts": "Stand nice and still for a moment.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0rqqi1i",
+  "text": "Elemental Magic again? I knew you'd miss it!",
+  "tts": "Elemental Magic again? I knew you'd miss it!",
+  "style": "mischief",
+  "from": "pool"
  },
  {
   "key": "0rrknc1",
@@ -7782,6 +8202,13 @@
   "tts": "I'm counting sparkles.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0s2d7ik",
+  "text": "The Snow Globe once more? Show-off. I love it.",
+  "tts": "The Snow Globe once more? Show-off. I love it.",
+  "style": "mischief",
+  "from": "pool"
  },
  {
   "key": "0s2ntje",
@@ -7943,6 +8370,13 @@
   "tts": "The universe blooms around you...",
   "style": "guide",
   "from": "src/show/ShowEngine.ts"
+ },
+ {
+  "key": "0sw70vg",
+  "text": "You're learning beautifully.",
+  "tts": "You're learning beautifully.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0swiyxv",
@@ -8134,6 +8568,13 @@
   "from": "pool"
  },
  {
+  "key": "0tkbsou",
+  "text": "Vanishing Spell once more? Show-off. I love it.",
+  "tts": "Vanishing Spell once more? Show-off. I love it.",
+  "style": "mischief",
+  "from": "pool"
+ },
+ {
   "key": "0tm526d",
   "text": "It is testing its wings. Give it a century... or a single boop.",
   "tts": "It is testing its wings. Give it a century... or a single boop.",
@@ -8293,6 +8734,13 @@
   "tts": "Here we go...",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0u6ht9y",
+  "text": "Pocket-Sized Universe once more? Show-off. I love it.",
+  "tts": "Pocket-Sized Universe once more? Show-off. I love it.",
+  "style": "mischief",
+  "from": "pool"
  },
  {
   "key": "0u6vf24",
@@ -8589,6 +9037,13 @@
   "from": "pool"
  },
  {
+  "key": "0vank13",
+  "text": "It's been ages!",
+  "tts": "It's been ages!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0vc0o7n",
   "text": "Like a little heartbeat.",
   "tts": "Like a little heartbeat.",
@@ -8692,6 +9147,13 @@
   "tts": "My wand went fzzzt!",
   "style": "encourage",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0vvr0jl",
+  "text": "Back to Vanishing Spell! Round two, and this time, extra sparkle.",
+  "tts": "Back to Vanishing Spell! Round two, and this time, extra sparkle.",
+  "style": "excited",
+  "from": "pool"
  },
  {
   "key": "0vwpkl4",
@@ -9009,6 +9471,13 @@
   "from": "pool"
  },
  {
+  "key": "0x3c1ia",
+  "text": "Firefly Bubbles again. You know this one now, so let's make it even smoother.",
+  "tts": "Firefly Bubbles again. You know this one now, so let's make it even smoother.",
+  "style": "guide",
+  "from": "pool"
+ },
+ {
   "key": "0x3e9xn",
   "text": "just a fairy, fluttering...",
   "tts": "just a fairy, fluttering...",
@@ -9110,6 +9579,20 @@
   "key": "0xhikal",
   "text": "Fancy!",
   "tts": "Fancy!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0xht3s5",
+  "text": "Back to Grand Finale! Round two, and this time, extra sparkle.",
+  "tts": "Back to Grand Finale! Round two, and this time, extra sparkle.",
+  "style": "excited",
+  "from": "pool"
+ },
+ {
+  "key": "0xhucwx",
+  "text": "Oh, it's you again!",
+  "tts": "Oh, it's you again!",
   "style": "encourage",
   "from": "src/show/fairy/personality.ts"
  },
@@ -9226,6 +9709,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0xv24aj",
+  "text": "The Dragon Egg again? I knew you'd miss it!",
+  "tts": "The Dragon Egg again? I knew you'd miss it!",
+  "style": "mischief",
+  "from": "pool"
+ },
+ {
   "key": "0xwk506",
   "text": "Old mirrors keep a secret.",
   "tts": "Old mirrors keep a secret.",
@@ -9250,6 +9740,13 @@
   "key": "0xy598j",
   "text": "Ooh, a rose under glass. Very fancy. Very mysterious. Touch it!",
   "tts": "ooooh, a rose under glass. Very fancy. Very mysterious. Touch it!",
+  "style": "mischief",
+  "from": "pool"
+ },
+ {
+  "key": "0xz0dao",
+  "text": "The Ghost Behind You once more? Show-off. I love it.",
+  "tts": "The Ghost Behind You once more? Show-off. I love it.",
   "style": "mischief",
   "from": "pool"
  },
@@ -10213,6 +10710,13 @@
   "from": "pool"
  },
  {
+  "key": "10xkkt7",
+  "text": "Firefly Bubbles once more? Show-off. I love it.",
+  "tts": "Firefly Bubbles once more? Show-off. I love it.",
+  "style": "mischief",
+  "from": "pool"
+ },
+ {
   "key": "10xltma",
   "text": "Elemental Magic. Good choice, magician.",
   "tts": "Elemental Magic. Good choice, magician.",
@@ -10269,6 +10773,13 @@
   "from": "pool"
  },
  {
+  "key": "113qyno",
+  "text": "You're officially a magician now.",
+  "tts": "You're officially a magician now.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "114jss6",
   "text": "The enchanted rose!",
   "tts": "The enchanted rose!",
@@ -10288,6 +10799,13 @@
   "tts": "The mirror shows another world.",
   "style": "guide",
   "from": "src/show/ShowEngine.ts"
+ },
+ {
+  "key": "11647rh",
+  "text": "Five spells! I'm running out of ways to say wow. Wow!",
+  "tts": "Five spells! I'm running out of ways to say wow. Wow!",
+  "style": "excited",
+  "from": "pool"
  },
  {
   "key": "116vage",
@@ -10339,6 +10857,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "11cydhi",
+  "text": "The wand missed you.",
+  "tts": "The wand missed you.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "11d2kt1",
   "text": "A beluga from a hat. Your magic is getting wild!",
   "tts": "A beluga from a hat. Your magic is getting wild!",
@@ -10386,6 +10911,13 @@
   "tts": "Shadow Puppets. Good choice, magician.",
   "style": "mischief",
   "from": "pool"
+ },
+ {
+  "key": "11krg7n",
+  "text": "I told the butterflies you would.",
+  "tts": "I told the butterflies you would.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "11ljpsn",
@@ -10491,6 +11023,13 @@
   "tts": "Look... the flowers open as she passes. They know her.",
   "style": "warm",
   "from": "pool"
+ },
+ {
+  "key": "120xdoh",
+  "text": "I'm running out of ways to say wow.",
+  "tts": "I'm running out of ways to say wow.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "121jfk4",
@@ -10638,6 +11177,13 @@
   "tts": "Hello, I'm Pip.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "12g3qkv",
+  "text": "Grand Finale again. You know this one now, so let's make it even smoother.",
+  "tts": "Grand Finale again. You know this one now, so let's make it even smoother.",
+  "style": "guide",
+  "from": "pool"
  },
  {
   "key": "12hhha1",
@@ -10808,6 +11354,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "1365hzw",
+  "text": "That's three spells already!",
+  "tts": "That's three spells already!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "136i9te",
   "text": "Ooh, shake it with BOTH hands! That's how you change the weather in there.",
   "tts": "ooooh, shake it with both hands! That's how you change the weather in there.",
@@ -10899,6 +11452,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "13mjzro",
+  "text": "Good morning, magician!",
+  "tts": "Good morning, magician!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "13mwa32",
   "text": "A highland calf from a hat. Your magic is getting wild!",
   "tts": "A highland calf from a hat. Your magic is getting wild!",
@@ -10945,6 +11505,13 @@
   "text": "Your hand looks very small from here. Come a little closer to the camera.",
   "tts": "Your hand looks very small from here. Come a little closer to the camera.",
   "style": "guide",
+  "from": "pool"
+ },
+ {
+  "key": "13sbek7",
+  "text": "Good morning, magician! Fresh magic, still warm from the oven.",
+  "tts": "Good morning, magician! Fresh magic, still warm from the oven.",
+  "style": "warm",
   "from": "pool"
  },
  {
@@ -11123,6 +11690,13 @@
   "from": "pool"
  },
  {
+  "key": "14f07dn",
+  "text": "Elemental Magic once more? Show-off. I love it.",
+  "tts": "Elemental Magic once more? Show-off. I love it.",
+  "style": "mischief",
+  "from": "pool"
+ },
+ {
   "key": "14g68vh",
   "text": "Nice calm movements.",
   "tts": "Nice calm movements.",
@@ -11214,6 +11788,20 @@
   "from": "pool"
  },
  {
+  "key": "14pal87",
+  "text": "The Snow Globe again? I knew you'd miss it!",
+  "tts": "The Snow Globe again? I knew you'd miss it!",
+  "style": "mischief",
+  "from": "pool"
+ },
+ {
+  "key": "14pgr39",
+  "text": "That's three spells.",
+  "tts": "That's three spells.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "14qvfho",
   "text": "Psst... make a little cup with both hands. Fireflies love cosy places.",
   "tts": "Psst... make a little cup with both hands. Fireflies love cosy places.",
@@ -11226,6 +11814,13 @@
   "tts": "You did it.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "14qzhdl",
+  "text": "Butterflies again? I knew you'd miss it!",
+  "tts": "Butterflies again? I knew you'd miss it!",
+  "style": "mischief",
+  "from": "pool"
  },
  {
   "key": "14rj3ug",
@@ -11298,6 +11893,13 @@
   "from": "src/show/ShowEngine.ts"
  },
  {
+  "key": "150le8b",
+  "text": "There you are! The wand missed you. Okay, fine, I missed you too.",
+  "tts": "There you are! The wand missed you. Okay, fine, I missed you too.",
+  "style": "warm",
+  "from": "pool"
+ },
+ {
   "key": "150yut5",
   "text": "Umm... that's not quite right! Your left hand!",
   "tts": "Umm... that's not quite right! Your left hand!",
@@ -11331,6 +11933,13 @@
   "tts": "A tiny snowy village...",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "153o6hz",
+  "text": "That's three spells already! You're officially a magician now.",
+  "tts": "That's three spells already! You're officially a magician now.",
+  "style": "excited",
+  "from": "pool"
  },
  {
   "key": "154juz2",
@@ -11487,6 +12096,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "15jjtmo",
+  "text": "The best magic happens after dark.",
+  "tts": "The best magic happens after dark.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "15l8ls6",
   "text": "She bowed her head to you. Foxes trust no one. Nivara trusts you.",
   "tts": "She bowed her head to you. Foxes trust no one. Nivara trusts you.",
@@ -11596,6 +12212,13 @@
   "text": "Elemental Magic! Ooh, I've been waiting for this one.",
   "tts": "Elemental Magic! ooooh, I've been waiting for this one.",
   "style": "excited",
+  "from": "pool"
+ },
+ {
+  "key": "15y0gnf",
+  "text": "Welcome back! I kept the magic warm for you.",
+  "tts": "Welcome back! I kept the magic warm for you.",
+  "style": "warm",
   "from": "pool"
  },
  {
@@ -11730,6 +12353,13 @@
   "tts": "There are three more bloodlines.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "16a0qc1",
+  "text": "Back to The Living Flower! Round two, and this time, extra sparkle.",
+  "tts": "Back to The Living Flower! Round two, and this time, extra sparkle.",
+  "style": "excited",
+  "from": "pool"
  },
  {
   "key": "16acnii",
@@ -12054,6 +12684,13 @@
   "from": "pool"
  },
  {
+  "key": "17heksf",
+  "text": "Eight spells.",
+  "tts": "Eight spells.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "17hovgm",
   "text": "Slowly pull them apart: a snow globe forms.",
   "tts": "Slowly pull them apart: a snow globe forms.",
@@ -12341,6 +12978,13 @@
   "from": "src/show/ShowEngine.ts"
  },
  {
+  "key": "18dw6nj",
+  "text": "Back to The Snow Globe! Round two, and this time, extra sparkle.",
+  "tts": "Back to The Snow Globe! Round two, and this time, extra sparkle.",
+  "style": "excited",
+  "from": "pool"
+ },
+ {
   "key": "18ez3b8",
   "text": "Time for a little trick of my own. Fly up, fire-bird, and become a star!",
   "tts": "Time for a little trick of my own. Fly up, fire-bird, and become a star!",
@@ -12526,6 +13170,13 @@
   "key": "18v74mv",
   "text": "Spring!",
   "tts": "Spring!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "18vcl9a",
+  "text": "Eight spells!",
+  "tts": "Eight spells!",
   "style": "encourage",
   "from": "src/show/fairy/personality.ts"
  },
@@ -13160,6 +13811,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "1b09dyj",
+  "text": "Back to The Dragon Egg! Round two, and this time, extra sparkle.",
+  "tts": "Back to The Dragon Egg! Round two, and this time, extra sparkle.",
+  "style": "excited",
+  "from": "pool"
+ },
+ {
   "key": "1b0tpq8",
   "text": "Perfect.",
   "tts": "Perfect.",
@@ -13293,6 +13951,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "1biyg48",
+  "text": "Back to Firefly Bubbles! Round two, and this time, extra sparkle.",
+  "tts": "Back to Firefly Bubbles! Round two, and this time, extra sparkle.",
+  "style": "excited",
+  "from": "pool"
+ },
+ {
   "key": "1bj1cix",
   "text": "Snap your fingers!",
   "tts": "Snap your fingers!",
@@ -13305,6 +13970,13 @@
   "tts": "Show both open palms: fireflies come to keep your hands company.",
   "style": "guide",
   "from": "src/show/tricks.ts"
+ },
+ {
+  "key": "1blv15q",
+  "text": "Fresh magic, still warm from the oven.",
+  "tts": "Fresh magic, still warm from the oven.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1bmo8qc",
@@ -13361,6 +14033,13 @@
   "tts": "The Tarantula Nebula!",
   "style": "encourage",
   "from": "src/show/universe/photos.ts"
+ },
+ {
+  "key": "1btwdpz",
+  "text": "Back to Shadow Puppets! Round two, and this time, extra sparkle.",
+  "tts": "Back to Shadow Puppets! Round two, and this time, extra sparkle.",
+  "style": "excited",
+  "from": "pool"
  },
  {
   "key": "1bvrnra",
@@ -13958,6 +14637,13 @@
   "from": "pool"
  },
  {
+  "key": "1duiar8",
+  "text": "Back to Enchanted Flower Ritual! Round two, and this time, extra sparkle.",
+  "tts": "Back to Enchanted Flower Ritual! Round two, and this time, extra sparkle.",
+  "style": "excited",
+  "from": "pool"
+ },
+ {
   "key": "1dxk6du",
   "text": "Fireflies love cosy places.",
   "tts": "Fireflies love cosy places.",
@@ -14061,6 +14747,13 @@
   "tts": "Open it and see her wings.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1ebegig",
+  "text": "Eight spells! The other fairies are asking for your autograph.",
+  "tts": "Eight spells! The other fairies are asking for your autograph.",
+  "style": "excited",
+  "from": "pool"
  },
  {
   "key": "1ece7ja",
@@ -14721,6 +15414,13 @@
   "from": "pool"
  },
  {
+  "key": "1g7pmio",
+  "text": "Back to Elemental Magic! Round two, and this time, extra sparkle.",
+  "tts": "Back to Elemental Magic! Round two, and this time, extra sparkle.",
+  "style": "excited",
+  "from": "pool"
+ },
+ {
   "key": "1g81xja",
   "text": "Show me your hands!",
   "tts": "Show me your hands!",
@@ -14775,6 +15475,13 @@
   "tts": "You let go... and it floats. Dragon eggs do not fall for anyone.",
   "style": "encourage",
   "from": "pool"
+ },
+ {
+  "key": "1gdupze",
+  "text": "Show-off.",
+  "tts": "Show-off.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1gdyej6",
@@ -14847,6 +15554,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "1gnfy8c",
+  "text": "and every one of them knows your name now.",
+  "tts": "and every one of them knows your name now.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "1gp9a02",
   "text": "Those eyes...",
   "tts": "Those eyes...",
@@ -14859,6 +15573,13 @@
   "tts": "then slowly open them.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1gqc6ms",
+  "text": "That's all five guardians! Fire, water, forest, ice and storm... and every one of them knows your name now.",
+  "tts": "That's all five guardians! Fire, water, forest, ice and storm... and every one of them knows your name now.",
+  "style": "excited",
+  "from": "pool"
  },
  {
   "key": "1gqumg2",
@@ -15246,6 +15967,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "1hywwhf",
+  "text": "The Ghost Behind You again? I knew you'd miss it!",
+  "tts": "The Ghost Behind You again? I knew you'd miss it!",
+  "style": "mischief",
+  "from": "pool"
+ },
+ {
   "key": "1hz0wmb",
   "text": "So gentle. The grass bends toward her like she is the sun.",
   "tts": "So gentle. The grass bends toward her like she is the sun.",
@@ -15264,6 +15992,13 @@
   "text": "A beluga? A real one!",
   "tts": "A beluga? A real one!",
   "style": "surprised",
+  "from": "pool"
+ },
+ {
+  "key": "1i0q76p",
+  "text": "Heart Magic again? I knew you'd miss it!",
+  "tts": "Heart Magic again? I knew you'd miss it!",
+  "style": "mischief",
   "from": "pool"
  },
  {
@@ -15687,6 +16422,13 @@
   "from": "pool"
  },
  {
+  "key": "1j9k0y2",
+  "text": "It's been ages! I nearly forgot what your sparkle looked like. Welcome back!",
+  "tts": "It's been ages! I nearly forgot what your sparkle looked like. Welcome back!",
+  "style": "excited",
+  "from": "pool"
+ },
+ {
   "key": "1jas7r7",
   "text": "A dragon egg. Warm as a heartbeat... and something inside is dreaming of fire.",
   "tts": "A dragon egg. Warm as a heartbeat... and something inside is dreaming of fire.",
@@ -15712,6 +16454,13 @@
   "text": "Look, the sky obeys it!",
   "tts": "Look, the sky obeys it!",
   "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1jer8b9",
+  "text": "Round two, and this time, extra sparkle.",
+  "tts": "Round two, and this time, extra sparkle.",
+  "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
  {
@@ -15999,6 +16748,13 @@
   "text": "I'm doing a twirl!",
   "tts": "I'm doing a twirl!",
   "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1kgbij2",
+  "text": "Fire, water, forest, ice and storm...",
+  "tts": "Fire, water, forest, ice and storm...",
+  "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
  {
@@ -16478,6 +17234,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "1mbds6j",
+  "text": "Back to The Ghost Behind You! Round two, and this time, extra sparkle.",
+  "tts": "Back to The Ghost Behind You! Round two, and this time, extra sparkle.",
+  "style": "excited",
+  "from": "pool"
+ },
+ {
   "key": "1mbzn3b",
   "text": "Hold it still...",
   "tts": "Hold it still...",
@@ -16772,6 +17535,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "1n1fz2d",
+  "text": "The Never-Ending Hat once more? Show-off. I love it.",
+  "tts": "The Never-Ending Hat once more? Show-off. I love it.",
+  "style": "mischief",
+  "from": "pool"
+ },
+ {
   "key": "1n2tb2s",
   "text": "Listen to it howl at the moon!",
   "tts": "Listen to it howl at the moon!",
@@ -16804,6 +17574,13 @@
   "text": "Beautiful. You're doing really well.",
   "tts": "Beautiful. You're doing really well.",
   "style": "warm",
+  "from": "pool"
+ },
+ {
+  "key": "1n7jxxo",
+  "text": "The Never-Ending Hat again. You know this one now, so let's make it even smoother.",
+  "tts": "The Never-Ending Hat again. You know this one now, so let's make it even smoother.",
+  "style": "guide",
   "from": "pool"
  },
  {
@@ -16846,6 +17623,13 @@
   "text": "It's so fluffy, even as a shadow!",
   "tts": "It's so fluffy, even as a shadow!",
   "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1nap3wv",
+  "text": "Up so late?",
+  "tts": "Up so late?",
+  "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
  {
@@ -16917,6 +17701,13 @@
   "tts": "Take a breath, relax your shoulders, and let's make some magic together.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1noh7ob",
+  "text": "Up so late? Good. The best magic happens after dark.",
+  "tts": "Up so late? Good. The best magic happens after dark.",
+  "style": "mischief",
+  "from": "pool"
  },
  {
   "key": "1nr64br",
@@ -17080,6 +17871,13 @@
   "from": "pool"
  },
  {
+  "key": "1oemztu",
+  "text": "Enchanted Flower Ritual again? I knew you'd miss it!",
+  "tts": "Enchanted Flower Ritual again? I knew you'd miss it!",
+  "style": "mischief",
+  "from": "pool"
+ },
+ {
   "key": "1oeq45j",
   "text": "It knows you are there.",
   "tts": "It knows you are there.",
@@ -17224,6 +18022,13 @@
   "text": "Let's try Shadow Puppets together. Follow my lead.",
   "tts": "Let's try Shadow Puppets together. Follow my lead.",
   "style": "guide",
+  "from": "pool"
+ },
+ {
+  "key": "1p1yvk2",
+  "text": "Back to The Never-Ending Hat! Round two, and this time, extra sparkle.",
+  "tts": "Back to The Never-Ending Hat! Round two, and this time, extra sparkle.",
+  "style": "excited",
   "from": "pool"
  },
  {
@@ -17602,6 +18407,13 @@
   "text": "Pink Lily... smells like magic!",
   "tts": "Pink Lily... smells like magic!",
   "style": "happy",
+  "from": "pool"
+ },
+ {
+  "key": "1qley6v",
+  "text": "The Magical Mirror once more? Show-off. I love it.",
+  "tts": "The Magical Mirror once more? Show-off. I love it.",
+  "style": "mischief",
   "from": "pool"
  },
  {
@@ -18725,6 +19537,13 @@
   "from": "src/show/tricks/HatTrick.ts"
  },
  {
+  "key": "1uhvz98",
+  "text": "Eight spells. That's a real magician's evening.",
+  "tts": "Eight spells. That's a real magician's evening.",
+  "style": "warm",
+  "from": "pool"
+ },
+ {
   "key": "1uiuqcu",
   "text": "The curse is BROKEN!",
   "tts": "The curse is broken!",
@@ -18788,6 +19607,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "1unixcd",
+  "text": "The Living Flower again? I knew you'd miss it!",
+  "tts": "The Living Flower again? I knew you'd miss it!",
+  "style": "mischief",
+  "from": "pool"
+ },
+ {
   "key": "1uo43ya",
   "text": "Stars! Hundreds of them!",
   "tts": "Stars! Hundreds of them!",
@@ -18807,6 +19633,13 @@
   "tts": "ooooh, freedom!",
   "style": "encourage",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1ustkib",
+  "text": "Vanishing Spell again. You know this one now, so let's make it even smoother.",
+  "tts": "Vanishing Spell again. You know this one now, so let's make it even smoother.",
+  "style": "guide",
+  "from": "pool"
  },
  {
   "key": "1ut5f4j",
@@ -18830,6 +19663,13 @@
   "from": "pool"
  },
  {
+  "key": "1uv2n59",
+  "text": "The Ghost Behind You again. You know this one now, so let's make it even smoother.",
+  "tts": "The Ghost Behind You again. You know this one now, so let's make it even smoother.",
+  "style": "guide",
+  "from": "pool"
+ },
+ {
   "key": "1uvqwyz",
   "text": "Not even I can see you.",
   "tts": "Not even I can see you.",
@@ -18842,6 +19682,13 @@
   "tts": "It has already hatched.",
   "style": "guide",
   "from": "src/show/tricks/DragonEggTrick.ts"
+ },
+ {
+  "key": "1uww243",
+  "text": "I knew you'd miss it!",
+  "tts": "I knew you'd miss it!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1uwzrzw",
@@ -19117,6 +19964,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "1w619je",
+  "text": "Grand Finale once more? Show-off. I love it.",
+  "tts": "Grand Finale once more? Show-off. I love it.",
+  "style": "mischief",
+  "from": "pool"
+ },
+ {
   "key": "1w7wy3d",
   "text": "Best vanishing ever!",
   "tts": "Best vanishing ever!",
@@ -19152,6 +20006,13 @@
   "from": "pool"
  },
  {
+  "key": "1w98p4e",
+  "text": "The Living Flower once more? Show-off. I love it.",
+  "tts": "The Living Flower once more? Show-off. I love it.",
+  "style": "mischief",
+  "from": "pool"
+ },
+ {
   "key": "1w9dfgt",
   "text": "The Ghost Behind You. Good choice, magician.",
   "tts": "The Ghost Behind You. Good choice, magician.",
@@ -19178,6 +20039,13 @@
   "tts": "Very mysterious.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1we7y72",
+  "text": "That's three spells. You're learning beautifully.",
+  "tts": "That's three spells. You're learning beautifully.",
+  "style": "warm",
+  "from": "pool"
  },
  {
   "key": "1wf4rq7",
@@ -19705,6 +20573,13 @@
   "from": "src/show/tricks/VanishTrick.ts"
  },
  {
+  "key": "1y51zl3",
+  "text": "Shadow Puppets again? I knew you'd miss it!",
+  "tts": "Shadow Puppets again? I knew you'd miss it!",
+  "style": "mischief",
+  "from": "pool"
+ },
+ {
   "key": "1y54b21",
   "text": "Is my hair on fire?",
   "tts": "Is my hair on fire?",
@@ -19829,6 +20704,13 @@
   "tts": "Stand back so your upper body is in view: the thorns wrap around it.",
   "style": "guide",
   "from": "src/show/tricks.ts"
+ },
+ {
+  "key": "1yoxrxd",
+  "text": "The Enchanted Rose once more? Show-off. I love it.",
+  "tts": "The Enchanted Rose once more? Show-off. I love it.",
+  "style": "mischief",
+  "from": "pool"
  },
  {
   "key": "1ypa9w5",

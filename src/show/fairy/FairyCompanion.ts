@@ -6,6 +6,7 @@ import type { HandSide, TrackedHand } from '../../vision/types';
 import { heldFor } from '../../vision/HandTracker';
 import type { FrameContext, TrickStatus } from '../types';
 import { ScriptedPersonality, type FairyCue, type FairyLine, type FairyMode, type FairyMood, type FairyPersonality, type PlacementIssue } from './personality';
+import { PipMemory } from './pipMemory';
 
 /**
  * Pip, the fairy companion: a small character drawn on the stage canvas.
@@ -93,7 +94,13 @@ export class FairyCompanion {
   mode: FairyMode = 'mischief';
   /** she is busy with something of her own (a prank): no automatic nags */
   busy = false;
-  personality: FairyPersonality = new ScriptedPersonality();
+  /** (remembers between visits, in this browser: see pipMemory.ts) */
+  personality: FairyPersonality = new ScriptedPersonality(Math.random, new PipMemory());
+
+  /** the spell now on stage (she remembers which spells were finished this visit) */
+  spellNow(spell: string) {
+    this.personality.noteSpell?.(spell);
+  }
   /** called when the spoken line changes (DOM mirror for screen readers) */
   onLine: ((text: string | null) => void) | null = null;
   /** sound hook (set by the engine) */
