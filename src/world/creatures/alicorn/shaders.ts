@@ -250,14 +250,14 @@ float crFil = 0.;
         '#include <color_fragment>',
         `#include <color_fragment>
 {
-  // a fawn's dapples: two loose rows of small cream spots either side of the spine,
-  // scattering and fading down the flanks; a dark line along the spine itself
-  float back = smoothstep(1.18, 1.42, vRP.y) * step(-0.9, vRP.z) * (1. - step(0.42, vRP.z));
-  vec3 q = vec3(abs(vRP.x) * 30., vRP.y * 30., vRP.z * 30.);
+  // golden-yellow patches (the owner's brief) scattered elegantly over the back and down
+  // the flanks, thinning toward the belly; a dark line along the spine itself
+  float back = smoothstep(0.98, 1.32, vRP.y) * step(-0.9, vRP.z) * (1. - step(0.46, vRP.z));
+  vec3 q = vec3(abs(vRP.x) * 22., vRP.y * 22., vRP.z * 22.);
   float n = crN(q);
-  float spot = smoothstep(0.74, 0.78, n) * back * smoothstep(0.35, 0.6, crN(vRP * 4. + 2.));
+  float spot = smoothstep(0.62, 0.7, n) * back * smoothstep(0.3, 0.55, crN(vRP * 4. + 2.));
   float spine = (1. - smoothstep(0.01, 0.035, abs(vRP.x))) * smoothstep(1.48, 1.56, vRP.y) * step(-0.85, vRP.z) * (1. - step(0.35, vRP.z));
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.6, 0.45), spot * 0.75);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.6, 0.14), spot * 0.85);
   diffuseColor.rgb *= 1. - 0.35 * spine;
 }`,
       );

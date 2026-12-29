@@ -5,7 +5,8 @@ import { smokeSprite } from '../../effects/elementFx';
 import { glowSprite, starSprite } from '../../effects/sprites';
 import { heldFor } from '../../vision/HandTracker';
 import { LM } from '../../vision/types';
-import { ANIMALS, animalById, animalPhoto, preloadAnimals, type AnimalDef, type AnimalId } from '../hat/animals';
+import { ANIMALS, FLUFFIES, animalById, animalPhoto, hatPhotosFrom, preloadAnimals, voiceOf, type AnimalDef, type AnimalId, type FluffyId, type PhotoId } from '../hat/animals';
+import { drawFluffy, preloadFluffies } from '../hat/fluffy';
 import { Dragon, Phoenix, drawTopHat, popSparkles, preloadDragonGL, preloadPhoenixGL } from '../hat/creatures';
 import type { FrameContext, Trick, TrickStatus } from '../types';
 
@@ -58,6 +59,8 @@ interface Animal {
   fear: number;
   /** where it was before it ran off to hide (it comes back here when it is safe) */
   home: Vec2 | null;
+  /** it turns to watch the hat until then (a friend is coming out) */
+  peekUntil: number;
 }
 
 /**
@@ -104,6 +107,9 @@ const halfWidth = (def: AnimalDef, S: number) => (S * def.w) / def.h / 2;
 
 const SWING_SPEED = 1.5; // × view unit per second: a quick flick of the wand
 const MAX_ANIMALS = 5;
+/** the fluffy creatures by default, the 19 photo animals with ?hatphotos */
+const HAT_PHOTOS = typeof location !== 'undefined' && hatPhotosFrom(location.search);
+const CAST = HAT_PHOTOS ? ANIMALS : FLUFFIES;
 const FAIL_AFTER = 3;
 /** animals after the dragon before the story starts over (fail, phoenix, dragon …) */
 const AFTER_DRAGON = 3;
@@ -276,6 +282,8 @@ export class HatTrick implements Trick {
 
   // ------------------------------------------------------------ logic
   private summonHat(ctx: FrameContext, at: Vec2) {
+    // paint the fluffy creatures' fur while the hat appears (one per idle moment)
+    if (!HAT_PHOTOS) preloadFluffies(FLUFFIES.map((f) => f.id as FluffyId));
     this.phase = 'appearing';
     this.hatPos = { ...at };
     this.hatW = clamp(this.hatW, ctx.view.unit * 0.16, ctx.view.unit * 0.3);
@@ -287,7 +295,7 @@ export class HatTrick implements Trick {
   private nextAnimal(): AnimalDef {
     if (!this.order.length) {
       // every animal once before any repeats, in a fresh random order
-      this.order = ANIMALS.map((a) => a.id).sort(() => Math.random() - 0.5);
+      this.order = CAST.map((a) => a.id).sort(() => Math.random() - 0.5);
     }
     return animalById(this.order.shift()!);
   }
@@ -304,7 +312,14 @@ export class HatTrick implements Trick {
   }
 
   private spawnAnimal(ctx: FrameContext, def: AnimalDef) {
-    preloadAnimals();
+    if (def.fluffy) preloadFluffies(FLUFFIES.map((f) => f.id as FluffyId));
+    else preloadAnimals();
+    // the others turn to watch their new friend climb out, ears wiggling
+    for (const o of this.animals)
+      if (o.state === 'idle' && o.fear < 0.05) {
+        o.peekUntil = this.now + 1.6;
+        this.startCute(o, 'wiggle', this.now);
+      }
     const S = ctx.view.unit * def.size;
     const to = this.restingSpot(ctx, def, S);
     const a: Animal = {
@@ -335,11 +350,12 @@ export class HatTrick implements Trick {
       squash: 0,
       fear: 0,
       home: null,
+      peekUntil: 0,
     };
     this.animals.push(a);
     this.glow = 1;
     ctx.sfx('hat-pop', 1);
-    sound.animal(def.id);
+    sound.animal(voiceOf(def));
     popSparkles(ctx, this.hatPos, 26, ['#f3c969', '#ffc8f0', '#ffffff']);
     ctx.fairy({ kind: 'animal', animal: def.name });
     ctx.gestures.note(`Wand swing ✦ ${/^[aeiou]/.test(def.name) ? 'an' : 'a'} ${def.name}!`, ctx.t);
@@ -711,6 +727,7 @@ export class HatTrick implements Trick {
         if (speed > ctx.view.unit * 1.2 && a.hopT <= 0 && d < a.S * 1.5) this.hop(a, 1.2);
       }
     }
+    if (!look && now < a.peekUntil) look = { x: this.hatPos.x, y: this.hatPos.y - a.S * 0.4 };
     if (!look) {
       let best = Infinity;
       for (const o of this.animals) {
@@ -723,6 +740,13 @@ export class HatTrick implements Trick {
       }
       // friends nearby sometimes hop together
       if (look && Math.random() < 0.003) this.hop(a, 0.6);
+      // and the fluffy ones nuzzle: both bounce and a heart floats up
+      if (look && a.def.fluffy && best < a.S * 1.6 && !a.cute && Math.random() < 0.0015) {
+        this.startCute(a, 'bounce', now);
+        this.hearts(a, 1);
+        const friend = this.animals.find((o) => o.pos === look);
+        if (friend && friend.state === 'idle' && !friend.cute) this.startCute(friend, 'bounce', now);
+      }
     }
     const lx = look ? clamp((look.x - a.pos.x) / (a.S * 2), -1, 1) : 0;
     const ly = look ? clamp((look.y - (a.pos.y - a.S * 0.7)) / (a.S * 2), -1, 1) : 0.2;
@@ -761,6 +785,18 @@ export class HatTrick implements Trick {
       a.pos = { x: nx, y: lerp(a.pos.y, target.y, clamp(dt * 2)) };
       // the whale blows a little fountain now and then
       if (a.def.id === 'whale' && Math.random() < 0.006) this.spout(ctx, a);
+      // the moon-puff and the winged kitten leave a soft trail of sparkles
+      if (a.def.fluffy && Math.random() < dt * (a.def.id === 'moonpuff' ? 5 : 3))
+        ctx.particles.spawn({
+          sprite: glowSprite(a.def.id === 'moonpuff' ? '#e6dcff' : '#ffe6f6'),
+          x: a.pos.x - a.facing * a.S * 0.25 + rand(-0.1, 0.1) * a.S,
+          y: a.pos.y - a.S * rand(0.3, 0.6),
+          vx: rand(-12, 12),
+          vy: rand(6, 22),
+          size: rand(3, 6),
+          max: rand(0.8, 1.3),
+          twinkle: 1,
+        });
     } else {
       if (a.hopT > 0) {
         const k = 1 - a.hopT / 0.5;
@@ -774,7 +810,9 @@ export class HatTrick implements Trick {
         a.nextMove = now + rand(1.6, 3.5);
         // hoppers hop about, trotters and waddlers wander a few steps,
         // the big ones amble slowly (and sometimes just stay put)
-        const step = (m === 'hop' ? 0.9 : m === 'trot' ? 0.7 : m === 'waddle' ? 0.5 : 0.4) * a.S * (Math.random() < 0.5 ? -1 : 1);
+        // (the fluffy trotters sometimes get the zoomies and dash across)
+        const zoom = a.def.fluffy && m === 'trot' && Math.random() < 0.3 ? 2.4 : 1;
+        const step = (m === 'hop' ? 0.9 : m === 'trot' ? 0.7 : m === 'waddle' ? 0.5 : 0.4) * zoom * a.S * (Math.random() < 0.5 ? -1 : 1);
         if (m !== 'stomp' || Math.random() < 0.6) {
           const half = halfWidth(a.def, a.S) + 8;
           a.to = { x: clamp(a.to.x + step, half, w - half), y: a.to.y };
@@ -791,7 +829,7 @@ export class HatTrick implements Trick {
     if (now > a.nextCall) {
       a.nextCall = now + rand(7, 14);
       a.callUntil = now + 0.7;
-      sound.animal(a.def.id, 0.55);
+      sound.animal(voiceOf(a.def), 0.55);
     }
   }
 
@@ -891,7 +929,7 @@ export class HatTrick implements Trick {
 
   private renderAnimal(g: CanvasRenderingContext2D, ctx: FrameContext, a: Animal, now: number) {
     const def = a.def;
-    const img = animalPhoto(def.id);
+    const img = def.fluffy ? null : animalPhoto(def.id as PhotoId);
     const H = a.S * a.grow;
     const W = (H * def.w) / def.h;
     const air = def.motion === 'float' || def.motion === 'flutter';
@@ -981,7 +1019,23 @@ export class HatTrick implements Trick {
     // flip a side-on photo so the animal faces where it is going
     const flip = def.facing === 'front' ? 1 : def.facing === 'left' ? -a.facing : a.facing;
     g.scale(flip * sx, breathe);
-    if (img) {
+    if (def.fluffy) {
+      // a living puppet: one unit is its height
+      g.scale(H, H);
+      drawFluffy(g, def.id as FluffyId, {
+        t,
+        gait: a.state === 'idle' ? clamp(a.walk * 2) : 0,
+        air: a.state === 'jump' ? Math.sin(clamp((now - a.t0) / 1.0) * Math.PI) : a.hopT > 0 ? 0.7 : 0,
+        lookX: a.look.x * flip,
+        lookY: a.look.y,
+        joy: a.joy,
+        fear: a.fear,
+        earWiggle: a.cute === 'wiggle' ? Math.sin(clamp(a.cuteT / CUTE_DUR.wiggle) * Math.PI) : a.noticed ? 0.3 : 0,
+        flying: air,
+        still: ctx.reducedMotion || a.state === 'emerge',
+        seed: a.seed,
+      });
+    } else if (img) {
       g.imageSmoothingQuality = 'medium';
       // the body itself moves: the head nods and looks about, the chest breathes, the tail end wags
       const still = ctx.reducedMotion || a.state === 'emerge';

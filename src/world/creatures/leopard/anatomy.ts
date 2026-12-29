@@ -19,8 +19,8 @@ export const TAIL_SEG = 6;
 export const TAIL_ROOT: V3 = [0, 0.6, -0.64];
 
 export const LEOPARD_COLORS: V3[] = [
-  // smoky grey (a real snow leopard's coat, not white)
-  [0.42, 0.42, 0.45],
+  // white and icy silver (the owner's brief), so its black rosettes stand out
+  [0.8, 0.82, 0.86],
   [0.04, 0.035, 0.04],
   [0.5, 0.24, 0.27],
   [0.93, 0.93, 0.96],
@@ -233,7 +233,8 @@ export function leopardMarks(p: V3): number {
   // rosettes: a ring round each feature point, broken in places
   const cell = 0.1;
   const d = cellDist(p, cell);
-  const ring = 1 - Math.min(1, Math.abs(d - 0.34) / 0.12);
+  // (bold rings: they must read from across the kingdom, through the snow and the frost)
+  const ring = 1 - Math.min(1, Math.abs(d - 0.34) / 0.16);
   const gap = cellDist([p[0] + 3.1, p[1], p[2]], 0.028) > 0.42 ? 0 : 1;
   return Math.max(0, ring) * (0.55 + 0.45 * gap);
 }

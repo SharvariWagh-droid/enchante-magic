@@ -117,8 +117,8 @@ export class SnowLeopard {
       key: 'nivara-leopard',
       shells,
       density: 640,
-      root: new THREE.Color(0.78, 0.78, 0.84),
-      tip: new THREE.Color(1.08, 1.08, 1.12),
+      root: new THREE.Color(0.86, 0.87, 0.92),
+      tip: new THREE.Color(1.12, 1.13, 1.18),
       sheen: new THREE.Color(0.7, 0.74, 0.9),
       droop: 0.6,
       rim: new THREE.Color(0.6, 0.8, 1.3),
@@ -134,7 +134,9 @@ export class SnowLeopard {
     const jaw = rig.bones[B.jaw];
     const jawAt = v3(defs[B.jaw].at);
     this.buildMouth(head, headAt, jaw, jawAt);
-    this.buildArmor(rig, B, defs);
+    // (no armour unless asked for, ?leopardarmor: a snow leopard's own white coat and black
+    // rosettes, the owner's brief, were hidden under it)
+    if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('leopardarmor')) this.buildArmor(rig, B, defs);
     this.buildWisps();
     this.buildWhiskers(head, headAt);
 
@@ -146,11 +148,11 @@ export class SnowLeopard {
         rimW: 0.18,
         glint: 0.16,
         iris: {
-          // black eyeballs, glossy, with only a cold thread of ice-blue round the pupil
-          inner: 'rgb(30,52,70)',
-          mid: 'rgb(10,16,24)',
-          outer: 'rgb(4,6,9)',
-          fibre: 'rgba(70,120,150,1)',
+          // dark, glossy eyeballs with expressive icy-blue irises (the owner's brief)
+          inner: 'rgb(170,225,255)',
+          mid: 'rgb(80,150,210)',
+          outer: 'rgb(18,40,64)',
+          fibre: 'rgba(200,240,255,1)',
           limbal: 'rgb(1,2,3)',
           sclera: 'rgb(3,3,4)',
           pupil: { kind: 'round', r: 0.42 },
@@ -158,7 +160,7 @@ export class SnowLeopard {
           seed: 41,
         },
         glow: new THREE.Color(0.3, 0.7, 1.4),
-        glowK: 0.25,
+        glowK: 0.45,
         shape: [1.4, 0.8],
         lid: new THREE.Color(0.05, 0.05, 0.06),
         // narrowed: a predator's stare

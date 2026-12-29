@@ -100,7 +100,7 @@ export const COMMAND_SCHEMA = {
   'summon-hat': {},
   'swing-wand': {},
   'hat-animal': {
-    animal: ['cat', 'duck', 'rabbit', 'tiger', 'panda', 'bear', 'dog', 'pig', 'frog', 'monkey', 'lion', 'owl', 'elephant', 'redpanda', 'whale', 'cow', 'llama', 'hedgehog', 'koala'],
+    animal: ['cat', 'duck', 'rabbit', 'tiger', 'panda', 'bear', 'dog', 'pig', 'frog', 'monkey', 'lion', 'owl', 'elephant', 'redpanda', 'whale', 'cow', 'llama', 'hedgehog', 'koala', 'foxkit', 'bunny', 'kitten', 'fawn', 'moonpuff', 'wingkit'],
   },
   'ghost-skip': {},
   'ghost-replay': {},

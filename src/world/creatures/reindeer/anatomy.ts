@@ -340,13 +340,13 @@ export const R_COLORS: V3[] = [
  * belly, a black nose and hooves, and warm pinkish-cream inside the ears.
  */
 export const S_COLORS: V3[] = [
-  [0.2, 0.1, 0.04], // AURELIA: a warm wood-brown coat, like polished oak
+  [0.3, 0.115, 0.035], // AURELIA: a rich, warm chestnut-brown coat (the owner's brief)
   [0.035, 0.028, 0.024], // dark hooves
   [0.035, 0.026, 0.022], // black nose
   [0.6, 0.42, 0.36], // warm inner ear
-  [0.9, 0.87, 0.8], // white throat, chest, muzzle, rump and under the tail
-  [0.16, 0.08, 0.03], // legs: darker wood
-  [0.7, 0.58, 0.42], // pale fawn belly
+  [0.9, 0.84, 0.68], // cream throat, chest, muzzle, rump and under the tail
+  [0.22, 0.085, 0.028], // legs: deeper chestnut
+  [0.84, 0.74, 0.54], // cream underside
 ];
 
 /** AURELIA's colours per material channel (linear): ivory fur, golden hooves, a dark nose, rosy ears */

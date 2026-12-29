@@ -18,6 +18,12 @@ function fakeVoice(ms = 2600) {
     get free() {
       return v.now >= v.until && !speechFloor.pipSpeaking();
     },
+    get busy() {
+      return v.now < v.until;
+    },
+    lengthOf() {
+      return ms;
+    },
     say(_id: GuardianId, line: GuardianLine) {
       v.until = v.now + ms;
       v.said.push({ line, at: v.now / 1000, end: (v.now + ms) / 1000 });
@@ -64,16 +70,14 @@ describe('guardian voices', () => {
     for (const t of ['IGNARA', 'VORKHAL', 'VAELOR', 'ELARIA']) expect(guardianByTitle(t)).toBeNull();
   });
 
-  it('a whole awakening: announce, introduction, signature after its big moment, greeting, reaction, then farewell before it goes', () => {
+  it('a whole awakening (about fifteen seconds): who it is, its signature after its big moment, a greeting, then farewell before it goes', () => {
     const v = fakeVoice();
     const d = new GuardianDirector(v as unknown as GuardianVoice);
     d.begin('pyrathos');
-    const endE = 2.6 + 24 + 1.2;
-    run(d, v, endE, { moment: 3.3, openFrom: 9, openTo: 11 });
+    const endE = 2.6 + 13 + 1.2;
+    run(d, v, endE, { moment: 4, openFrom: 6, openTo: 8 });
     const order = v.said.map((s) => s.line);
-    expect(order[0]).toBe('announce');
-    expect(order.at(-1)).toBe('farewell');
-    expect([...order].sort()).toEqual([...SLOTS].sort());
+    expect(order).toEqual(['announce', 'signature', 'greet', 'farewell']);
     // never two lines at once
     for (let i = 1; i < v.said.length; i++) expect(v.said[i].at).toBeGreaterThanOrEqual(v.said[i - 1].end - 1e-6);
     // the farewell is over before Pip's closing line (when the flight ends, 1.2 s before endE)
@@ -81,7 +85,7 @@ describe('guardian voices', () => {
     expect(bye.end).toBeLessThanOrEqual(endE - 1.2 + 1e-6);
   });
 
-  it('with the real recordings and Pip naming it first, every guardian says all its lines but the greeting in 24 s', () => {
+  it('with the real recordings and Pip gasping first, every guardian says who it is, its signature and its farewell in time', () => {
     for (const id of Object.keys(LINES) as GuardianId[]) {
       const man = MANIFEST as Record<string, number>;
       const v = fakeVoice();
@@ -91,12 +95,17 @@ describe('guardian voices', () => {
         v.said.push({ line, at: v.now / 1000, end: (v.now + ms) / 1000 });
         return ms;
       };
+      (v as unknown as { lengthOf: (g: GuardianId, l: GuardianLine) => number }).lengthOf = (g, l) => man[`${g}-${l}`];
       const d = new GuardianDirector(v as unknown as GuardianVoice);
       d.begin(id);
-      const endE = 2.4 + 24 + 1.2;
-      run(d, v, endE, { pipUntil: 5, moment: 9 });
-      expect([...v.said.map((x) => x.line)].sort(), id).toEqual(['announce', 'farewell', 'intro', 'react', 'signature']);
-      expect(v.said.at(-1)!.end, id).toBeLessThanOrEqual(endE - 1.2 + 0.5);
+      const endE = 2.4 + 13 + 1.2;
+      run(d, v, endE, { pipUntil: 2.5, moment: 8.8 });
+      const said = v.said.map((x) => x.line);
+      expect(said[0], id).toBe('announce');
+      expect(said, id).toContain('signature');
+      expect(said.at(-1), id).toBe('farewell');
+      for (let i = 1; i < v.said.length; i++) expect(v.said[i].at, id).toBeGreaterThanOrEqual(v.said[i - 1].end - 1e-6);
+      expect(v.said.at(-1)!.end, id).toBeLessThanOrEqual(endE - 1.2 + 0.3);
     }
   });
 
@@ -151,10 +160,10 @@ describe('the fire and water guardians', () => {
 });
 
 describe('guardian speech switch', () => {
-  it('keeps the guardians silent unless ?guardianspeak asks for their lines', () => {
-    expect(guardiansSpeakFrom('')).toBe(false);
-    expect(guardiansSpeakFrom('?debug&icefox')).toBe(false);
-    expect(guardiansSpeakFrom('?guardianspeak')).toBe(true);
-    expect(guardiansSpeakFrom('?debug&guardianspeak')).toBe(true);
+  it('lets the guardians speak unless ?guardianquiet silences them', () => {
+    expect(guardiansSpeakFrom('')).toBe(true);
+    expect(guardiansSpeakFrom('?debug&icefox')).toBe(true);
+    expect(guardiansSpeakFrom('?guardianquiet')).toBe(false);
+    expect(guardiansSpeakFrom('?debug&guardianquiet')).toBe(false);
   });
 });

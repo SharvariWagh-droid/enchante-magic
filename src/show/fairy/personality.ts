@@ -85,7 +85,7 @@ const PHOENIX_LINES: Partial<Record<AwakenBeat, string>> = {
 /** PYRATHOS, the eternal phoenix of the 3D volcano (the Hat's own phoenix): it rises without the cut */
 const PYRATHOS_LINES: Partial<Record<AwakenBeat, string>> = {
   surge: 'Feel that? The mountain has a heartbeat… and it is getting faster.',
-  emerge: 'Pyrathos. The eternal phoenix. Every time it burns, it is born again.',
+  emerge: 'Oh! Did you see those wings?',
   after: 'Pyrathos chose to guard you. Kings have begged for that, and never got it.',
 };
 
@@ -98,7 +98,7 @@ const PYRATHOS_DRAGON_LINES: Partial<Record<AwakenBeat, string>> = {
 
 /** KAELUM, the storm wolf (the 3D storm peaks' guardian; the painted fallback is still the griffin) */
 const KAELUM_LINES: Partial<Record<AwakenBeat, string>> = {
-  emerge: 'Kaelum. The storm wolf of the thunder peaks. When it howls, the whole sky answers.',
+  emerge: 'Whoa! Hold on to something. Here comes the storm!',
   after: 'It looked at you like you belong to its pack. Nobody gets that look. Nobody.',
 };
 
@@ -110,7 +110,7 @@ const ELARIA_LINES: Partial<Record<AwakenBeat, string>> = {
 
 /** the Ice kingdom's lines when NIVARA is the snow leopard (the default; ?icefox: the fox) */
 const NIVARA_LEOPARD_LINES: Partial<Record<AwakenBeat, string>> = {
-  emerge: 'Nivara. The snow leopard of the frozen peaks, in her armour of silver and ice. Look at those glowing runes!',
+  emerge: 'Brrr! Nivara brought the entire winter with her!',
   after: 'She let you come close. Snow leopards are the ghosts of the mountains. Almost nobody ever sees one.',
 };
 
@@ -130,12 +130,12 @@ const AWAKEN_LINES: Record<AwakenElement, Partial<Record<AwakenBeat, string>>> =
   },
   water: {
     surge: 'Listen… that is a storm, and it is coming from inside the sea.',
-    emerge: 'Nerathys, the water dragon! Look at its shimmering wings!',
+    emerge: 'A real water dragon! Look at those horns!',
     after: 'It circled you like you were its own. That is how dragons say: I see you.',
   },
   nature: {
     surge: 'Listen. The whole forest is waking up at once.',
-    emerge: 'Aurelia. The deer god of the forest. Her antlers are a living tree.',
+    emerge: 'Aurelia makes even the forest jealous!',
     after: 'Aurelia bowed to you. The forest only bows to friends. Wear it well.',
   },
   lightning: {
@@ -216,6 +216,14 @@ export const MAGIC_LINES = {
     { text: 'Listen… snow makes no sound at all. Isn’t that magic?', mood: 'happy', hold: 3.4 },
   ],
   'snowglobe:bye': [{ text: 'Pop! The snow globe melted. Brr, my wings are still cold!', mood: 'happy', hold: 3.2 }],
+  'snowglobe:twohands': [{ text: 'Ooh, shake it with BOTH hands! That’s how you change the weather in there.', mood: 'helpful', action: 'point', hold: 4 }],
+  'snowglobe:snow': [{ text: 'And back to snow! Soft and sparkly, just how tiny you likes it.', mood: 'happy', hold: 3.4 }],
+  'snowglobe:aurora': [{ text: 'The northern lights! Green, blue, purple… and even a little pink!', mood: 'excited', action: 'celebrate', hold: 3.8 }],
+  'snowglobe:spring': [{ text: 'Spring! Flowers everywhere! Achoo! Sorry, petals tickle.', mood: 'laughing', action: 'laugh', hold: 3.6 }],
+  'snowglobe:autumn': [{ text: 'Autumn leaves! Can we jump in a pile? Please?', mood: 'excited', hold: 3.4 }],
+  'snowglobe:stars': [{ text: 'A starry night. Make a wish, quick, before the stars notice!', mood: 'sly', hold: 3.8 }],
+  'snowglobe:rain': [{ text: 'Rain! Tiny you needs a tiny umbrella!', mood: 'laughing', action: 'laugh', hold: 3.2 }],
+  'snowglobe:glow': [{ text: 'Ooooh, a fairy glow! This one is my favourite. Obviously.', mood: 'sly', action: 'celebrate', hold: 3.6 }],
   'shadows:hint': [
     { text: 'Make a shadow animal with your hand! A bird, a bunny, or a wolf. I’ll bring it to life!', mood: 'helpful', action: 'point', hold: 4.6 },
     { text: 'Shadow puppet time! Pinch your fingers for a bird’s beak, or two fingers up for bunny ears!', mood: 'excited', action: 'point', hold: 4.6 },
@@ -318,6 +326,7 @@ export const MAGIC_LINES = {
     { text: 'Feel that heat? Do not move. Dragons respect the brave.', mood: 'worried', action: 'surprise', hold: 3.4 },
   ],
   'guardian:water-breath': [
+    { text: 'Nerathys is quite the show-off today!', mood: 'sly', hold: 2.6 },
     { text: 'She is roaring! Look, the whole sea is rushing up to the light!', mood: 'surprised', action: 'surprise', hold: 3.2 },
     { text: 'Listen to that… the ocean itself is singing with her.', mood: 'happy', hold: 3.4 },
   ],
@@ -336,6 +345,7 @@ export const MAGIC_LINES = {
     { text: 'Every bolt in that storm comes when it calls.', mood: 'surprised', action: 'surprise', hold: 3 },
   ],
   'guardian:lightning-howl': [
+    { text: 'Okay, Kaelum! We get it! You love thunder!', mood: 'sly', hold: 2.8 },
     { text: 'Listen to that howl… even the thunder is answering it.', mood: 'surprised', action: 'surprise', hold: 3.4 },
     { text: 'It is howling the lightning down! Every bolt in the sky is coming to it.', mood: 'surprised', action: 'surprise', hold: 3.6 },
   ],
@@ -473,6 +483,7 @@ export const MAGIC_LINES = {
     { text: 'Wait… your reflection is copying you… LATE? Move your arm! See?', mood: 'surprised', action: 'surprise', hold: 4.4 },
     { text: 'Uh-oh. Your reflection is being slow on purpose. Mirrors can be so cheeky!', mood: 'sly', action: 'laugh', hold: 4.2 },
   ],
+  'mirror:twohands': [{ text: 'Both hands! The mirror is giving you ALL its magic at once!', mood: 'excited', action: 'celebrate', hold: 3.6 }],
   'mirror:hint-fortune': [{ text: 'Psst… point one finger at the glass and hold it. The mirror will tell your fortune!', mood: 'sly', action: 'point', hold: 4.4 }],
   'mirror:fortune1': [{ text: 'The mirror says: today you will laugh three times. One of them will be a snort!', mood: 'laughing', action: 'laugh', hold: 5 }],
   'mirror:fortune2': [{ text: 'The mirror says: a little bit of magic is following you. It likes your shoes.', mood: 'happy', hold: 5 }],

@@ -10,9 +10,11 @@
  *   0–2.6    a fireball in the ring bursts, and it is born out of the flames:
  *            upright, facing you, its wings unfolding wide
  *   2.6–4.6  it raises its head and cries: rings of fire roll out of it
- *   4.6–     it roams the sky: long, sweeping loops from one side of the night to the
- *            other, high over the volcano and low across it, nearer and farther,
- *            embers streaming from its wings and tail
+ *   4.6–     it roams the sky: long, sweeping loops and turns from one side of the
+ *            night to the other, high over the volcano and low across it, nearer and
+ *            farther, embers streaming from its wings and tail
+ *   11       a magnificent fire burst: rings of flame and a storm of embers roll out
+ *            from it in the sky
  *   after    it climbs away into the night, still whole, and the night closes
  *
  * It is always the whole bird: its aura is a soft glow behind it, never over it,
@@ -30,6 +32,8 @@ export const PHOENIX_EMERGE_S = 2.6;
 const CRY_AT = 3.3;
 const LOOP_FROM = 4.6;
 const EASE_IN_S = 1.2;
+/** its great fire burst, in the middle of its flight */
+const BURST_AT = 11;
 
 export class PyrathosPhoenix implements GuardianOverlay {
   private gl: PhoenixLink | null = null;
@@ -38,6 +42,7 @@ export class PyrathosPhoenix implements GuardianOverlay {
   private moved = false;
   private born = false;
   private cried = false;
+  private burst = false;
   private moment = false;
   private display = 1;
   private cry = 0;
@@ -51,6 +56,7 @@ export class PyrathosPhoenix implements GuardianOverlay {
     this.moved = false;
     this.born = false;
     this.cried = false;
+    this.burst = false;
     this.moment = false;
     this.alpha = 0;
     this.leaveAt = -1;
@@ -176,6 +182,26 @@ export class PyrathosPhoenix implements GuardianOverlay {
       for (let i = 0; i < n; i++) {
         const a = (i / n) * TAU;
         ctx.particles.spawn({ sprite: flameTongue(i % 3 === 0 ? 2 : 1), x: p.x + Math.cos(a) * S * 0.4, y: p.y + Math.sin(a) * S * 0.3, vx: Math.cos(a) * 380, vy: Math.sin(a) * 270, size: v.unit * rand(0.045, 0.08), grow: 1.2, max: rand(0.5, 0.8), drag: 1.8, rot: a + Math.PI / 2, vrot: 0 });
+      }
+    }
+    if (!this.burst && e > BURST_AT && this.leaveAt < 0) {
+      // THE FIRE BURST: two rings of flame and a storm of embers roll out from it
+      this.burst = true;
+      ctx.sfx('burst', 0.9);
+      ctx.sfx('phoenix', 1.1);
+      const n = Math.round(34 * k + 16);
+      for (let ring = 0; ring < 2; ring++) {
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * TAU + ring * 0.09;
+          const sp = ring ? 260 : 460;
+          ctx.particles.spawn({ sprite: flameTongue(i % 3 === 0 ? 2 : 1), x: p.x + Math.cos(a) * S * 0.3, y: p.y + Math.sin(a) * S * 0.25, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.75, size: v.unit * rand(0.05, 0.09) * (ring ? 0.8 : 1), grow: 1.3, max: rand(0.55, 0.9), drag: 1.6, rot: a + Math.PI / 2, vrot: 0 });
+        }
+      }
+      ctx.particles.spawn({ sprite: glowSprite('#ffb347'), additive: true, x: p.x, y: p.y, size: S * 1.2, grow: 2.2, max: 0.7, alpha: 0.8 });
+      for (let i = 0; i < Math.round(40 * k + 14); i++) {
+        const a = rand(0, TAU);
+        const sp = rand(150, 620);
+        ctx.particles.spawn({ sprite: emberSprite(), x: p.x, y: p.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, size: rand(3, 8), max: rand(0.9, 1.7), drag: 1.2, gravity: 90, twinkle: 8 });
       }
     }
     // embers stream off its wings and its tail (more while it flies), never hiding it

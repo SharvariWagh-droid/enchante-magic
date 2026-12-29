@@ -337,9 +337,11 @@ void main() {
   col += bloom * uBloom * (1.0 - 0.65 * clamp(lc0, 0.0, 1.0));
 
   // ---- the world's air, behind the magician (their corner keeps clear)
+  // the magician's own corner (their live camera picture): 1 inside, 0 elsewhere
+  vec2 inP = smoothstep(uPerson.xy - 0.03, uPerson.xy + 0.03, vUv) * (1.0 - smoothstep(uPerson.zw - 0.03, uPerson.zw + 0.03, vUv));
+  float camK = inP.x * inP.y;
   if (uAtmosK > 0.0) {
-    vec2 inP = smoothstep(uPerson.xy - 0.03, uPerson.xy + 0.03, vUv) * (1.0 - smoothstep(uPerson.zw - 0.03, uPerson.zw + 0.03, vUv));
-    float pm = uAtmosK * (1.0 - 0.88 * inP.x * inP.y);
+    float pm = uAtmosK * (1.0 - 0.88 * camK);
     float lum = clamp(dot(col, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
     vec4 at = texture2D(tAtmos, vUv);
     // far air lifts the dark tones (more toward the sky)
@@ -359,14 +361,15 @@ void main() {
   float cm = max(col.r, max(col.g, col.b));
   float csat = cm > 1e-3 ? (cm - min(col.r, min(col.g, col.b))) / cm : 0.0;
   float keep = max(magic, smoothstep(0.25, 0.7, csat));
-  vec3 g = col * mix(uExposure, 1.0, keep * 0.7);
+  // (the moonlit exposure is for the world: the camera picture of you keeps its own brightness)
+  vec3 g = col * mix(uExposure, 1.0, max(keep * 0.7, camK));
   g *= mix(vec3(0.95, 0.9, 1.06), vec3(1.0), keep);
   // gentle S-curve
   vec3 s = clamp(g, 0.0, 1.0);
   g = mix(g, s * s * (3.0 - 2.0 * s), 0.25);
   // shadows lean to deep royal purple
   float l = dot(g, vec3(0.2126, 0.7152, 0.0722));
-  float sh = pow(1.0 - clamp(l, 0.0, 1.0), 3.0);
+  float sh = pow(1.0 - clamp(l, 0.0, 1.0), 3.0) * (1.0 - 0.7 * camK);
   g = g * mix(vec3(1.0), vec3(0.93, 0.86, 1.04), sh) + vec3(0.028, 0.008, 0.048) * sh;
   // highlights roll off in brightness only: fire stays orange instead of bleaching
   float lb = dot(g, vec3(0.2126, 0.7152, 0.0722));
@@ -377,7 +380,7 @@ void main() {
   // ---- vignette toward obsidian
   vec2 q = (vUv - 0.5) * vec2(uRes.x / uRes.y, 1.0);
   float v = smoothstep(0.32, 1.0, length(q));
-  col = mix(col, col * vec3(0.2, 0.13, 0.27), v * uVignette);
+  col = mix(col, col * vec3(0.2, 0.13, 0.27), v * uVignette * (1.0 - camK));
 
   // ---- film grain (stronger in the shadows) and dithering against banding
   float n = hash(vUv * uRes + fract(uTime) * 61.7) - 0.5;
@@ -706,6 +709,8 @@ export class Compositor {
 
     // the world's air
     // (a 3D kingdom has its own mist, light and motes: the 2D world's air steps back)
+    // (the magician's corner is set by the atmosphere below, when there is one)
+    (this.final.uniforms.uPerson.value as THREE.Vector4).set(-1, -1, -1, -1);
     const atK = this.renderAtmosphere(opts, d) * (world ? 0.3 : 1);
 
     // 4. the final picture
@@ -721,10 +726,14 @@ export class Compositor {
     f.uSpill.value = L.spill * norm * 2.2;
     // a kingdom keeps its own colours: the moonlit grade only tints it
     f.uGrade.value = L.grade * (world ? 0.35 : 1);
-    f.uExposure.value = L.exposure;
+    // Over the camera picture (the cinematic setting outside a kingdom) the moonlit
+    // exposure and the heavy vignette made the room look dark: the camera keeps
+    // nearly its own brightness and only a light vignette. In a kingdom the
+    // world is moonlit, and your corner is kept out of it (camK in the shader).
+    f.uExposure.value = world ? L.exposure : L.exposure + (1 - L.exposure) * 0.8;
     // (in a 3D kingdom you stand in its bottom corner: a heavy vignette darkened you there,
     // and film grain made the camera picture look dirty: a light vignette and no grain)
-    f.uVignette.value = L.vignette * (world ? 0.3 : 1);
+    f.uVignette.value = L.vignette * (world ? 0.3 : 0.4);
     f.uGrain.value = world ? 0 : L.grain;
     f.uTime.value = opts.still ? 0 : opts.time;
     f.uRes.value.set(this.size.x, this.size.y);

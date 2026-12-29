@@ -48,7 +48,8 @@ describe('NIVARA, the snow leopard', () => {
       c.reveal = 1;
       l.update(1 / 30, 1, c);
       const priv = l as unknown as { fangs: { visible: boolean }[]; glowMats: unknown[] };
-      expect(priv.glowMats.length).toBe(3);
+      // (no armour, and so no armour glow, unless the page asks for it with ?leopardarmor)
+      expect(priv.glowMats.length).toBe(0);
       expect(priv.fangs.length).toBeGreaterThan(0);
       expect(priv.fangs.every((f) => f.visible)).toBe(true);
       c.roar = 1;

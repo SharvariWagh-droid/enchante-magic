@@ -321,6 +321,7 @@ export class ShowEngine {
     this.fairy.voiceMs = (t) => (this.store.get().pipVoice !== false && this.store.get().soundOn ? this.voice.durationMs(t) : 0);
     this.voice.setMuted(!prefs.soundOn);
     this.voice.setEnabled(prefs.pipVoice !== false);
+    this.tricks.elements.awakening.guardianVoice.setEnabled(prefs.pipVoice !== false);
     this.fairy.onLine = (text) => {
       this.store.set({ fairyLine: text });
       if (text && this.store.get().phase === 'running' && !this.store.get().paused) this.voice.say(text);
@@ -608,6 +609,8 @@ export class ShowEngine {
   /** Pip's spoken voice on/off (captions always show) */
   setPipVoice(on: boolean) {
     this.voice.setEnabled(on);
+    // (the guardians' voices follow the same switch)
+    this.tricks.elements.awakening.guardianVoice.setEnabled(on);
     this.store.set({ pipVoice: on });
     this.savePrefs();
   }

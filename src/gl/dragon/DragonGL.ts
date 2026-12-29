@@ -22,7 +22,7 @@ import * as THREE from 'three';
 import type { GLLayer } from '../GLLayer';
 import { FIRE_GLSL, NOISE_GLSL } from '../shaders/fireGlsl';
 
-export type DragonPalette = 'fire' | 'frost' | 'obsidian' | 'ember' | 'tide' | 'shadow' | 'solar' | 'crystal' | 'venom' | 'sapphire';
+export type DragonPalette = 'fire' | 'frost' | 'obsidian' | 'ember' | 'tide' | 'shadow' | 'solar' | 'crystal' | 'venom' | 'sapphire' | 'seawing';
 
 export interface DragonPose {
   /** body spine, head first, in stage px */
@@ -107,6 +107,8 @@ interface Pal {
   antlers?: boolean;
   /** wingspan relative to the default */
   wingSpan?: number;
+  /** (eastern) its flowing mane of strands behind the head; by default only without fins */
+  mane?: boolean;
 }
 const lin = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
 const PALETTES: Record<DragonPalette, Pal> = {
@@ -189,12 +191,42 @@ const PALETTES: Record<DragonPalette, Pal> = {
     wings: false,
     head: 1.2,
   },
-  // NERATHYS, the water guardian (the owner's character sheet, "Nerathys · The Water
+  // NERATHYS, the water guardian (the owner's brief): a majestic eastern water dragon, the
+  // Dragon Egg dragon's own head, horns and teeth on a long serpent body: deep sapphire
+  // along the back, royal ocean blue down the sides with a turquoise and aquamarine sheen,
+  // pearl-white belly plates, antler horns, long whiskers, a flowing mane, fins down its
+  // back and by its head, four clawed legs, glowing aqua eyes; solid (not see-through),
+  // with a soft water light round its edges
+  sapphire: {
+    back: lin(0.006, 0.03, 0.16),
+    side: lin(0.02, 0.16, 0.46),
+    belly: lin(0.66, 0.74, 0.78),
+    crev: lin(0.25, 1.1, 1.3),
+    horn0: lin(0.3, 0.5, 0.62),
+    horn1: lin(0.86, 0.94, 0.97),
+    memTop: lin(0.1, 0.42, 0.55),
+    memLit: lin(0.5, 1.3, 1.25),
+    eye: lin(0.6, 2.8, 2.6),
+    mouth: lin(0.5, 1.3, 2.0),
+    spec: 1.2,
+    heat: 0.4,
+    jet: [lin(0.2, 0.6, 0.95), lin(0.85, 0.99, 1.05)],
+    pearl: true,
+    seaSheen: true,
+    girth: 1.2,
+    antlers: true,
+    wings: false,
+    head: 1.15,
+    eastern: true,
+    fins: true,
+    mane: true,
+  },
+  // NERATHYS with wings (?wingeddragon: the owner's character sheet, "Nerathys · The Water
   // Dragon"): iridescent sea-blue scales shimmering teal, a cream belly of broad plates,
   // translucent aqua wings glowing where the light comes through, pale antler horns, fin
   // fans either side of the head, whiskers, four clawed legs, a fin-tipped tail and
   // glowing aqua eyes
-  sapphire: {
+  seawing: {
     back: lin(0.012, 0.06, 0.2),
     side: lin(0.05, 0.27, 0.52),
     belly: lin(0.5, 0.52, 0.36),
@@ -1182,7 +1214,7 @@ export class DragonGL {
         this.head.add(w);
         this.whiskers.push(w);
         // (no mane where the head has fin fans of its own)
-        for (let i = 0; i < (pal.fins ? 0 : 6); i++) {
+        for (let i = 0; i < ((pal.mane ?? !pal.fins) ? 6 : 0); i++) {
           const z = (0.06 + i * 0.05) * sd;
           const len = 1.2 + 0.35 * Math.sin(i * 1.7);
           const m = new THREE.Mesh(hornGeometry([V(0, 0, 0), V(-0.35 * len, 0.12, z * 0.6), V(-0.8 * len, 0.02, z), V(-1.25 * len, -0.18, z * 1.2)], 0.05, 0.006, 12, 6), silver);

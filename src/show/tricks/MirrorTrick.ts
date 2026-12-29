@@ -11,6 +11,13 @@
  *
  * The reflection is you cut out with the person segmentation (while there is
  * no mask yet, the camera image is feathered into the world instead).
+ *
+ * Simple, forgiving gestures: an open palm calls the mirror; the mist clears by
+ * itself after a moment (wiping only makes it quicker); moving a hand left or
+ * right in front of the mirror changes its magic (the world and the light on
+ * you: starlight, sparkles, a glow, shifting colours); holding the palm still on
+ * the glass reveals the transformation; both palms on the glass together is a
+ * special burst of every light at once.
  */
 import { clamp, easeInOutCubic, easeOutCubic, lerp, rand, type Vec2 } from '../../core/math';
 import { crystalSprite, glowSprite, petalSprite, starSprite } from '../../effects/sprites';
@@ -38,7 +45,15 @@ const FISTS_S = 0.8;
 const SECRET_S = 2.2;
 const SWIPE_COOLDOWN = 1.3;
 /** sideways hand speed (stage units per second) that counts as a swipe */
-const SWIPE_V = 0.75;
+const SWIPE_V = 0.55;
+/** or a hand that moved this far sideways (× view unit) within SWIPE_WINDOW seconds */
+const SWIPE_DX = 0.2;
+const SWIPE_WINDOW = 0.5;
+/** the mist starts to clear by itself after this many seconds */
+const MIST_SELF_S = 2.4;
+/** the light the mirror casts on you, changed with each move of the hand */
+export const MIRROR_FX = ['starlight', 'sparkles', 'glow', 'colours'] as const;
+export type MirrorFx = (typeof MIRROR_FX)[number];
 /** seconds of rubbing the glass that always clear it */
 const RUB_S = 3;
 const TRANSITION_S = 1.1;
@@ -151,6 +166,17 @@ export class MirrorTrick implements Trick {
   private pointHold = 0;
   private lastFortune = -1e9;
   private fortuneIdx = Math.floor(Math.random() * FORTUNES.length);
+  /** the light on you now (an index into MIRROR_FX) */
+  private fx = 0;
+  /** recent palm x per hand (px, ms), for a slow sideways move */
+  private track: Record<'left' | 'right', { x: number; t: number }[]> = { left: [], right: [] };
+  private twoHold = 0;
+  private lastSpecial = -1e9;
+  private specialAt = -1e9;
+
+  get effect(): MirrorFx {
+    return MIRROR_FX[this.fx];
+  }
 
   constructor() {
     [this.fogMask, this.fogG] = makeCanvas(FOG_C * 8, FOG_R * 8);
@@ -187,6 +213,10 @@ export class MirrorTrick implements Trick {
     this.nextLagAt = 0;
     this.fortune = null;
     this.pointHold = 0;
+    this.fx = 0;
+    this.track = { left: [], right: [] };
+    this.twoHold = 0;
+    this.specialAt = -1e9;
   }
 
   wantsSegmentation(active: boolean) {
@@ -304,6 +334,8 @@ export class MirrorTrick implements Trick {
     this.transAt = ctx.t;
     this.transFrom = from ?? { x: dir >= 0 ? -0.9 : 0.9, y: 0 };
     this.lastSwipe = ctx.t;
+    this.fx = (this.fx + (dir >= 0 ? 1 : MIRROR_FX.length - 1)) % MIRROR_FX.length;
+    this.track = { left: [], right: [] };
     ctx.sfx('whoosh', 0.55);
     ctx.sfx('stars', 0.5);
     const w = WORLDS[this.world];
@@ -421,12 +453,19 @@ export class MirrorTrick implements Trick {
       const pl = this.local(ctx, ctx.map(h.palm));
       const speed = v.len(Math.hypot(h.vel.x, h.vel.y)) / v.unit;
       if (Math.hypot(pl.x, pl.y) < 0.85 && (h.features.shape === 'open' || h.features.shape === 'spread') && speed < 0.45) pressed = h;
-      // a swipe across (or just past) the glass: the next world
-      const vx = v.len(h.vel.x) / v.unit;
-      if (this.phase === 'revealed' && Math.abs(pl.y) < 1.3 && Math.abs(pl.x) < 1.8 && Math.abs(vx) > SWIPE_V && t - this.lastSwipe > SWIPE_COOLDOWN * 1000 && t - this.phaseAt > 900) {
+      // a swipe across (or just past) the glass: the next world. Forgiving: a quick
+      // flick, or simply moving the hand a little way left or right in front of it
+      let vx = v.len(h.vel.x) / v.unit;
+      const tr = this.track[h.side];
+      const px = ctx.map(h.palm).x;
+      tr.push({ x: px, t });
+      while (tr.length && t - tr[0].t > SWIPE_WINDOW * 1000) tr.shift();
+      const moved = tr.length > 2 ? (px - tr[0].x) / v.unit : 0;
+      if (Math.abs(moved) > SWIPE_DX && Math.abs(vx) < SWIPE_V) vx = Math.sign(moved) * SWIPE_V * 1.01;
+      if (this.phase === 'revealed' && Math.abs(pl.y) < 1.8 && Math.abs(pl.x) < 2.6 && Math.abs(vx) > SWIPE_V && t - this.lastSwipe > SWIPE_COOLDOWN * 1000 && t - this.phaseAt > 900) {
         this.nextWorld(ctx, vx > 0 ? 1 : -1, { x: clamp(pl.x, -1, 1), y: clamp(pl.y, -1, 1) });
         this.secretHold = 0;
-      } else if (this.phase === 'secret' && Math.abs(pl.y) < 1.3 && Math.abs(pl.x) < 1.8 && Math.abs(vx) > SWIPE_V && t - this.phaseAt > 1500) {
+      } else if (this.phase === 'secret' && Math.abs(pl.y) < 1.8 && Math.abs(pl.x) < 2.6 && Math.abs(vx) > SWIPE_V && t - this.phaseAt > 1500) {
         this.leaveSecret(ctx);
         this.nextWorld(ctx, vx > 0 ? 1 : -1, { x: clamp(pl.x, -1, 1), y: clamp(pl.y, -1, 1) });
       }
@@ -452,6 +491,8 @@ export class MirrorTrick implements Trick {
         this.wiped = wipedFraction(this.fog);
         // forgiving: enough of the glass wiped, or simply a few seconds of rubbing it
         if (this.touching) this.rub += dt;
+        // (and after a moment it clears by itself: no one has to know about wiping)
+        if (t - this.phaseAt > MIST_SELF_S * 1000) this.rub += dt * 1.2;
         this.wiped = Math.max(this.wiped, (this.rub / RUB_S) * 0.45);
         if (this.wiped >= 0.45) this.reveal(ctx);
         else if (t - this.phaseAt > 6000 && !this.cues.has('hint-wipe')) {
@@ -503,6 +544,42 @@ export class MirrorTrick implements Trick {
         break;
     }
     this.secretK = lerp(this.secretK, this.phase === 'secret' ? 1 : 0, clamp(dt * (this.phase === 'secret' ? 0.7 : 1.5)));
+
+    // ---- both palms on the glass together: a burst of every light at once
+    if (this.phase === 'revealed' || this.phase === 'secret') {
+      const onGlass = hands.filter((h) => (h.features.shape === 'open' || h.features.shape === 'spread') && Math.hypot(this.local(ctx, ctx.map(h.palm)).x, this.local(ctx, ctx.map(h.palm)).y) < 1.4);
+      this.twoHold = onGlass.length >= 2 ? this.twoHold + dt : 0;
+      if (this.twoHold > 0.6 && t - this.lastSpecial > 8000) {
+        this.lastSpecial = t;
+        this.specialAt = t;
+        this.twoHold = 0;
+        this.glow = 1;
+        ctx.sfx('finale', 0.45);
+        ctx.sfx('stars', 0.7);
+        ctx.fairy({ kind: 'magic', key: 'mirror:twohands' });
+        const { b } = this.axes();
+        for (let i = 0; i < 60 * ctx.intensity + 20; i++) {
+          const ang = (i / 40) * TAU;
+          const sp = rand(120, 320);
+          const col = ['#fff1b8', '#ffd6fa', '#bfe8ff', '#c9ffd9', '#e0c8ff'][i % 5];
+          ctx.particles.spawn({ sprite: starSprite(col), x: c.x + Math.cos(ang) * a * 0.6, y: c.y + Math.sin(ang) * b * 0.6, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 30, drag: 1.3, size: rand(6, 13), max: rand(1, 1.8), additive: true, twinkle: 4 });
+        }
+      }
+    }
+    // ---- the light on you: starlight falling, sparkles, a glow, shifting colours
+    if (this.phase === 'revealed' && !ctx.reducedMotion) {
+      const { b } = this.axes();
+      const fx = this.effect;
+      const rate = (fx === 'glow' ? 2 : 9) * ctx.intensity;
+      if (Math.random() < rate * dt) {
+        const hue = (t / 20) % 360;
+        const col = fx === 'starlight' ? '#fff4d0' : fx === 'sparkles' ? this.worldInfo.sparkle : fx === 'glow' ? this.worldInfo.aura : `hsl(${hue.toFixed(0)},90%,75%)`;
+        const x = c.x + rand(-0.8, 0.8) * a;
+        if (fx === 'starlight') ctx.particles.spawn({ sprite: starSprite(col), x, y: c.y - b * 0.9, vx: rand(-6, 6), vy: rand(30, 60), size: rand(4, 8), max: rand(1.8, 2.6), additive: true, twinkle: 3 });
+        else if (fx === 'sparkles') ctx.particles.spawn({ sprite: starSprite(col), x, y: c.y + rand(-0.8, 0.8) * b, vx: 0, vy: rand(-8, 8), size: rand(5, 11), max: rand(0.5, 0.9), additive: true, twinkle: 6 });
+        else ctx.particles.spawn({ sprite: glowSprite(col), x, y: c.y + rand(-0.7, 0.9) * b, vx: rand(-8, 8), vy: rand(-30, -12), size: rand(10, 22), max: rand(1.4, 2.2), additive: true, alpha: 0.6 });
+      }
+    }
 
     // the mirror breathes out a little magic
     if (this.phase !== 'closing' && Math.random() < (3 + 10 * this.secretK) * ctx.intensity * dt) {
@@ -581,6 +658,15 @@ export class MirrorTrick implements Trick {
     g.globalAlpha = alpha * (0.16 + 0.12 * this.near + (this.touching ? 0.08 : 0) + 0.3 * this.glow + 0.15 * this.secretK);
     const lr = GB * sc * 2.4;
     g.drawImage(glowSprite(this.phase === 'misty' || this.phase === 'appear' ? '#cfd8e6' : w.aura), c.x - lr, c.y - lr, lr * 2, lr * 2);
+    // the magic you chose: a breathing glow, or light that shifts through the colours
+    const fxK = this.phase === 'revealed' ? 1 : 0;
+    const special = clamp(1 - (t - this.specialAt) / 1600);
+    if (fxK > 0 && (this.effect === 'glow' || this.effect === 'colours' || special > 0)) {
+      const col = this.effect === 'colours' || special > 0 ? `hsl(${((t / 15) % 360).toFixed(0)},85%,70%)` : w.aura;
+      g.globalAlpha = alpha * (0.22 + 0.1 * Math.sin(s * 2.4) + 0.4 * special);
+      const r2 = GB * sc * (1.5 + 0.5 * special);
+      g.drawImage(glowSprite(col), c.x - r2, c.y - r2, r2 * 2, r2 * 2);
+    }
     g.restore();
 
     // the glass shows the camera (30 frames/s): composing it more often than
@@ -1036,12 +1122,12 @@ export class MirrorTrick implements Trick {
       case 'appear':
         return { text: 'An old mirror rises from the mist…', progress: null, step: 1, focus, handsFree: true };
       case 'misty':
-        return { text: 'The glass is misty: wave your hand over it to wipe the mist away', progress: clamp(this.wiped / 0.45), step: 1, focus };
+        return { text: 'The mist is clearing… (wave your hand over the glass to clear it faster)', progress: clamp(this.wiped / 0.45), step: 1, focus };
       case 'revealed': {
         const name = WORLDS[this.world].name;
         if (this.secretHold > 0.05) return { text: 'Keep your palm on the glass… something is waking', progress: clamp(this.secretHold / SECRET_S), step: 3, focus };
         if (this.visited.size >= 3) return { text: `✦ ${cap(name)} · press your palm flat on the glass and hold it… · two fists close the mirror`, progress: null, step: 3, focus };
-        return { text: `✦ ${cap(name)} · swipe across the glass to visit another world`, progress: null, step: 2, focus };
+        return { text: `✦ ${cap(name)} · ${cap(this.effect)} · move your hand left or right to change the magic · both palms on the glass for a surprise`, progress: null, step: 2, focus };
       }
       case 'secret':
         return { text: '✦ The mirror’s secret world is all around you · swipe the glass to go back · two fists close it', progress: null, step: 3, done: true, focus, handsFree: true };

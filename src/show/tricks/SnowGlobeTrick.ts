@@ -1,7 +1,8 @@
 import { VecFilter, clamp, lerp, rand, type Vec2 } from '../../core/math';
 import { radialGlow } from '../../effects/draw';
 import { frostFlake } from '../../effects/elementFx';
-import { glowSprite } from '../../effects/sprites';
+import { glowSprite, starSprite } from '../../effects/sprites';
+import { CLIMATES, TwoHandShake, drawGlobeAurora, drawRoomAurora, roomWeather, type Climate } from '../snowglobe/climate';
 import type { FrameContext, Trick, TrickStatus } from '../types';
 
 interface Flake {
@@ -12,6 +13,9 @@ interface Flake {
   s: number;
   /** resting on the snow */
   rest: boolean;
+  /** its colour (a petal's pink, a leaf's orange …) and its spin */
+  c: string;
+  rot: number;
 }
 
 type Phase = 'idle' | 'armed' | 'globe' | 'melt';
@@ -25,6 +29,11 @@ const ground = (x: number) => 0.5 - 0.07 * Math.cos(x * 1.7) + 0.03 * Math.sin(x
  * in the snow (cut out of the camera live). Shake the hands and the snow
  * swirls up, then drifts down and settles on the ground; shake hard and the
  * snow escapes into the room. Two fists (or letting go) melt it.
+ *
+ * Shaking it with BOTH hands changes its weather (snow → aurora → spring →
+ * autumn → a starry night → rain → a fantasy glow → snow …), and each new
+ * weather spills out into the room for a few seconds (snow/climate.ts). A
+ * shake of one hand alone only makes the snow dance.
  */
 export class SnowGlobeTrick implements Trick {
   readonly id = 'snowglobe' as const;
@@ -46,6 +55,19 @@ export class SnowGlobeTrick implements Trick {
   private lastShakeLine = -1e9;
   private hinted = false;
   private step = 0;
+  /** the weather inside (an index into CLIMATES) */
+  private ci = 0;
+  private shaker = new TwoHandShake();
+  private changedAt = -1e9;
+  /** the weather spilling into the room: since when, and how strong */
+  private roomAt = -1e9;
+  private roomK = 0;
+  private loneHinted = false;
+
+  /** the weather inside the globe now */
+  get climate(): Climate {
+    return CLIMATES[this.ci];
+  }
 
   enter(ctx: FrameContext) {
     this.reset();
@@ -65,6 +87,11 @@ export class SnowGlobeTrick implements Trick {
     this.prevPos = null;
     this.hinted = false;
     this.step = 0;
+    this.ci = 0;
+    this.shaker.reset();
+    this.changedAt = -1e9;
+    this.roomAt = -1e9;
+    this.loneHinted = false;
   }
 
   wantsSegmentation(active: boolean) {
@@ -76,7 +103,7 @@ export class SnowGlobeTrick implements Trick {
     for (let i = 0; i < n; i++) {
       const x = rand(-0.85, 0.85);
       // a fresh globe starts mid-flurry, so you see it snow
-      this.flakes.push({ x, y: rand(-0.85, ground(x)), vx: rand(-0.1, 0.1), vy: rand(0, 0.1), s: rand(0.008, 0.02), rest: false });
+      this.flakes.push({ x, y: rand(-0.85, ground(x)), vx: rand(-0.1, 0.1), vy: rand(0, 0.1), s: rand(0.008, 0.02), rest: false, c: '#ffffff', rot: rand(0, 6.28) });
     }
   }
 
@@ -154,7 +181,16 @@ export class SnowGlobeTrick implements Trick {
     // in globe units per second², ignoring tracking jitter
     const a = Math.hypot(ax, ay) / R;
     const jolt = a > 14 ? a - 14 : 0;
-    this.shake = Math.max(0, this.shake - dt * 1.2) + jolt * dt * 0.08;
+    // a shake counts only when both hands shake (one hand waving is not a shake)
+    const handAt = (hd: typeof l) => (hd && !hd.stale ? ctx.map(hd.palm) : null);
+    const sh = this.shaker.update(handAt(l), handAt(r), dt, R);
+    this.shake = sh.both;
+    if (sh.lone > 0.8 && sh.both < 0.15 && !this.loneHinted) {
+      this.loneHinted = true;
+      ctx.fairy({ kind: 'magic', key: 'snowglobe:twohands' });
+    }
+    // ---- both hands shook: the weather inside changes (and spills into the room)
+    if (this.shake > 0.6 && t - this.changedAt > 3000) this.changeClimate(ctx, t);
     if (jolt > 0) {
       this.stillSince = t;
       const kx = (-ax / R) * dt * 0.06;
@@ -170,23 +206,18 @@ export class SnowGlobeTrick implements Trick {
       this.lastShakeLine = t;
       this.shaken = true;
       this.step = Math.max(this.step, 3);
-      if (this.shake < 2.2) ctx.fairy({ kind: 'magic', key: 'snowglobe:shake' });
-      ctx.sfx('chime', 0.4);
     }
-    // ---- shake hard: the snow escapes into the room
+    // ---- shake hard: the weather escapes into the room
     if (this.shake > 2.2 && t - this.stormAt > 6000) {
       this.stormAt = t;
       this.storms++;
-      ctx.fairy({ kind: 'magic', key: 'snowglobe:storm' });
+      if (this.climate.fleck === 'snow') ctx.fairy({ kind: 'magic', key: 'snowglobe:storm' });
       ctx.sfx('whoosh', 0.6);
     }
-    if (t - this.stormAt < 7000 && this.storms > 0) {
-      const k = 1 - (t - this.stormAt) / 7000;
-      const n = (3 + 5 * k) * ctx.intensity;
-      for (let i = 0; i < n * dt * 60; i++) {
-        ctx.particles.spawn({ sprite: frostFlake(), x: rand(0, ctx.view.w), y: -10, vx: rand(-30, 30), vy: rand(40, 110), turb: 40, flutter: 0.4, size: rand(5, 13), max: rand(5, 8), vrot: rand(-1.5, 1.5), additive: true, alpha: 0.9 });
-      }
-    }
+    const storm = this.storms > 0 && t - this.stormAt < 7000 ? 1 - (t - this.stormAt) / 7000 : 0;
+    const spill = t - this.roomAt < 6000 ? 1 - (t - this.roomAt) / 6000 : 0;
+    this.roomK = Math.max(storm, spill * 0.6);
+    if (this.roomK > 0) roomWeather(ctx, this.climate, this.roomK, dt);
     // ---- settling quietly after a shake
     if (this.shaken && this.shake < 0.05 && t - this.stillSince > 4500) {
       this.shaken = false;
@@ -195,17 +226,21 @@ export class SnowGlobeTrick implements Trick {
 
     // ---- the snow: slow fall through "water", resting on the ground
     const swirl = Math.min(1, this.shake);
+    const cl = this.climate;
+    const fall = cl.fall;
     for (const f of this.flakes) {
       if (f.rest) continue;
-      f.vy += 0.16 * dt;
+      f.vy += 0.16 * dt * fall;
+      f.rot += (f.vx * 6 + 0.6) * dt;
       // a gentle swirl while stirred
       f.vx += -f.y * swirl * 0.25 * dt + Math.sin(t * 0.0013 + f.s * 400) * 0.02 * dt;
       f.vy += f.x * swirl * 0.25 * dt;
       const drag = Math.exp(-dt * 1.6);
       f.vx *= drag;
       f.vy *= drag;
-      // terminal speed in the liquid
-      f.vy = Math.min(f.vy, 0.12 + f.s * 2);
+      // terminal speed in the liquid (rain falls fast, the glow's motes rise)
+      if (fall >= 0) f.vy = Math.min(f.vy, (0.12 + f.s * 2) * Math.max(1, fall * 0.6));
+      else f.vy = Math.max(f.vy, (0.12 + f.s * 2) * fall);
       f.x += f.vx * dt;
       f.y += f.vy * dt;
       // the glass
@@ -217,6 +252,15 @@ export class SnowGlobeTrick implements Trick {
         f.vy *= -0.3;
       }
       const gy = ground(f.x);
+      // rain and stars and motes do not settle: they start again (a raindrop at the
+      // top, a mote at the ground)
+      if (!cl.rests && (f.y >= gy || f.y < -0.88)) {
+        f.x = rand(-0.8, 0.8);
+        f.y = fall < 0 ? ground(f.x) - 0.02 : rand(-0.88, -0.6);
+        f.vx = rand(-0.05, 0.05);
+        f.vy = fall < 0 ? -0.05 : 0;
+        continue;
+      }
       if (f.y >= gy) {
         f.y = gy;
         if (Math.hypot(f.vx, f.vy) < 0.25) {
@@ -228,8 +272,37 @@ export class SnowGlobeTrick implements Trick {
     }
   }
 
+  /** the next weather: the flecks change into its own (snow into petals, leaves, rain …) */
+  private changeClimate(ctx: FrameContext, t: number) {
+    this.changedAt = t;
+    this.roomAt = t;
+    this.ci = (this.ci + 1) % CLIMATES.length;
+    const c = this.climate;
+    this.step = Math.max(this.step, 3);
+    for (const f of this.flakes) {
+      f.rest = false;
+      f.c = c.colours[(Math.random() * c.colours.length) | 0];
+      f.vy -= rand(0.1, 0.4);
+      f.vx += rand(-0.2, 0.2);
+    }
+    ctx.sfx('sparkle', 0.8);
+    ctx.sfx('chime', 0.5);
+    ctx.fairy({ kind: 'magic', key: `snowglobe:${c.id}` as const });
+    // a burst of the new weather's light out of the glass
+    for (let i = 0; i < 18 * ctx.intensity + 6; i++) {
+      const a = rand(0, Math.PI * 2);
+      const v = rand(80, 220);
+      ctx.particles.spawn({ sprite: starSprite(c.colours[i % c.colours.length]), x: this.pos.x + Math.cos(a) * this.R, y: this.pos.y + Math.sin(a) * this.R, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 1.6, size: rand(7, 13), max: rand(0.7, 1.2), additive: true });
+    }
+  }
+
   render(g: CanvasRenderingContext2D, ctx: FrameContext, active: boolean) {
     if (!active) return;
+    // the aurora spills across the room's sky too
+    if (this.phase === 'globe') {
+      const auroraK = this.climate.id === 'aurora' ? 0.55 + 0.45 * this.roomK : 0;
+      drawRoomAurora(g, ctx.view.w, ctx.view.h, ctx.t, auroraK);
+    }
     const t = ctx.t;
     const { x, y } = this.pos;
     if (this.phase === 'armed') {
@@ -247,41 +320,90 @@ export class SnowGlobeTrick implements Trick {
     g.arc(x, y, R, 0, Math.PI * 2);
     g.clip();
     this.drawWinter(g, ctx, x, y, R);
-    // the snow
-    g.fillStyle = '#ffffff';
-    for (const f of this.flakes) {
-      const sz = Math.max(1, f.s * R);
-      g.globalAlpha = f.rest ? 0.95 : 0.85;
-      g.beginPath();
-      g.arc(x + f.x * R, y + f.y * R, sz, 0, Math.PI * 2);
-      g.fill();
-    }
+    this.drawFlecks(g, ctx, x, y, R);
     g.globalAlpha = 1;
     g.restore();
     this.drawGlass(g, x, y, R, born);
   }
 
-  /** the scene inside: night sky, pines, a cottage, snowy ground and a tiny you */
+  /** the falling (or rising) things of the weather: snow, petals, leaves, stars, rain, motes */
+  private drawFlecks(g: CanvasRenderingContext2D, ctx: FrameContext, x: number, y: number, R: number) {
+    const kind = this.climate.fleck;
+    const t = ctx.t;
+    if (kind === 'mote' || kind === 'star') {
+      g.save();
+      g.globalCompositeOperation = 'lighter';
+      for (const f of this.flakes) {
+        const tw = 0.55 + 0.45 * Math.sin(t / 260 + f.s * 900);
+        const sz = Math.max(2, f.s * R * (kind === 'mote' ? 3.2 : 2.4)) * tw;
+        g.globalAlpha = 0.9;
+        g.drawImage(kind === 'mote' ? glowSprite(f.c) : starSprite(f.c), x + f.x * R - sz, y + f.y * R - sz, sz * 2, sz * 2);
+      }
+      g.restore();
+      return;
+    }
+    if (kind === 'rain') {
+      g.strokeStyle = 'rgba(210,232,255,0.7)';
+      g.lineWidth = Math.max(1, R * 0.008);
+      g.beginPath();
+      for (const f of this.flakes) {
+        const px = x + f.x * R;
+        const py = y + f.y * R;
+        g.moveTo(px, py);
+        g.lineTo(px - f.vx * R * 0.05, py - Math.max(0.04, f.vy * 0.08) * R);
+      }
+      g.stroke();
+      return;
+    }
+    for (const f of this.flakes) {
+      const sz = Math.max(1, f.s * R);
+      const px = x + f.x * R;
+      const py = y + f.y * R;
+      g.globalAlpha = f.rest ? 0.95 : 0.88;
+      g.fillStyle = kind === 'snow' ? '#ffffff' : f.c;
+      g.beginPath();
+      if (kind === 'snow') g.arc(px, py, sz, 0, Math.PI * 2);
+      // a petal or a leaf: a small spinning oval (it flattens as it turns)
+      else g.ellipse(px, py, sz * (kind === 'leaf' ? 1.9 : 1.5), sz * 0.8 * Math.max(0.25, Math.abs(Math.cos(f.rot))), f.rot * 0.5, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+
+  /** the scene inside: its weather's sky, pines, a cottage, the ground and a tiny you */
   private drawWinter(g: CanvasRenderingContext2D, ctx: FrameContext, x: number, y: number, R: number) {
+    const cl = this.climate;
     const sky = g.createLinearGradient(0, y - R, 0, y + R * 0.5);
-    sky.addColorStop(0, '#0a1430');
-    sky.addColorStop(0.6, '#1f3a66');
-    sky.addColorStop(1, '#5a7fae');
+    sky.addColorStop(0, cl.sky[0]);
+    sky.addColorStop(0.6, cl.sky[1]);
+    sky.addColorStop(1, cl.sky[2]);
     g.fillStyle = sky;
     g.fillRect(x - R, y - R, R * 2, R * 2);
-    // a faint aurora
-    g.save();
-    g.globalCompositeOperation = 'lighter';
-    g.globalAlpha = 0.25 + 0.08 * Math.sin(ctx.t / 900);
-    const au = g.createLinearGradient(x - R, y - R * 0.6, x + R, y - R * 0.2);
-    au.addColorStop(0, 'rgba(80,255,170,0)');
-    au.addColorStop(0.5, 'rgba(80,255,170,0.5)');
-    au.addColorStop(1, 'rgba(120,140,255,0)');
-    g.fillStyle = au;
-    g.beginPath();
-    g.ellipse(x, y - R * 0.45, R * 0.9, R * 0.16, -0.2, 0, Math.PI * 2);
-    g.fill();
-    g.restore();
+    // the sky's own things: an aurora, a moon and stars, rain clouds, a sun
+    if (cl.id === 'stars') {
+      g.fillStyle = '#ffffff';
+      for (let i = 0; i < 26; i++) {
+        const sx = x + (((i * 73) % 100) / 50 - 1) * R * 0.9;
+        const sy = y - R * 0.95 + ((i * 37) % 60) / 100 * R;
+        g.globalAlpha = 0.5 + 0.5 * Math.sin(ctx.t / 400 + i);
+        g.fillRect(sx, sy, Math.max(1, R * 0.012), Math.max(1, R * 0.012));
+      }
+      g.globalAlpha = 1;
+      radialGlow(g, x - R * 0.45, y - R * 0.5, R * 0.35, '#fff3c8', 0.4);
+      g.fillStyle = '#fff6dc';
+      g.beginPath();
+      g.arc(x - R * 0.45, y - R * 0.5, R * 0.1, 0, Math.PI * 2);
+      g.fill();
+    } else if (cl.id === 'rain') {
+      g.fillStyle = 'rgba(40,48,64,0.75)';
+      for (const [cx2, cy2, cr] of [[-0.5, -0.75, 0.32], [0, -0.82, 0.38], [0.5, -0.74, 0.3]] as const) {
+        g.beginPath();
+        g.ellipse(x + cx2 * R, y + cy2 * R, cr * R, cr * R * 0.45, 0, 0, Math.PI * 2);
+        g.fill();
+      }
+    } else if (cl.id === 'spring' || cl.id === 'autumn') {
+      radialGlow(g, x + R * 0.5, y - R * 0.35, R * 0.45, cl.id === 'spring' ? '#fff6c0' : '#ffb060', 0.5);
+    }
+    drawGlobeAurora(g, x, y, R, ctx.t, cl.aurora * (0.8 + 0.2 * Math.sin(ctx.t / 900)));
     // pines on the far hill
     const pine = (px: number, py: number, h: number, c: string) => {
       g.fillStyle = c;
@@ -296,6 +418,7 @@ export class SnowGlobeTrick implements Trick {
         g.fill();
       }
       // snow on the branches
+      if (!cl.snowy) return;
       g.fillStyle = 'rgba(235,245,255,0.85)';
       g.beginPath();
       g.moveTo(px, py - h * 1.01);
@@ -303,16 +426,16 @@ export class SnowGlobeTrick implements Trick {
       g.lineTo(px + h * 0.08, py - h * 0.86);
       g.fill();
     };
-    pine(x - R * 0.62, y + R * 0.28, R * 0.42, '#123526');
-    pine(x - R * 0.42, y + R * 0.32, R * 0.3, '#17402e');
-    pine(x + R * 0.66, y + R * 0.27, R * 0.38, '#123526');
+    pine(x - R * 0.62, y + R * 0.28, R * 0.42, cl.pine[0]);
+    pine(x - R * 0.42, y + R * 0.32, R * 0.3, cl.pine[1]);
+    pine(x + R * 0.66, y + R * 0.27, R * 0.38, cl.pine[0]);
     // a cottage with a warm window
     const cx = x + R * 0.36;
     const cy = y + R * 0.34;
     const cw = R * 0.24;
     g.fillStyle = '#4a2c1e';
     g.fillRect(cx - cw / 2, cy - cw * 0.55, cw, cw * 0.55);
-    g.fillStyle = '#eef4ff';
+    g.fillStyle = cl.snowy ? '#eef4ff' : '#7a3326';
     g.beginPath();
     g.moveTo(cx - cw * 0.65, cy - cw * 0.5);
     g.lineTo(cx, cy - cw * 0.95);
@@ -333,11 +456,26 @@ export class SnowGlobeTrick implements Trick {
     g.lineTo(x + R, y + R);
     g.closePath();
     const sn = g.createLinearGradient(0, y + R * 0.4, 0, y + R);
-    sn.addColorStop(0, '#f4f8ff');
-    sn.addColorStop(0.5, '#cfdcef');
-    sn.addColorStop(1, '#8ea6c8');
+    sn.addColorStop(0, cl.ground[0]);
+    sn.addColorStop(0.5, cl.ground[1]);
+    sn.addColorStop(1, cl.ground[2]);
     g.fillStyle = sn;
     g.fill();
+    // spring flowers and glowing mushrooms dot the ground
+    if (cl.id === 'spring' || cl.id === 'glow') {
+      for (let i = 0; i < 14; i++) {
+        const u = -0.85 + (i / 13) * 1.7;
+        if (Math.abs(u) < 0.18) continue;
+        const fx = x + u * R;
+        const fy = y + ground(u) * R + R * (0.04 + ((i * 29) % 10) / 100);
+        const c = cl.colours[i % cl.colours.length];
+        if (cl.id === 'glow') radialGlow(g, fx, fy, R * 0.06, c, 0.6);
+        g.fillStyle = c;
+        g.beginPath();
+        g.arc(fx, fy, Math.max(1.2, R * 0.018), 0, Math.PI * 2);
+        g.fill();
+      }
+    }
     // a tiny you, standing in the snow (or a snowman while there is no mask yet)
     const cut = ctx.person();
     if (cut) {
@@ -474,9 +612,8 @@ export class SnowGlobeTrick implements Trick {
       case 'armed':
         return { text: 'Now slowly pull your hands apart…', progress: null, step: 1 };
       case 'globe':
-        if (this.storms > 0) return { text: 'Shake hard again for more snow, or two fists to melt it', progress: null, step: 3, focus };
-        if (this.step >= 3) return { text: 'Shake it HARD… what happens?', progress: clamp(this.shake / 2.2), step: 3, focus };
-        return { text: 'Shake your hands to make it snow', progress: null, step: 2, focus };
+        if (this.step >= 3) return { text: `${this.climate.name}! Shake BOTH hands again for the next weather · two fists melt it`, progress: clamp(this.shake / 0.6), step: 3, focus };
+        return { text: 'Shake BOTH hands to change the weather', progress: clamp(this.shake / 0.6), step: 2, focus };
       case 'melt':
         return { text: 'The globe melts away…', progress: null, step: 3, handsFree: true };
       default:

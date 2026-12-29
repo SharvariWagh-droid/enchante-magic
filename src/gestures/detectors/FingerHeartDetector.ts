@@ -31,6 +31,12 @@ export const FINGER_HEART = {
   tipClear: 0.7,
   /** thumb tip to index tip/DIP, at most (palm sizes) */
   tipsNear: 0.5,
+  /** a finger counts as folded when its tip is this close to the palm centre (palm
+   *  sizes), even if the tracker calls it half-extended (curled toward the camera) */
+  foldedNear: 0.85,
+  /** how quickly the smoothed score follows the raw one (per second): a single
+   *  jittery frame neither starts nor drops the pose */
+  smoothRate: 14,
 };
 
 export interface FingerHeartHit {
@@ -79,10 +85,12 @@ export function fingerHeartScore(h: TrackedHand | null): { score: number; at: Ve
   const lm = h.lm;
   const f = h.features;
   const size = h.size;
-  // middle, ring and pinky folded
-  const folded = [2, 3, 4].filter((i) => !f.extended[i]).length;
-  if (folded < 3) return none;
   const palm = h.palm;
+  // middle, ring and pinky folded (curled toward the camera, as a finger heart usually
+  // is, the tracker may call a finger half-extended: its tip near the palm still counts)
+  const tips = [LM.MIDDLE_TIP, LM.RING_TIP, LM.PINKY_TIP];
+  const folded = [2, 3, 4].filter((i, j) => !f.extended[i] || d2(lm[tips[j]], palm) / size < FINGER_HEART.foldedNear).length;
+  if (folded < 3) return none;
   const tT = lm[LM.THUMB_TIP];
   const tI = lm[LM.THUMB_IP];
   const iT = lm[LM.INDEX_TIP];
@@ -118,6 +126,9 @@ export function fingerHeartScore(h: TrackedHand | null): { score: number; at: Ve
 }
 
 interface SideState {
+  /** the score, smoothed over the last few frames */
+  smooth: number;
+  lastT: number;
   on: boolean;
   since: number;
   lastFire: number;
@@ -126,15 +137,15 @@ interface SideState {
 
 export class FingerHeartDetector {
   private st: Record<HandSide, SideState> = {
-    left: { on: false, since: 0, lastFire: -1e9, lastOff: -1e9 },
-    right: { on: false, since: 0, lastFire: -1e9, lastOff: -1e9 },
+    left: { smooth: 0, lastT: -1, on: false, since: 0, lastFire: -1e9, lastOff: -1e9 },
+    right: { smooth: 0, lastT: -1, on: false, since: 0, lastFire: -1e9, lastOff: -1e9 },
   };
   /** 0..1 per hand: how far the current pose is through its debounce */
   readonly progress: Record<HandSide, number> = { left: 0, right: 0 };
 
   reset() {
     for (const s of ['left', 'right'] as HandSide[]) {
-      this.st[s] = { on: false, since: 0, lastFire: -1e9, lastOff: -1e9 };
+      this.st[s] = { smooth: 0, lastT: -1, on: false, since: 0, lastFire: -1e9, lastOff: -1e9 };
       this.progress[s] = 0;
     }
   }
@@ -144,7 +155,13 @@ export class FingerHeartDetector {
     for (const side of ['left', 'right'] as HandSide[]) {
       const h = hands[side];
       const s = this.st[side];
-      const { score, at } = fingerHeartScore(h);
+      const raw = fingerHeartScore(h);
+      const at = raw.at;
+      // (smoothed: frame-rate independent; a hand that vanishes drops it at once)
+      const dtS = s.lastT < 0 ? 1 : Math.max(0, (t - s.lastT) / 1000);
+      s.lastT = t;
+      s.smooth = !h ? 0 : s.smooth + (raw.score - s.smooth) * Math.min(1, dtS * FINGER_HEART.smoothRate);
+      const score = s.smooth;
       if (!s.on) {
         if (score >= FINGER_HEART.enter) {
           s.on = true;

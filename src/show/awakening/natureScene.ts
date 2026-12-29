@@ -41,7 +41,7 @@ export class NatureScene implements AwakenScene {
   readonly surgeS = 3.6;
   readonly needsCut = false;
   readonly emergeS = 1.6;
-  /** in the 3D forest AURELIA performs (and speaks) for 24 s, then walks back into the
+  /** in the 3D forest AURELIA performs (and speaks) for 13 s, then walks back into the
    *  trees as the forest fades; the painted fallback walks off after 11 s */
   get flightS() {
     const s = kingdomStatus('nature');

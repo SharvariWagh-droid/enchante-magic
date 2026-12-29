@@ -72,13 +72,35 @@ function checkSupport() {
   }
 }
 
+/**
+ * Some webcams open with a fixed, short exposure (a dark picture in an ordinary
+ * room). Where the camera says it can, ask for its continuous automatic exposure
+ * and white balance, so the picture is as bright as the camera's own app shows it.
+ * Nothing is changed on a camera that does not report these controls.
+ */
+async function tuneCamera(stream: MediaStream) {
+  const track = stream.getVideoTracks()[0];
+  if (!track?.getCapabilities) return;
+  try {
+    const caps = track.getCapabilities() as MediaTrackCapabilities & { exposureMode?: string[]; whiteBalanceMode?: string[] };
+    const want: Record<string, string> = {};
+    if (caps.exposureMode?.includes('continuous')) want.exposureMode = 'continuous';
+    if (caps.whiteBalanceMode?.includes('continuous')) want.whiteBalanceMode = 'continuous';
+    if (Object.keys(want).length) await track.applyConstraints({ advanced: [want as MediaTrackConstraintSet] });
+  } catch {
+    // (a camera that refuses keeps its own settings)
+  }
+}
+
 export async function openCamera(): Promise<MediaStream> {
   checkSupport();
   try {
-    return await navigator.mediaDevices.getUserMedia({
+    const stream = await navigator.mediaDevices.getUserMedia({
       audio: false,
       video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } },
     });
+    void tuneCamera(stream);
+    return stream;
   } catch (err) {
     const e = toMediaError(err);
     if (e.kind === 'constraints' || e.kind === 'unknown') {

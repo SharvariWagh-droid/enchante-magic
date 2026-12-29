@@ -198,7 +198,7 @@ export class Alicorn {
           vertexColors: true,
           roughness: 0.66,
           envMapIntensity: 0.55,
-          sheen: 0.75,
+          sheen: 0.4,
           sheenRoughness: 0.42,
           sheenColor: new THREE.Color(1.0, 0.76, 0.46),
         })
@@ -677,8 +677,10 @@ export class Alicorn {
       shells: q.tier >= 2 ? (aur ? 6 : 4) : 3,
       density: aur ? 480 : 420,
       // AURELIA: ivory fur with cool roots and sun-gold tips, a warm golden rim
-      root: aur ? new THREE.Color(0.7, 0.66, 0.66) : new THREE.Color(0.62, 0.55, 0.5),
-      tip: aur ? new THREE.Color(1.1, 1.06, 0.98) : new THREE.Color(1.14, 1.1, 1.02),
+      // (the forest deer: deep chestnut roots, tips only a little lighter, so the coat
+      // reads chestnut-brown in the forest's haze instead of pale tan)
+      root: aur ? new THREE.Color(0.7, 0.66, 0.66) : new THREE.Color(0.52, 0.44, 0.4),
+      tip: aur ? new THREE.Color(1.1, 1.06, 0.98) : new THREE.Color(0.98, 0.9, 0.82),
       sheen: aur ? new THREE.Color(1.0, 0.8, 0.45) : new THREE.Color(1.0, 0.86, 0.58),
       droop: aur ? 0.6 : 0.5,
       rim: aur ? new THREE.Color(1.0, 0.82, 0.45) : new THREE.Color(0.7, 0.9, 0.35),

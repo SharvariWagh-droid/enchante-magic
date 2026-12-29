@@ -29,7 +29,7 @@ import { glowTexture, growUniforms, instanced, modelParts, motes, patchFoliage, 
 /** when (s into her 32-second cycle) Pip remarks on what the guardian is doing: rearing in
  *  light, strolling, grazing among the flowers, calling to the sky, bowing to you */
 const PIP_BEATS: [number, GuardianBeat][] = [
-  [5.2, 'rear'],
+  [0.5, 'rear'],
   [10.5, 'stroll'],
   [18.2, 'graze'],
   [23.0, 'call'],
@@ -322,13 +322,16 @@ diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.92, 0.95, 0.85), mossCol * (0.6
 
     // ---- near: the living green, instanced, swaying, growing in
     // (scanned at real size: a fern ~0.4 m, a moss tuft a few cm; this is an ancient forest)
-    const ferns = inView(Math.round(110 * d), 4.2, -30, 1.8, 2.9, 1.6);
+    // (Medium and Low: 30% fewer of the small plants; they were about half of the
+    // kingdom's triangles, a few thousand each, drawn dozens of times)
+    const pd = q.tier >= 2 ? 1 : 0.7;
+    const ferns = inView(Math.round(110 * d * pd), 4.2, -30, 1.8, 2.9, 1.6);
     s.add(instanced(fern, split(ferns, fern.length), this.grow, 0.035, 'fern'));
-    const grasses = inView(Math.round(95 * d), 5, -24, 1.6, 2.5, 0);
+    const grasses = inView(Math.round(95 * d * pd), 5, -24, 1.6, 2.5, 0);
     s.add(instanced(grass, split(grasses, grass.length), this.grow, 0.07, 'grass'));
-    const peris = inView(Math.round(32 * d), 5, -14, 1.5, 2.1, 0);
+    const peris = inView(Math.round(32 * d * pd), 5, -14, 1.5, 2.1, 0);
     s.add(instanced(peri, split(peris, peri.length), this.grow, 0.03, 'peri'));
-    const mosses = inView(Math.round(110 * d), 5.5, -16, 7, 11, 0);
+    const mosses = inView(Math.round(110 * d * pd), 5.5, -16, 7, 11, 0);
     s.add(instanced(moss, split(mosses, moss.length), this.grow, 0.0, 'moss'));
     const shrubs = scatter(Math.round(12 * d), -18, 18, -34, -6, 1.3, 2.0, 4);
     s.add(instanced(shrub, split(shrubs, shrub.length), this.grow, 0.02, 'shrub'));
@@ -605,21 +608,24 @@ diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.92, 0.95, 0.85), mossCol * (0.6
     const LEAVE = dbg?.leave ?? (this.leaveE >= 0 ? this.leaveE : Infinity);
     const palmNow = dbg ? (dbg.palm ?? null) : f.palm;
     // ---- after her first bow she performs, in a 32-second cycle of moves (your hand comes first):
-    //   0–5    surveys her forest, ears turning      5–8.4  rears up, a burst of light, lands in flowers
-    //   9.5–16.5 strolls a loop through the ferns   17.5–21.5 grazes; flowers open under her muzzle
-    //   22.5–25 lifts her head and calls             26.5–30  bows to you
-    const PERF = 9.8;
+    //   0.3–3.4 rears up, her antlers blazing, a burst of light, lands in flowers
+    //   3.6–8.4 surveys her forest, ears turning     9.5–16.5 strolls a loop through the ferns
+    //   17.5–21.5 grazes; flowers open under her muzzle   22.5–25 lifts her head and calls
+    //   26.5–30  bows to you
+    // (she is on stage for about fifteen seconds: the rear comes straight after her bow,
+    // the rest plays only while the stage is held for inspection)
+    const PERF = 8.4;
     const cyc = e > PERF ? (e - PERF) % 32 : -1;
     const lap = e > PERF ? Math.floor((e - PERF) / 32) : -1;
     const free = palmNow ? 0 : 1;
     const beat = (a: number, b: number, ease = 0.8) => (cyc < 0 ? 0 : sm((cyc - a) / ease) * (1 - sm((cyc - b) / ease)));
     this.free += (free - this.free) * Math.min(1, dt * 2);
     const fk = dbg?.e !== undefined ? 1 : this.free;
-    const rearK = fk * beat(5, 7.6, 0.75);
+    const rearK = fk * beat(0.3, 2.9, 0.75);
     const grazeK = fk * beat(17.5, 21.5, 1.1);
     const callK = fk * beat(22.5, 25.2, 0.6);
     const bowK = fk * beat(26.5, 29.8, 1.1);
-    const surveyK = fk * beat(0.3, 4.6, 0.8);
+    const surveyK = fk * beat(3.6, 8.4, 0.8);
     // the stroll: a loop out to the side and back, turning gracefully (mirrored every other lap)
     const sp = cyc >= 9.5 && cyc < 16.5 ? (cyc - 9.5) / 7 : -1;
     const side = lap % 2 === 0 ? 1 : -1;
@@ -677,10 +683,10 @@ diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.92, 0.95, 0.85), mossCol * (0.6
       }
     }
     const burst = Math.exp(-(((e - 6.6) / 0.7) ** 2));
-    const rearBurst = cyc < 0 ? 0 : Math.exp(-(((cyc - 6.4) / 0.6) ** 2)) * fk;
+    const rearBurst = cyc < 0 ? 0 : Math.exp(-(((cyc - 1.7) / 0.6) ** 2)) * fk;
     c.glow = Math.max(1 - sm((e - 0.6) / 1.6) * 0.75, 0.25 + 0.9 * burst, 0.25 + 0.6 * open, 0.25 + 0.95 * rearBurst, 0.25 + 0.7 * callK, 0.25 + 0.5 * bowK);
     // landing from the rear, and the bottom of her bow: a ring of flowers
-    if (cyc >= 0 && ((this.lastCyc < 8.0 && cyc >= 8.0) || (this.lastCyc < 28.2 && cyc >= 28.2)) && fk > 0.5) {
+    if (cyc >= 0 && ((this.lastCyc < 3.3 && cyc >= 3.3) || (this.lastCyc < 28.2 && cyc >= 28.2)) && fk > 0.5) {
       for (let i = 0; i < 16; i++) {
         const ang = (i / 16) * Math.PI * 2;
         const r = 1.0 + Math.random() * 0.6;

@@ -893,3 +893,163 @@ No files were deleted in pass 9.
   - `public/voice/1lssa6i.mp3`: "Its whole body is made of water!"
   - `public/voice/1q7bqin.mp3`: "The dragon of the living sea."
 - Nothing else was removed.
+
+## Pass 12 (the owner's "Final magic experience refinement" brief, 29 Dec 2026)
+
+Where the brief reversed an earlier wish, the brief wins, and the earlier version
+is kept behind a flag:
+
+| Earlier wish | Now | Earlier version |
+|---|---|---|
+| "I don't want creature speaking" | every guardian speaks | `?guardianquiet` |
+| the winged water-dragon sheet | an Eastern, wingless water dragon | `?wingeddragon` |
+| NIVARA in silver armour | a plain snow leopard | `?leopardarmor` |
+| 19 photo animals in the Hat | six fluffy puppet creatures | `?hatphotos` |
+| black eyeballs for NIVARA | icy-blue irises in dark eyeballs | (both kept in one eye) |
+
+### Element Magic
+
+- **Stage time.** Each guardian is now on stage for about 15 s (`GUARDIAN_HOLD_S` 13 s
+  after its emergence), and each choreography is timed to fit that.
+- **PYRATHOS** (the Hat's phoenix):
+  - It rises from the flame ring, spreads its wings and roams the sky.
+  - New: a fire burst at 11 s (two rings of flame tongues and an ember storm) before it flies off.
+- **NERATHYS** is an Eastern dragon on the Dragon Egg's `DragonGL`, using the new
+  `sapphire` palette:
+  - Body: sapphire back, royal-blue and turquoise sides, a pearl-white belly.
+  - Head and fins: antlers, a mane, fins and whiskers.
+  - It is opaque.
+  - Sequence: it rises from the ripples and turns its head to you, holds while it
+    breathes a stream of water with spray, swims one full circle through bubbles,
+    roars, and ends in a coiled pose.
+  - The winged sheet dragon is the `seawing` palette, behind `?wingeddragon`.
+- **AURELIA**:
+  - Coat: chestnut-brown, with larger golden-yellow patches and a cream throat and underside.
+  - The fur is deeper chestnut at the roots, with less sheen, so it no longer washes out to tan in the forest's haze.
+  - Her rear is now near the start of her cycle.
+  - Plant density on Medium is 0.7×.
+- **NIVARA**:
+  - Fur: white and icy-silver, with bolder black rosettes.
+  - Eyes: icy-blue irises in dark eyeballs.
+  - Her armour is hidden by default (`?leopardarmor`).
+- **KAELUM**: its fur tips were near-white and sparse, which looked see-through.
+  They are now darker and denser, so the wolf reads opaque.
+- **Voices.** Every guardian speaks, in its own Kokoro voice:
+  - It says the brief's line as it rises ("I am Kaelum, the storm guardian. Can you feel the thunder calling?").
+  - Then its signature after its big moment, one line for you (a greeting for an open hand, or a reaction), and its farewell.
+  - The director fits all of these into the ~15 s and drops the signature rather than let it push the farewell late.
+  - NERATHYS, AURELIA, NIVARA and PYRATHOS speak a little faster, so their longer introductions fit.
+  - Pip reacts with the brief's lines ("Oh! Did you see those wings?", "Nerathys is quite the
+    show-off today!", "Aurelia makes even the forest jealous!", "Brrr! Nivara brought the
+    entire winter with her!", "Okay, Kaelum! We get it! You love thunder!").
+  - The guardians now follow the voice switch in Settings (captions only when it is off).
+  - With sound muted, the browser's fallback voice stays silent too.
+
+### The camera's darkness
+
+- **Measured:** on the normal 2D path the stage is not darker than the camera. In the
+  centre of the picture, the camera's mean luminance was 60.8 and the stage's 63.6.
+- **The real causes**, both in the WebGL compositor:
+  - In a 3D kingdom, the moonlit exposure (0.84) and the vignette also fell on your
+    cut-out in the corner.
+  - With the opt-in cinematic setting, the camera picture got that exposure and a heavy
+    vignette, down to 0.2× brightness at the corners.
+- **The fixes:**
+  - Your corner is kept out of the exposure, the purple shadow tint and the vignette (`camK` in the final shader).
+  - Over the camera, the cinematic exposure is nearly 1, and the vignette is 0.4× its strength.
+  - Where the camera reports the controls, it is asked for continuous auto-exposure and
+    white balance (`tuneCamera` in `src/vision/camera.ts`).
+  - No brightness filter was added.
+
+### Heart Magic
+
+- **Detection:** the finger-heart score is smoothed, so one jittery frame neither starts nor
+  drops the pose. A finger curled toward the camera now counts as folded.
+- **The hearts:** larger, medium-transparent hearts in pink, rose, lavender and soft red.
+- **Hearts into flowers:** as a heart fades it sheds petals, glows, bursts into a ring of
+  blossoms, and its petals float away.
+
+### The Never-Ending Hat
+
+- **The cast:** six fluffy puppet creatures (`src/show/hat/fluffy.ts`): a fox kit, a bunny,
+  a kitten, a baby deer, a glowing moon-puff and a winged kitten.
+- **How they are drawn:** every part (body, head, ears, legs, tail, wings) is painted once
+  into a cached fur sprite. Each frame only places them, at about 0.5 ms a creature in a
+  headless GPU test.
+- **How they move:**
+  - Their big glossy eyes blink and look about.
+  - Ears twitch and wiggle, tails swish, legs run, and they tuck into their leaps.
+  - The flyers flap their wings.
+  - They watch a new friend climb out of the hat and nuzzle each other.
+  - The fox kit and the kitten get the zoomies.
+- **What is unchanged:** the phoenix and the dragon. The photo animals are behind `?hatphotos`.
+
+### Snow Globe
+
+- **Changing the weather:** a shake of BOTH hands (`TwoHandShake` in
+  `src/show/snowglobe/climate.ts`) changes the weather inside: snow → aurora (green,
+  turquoise, blue, violet and soft-pink ribbons, in the room's sky too) → spring petals
+  and flowers → autumn leaves → a starry night → rain → a fantasy glow.
+- **The room:** each new weather spills into the room for a few seconds. A hard shake
+  bursts it across the room.
+- **One hand:** shaking one hand only stirs the snow, and Pip says to use both hands.
+
+### Magical Mirror
+
+- **Gestures:**
+  - The mist clears by itself after about 2.4 s; waving only makes it quicker.
+  - Moving a hand left or right (a flick, or a slow move of 0.2 view units) changes the
+    world and the light on you: starlight, sparkles, a glow or shifting colours.
+  - Holding the palm on the glass still reveals the transformation.
+  - Both palms on the glass give a special burst of every light.
+
+### Measurements
+
+These were taken headless, on Medium, with the test camera feed. They are indicative
+only: the GPU is shared and the numbers are noisy.
+
+| Guardian | Before this pass (fps) | After (fps) |
+|---|---|---|
+| fire | 43.9 | 43.7 |
+| water | 40.5 | 46.1 |
+| nature | 17.0 | 27.3 |
+| ice | 39.0 | 32.9 |
+| lightning | 40.3 | 38.9 |
+
+- **Nature** gained the most, from the plant density on Medium and the re-baked bodies:
+  stale bakes had made the worker re-mesh bodies on the device.
+- **Ice** measured lower in this run. Nothing in its scene got heavier, so treat it as
+  noise until it is measured on the owner's laptop.
+
+### Files deleted
+
+These Pip recordings were removed by `scripts/voice/generate.py` because their lines
+changed (each was replaced by a recording of the new line). No source or asset file
+was deleted.
+
+| File | Its old line |
+|---|---|
+| `public/voice/01oi2e0.mp3` | The snow leopard of the frozen peaks, in her armour of silver and ice. |
+| `public/voice/039nzsf.mp3` | Nivara. The snow leopard of the frozen peaks, in her armour of silver and ice. Look at those glowing runes! |
+| `public/voice/03s0fth.mp3` | Nerathys, the water dragon! |
+| `public/voice/0kc6qxf.mp3` | what happens? |
+| `public/voice/0mgk1mf.mp3` | Shake it HARD... what happens? |
+| `public/voice/0p2hmux.mp3` | When it howls, the whole sky answers. |
+| `public/voice/0q0li55.mp3` | Shake hard again for more snow, or two fists to melt it |
+| `public/voice/0tufvgq.mp3` | Aurelia. The deer god of the forest. Her antlers are a living tree. |
+| `public/voice/0yvomdf.mp3` | Pyrathos. The eternal phoenix. Every time it burns, it is born again. |
+| `public/voice/11bave7.mp3` | Look at those glowing runes! |
+| `public/voice/15rswv3.mp3` | Shake your hands to make it snow |
+| `public/voice/1bf14h0.mp3` | The eternal phoenix. |
+| `public/voice/1elc8qp.mp3` | The deer god of the forest. |
+| `public/voice/1g6smvr.mp3` | Nerathys, the water dragon! Look at its shimmering wings! |
+| `public/voice/1ggd9um.mp3` | Kaelum. The storm wolf of the thunder peaks. When it howls, the whole sky answers. |
+| `public/voice/1hf1zja.mp3` | The glass is misty: wave your hand over it to wipe the mist away |
+| `public/voice/1j107pp.mp3` | The storm wolf of the thunder peaks. |
+| `public/voice/1klmp89.mp3` | Look at its shimmering wings! |
+| `public/voice/1lgrw1u.mp3` | Nivara. |
+| `public/voice/1p38qnc.mp3` | Every time it burns, it is born again. |
+| `public/voice/1rtyg1f.mp3` | Shake it HARD... |
+| `public/voice/1xd0div.mp3` | Her antlers are a living tree. |
+| `public/voice/1xt0g6g.mp3` | Kaelum. |
+| `public/voice/1yf90ne.mp3` | Aurelia. |

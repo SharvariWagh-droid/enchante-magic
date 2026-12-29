@@ -140,9 +140,11 @@ export class StormWolf {
     const mats = furMaterials(this.u, {
       key: 'keravyn',
       shells,
-      density: q.tier >= 1 ? 150 : 120,
-      root: new THREE.Color(0.36, 0.37, 0.41),
-      tip: new THREE.Color(1.22, 1.24, 1.28),
+      // (dense strands with charcoal-silver tips: bright, sparse tips made a pale haze round
+      // its body that read as see-through against the storm)
+      density: q.tier >= 1 ? 200 : 160,
+      root: new THREE.Color(0.34, 0.35, 0.39),
+      tip: new THREE.Color(0.74, 0.76, 0.84),
       sheen: new THREE.Color(0.5, 0.53, 0.6),
       droop: 0.5,
       rim: new THREE.Color(0.08, 0.18, 0.46),

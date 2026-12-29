@@ -20,7 +20,7 @@ import ts from 'typescript';
 import { GUIDE_POOLS, MAGIC_LINES, POOLS, SHAPE_WORDS } from '../../src/show/fairy/personality';
 import type { FairyCue, FairyCueKind } from '../../src/show/fairy/personality';
 import { TRICKS } from '../../src/show/tricks';
-import { ANIMALS } from '../../src/show/hat/animals';
+import { ANIMALS, FLUFFIES } from '../../src/show/hat/animals';
 import { FILTERS } from '../../src/show/ghost/faceFilters';
 import { SPECIES } from '../../src/effects/flowers/species';
 import { lineStyle, sentences, speakable, styleFor, ttsText, voiceKey, type LineMood, type VoiceStyle } from '../../src/audio/voiceText';
@@ -71,7 +71,7 @@ const values = {
   expected: ['left', 'right'],
   spell: TRICKS.map((t) => t.name),
   species: SPECIES.map((s) => s.name),
-  animal: ANIMALS.map((a) => a.name),
+  animal: [...ANIMALS, ...FLUFFIES].map((a) => a.name),
   filter: FILTERS.map((f) => f.name),
   creature: ['phoenix', 'dragon'],
   mode: ['guide', 'mischief'],

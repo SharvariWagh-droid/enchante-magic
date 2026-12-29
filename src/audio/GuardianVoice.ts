@@ -21,10 +21,10 @@ export type GuardianLine = 'announce' | 'intro' | 'greet' | 'react' | 'signature
 
 const BASE = `${import.meta.env.BASE_URL}voice/guardians/`;
 
-/** the guardians' spoken lines are off (the owner does not want the creatures to speak)
- *  unless the page asks for them with ?guardianspeak; their roars and calls are not lines */
+/** every guardian speaks, in its own voice (the owner's brief); ?guardianquiet keeps them to
+ *  their roars and calls */
 export function guardiansSpeakFrom(search: string): boolean {
-  return new URLSearchParams(search).has('guardianspeak');
+  return !new URLSearchParams(search).has('guardianquiet');
 }
 export function guardiansSpeak(): boolean {
   return typeof location !== 'undefined' && guardiansSpeakFrom(location.search);
@@ -91,6 +91,11 @@ export class GuardianVoice {
     return buf;
   }
 
+  /** how long a line lasts (ms): its recording, or an estimate from its words */
+  lengthOf(id: GuardianId, line: GuardianLine): number {
+    return this.manifest?.[`${id}-${line}`] ?? Math.max(1800, guardianText(id, line).length * 70);
+  }
+
   /** true while a guardian is speaking */
   get busy() {
     return performance.now() < this.endsAt;
@@ -99,6 +104,13 @@ export class GuardianVoice {
   /** the floor is free: no guardian line and Pip silent */
   get free() {
     return !this.busy && !speechFloor.pipSpeaking();
+  }
+
+  private enabled = true;
+  /** the voice switch (Settings): off = captions only, as for Pip */
+  setEnabled(on: boolean) {
+    this.enabled = on;
+    if (!on) this.stop();
   }
 
   /** speak one line now (callers check `free` first); returns its length in ms */
@@ -111,6 +123,10 @@ export class GuardianVoice {
     this.caption = { id, text, until: now + ms + 600 };
     if (this.said.length < 60) this.said.push(key);
     const gen = ++this.gen;
+    if (!this.enabled) {
+      this.lastMode = 'caption';
+      return ms;
+    }
     const ctx = sound.ensure();
     const out = sound.voiceOut();
     if (ctx && out && this.manifest && key in this.manifest) {
@@ -145,7 +161,7 @@ export class GuardianVoice {
   /** the browser's speech, tuned per guardian (deep and slow, or soft and light) */
   private sayBrowser(id: GuardianId, text: string) {
     const synth = typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null;
-    if (!synth || sound.ctx === null) return false;
+    if (!synth || sound.ctx === null || sound.isMuted) return false;
     const b = LINES[id].browser;
     const voices = synth.getVoices().filter((v) => v.lang.toLowerCase().startsWith('en'));
     const re = b.prefer === 'male' ? /(male|david|george|guy|ryan|daniel|mark|james)/i : /(female|zira|hazel|susan|libby|sonia|aria|jenny)/i;
@@ -176,12 +192,14 @@ export class GuardianVoice {
 }
 
 /**
- * When each guardian speaks during its awakening (times in seconds since it began
- * to emerge). The guardian announces itself and introduces itself once Pip has
- * named it; its signature line follows its big moment (the phoenix's cry, the sea
- * dragon's roar, the stag's call, the wolf's and the fox's howl); it greets you when
- * you raise an open hand to it and reacts when your hand moves with magic (or, with
- * no hand in view, to you standing before it); and it says farewell before it goes.
+ * When each guardian speaks during its awakening (times in seconds since it began to
+ * emerge; it is on stage for about fifteen seconds). Pip gasps as it appears; then it
+ * says who it is ("I am …"), in its own voice; its signature line follows its big moment
+ * (the phoenix's fire burst, the dragon's roar, the deer's rearing, the leopard's ice,
+ * the wolf's howl); one more line if there is room for it, a greeting when you raise an
+ * open hand to it or a reaction when your hand moves with magic; and its farewell, timed
+ * from the recording's length to end before Pip's closing line. Never two at once, never
+ * over Pip, never twice.
  */
 export class GuardianDirector {
   private id: GuardianId | null = null;
@@ -202,6 +220,8 @@ export class GuardianDirector {
     this.done.clear();
     this.signatureDue = -1;
     this.openFor = 0;
+    this.lastE = 0;
+    this.endE = 1e9;
     if (id) this.voice.prefetch(id);
   }
 
@@ -209,16 +229,23 @@ export class GuardianDirector {
     this.id = null;
   }
 
-  /** Pip may chat now: the guardian has introduced itself and no line of its own is due soon */
+  /** Pip may chat now: the guardian has said who it is and its signature line, is not
+   *  speaking, and has no line due soon */
   get pipMayTalk() {
     if (!this.id) return true;
     const left = this.endE - this.lastE;
-    return this.done.has('intro') && this.done.has('signature') && this.done.has('react') && left > 9;
+    return this.done.has('announce') && this.done.has('signature') && this.signatureDue < 0 && !this.voice.busy && left > this.farewellAt() + 2.5;
   }
 
   /** the guardian's big moment just happened: its signature line follows */
   bigMoment(e: number) {
-    if (this.signatureDue < 0 && !this.done.has('signature')) this.signatureDue = e + 0.9;
+    if (this.signatureDue < 0 && !this.done.has('signature')) this.signatureDue = e + 0.6;
+  }
+
+  /** seconds before it leaves at which its farewell must begin (to end before Pip's
+   *  closing line, 1.2 s before it leaves) */
+  private farewellAt() {
+    return this.id ? 1.2 + this.voice.lengthOf(this.id, 'farewell') / 1000 + 0.6 : 4;
   }
 
   private sayOnce(line: GuardianLine) {
@@ -240,26 +267,39 @@ export class GuardianDirector {
     this.lastE = e;
     this.endE = endE;
     const left = endE - e;
-    // its farewell comes first when time is short: it must end before Pip's closing line
-    if (left < 7) {
+    // its farewell comes first when time is short
+    if (left < this.farewellAt()) {
       if (!this.done.has('farewell')) this.sayOnce('farewell');
       return;
     }
+    // who it is, as it rises
     if (!this.done.has('announce')) {
-      if (e > 0.8) this.sayOnce('announce');
+      if (e > 0.6) this.sayOnce('announce');
       return;
     }
     if (this.signatureDue >= 0 && e >= this.signatureDue) {
-      if (this.sayOnce('signature') || e > this.signatureDue + 4) this.signatureDue = -1;
+      // (a signature that would run into the farewell is left out: the farewell matters more)
+      // (farewellAt keeps 0.6 s of slack, which a signature may use)
+      if (left - this.farewellAt() + 0.6 < this.voice.lengthOf(this.id, 'signature') / 1000 + 0.2) {
+        this.done.add('signature');
+        this.signatureDue = -1;
+        return;
+      }
+      if (this.sayOnce('signature') || e > this.signatureDue + 3) this.signatureDue = -1;
       if (this.signatureDue >= 0) return;
     }
-    if (!this.done.has('intro')) {
-      this.sayOnce('intro');
+    // (no big moment came: its signature line anyway)
+    if (!this.done.has('signature') && this.signatureDue < 0 && e > 7.5) this.signatureDue = e;
+    // one more line, if it fits before the farewell: a greeting for your open hand, or a
+    // reaction to your magic (or, on a stage held longer, to you standing before it)
+    const room = left - this.farewellAt();
+    if (this.done.has('greet') || this.done.has('react')) {
+      // (a stage held long, for inspection: its second line too)
+      if (room > 6 && e > 16 && !this.done.has('intro')) this.sayOnce('intro');
       return;
     }
-    // (no big moment came: the signature line anyway, after the introduction)
-    if (!this.done.has('signature') && this.signatureDue < 0 && e > 9) this.signatureDue = e;
-    if (this.openFor > 0.5 && this.sayOnce('greet')) return;
-    if (this.done.has('signature') && !this.done.has('react') && (moving > 0.6 || (this.done.has('greet') && e > 11) || left < 14)) this.sayOnce('react');
+    const fits = (line: GuardianLine) => room > this.voice.lengthOf(this.id!, line) / 1000 + 0.8;
+    if (this.openFor > 0.5 && fits('greet')) this.sayOnce('greet');
+    else if (this.done.has('signature') && (moving > 0.6 || e > 12) && fits('react')) this.sayOnce('react');
   }
 }

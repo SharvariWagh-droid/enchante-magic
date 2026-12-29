@@ -1,5 +1,12 @@
 /**
- * The Never-Ending Hat's animals: 19 real animals.
+ * The Never-Ending Hat's animals.
+ *
+ * By default the hat brings out a cast of small, fluffy magical creatures
+ * (FLUFFIES, drawn as living puppets by hat/fluffy.ts: ears wiggle, tails
+ * swish, legs run, wings flap). The 19 real photo animals below are kept
+ * and come out instead with the `?hatphotos` flag.
+ *
+ * The photo animals:
  *
  * Each one is a real photograph (CC BY 2.0, from Open Images / Flickr, see
  * docs/HAT_CREDITS.md), cut out along its segmentation mask and served as a
@@ -8,7 +15,7 @@
  * a waddle, a slow stomp, a glide) and they breathe.
  */
 
-export type AnimalId =
+export type PhotoId =
   | 'cat'
   | 'duck'
   | 'rabbit'
@@ -29,6 +36,10 @@ export type AnimalId =
   | 'hedgehog'
   | 'koala';
 
+/** the fluffy magical creatures (hat/fluffy.ts) */
+export type FluffyId = 'foxkit' | 'bunny' | 'kitten' | 'fawn' | 'moonpuff' | 'wingkit';
+export type AnimalId = PhotoId | FluffyId;
+
 export type Motion = 'hop' | 'trot' | 'waddle' | 'stomp' | 'float' | 'flutter';
 
 export interface AnimalDef {
@@ -46,6 +57,10 @@ export interface AnimalDef {
   /** the photo's background: true for the ones that do not stand on the ground */
   airborne?: boolean;
   quirk: string;
+  /** a fluffy puppet creature (drawn by hat/fluffy.ts, not a photo) */
+  fluffy?: boolean;
+  /** which call it makes (a photo animal's own id when absent) */
+  voice?: PhotoId;
 }
 
 export const ANIMALS: AnimalDef[] = [
@@ -70,13 +85,32 @@ export const ANIMALS: AnimalDef[] = [
   { id: 'koala', name: 'koala', motion: 'stomp', facing: 'front', w: 519, h: 560, size: 0.2, quirk: 'gives sleepy hugs' },
 ];
 
-export const animalById = (id: AnimalId) => ANIMALS.find((a) => a.id === id)!;
+/**
+ * The fluffy cast. w × h is the puppet's box (for the stage layout), size its
+ * height on stage × view unit.
+ */
+export const FLUFFIES: AnimalDef[] = [
+  { id: 'foxkit', name: 'fox kit', motion: 'trot', facing: 'right', w: 130, h: 100, size: 0.22, quirk: 'has the zoomies', fluffy: true, voice: 'redpanda' },
+  { id: 'bunny', name: 'bunny', motion: 'hop', facing: 'right', w: 100, h: 100, size: 0.21, quirk: 'hops everywhere', fluffy: true, voice: 'rabbit' },
+  { id: 'kitten', name: 'kitten', motion: 'trot', facing: 'right', w: 120, h: 100, size: 0.2, quirk: 'chases sparkles', fluffy: true, voice: 'cat' },
+  { id: 'fawn', name: 'baby deer', motion: 'trot', facing: 'right', w: 105, h: 100, size: 0.27, quirk: 'springs about', fluffy: true, voice: 'llama' },
+  { id: 'moonpuff', name: 'moon-puff', motion: 'float', facing: 'right', w: 100, h: 100, size: 0.2, airborne: true, quirk: 'floats and glows', fluffy: true, voice: 'owl' },
+  { id: 'wingkit', name: 'winged kitten', motion: 'flutter', facing: 'right', w: 140, h: 100, size: 0.2, airborne: true, quirk: 'flies loops', fluffy: true, voice: 'cat' },
+];
+
+export const animalById = (id: AnimalId) => ANIMALS.find((a) => a.id === id) ?? FLUFFIES.find((a) => a.id === id)!;
+
+/** the call an animal makes */
+export const voiceOf = (def: AnimalDef): PhotoId => def.voice ?? (def.id as PhotoId);
+
+/** the photo animals come out only with `?hatphotos` */
+export const hatPhotosFrom = (search: string) => new URLSearchParams(search).has('hatphotos');
 
 // ------------------------------------------------------------ photos
-const photos = new Map<AnimalId, HTMLImageElement>();
+const photos = new Map<PhotoId, HTMLImageElement>();
 
 /** the animal's photo (null until it has loaded) */
-export function animalPhoto(id: AnimalId): HTMLImageElement | null {
+export function animalPhoto(id: PhotoId): HTMLImageElement | null {
   let img = photos.get(id);
   if (!img) {
     if (typeof Image === 'undefined') return null;
@@ -90,5 +124,5 @@ export function animalPhoto(id: AnimalId): HTMLImageElement | null {
 
 /** start loading every photo (called when the hat trick opens) */
 export function preloadAnimals() {
-  for (const a of ANIMALS) animalPhoto(a.id);
+  for (const a of ANIMALS) animalPhoto(a.id as PhotoId);
 }
