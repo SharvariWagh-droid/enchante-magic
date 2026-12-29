@@ -34,7 +34,7 @@ butterflies, a portal, a floral heart and a grand finale.
 | **Webcam** | Built-in or USB. |
 | **Microphone** | Optional. Only used for snap/clap sounds, and only asked for when you pick *Vanishing Spell* or *Royal Tiara*. |
 | **Internet** | Needed the first time: `npm install` downloads the packages (~150 MB) and the first `npm run dev` downloads the four MediaPipe models (~17 MB: hands, body, face, and the person cut-out). After that it runs offline. |
-| **Environment variables / API keys** | **None.** The project needs no `.env` file and no keys, so there is no `.env.example`. |
+| **Environment variables / API keys** | **None.** The project needs no `.env` file and no keys. `.env.example` only says so, as a template. |
 
 ---
 
