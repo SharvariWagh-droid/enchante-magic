@@ -24,6 +24,7 @@ import { PhoenixFireScene } from './phoenixFireScene';
 import { fireMode } from './fireChoice';
 import { Guardian3DScene } from './guardian3d';
 import { GuardianChatter } from './guardianChatter';
+import { GuardianGift } from './guardianGift';
 import { IceScene } from './iceScene';
 import { LightningScene } from './lightningScene';
 import { NatureScene } from './natureScene';
@@ -56,6 +57,8 @@ const COOLDOWN = 25;
 /** a cut that never comes is done for you after this many seconds */
 const AUTO_CUT = 12;
 const AFTER_S = 3;
+/** an element chosen this long (ms) starts loading its 3D kingdom */
+const ELEMENT_SETTLE_MS = 1200;
 
 const SURGE_TEXT: Record<AwakenElement, string> = {
   fire: 'The flames are out of control…',
@@ -131,6 +134,9 @@ export class Awakening {
   /** the casting palm, 0..1 across/down the stage, for the 3D kingdom */
   private palmN: { x: number; y: number; open: boolean } | null = null;
   private lastElement: AwakenElement | null = null;
+  /** when the chosen element last changed (ms, show time) */
+  private elementAt = 0;
+  private nowT = 0;
   /** how much of the world the 3D kingdom draws (set by the engine); the painted world steps back */
   kingdomK = 0;
   /** the guardians' own voices (and their captions) */
@@ -144,9 +150,11 @@ export class Awakening {
   /** the element whose kingdom may be needed soon (preload while you cast or are dared) */
   get kingdomWanted(): AwakenElement | null {
     if (this.scene && this.phase !== 'idle') return this.scene.element;
-    // a 3D kingdom (large) starts loading as soon as its element is chosen,
-    // so it is ready by the time its creature appears
-    if (this.lastElement && KINGDOMS_3D.has(this.lastElement)) return this.lastElement;
+    // a 3D kingdom (large) starts loading once its element has been chosen for a
+    // moment, so it is ready by the time its creature appears. (Not at once: the
+    // default element, fire, used to start a ~10 s load, shaders and all, for
+    // everyone who opened Element Magic only to pick another element.)
+    if (this.lastElement && KINGDOMS_3D.has(this.lastElement) && this.nowT - this.elementAt > ELEMENT_SETTLE_MS) return this.lastElement;
     return this.castTime > 1 ? this.lastElement : null;
   }
 
@@ -250,6 +258,8 @@ export class Awakening {
       return;
     }
     const palm = cast ? ctx.map(cast.palm) : null;
+    if (element !== this.lastElement) this.elementAt = t;
+    this.nowT = t;
     this.lastElement = element;
     this.palmN = palm && cast ? { x: palm.x / ctx.view.w, y: palm.y / ctx.view.h, open: cast.features.fingerCount >= 4 } : null;
     if (palm && cast) this.trail.push({ t, x: palm.x, y: palm.y, size: ctx.view.len(cast.size) });
@@ -262,6 +272,7 @@ export class Awakening {
     }
     const pt = (t - this.phaseAt) / 1000;
     const sc = this.scene;
+    this.gift.update(ctx);
     this.guardianTalk(ctx, sc);
     this.guardianSpeech(ctx, sc, palm, pt);
     // the world fades in with the surge and out afterwards
@@ -348,6 +359,8 @@ export class Awakening {
         if (sc && pt > sc.flightS && !this.debugHold) {
           this.go('after', t);
           ctx.fairy({ kind: 'awaken', element: sc.element, beat: 'after' });
+          // a surprise, now and then: the guardian leaves you a gift as it goes
+          this.gift.offer(sc.element, t);
         }
         break;
       case 'after':
@@ -366,6 +379,8 @@ export class Awakening {
 
   /** what the 3D guardian's kingdom says it is doing, for Pip to react to */
   private readonly chatter = new GuardianChatter();
+  /** the token a guardian sometimes leaves as it goes */
+  private readonly gift = new GuardianGift();
   /** when a guardian last called out (ms, show time): never two calls on top of each other */
   private voiceAt = -1e9;
   private guardianTalk(ctx: FrameContext, sc: AwakenScene | null) {
@@ -411,8 +426,7 @@ export class Awakening {
 
   private emerge(ctx: FrameContext, sc: AwakenScene) {
     this.chatter.reset();
-    // (the guardians do not speak: the owner's wish. Their roars and calls stay; their
-    // spoken lines and captions come back only with ?guardianspeak)
+    // (every guardian speaks, unless ?guardianquiet; the voice switch makes it captions only)
     this.director.begin(guardiansSpeak() ? guardianByTitle(sc.title) : null);
     this.guardianE = 0;
     this.go('emerge', ctx.t);
@@ -439,6 +453,7 @@ export class Awakening {
 
   render(g: CanvasRenderingContext2D, ctx: FrameContext) {
     const sc = this.scene;
+    this.gift.render(g, ctx);
     if (!sc || this.phase === 'idle' || this.phase === 'tease') return;
     sc.renderFront(g, this.frame(ctx, null));
     if (sc instanceof Guardian3DScene) this.renderLoading(g, ctx, sc);

@@ -59,6 +59,16 @@ export class HeartTrick implements Trick {
     return this.lanterns.renderBehind(g, ctx);
   }
 
+  /** a finger heart without the hand (the command vocabulary): it rises beside your face */
+  commandFingerHeart(ctx: FrameContext, side: 'left' | 'right') {
+    const v = ctx.view;
+    const x = v.w * (side === 'left' ? 0.3 : 0.7) + (Math.random() - 0.5) * v.unit * 0.1;
+    const y = v.h * 0.62;
+    this.fingerHearts.spawn(x, y, side, y / Math.max(1, v.h), v.unit, ctx.t / 1000, ctx.particles);
+    this.lastFingerHeart = ctx.t;
+    ctx.sfx('heart');
+  }
+
   update(ctx: FrameContext, active: boolean) {
     const { t } = ctx;
     this.lanterns.update(ctx, active, false);

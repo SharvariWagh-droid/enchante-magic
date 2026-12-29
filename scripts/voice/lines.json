@@ -462,6 +462,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "01u4w8x",
+  "text": "A rainbow one!",
+  "tts": "A rainbow one!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "01v510r",
   "text": "keep holding the galaxy!",
   "tts": "keep holding the galaxy!",
@@ -529,6 +536,13 @@
   "text": "Shadow Puppets! Ooh, I've been waiting for this one.",
   "tts": "Shadow Puppets! ooooh, I've been waiting for this one.",
   "style": "excited",
+  "from": "pool"
+ },
+ {
+  "key": "02djjnw",
+  "text": "WAIT. A SHINY one! Look at it sparkle! That almost never happens!",
+  "tts": "wait. A shiny one! Look at it sparkle! That almost never happens!",
+  "style": "surprised",
   "from": "pool"
  },
  {
@@ -1589,6 +1603,13 @@
   "from": "pool"
  },
  {
+  "key": "062m0uq",
+  "text": "A snow globe appears.",
+  "tts": "A snow globe appears.",
+  "style": "guide",
+  "from": "src/show/ShowEngine.ts"
+ },
+ {
   "key": "0637mjl",
   "text": "That howl!",
   "tts": "That howl!",
@@ -1648,6 +1669,13 @@
   "key": "06ccrzr",
   "text": "Arms out, wide and strong.",
   "tts": "Arms out, wide and strong.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "06cib4v",
+  "text": "It's warm...",
+  "tts": "It's warm...",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
@@ -3836,6 +3864,13 @@
   "from": "pool"
  },
  {
+  "key": "0djii4b",
+  "text": "A snow crystal from Nivara!",
+  "tts": "A snow crystal from Nivara!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0dl8i2n",
   "text": "Point one index finger up, like a wand",
   "tts": "Point one index finger up, like a wand",
@@ -4310,6 +4345,13 @@
   "tts": "Ready for Grand Finale? Deep breath... and go!",
   "style": "happy",
   "from": "pool"
+ },
+ {
+  "key": "0f460c0",
+  "text": "Select the Snow Globe first.",
+  "tts": "Select the Snow Globe first.",
+  "style": "guide",
+  "from": "src/show/ShowEngine.ts"
  },
  {
   "key": "0f4hudj",
@@ -5824,6 +5866,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0kuxkqo",
+  "text": "Nerathys never gives those away.",
+  "tts": "Nerathys never gives those away.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0kwu58k",
   "text": "A sunflower made of a hundred billion stars! Best flower ever.",
   "tts": "A sunflower made of a hundred billion stars! Best flower ever.",
@@ -6025,6 +6074,13 @@
   "tts": "The thorns are wrapping around you.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0lnjqqe",
+  "text": "A heart floats up.",
+  "tts": "A heart floats up.",
+  "style": "guide",
+  "from": "src/show/ShowEngine.ts"
  },
  {
   "key": "0lo5kkb",
@@ -6402,6 +6458,13 @@
   "text": "It is showing you what it can do.",
   "tts": "It is showing you what it can do.",
   "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0n3aowe",
+  "text": "Plant it somewhere secret.",
+  "tts": "Plant it somewhere secret.",
+  "style": "whisper",
   "from": "src/show/fairy/personality.ts"
  },
  {
@@ -7539,6 +7602,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0rhoh9x",
+  "text": "Aurelia left you a seed of light! Plant it somewhere secret.",
+  "tts": "Aurelia left you a seed of light! Plant it somewhere secret.",
+  "style": "whisper",
+  "from": "pool"
+ },
+ {
   "key": "0rkfspv",
   "text": "I asked for a cupcake. But a baby deer is even better!",
   "tts": "I asked for a cupcake. But a baby deer is even better!",
@@ -7700,6 +7770,13 @@
   "from": "pool"
  },
  {
+  "key": "0s0zlm2",
+  "text": "Aurelia left you a seed of light!",
+  "tts": "Aurelia left you a seed of light!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0s29cd2",
   "text": "I'm counting sparkles.",
   "tts": "I'm counting sparkles.",
@@ -7768,6 +7845,13 @@
   "tts": "Stay still, they like you!",
   "style": "encourage",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0sgklh7",
+  "text": "A rainbow one! Quick, make a wish before it stops glowing!",
+  "tts": "A rainbow one! Quick, make a wish before it stops glowing!",
+  "style": "excited",
+  "from": "pool"
  },
  {
   "key": "0shbaaa",
@@ -7899,6 +7983,13 @@
   "key": "0t1nnku",
   "text": "You're so brave.",
   "tts": "You're so brave.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "0t1t8ym",
+  "text": "It will never, ever melt.",
+  "tts": "It will never, ever melt.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
@@ -8372,6 +8463,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0uvui68",
+  "text": "That almost never happens!",
+  "tts": "That almost never happens!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0uwc30c",
   "text": "Pocket-Sized Universe? Fancy! Let's do it.",
   "tts": "Pocket-Sized Universe? Fancy! Let's do it.",
@@ -8557,6 +8655,13 @@
   "key": "0vrzjwo",
   "text": "Pocket-Sized Universe! Ooh, I've been waiting for this one.",
   "tts": "Pocket-Sized Universe! ooooh, I've been waiting for this one.",
+  "style": "excited",
+  "from": "pool"
+ },
+ {
+  "key": "0vshl2o",
+  "text": "Pyrathos left you an ember feather! It's warm... like a hug from a volcano.",
+  "tts": "Pyrathos left you an ember feather! It's warm... like a hug from a volcano.",
   "style": "excited",
   "from": "pool"
  },
@@ -9021,6 +9126,13 @@
   "tts": "Oh, hello there, panda cub!",
   "style": "excited",
   "from": "pool"
+ },
+ {
+  "key": "0xj5jqx",
+  "text": "Look at it sparkle!",
+  "tts": "Look at it sparkle!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0xlfof1",
@@ -9829,8 +9941,8 @@
  },
  {
   "key": "101dsp6",
-  "text": "Wait.",
-  "tts": "Wait.",
+  "text": "WAIT.",
+  "tts": "wait.",
   "style": "surprised",
   "from": "src/show/fairy/personality.ts"
  },
@@ -10190,6 +10302,13 @@
   "tts": "I'm Pip.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "117rfqy",
+  "text": "The snow globe is already here.",
+  "tts": "The snow globe is already here.",
+  "style": "guide",
+  "from": "src/show/tricks/SnowGlobeTrick.ts"
  },
  {
   "key": "118na73",
@@ -11074,6 +11193,13 @@
   "from": "pool"
  },
  {
+  "key": "14nmzwd",
+  "text": "You must be special.",
+  "tts": "You must be special.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "14nq70u",
   "text": "Turn both palms up, hands apart, and see what they do.",
   "tts": "Turn both palms up, hands apart, and see what they do.",
@@ -11861,6 +11987,13 @@
   "key": "178v8xm",
   "text": "Act three!",
   "tts": "Act three!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "17alpwu",
+  "text": "A pearl from the deep!",
+  "tts": "A pearl from the deep!",
   "style": "encourage",
   "from": "src/show/fairy/personality.ts"
  },
@@ -12719,6 +12852,13 @@
   "from": "src/show/ShowEngine.ts"
  },
  {
+  "key": "19whzg9",
+  "text": "A pearl from the deep! Nerathys never gives those away. You must be special.",
+  "tts": "A pearl from the deep! Nerathys never gives those away. You must be special.",
+  "style": "surprised",
+  "from": "pool"
+ },
+ {
   "key": "19wiuir",
   "text": "Part of your hand is hiding off the right edge.",
   "tts": "Part of your hand is hiding off the right edge.",
@@ -13053,6 +13193,13 @@
   "tts": "Three tails...",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1b4vrdm",
+  "text": "A snow crystal from Nivara! It will never, ever melt.",
+  "tts": "A snow crystal from Nivara! It will never, ever melt.",
+  "style": "excited",
+  "from": "pool"
  },
  {
   "key": "1b50wpc",
@@ -14917,6 +15064,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "1hd53at",
+  "text": "Quick, make a wish before it stops glowing!",
+  "tts": "Quick, make a wish before it stops glowing!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "1hekh94",
   "text": "the seed is sprouting",
   "tts": "the seed is sprouting",
@@ -14935,6 +15089,13 @@
   "text": "The secret world is all around you!",
   "tts": "The secret world is all around you!",
   "style": "whisper",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1hfnu5b",
+  "text": "Pyrathos left you an ember feather!",
+  "tts": "Pyrathos left you an ember feather!",
+  "style": "encourage",
   "from": "src/show/fairy/personality.ts"
  },
  {
@@ -16821,6 +16982,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "1nzwk2q",
+  "text": "A SHINY one!",
+  "tts": "A shiny one!",
+  "style": "surprised",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "1nzzpaz",
   "text": "Ooh, a White Rose. So pretty!",
   "tts": "ooooh, a White Rose. So pretty!",
@@ -17064,6 +17232,13 @@
   "tts": "Look at those ears! The bunny is hopping all over the wall!",
   "style": "excited",
   "from": "pool"
+ },
+ {
+  "key": "1p2th9c",
+  "text": "like a hug from a volcano.",
+  "tts": "like a hug from a volcano.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1p5hxgw",
@@ -18466,6 +18641,13 @@
   "from": "pool"
  },
  {
+  "key": "1u42pep",
+  "text": "Kaelum left you a spark!",
+  "tts": "Kaelum left you a spark!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "1u4t31r",
   "text": "That's a galaxy.",
   "tts": "That's a galaxy.",
@@ -18683,6 +18865,13 @@
   "from": "src/show/universe/photos.ts"
  },
  {
+  "key": "1v0ykp6",
+  "text": "Kaelum left you a spark! Careful, it tickles!",
+  "tts": "Kaelum left you a spark! Careful, it tickles!",
+  "style": "mischief",
+  "from": "pool"
+ },
+ {
   "key": "1v1k9b9",
   "text": "Artemis II astronauts saw THIS.",
   "tts": "Artemis ii astronauts saw this.",
@@ -18898,6 +19087,13 @@
   "tts": "A Lavender Bouquet! ooooh la la!",
   "style": "excited",
   "from": "pool"
+ },
+ {
+  "key": "1w22lks",
+  "text": "Careful, it tickles!",
+  "tts": "Careful, it tickles!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1w26nm5",

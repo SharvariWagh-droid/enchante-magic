@@ -61,6 +61,8 @@ interface Animal {
   home: Vec2 | null;
   /** it turns to watch the hat until then (a friend is coming out) */
   peekUntil: number;
+  /** a rare shiny one: a rainbow glow and a trail of sparkles (a surprise, about 1 in 7) */
+  shiny: boolean;
 }
 
 /**
@@ -110,6 +112,8 @@ const MAX_ANIMALS = 5;
 /** the fluffy creatures by default, the 19 photo animals with ?hatphotos */
 const HAT_PHOTOS = typeof location !== 'undefined' && hatPhotosFrom(location.search);
 const CAST = HAT_PHOTOS ? ANIMALS : FLUFFIES;
+/** how often a fluffy creature comes out shiny */
+export const SHINY_CHANCE = 1 / 7;
 const FAIL_AFTER = 3;
 /** animals after the dragon before the story starts over (fail, phoenix, dragon …) */
 const AFTER_DRAGON = 3;
@@ -351,13 +355,19 @@ export class HatTrick implements Trick {
       fear: 0,
       home: null,
       peekUntil: 0,
+      shiny: !!def.fluffy && Math.random() < SHINY_CHANCE,
     };
     this.animals.push(a);
     this.glow = 1;
     ctx.sfx('hat-pop', 1);
     sound.animal(voiceOf(def));
     popSparkles(ctx, this.hatPos, 26, ['#f3c969', '#ffc8f0', '#ffffff']);
-    ctx.fairy({ kind: 'animal', animal: def.name });
+    if (a.shiny) {
+      // a surprise: a shiny one, in a shower of rainbow sparkles
+      popSparkles(ctx, this.hatPos, 40, ['#ff9ad5', '#ffe48a', '#9ff3ff', '#c9a7ff', '#a8ffb0']);
+      ctx.sfx('stars', 0.8);
+      ctx.fairy({ kind: 'magic', key: 'hat:shiny' });
+    } else ctx.fairy({ kind: 'animal', animal: def.name });
     ctx.gestures.note(`Wand swing ✦ ${/^[aeiou]/.test(def.name) ? 'an' : 'a'} ${def.name}!`, ctx.t);
     // too many on stage: the oldest waves goodbye
     const staying = this.animals.filter((x) => x.state !== 'leave');
@@ -786,7 +796,7 @@ export class HatTrick implements Trick {
       // the whale blows a little fountain now and then
       if (a.def.id === 'whale' && Math.random() < 0.006) this.spout(ctx, a);
       // the moon-puff and the winged kitten leave a soft trail of sparkles
-      if (a.def.fluffy && Math.random() < dt * (a.def.id === 'moonpuff' ? 5 : 3))
+      if (a.def.fluffy && Math.random() < dt * (a.def.id === 'moonpuff' ? 5 : 3) * (a.shiny ? 2 : 1))
         ctx.particles.spawn({
           sprite: glowSprite(a.def.id === 'moonpuff' ? '#e6dcff' : '#ffe6f6'),
           x: a.pos.x - a.facing * a.S * 0.25 + rand(-0.1, 0.1) * a.S,
@@ -825,6 +835,9 @@ export class HatTrick implements Trick {
       a.walk = Math.abs(nx - a.pos.x) / Math.max(dt, 1e-3) / a.S;
       a.pos.x = nx;
     }
+    // ---- a shiny one twinkles wherever it goes
+    if (a.shiny && Math.random() < dt * 4)
+      ctx.particles.spawn({ sprite: starSprite(pick(['#ff9ad5', '#ffe48a', '#9ff3ff', '#c9a7ff'])), x: a.pos.x + rand(-0.3, 0.3) * a.S, y: a.pos.y - a.S * rand(0.2, 0.9), vx: rand(-10, 10), vy: rand(-30, -10), size: rand(4, 8), max: rand(0.6, 1), additive: true });
     // ---- calling out now and then
     if (now > a.nextCall) {
       a.nextCall = now + rand(7, 14);
@@ -1020,6 +1033,15 @@ export class HatTrick implements Trick {
     const flip = def.facing === 'front' ? 1 : def.facing === 'left' ? -a.facing : a.facing;
     g.scale(flip * sx, breathe);
     if (def.fluffy) {
+      // a shiny one glows through the colours of the rainbow
+      if (a.shiny) {
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        g.globalAlpha = 0.5 + 0.2 * Math.sin(t * 4);
+        const sr = H * 0.9;
+        g.drawImage(glowSprite(`hsl(${((t * 90) % 360).toFixed(0)},90%,70%)`), -sr, -H * 0.5 - sr, sr * 2, sr * 2);
+        g.restore();
+      }
       // a living puppet: one unit is its height
       g.scale(H, H);
       drawFluffy(g, def.id as FluffyId, {

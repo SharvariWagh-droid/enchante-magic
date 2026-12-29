@@ -298,6 +298,12 @@ all inside its ~15 s on stage. Pip reacts in between ("Okay, Kaelum! We get it! 
 thunder!"). The voice switch in Settings silences them with Pip; `?guardianquiet` silences
 only the guardians.
 
+**Surprises.** Now and then (about two awakenings in five) a guardian leaves you a gift as
+it goes: a glowing token of its element floats down to you and bursts into its magic
+(an ember feather, a pearl of the deep, a seed of light, a snow crystal, a spark). In the
+Never-Ending Hat about one creature in seven comes out **shiny**: it glows through the
+colours of the rainbow and leaves a trail of sparkles.
+
 **The camera in the 3D worlds** stays clean and naturally lit: no film grain and only a
 light vignette there (you stand in the world's bottom corner), and the cut-out of you
 starts at even odds, so no fringe of the room shows round its edge.

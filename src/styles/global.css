@@ -118,7 +118,10 @@ kbd {
   /* letter-spacing adds trailing space after the last letter; balance it */
   padding-left: 0.12em;
   white-space: nowrap;
-  margin: 0;
+  /* (the gold is a background clipped to the text: room above the letters, or the
+     accent on the É is cut off where the line box ends, as it was on phones) */
+  padding-top: 0.16em;
+  margin: -0.16em 0 0;
   line-height: 1;
   background: linear-gradient(100deg, #8a6a2c 0%, #efe2bf 30%, #c9a65c 50%, #f6eedb 70%, #8a6a2c 100%);
   background-size: 200% auto;
@@ -2066,6 +2069,12 @@ kbd {
 .welcome-privacy {
   color: #dcd1e7;
   text-shadow: 0 1px 12px rgba(7, 3, 11, 0.95);
+}
+/* the privacy note sits over the flower art on small screens: a soft veil keeps it legible */
+.welcome-privacy {
+  padding: 8px 16px;
+  border-radius: 14px;
+  background: radial-gradient(ellipse at center, rgba(14, 7, 21, 0.62), rgba(14, 7, 21, 0.38) 70%, rgba(14, 7, 21, 0));
 }
 
 /* the guided show */

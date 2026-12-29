@@ -58,6 +58,9 @@ export type ShowCommand =
   | { type: 'rose-fade' }
   /** The Magical Mirror (the spell must be selected) */
   | { type: 'mirror-show' }
+  | { type: 'globe-show' }
+  | { type: 'globe-weather' }
+  | { type: 'finger-heart'; side?: 'left' | 'right' }
   | { type: 'mirror-wipe' }
   | { type: 'mirror-world' }
   | { type: 'mirror-secret' }
@@ -129,6 +132,9 @@ export const COMMAND_SCHEMA = {
   'show-next': {},
   'show-stop': {},
   'mirror-show': {},
+  'globe-show': {},
+  'globe-weather': {},
+  'finger-heart': { side: ['left', 'right'] },
   'mirror-wipe': {},
   'mirror-world': {},
   'mirror-secret': {},

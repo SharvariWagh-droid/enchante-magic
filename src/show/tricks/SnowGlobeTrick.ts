@@ -63,6 +63,8 @@ export class SnowGlobeTrick implements Trick {
   private roomAt = -1e9;
   private roomK = 0;
   private loneHinted = false;
+  /** a globe made by command (no hands holding it): it stays put until two fists or a reset */
+  private commanded = false;
 
   /** the weather inside the globe now */
   get climate(): Climate {
@@ -92,6 +94,29 @@ export class SnowGlobeTrick implements Trick {
     this.changedAt = -1e9;
     this.roomAt = -1e9;
     this.loneHinted = false;
+    this.commanded = false;
+  }
+
+  // ------------------------------------------------------------ commands
+  /** a globe in the middle of the stage, without hands (the command vocabulary) */
+  commandShow(ctx: FrameContext): string | null {
+    if (this.phase === 'globe') return 'The snow globe is already here.';
+    this.phase = 'globe';
+    this.commanded = true;
+    this.bornAt = ctx.t;
+    this.pos = { x: ctx.view.w * 0.5, y: ctx.view.h * 0.45 };
+    this.R = ctx.view.unit * 0.26;
+    this.seedFlakes(Math.round(160 + 120 * ctx.intensity));
+    this.step = Math.max(this.step, 2);
+    ctx.sfx('sparkle', 0.7);
+    ctx.fairy({ kind: 'magic', key: 'snowglobe:appear' });
+    return null;
+  }
+  /** the next weather, as if both hands had shaken it */
+  commandWeather(ctx: FrameContext): string | null {
+    if (this.phase !== 'globe') this.commandShow(ctx);
+    this.changeClimate(ctx, ctx.t);
+    return null;
   }
 
   wantsSegmentation(active: boolean) {
@@ -116,7 +141,9 @@ export class SnowGlobeTrick implements Trick {
     const r = ctx.hands.right;
     const fists = l && r && !l.stale && !r.stale && l.features.shape === 'fist' && r.features.shape === 'fist';
 
-    if (this.phase === 'globe' && (fists || st.phase === 'collapse' || st.phase === 'idle')) {
+    // (a globe made by command stays until two fists, or until real hands take it)
+    if (this.commanded && (fists || st.phase === 'opening' || st.phase === 'open')) this.commanded = false;
+    if (this.phase === 'globe' && (fists || (!this.commanded && (st.phase === 'collapse' || st.phase === 'idle')))) {
       this.phase = 'melt';
       this.meltAt = t;
       ctx.sfx('vanish', 0.5);
@@ -135,7 +162,9 @@ export class SnowGlobeTrick implements Trick {
     }
 
     const open = st.phase === 'opening' || st.phase === 'open';
-    if (open) {
+    if (this.commanded) {
+      // held by magic in the middle of the stage
+    } else if (open) {
       const c = this.center.filter(ctx.map(st.center), t);
       // the globe sits between the palms; the hands hold its sides
       const target = clamp(ctx.view.len(st.radius) * 0.92, ctx.view.unit * 0.08, ctx.view.unit * 0.3);

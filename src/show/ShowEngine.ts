@@ -1027,6 +1027,18 @@ export class ShowEngine {
         }[cmd.type];
         return err ? fail(err) : done(msg);
       }
+      case 'globe-show':
+      case 'globe-weather': {
+        if (this.store.get().trick !== 'snowglobe') return fail('Select the Snow Globe first.');
+        const sg = this.tricks.snowglobe;
+        const err = cmd.type === 'globe-show' ? sg.commandShow(ctx) : sg.commandWeather(ctx);
+        return err ? fail(err) : done(cmd.type === 'globe-show' ? 'A snow globe appears.' : `The weather changes: ${sg.climate.name}.`);
+      }
+      case 'finger-heart': {
+        if (this.store.get().trick !== 'heart') return fail('Select Heart Magic first.');
+        this.tricks.heart.commandFingerHeart(ctx, cmd.side ?? 'right');
+        return done('A heart floats up.');
+      }
       case 'mirror-show':
       case 'mirror-wipe':
       case 'mirror-world':

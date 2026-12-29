@@ -1053,3 +1053,30 @@ was deleted.
 | `public/voice/1xd0div.mp3` | Her antlers are a living tree. |
 | `public/voice/1xt0g6g.mp3` | Kaelum. |
 | `public/voice/1yf90ne.mp3` | Aurelia. |
+
+## Pass 12b (the owner's second task: "improve website UI and design, performance and surprises", 29 Dec 2026)
+
+- **Surprises:**
+  - A guardian sometimes leaves a gift as it goes (`src/show/awakening/guardianGift.ts`,
+    40% of awakenings): a glowing token of its element floats down and bursts into its
+    magic, and Pip says what it is.
+  - About one Hat creature in seven is shiny: a rainbow glow and a sparkle trail, and
+    Pip notices.
+- **UI and design:**
+  - On phones the É of the title was clipped (the gold is a background clipped to the
+    text, and the line box ended above the accent). It now has room above the letters.
+  - The privacy note on the welcome screen has a soft veil, so it stays legible over the
+    flower art on small screens.
+  - The phone toolbar already scrolls sideways with a fade, so it is left as it is.
+- **Performance:**
+  - A 3D kingdom starts loading once its element has been chosen for 1.2 s, instead of at
+    once. The default element (fire) used to start a ~10 s load, shaders and all, for
+    everyone who opened Element Magic only to choose another element. Casting still
+    loads at once.
+  - Measured, then reverted: leaving out the far rocks in the forest. It only took the
+    drawn triangles from 821k to 811k (the far rocks were mostly out of view already),
+    so it was not worth the change.
+- **Commands** (the command vocabulary, also used for the demo): `globe-show`,
+  `globe-weather`, `finger-heart`. A globe made by command stays in the middle until two
+  fists, or until real hands take it.
+- **No files were deleted in this part.**
