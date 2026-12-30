@@ -486,6 +486,15 @@ export const MAGIC_LINES = {
     { text: 'Wait… your reflection is copying you… LATE? Move your arm! See?', mood: 'surprised', action: 'surprise', hold: 4.4 },
     { text: 'Uh-oh. Your reflection is being slow on purpose. Mirrors can be so cheeky!', mood: 'sly', action: 'laugh', hold: 4.2 },
   ],
+  // the Grand Finale (the Eternal Awakening): every guardian comes to you
+  'finale:gather': [
+    { text: 'Ooh… do you feel that? They’re ALL coming. For YOU!', mood: 'excited', action: 'surprise', hold: 3.6 },
+    { text: 'Stay right in the middle, magician. Every guardian is on its way!', mood: 'excited', action: 'point', hold: 3.8 },
+  ],
+  'finale:bow': [
+    { text: 'All five guardians, bowing to you. I think I’m going to cry glitter.', mood: 'happy', action: 'celebrate', hold: 4.2 },
+    { text: 'That was the most magical thing I have ever seen. And I’m a fairy!', mood: 'excited', action: 'celebrate', hold: 4.2 },
+  ],
   'gift:fire': [{ text: 'Pyrathos left you an ember feather! It’s warm… like a hug from a volcano.', mood: 'excited', action: 'celebrate', hold: 4 }],
   'gift:water': [{ text: 'A pearl from the deep! Nerathys never gives those away. You must be special.', mood: 'surprised', action: 'surprise', hold: 4 }],
   'gift:nature': [{ text: 'Aurelia left you a seed of light! Plant it somewhere secret.', mood: 'happy', action: 'celebrate', hold: 4 }],

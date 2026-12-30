@@ -17,7 +17,8 @@ import { sound } from './SoundEngine';
 import { speechFloor } from './speechFloor';
 
 export type GuardianId = keyof typeof LINES;
-export type GuardianLine = 'announce' | 'intro' | 'greet' | 'react' | 'signature' | 'farewell';
+/** (`finale`: what each says as it joins the Grand Finale) */
+export type GuardianLine = 'announce' | 'intro' | 'greet' | 'react' | 'signature' | 'farewell' | 'finale';
 
 const BASE = `${import.meta.env.BASE_URL}voice/guardians/`;
 

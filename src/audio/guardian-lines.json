@@ -7,7 +7,8 @@
       "greet": "You raise your hand to me? Then I greet you, brave one.",
       "react": "Your spark burns brightly. I can feel its warmth!",
       "signature": "Rise, flames! Burn bright!",
-      "farewell": "When the embers glow, I will return."
+      "farewell": "When the embers glow, I will return.",
+      "finale": "Rise with me, magician. Fire answers your call!"
     },
     "voice": {
       "blend": {
@@ -33,7 +34,8 @@
       "greet": "Be calm, little one. The waters welcome you.",
       "react": "Your magic ripples through my waters.",
       "signature": "Flow, waters of the deep!",
-      "farewell": "Return to the shore. The tide will remember you."
+      "farewell": "Return to the shore. The tide will remember you.",
+      "finale": "The waters of the deep rise for you."
     },
     "voice": {
       "blend": {
@@ -59,7 +61,8 @@
       "greet": "Hello, gentle one. Come, walk with me a while.",
       "react": "There is kindness in your hands. The forest feels it.",
       "signature": "Bloom, all of you. Awaken!",
-      "farewell": "Go softly. The forest will keep your name."
+      "farewell": "Go softly. The forest will keep your name.",
+      "finale": "The forest blooms for you, dear one."
     },
     "voice": {
       "blend": {
@@ -86,7 +89,8 @@
       "greet": "Brave enough to wave at a storm? Oh, I like you.",
       "react": "Ha! Your power crackles like the sky!",
       "signature": "Thunder! Strike!",
-      "farewell": "Listen for the thunder. That's me, saying hello."
+      "farewell": "Listen for the thunder. That's me, saying hello.",
+      "finale": "The storm is yours to command!"
     },
     "voice": {
       "blend": {
@@ -112,7 +116,8 @@
       "greet": "Do not fear the cold, little star. Come closer.",
       "react": "Your magic sparkles like fresh snow.",
       "signature": "Frost, rise to me!",
-      "farewell": "Look up on winter nights. I will be there."
+      "farewell": "Look up on winter nights. I will be there.",
+      "finale": "Winter bows before you."
     },
     "voice": {
       "blend": {

@@ -602,6 +602,13 @@
   "from": "pool"
  },
  {
+  "key": "02e5gh5",
+  "text": "Stay right in the middle, magician. Every guardian is on its way!",
+  "tts": "Stay right in the middle, magician. Every guardian is on its way!",
+  "style": "excited",
+  "from": "pool"
+ },
+ {
   "key": "02e6yhv",
   "text": "Tiny you is going to need a scarf.",
   "tts": "Tiny you is going to need a scarf.",
@@ -1034,6 +1041,13 @@
   "tts": "Ready for The Never-Ending Hat? Deep breath... and go!",
   "style": "happy",
   "from": "pool"
+ },
+ {
+  "key": "0421pxv",
+  "text": "do you feel that?",
+  "tts": "do you feel that?",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0425m6b",
@@ -4261,6 +4275,13 @@
   "tts": "It's raining confetti!",
   "style": "excited",
   "from": "pool"
+ },
+ {
+  "key": "0e1mhbj",
+  "text": "I think I'm going to cry glitter.",
+  "tts": "I think I'm going to cry glitter.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "0e3lknw",
@@ -8274,6 +8295,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "0sftlfy",
+  "text": "For YOU!",
+  "tts": "For you!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "0sgklh7",
   "text": "A rainbow one! Quick, make a wish before it stops glowing!",
   "tts": "A rainbow one! Quick, make a wish before it stops glowing!",
@@ -9056,6 +9084,13 @@
   "tts": "Act two: the Five Elements! Hold up fingers with your left hand to choose one, then open your right palm!",
   "style": "excited",
   "from": "pool"
+ },
+ {
+  "key": "0vhhynf",
+  "text": "The guardians are gathering...",
+  "tts": "The guardians are gathering...",
+  "style": "guide",
+  "from": "src/show/tricks/FinaleTrick.ts"
  },
  {
   "key": "0vkylzs",
@@ -10787,6 +10822,13 @@
   "from": "src/show/fairy/personality.ts"
  },
  {
+  "key": "11570rk",
+  "text": "All five guardians, bowing to you.",
+  "tts": "All five guardians, bowing to you.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "115hnnw",
   "text": "Far, far away fireflies.",
   "tts": "Far, far away fireflies.",
@@ -11072,6 +11114,13 @@
   "tts": "The grass bends toward her like she is the sun.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "123d8h4",
+  "text": "That was the most magical thing I have ever seen. And I'm a fairy!",
+  "tts": "That was the most magical thing I have ever seen. And I'm a fairy!",
+  "style": "excited",
+  "from": "pool"
  },
  {
   "key": "123rbm1",
@@ -14532,6 +14581,13 @@
   "from": "pool"
  },
  {
+  "key": "1dgvmax",
+  "text": "They're ALL coming.",
+  "tts": "They're all coming.",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "1dhowzr",
   "text": "Wave hello!",
   "tts": "Wave hello!",
@@ -14756,6 +14812,13 @@
   "from": "pool"
  },
  {
+  "key": "1ebxms9",
+  "text": "Select the Grand Finale first.",
+  "tts": "Select the Grand Finale first.",
+  "style": "guide",
+  "from": "src/show/ShowEngine.ts"
+ },
+ {
   "key": "1ece7ja",
   "text": "Quick, behind the edges, nobody move!",
   "tts": "Quick, behind the edges, nobody move!",
@@ -14927,6 +14990,13 @@
   "key": "1entcv7",
   "text": "Where did they all come from?",
   "tts": "Where did they all come from?",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1enxpnl",
+  "text": "That was the most magical thing I have ever seen.",
+  "tts": "That was the most magical thing I have ever seen.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
@@ -15811,6 +15881,13 @@
   "tts": "The secret world is all around you!",
   "style": "whisper",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1hfepr9",
+  "text": "The Grand Finale is already playing.",
+  "tts": "The Grand Finale is already playing.",
+  "style": "guide",
+  "from": "src/show/ShowEngine.ts"
  },
  {
   "key": "1hfnu5b",
@@ -17213,6 +17290,13 @@
   "from": "pool"
  },
  {
+  "key": "1m8irlg",
+  "text": "All five guardians, bowing to you. I think I'm going to cry glitter.",
+  "tts": "All five guardians, bowing to you. I think I'm going to cry glitter.",
+  "style": "warm",
+  "from": "pool"
+ },
+ {
   "key": "1m9ojjg",
   "text": "Open your hands...",
   "tts": "Open your hands...",
@@ -17253,6 +17337,13 @@
   "tts": "Web Audio is not supported in this browser.",
   "style": "guide",
   "from": "src/show/ShowEngine.ts"
+ },
+ {
+  "key": "1mdrsqu",
+  "text": "Ooh... do you feel that? They're ALL coming. For YOU!",
+  "tts": "ooooh... do you feel that? They're all coming. For you!",
+  "style": "excited",
+  "from": "pool"
  },
  {
   "key": "1me7gam",
@@ -17871,6 +17962,13 @@
   "from": "pool"
  },
  {
+  "key": "1oe0ete",
+  "text": "And I'm a fairy!",
+  "tts": "And I'm a fairy!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
   "key": "1oemztu",
   "text": "Enchanted Flower Ritual again? I knew you'd miss it!",
   "tts": "Enchanted Flower Ritual again? I knew you'd miss it!",
@@ -18119,6 +18217,13 @@
   "key": "1pd4tt0",
   "text": "That was the...",
   "tts": "That was the...",
+  "style": "guide",
+  "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1pe93g8",
+  "text": "Stay right in the middle, magician.",
+  "tts": "Stay right in the middle, magician.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
  },
@@ -18940,6 +19045,13 @@
   "tts": "If you ever need help, just tap me.",
   "style": "guide",
   "from": "src/show/fairy/personality.ts"
+ },
+ {
+  "key": "1shfvy4",
+  "text": "The Eternal Awakening",
+  "tts": "The Eternal Awakening",
+  "style": "guide",
+  "from": "src/show/tricks/FinaleTrick.ts"
  },
  {
   "key": "1sioet0",
@@ -20270,6 +20382,13 @@
   "tts": "Back home! Space is big and my wings are tired. Again?",
   "style": "warm",
   "from": "pool"
+ },
+ {
+  "key": "1x25zr6",
+  "text": "Every guardian is on its way!",
+  "tts": "Every guardian is on its way!",
+  "style": "encourage",
+  "from": "src/show/fairy/personality.ts"
  },
  {
   "key": "1x33zun",

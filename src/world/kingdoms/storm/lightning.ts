@@ -25,7 +25,7 @@ varying float vW;
 void main() {
   float d = abs(vSide);
   float core = smoothstep(0.35, 0.0, d);
-  float glow = pow(1. - d, 2.2);
+  float glow = pow(max(1. - d, 0.), 2.2); // (|side| can pass 1 at MSAA samples: no NaN)
   vec3 c = uColor * glow * 1.6 + vec3(1.0, 0.98, 1.1) * core * 5.;
   gl_FragColor = vec4(c * uK * vW, 1.0);
 }`;

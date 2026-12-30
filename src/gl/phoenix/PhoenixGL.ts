@@ -655,6 +655,10 @@ export class PhoenixGL {
     layer.add(this.root);
     layer.prewarm(this.world);
     layer.prewarm(this.root);
+    // unseen until its first pose: a spell can make it ahead of time, so its shaders link
+    // beside the show and its first frame never waits for them
+    this.world.visible = false;
+    this.root.visible = false;
   }
 
   // ---- the wing rig, in bird units (x forward, y up, z toward the near side)
@@ -701,6 +705,8 @@ export class PhoenixGL {
   }
 
   update(p: PhoenixPose) {
+    this.world.visible = true;
+    this.root.visible = true;
     const L = this.layer;
     const S = p.size;
     const e = p.e;

@@ -94,4 +94,10 @@ export interface Trick {
    * all (they would be painted over anyway), which saves full-stage passes.
    */
   coversStage?(ctx: FrameContext, active: boolean): boolean;
+  /**
+   * While this returns a number, the show keeps you full size (not shrunk into the corner)
+   * and slides your cut-out that far (0 … 1) toward the exact middle of the picture (the
+   * Grand Finale). null: this trick has no say.
+   */
+  centresPerformer?(ctx: FrameContext, active: boolean): number | null;
 }

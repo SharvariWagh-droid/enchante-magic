@@ -1115,3 +1115,137 @@ was deleted.
   - Privacy: only Pip's own lines (as hashes), a visit count and date, and the guardians'
     element names are stored; nothing about the person or the camera.
 - **No files were deleted in this part.**
+
+## Pass 14 (the owner's "Eternal Awakening" brief: character design and cinematic composition, 30 Dec 2026)
+
+The Grand Finale is now **the Eternal Awakening** (`src/show/finale/EternalAwakening.ts`,
+`src/world/kingdoms/finale/`). Raise both hands (or the `finale-start` command) and all
+five guardians come to you, in a 31 s sequence (`finaleTimeline.ts`):
+
+| s | what happens |
+|---|---|
+| 0 – 2.2 | the violet realm fades in behind you; Pip: "They're ALL coming. For YOU!". Once it covers the room (1.9 s), your picture slides to the middle |
+| 1.6 | **KAELUM**: thunder, a branching strike on the storm crag, the wolf there, lightning arcs crawling over it; it howls and the sky strikes again |
+| 4.6 | **NIVARA**: a frozen portal, the snow leopard walks out across frost (prints under its paws), roars a frost wave |
+| 7.6 | **AURELIA**: golden roots run out of the forest, the trees grow in, she walks out of them with flowers opening under her hooves; her antlers blaze and a ring of flowers blooms |
+| 10.6 | **NERATHYS**: a turning ring of water high on the left; the dragon rises out of it and circles over you |
+| 13.2 | **PYRATHOS**: a ring of flame high beside your head; the phoenix is born from it, spreads its wings and sweeps round the sky above you |
+| 17.4 | all five as one: golden fire over your head, a water spiral round you, the leopard leaps and circles behind you, the deer rears in a ring of flowers, the wolf calls down strikes |
+| 24.6 | they bow, and the two flyers leave to their own sides; Pip: "All five guardians, bowing to you…" |
+| 25.4 | the title, in the sky above your head (at the bottom if there is no room above you) |
+| 27.6 – 31 | the guardians fade; the title goes (28.2 – 28.8); you slide back to where you really are (from 28.8); the realm fades (29.4 – 31) and the room returns |
+
+- **You are the centre.** While it plays, the show slides your cut-out to the exact middle
+  of the stage, full height (`centresPerformer` on a trick; the Hat, Element Magic and the
+  other picture spells still move you to the corner as before). If the top of your head is
+  higher than a third of the way down, your picture is scaled down (to no less than 62 %)
+  so there is sky above you for the two flyers. When you stand farther from the webcam
+  (smaller in the picture) the realm's camera pulls back a little, so the guardians stay in
+  proportion to you; the three on the ground turn their heads to you and follow you as you
+  lean. (Tested only with a still photograph as the camera feed: see the notes below.)
+- **Nothing crosses your face.** The flyers are the very same 3D birds and dragons as
+  before (PYRATHOS: the Hat's PhoenixGL in its fire palette, with the two eyes asked for in
+  Pass 8; NERATHYS: the Dragon Egg's DragonGL rig in its eastern sapphire palette: four
+  clawed legs, antlers, mane, whiskers, fins, a pearl belly). Their paths keep to the sky
+  above you and out to the sides, and a rule (`clearOfFace`, unit-tested: never over the
+  face column below the head line, and no jumps) keeps their wings and hanging tails out of
+  the box round your face. The deer, the leopard and the wolf stand behind you in the realm.
+  The flashes, name cards, captions and the title stay at the sides and the bottom.
+- **The three ground guardians are the same creatures as in Element Magic** (AURELIA:
+  `Alicorn('sylvan')`; NIVARA: `SnowLeopard`; KAELUM: `StormWolf`), built once for the realm
+  with shadows off (three at once).
+- **Voices.** Each guardian says one new line in its own voice (5 new recordings in
+  `public/voice/guardians/*-finale.mp3`, made locally with the same voice tools), queued so
+  that no two voices, and never a guardian and Pip, talk at once; a line that cannot find a
+  gap within 2.6 s is dropped. Pip has 4 new lines (recorded). The voice switch in Settings
+  turns them into captions.
+- **The classic finale is kept** as the fallback: it plays if WebGL is missing (after 4 s),
+  if the realm fails to load or is not ready 40 s after you raise your hands, and always
+  with `?classicfinale`.
+- **The guided show** moves on after the bow (the finale reports "done" at the bow, and
+  its progress reaches 100 % at the end).
+- **Never two of you.** Your cut-out stays exactly over your own camera picture until the
+  realm has covered it (1.9 s), and slides back over it before the realm fades at the end,
+  so the camera picture and the cut-out are never both seen apart. Checked in frames of the
+  final recording, every 0.3 - 0.8 s through the opening and the ending.
+- **Light in the realm.** Its three ground guardians are lit by a key and a rim light, a
+  hemisphere light and the storm's flash. Their own glow lights (one each, for their
+  Element Magic kingdoms) are taken off here, and their glow stays in their materials;
+  PYRATHOS's warmth is a tint of the hemisphere light. On Direct3D every light is compiled
+  into every lit shader, so this cut the realm's shader compile from 24.3 s to 14.2 s and
+  its first load from 39.5 s to 28.0 s (the same cold measurement before and after).
+- **Two fixes outside the finale.** The lightning bolts' glow took `pow()` of a negative
+  number, which is NaN on Direct3D and drew black dotted streaks along the bolts, in the
+  storm kingdom too: now `pow(max(1. - d, 0.), 2.2)` (isolated black dots per frame, counted
+  by script: up to 353 before, 0 - 18 after). And `PhoenixGL` now stays unseen until its
+  first pose (see the stalls below); the Hat's phoenix and Element Magic's PYRATHOS were
+  checked after it and appear and fly as before.
+
+### Pass 14 performance (measured)
+
+Headless Chromium on this laptop (Intel Iris Xe, Direct3D 11), Medium quality, 1280×720,
+the real production build, a still photograph as the camera feed. Frame rates are counted
+`requestAnimationFrame` callbacks, with nothing recording. Two runs each:
+
+| during the finale | before the stall fixes | after |
+|---|---|---|
+| frame rate, median | 32.3 / 33.3 fps | 35.3 / 38.3 fps |
+| frame rate, slowest second | 16.8 / 20.0 fps | 27.4 / 23.6 fps |
+| stalls of 80 ms or more as a guardian arrives | 4 (92 - 217 ms) | none |
+
+Before and after the finale the show runs at 60 fps. JS heap during the finale: 46 - 115
+MB over all runs; the renderer holds at most 170 geometries and 32 textures.
+
+- **The stalls, found with a CPU profile and fixed.** (1) three.js sorts what it draws by
+  each mesh's bounding sphere, and a skinned mesh works its sphere out on the frame it is
+  first drawn: every vertex through its bones, on the main thread, once for each layer of
+  fur. That was 60 - 100 ms as KAELUM and AURELIA arrived. The realm now gives each
+  guardian's skinned meshes their resting sphere while it loads. (2) PYRATHOS was made as
+  it arrived and drawn on the next frame, which then waited about 150 ms for its shaders to
+  link. Both flyers are now made when the finale starts, unseen until they come, so their
+  shaders link beside the show.
+- **What is left.** The remaining long tasks (one to three per run, 87 - 126 ms) fall
+  between the entrances; in the profile they are garbage collection and the show's existing
+  safety net, which draws the stage at 85 % (then 70 %) of its resolution after a few slow
+  seconds and climbs back after smooth ones. Each switch resizes the canvas (30 - 60 ms,
+  once or twice per finale on this machine).
+- **Lighter guardians.** For the realm, all three are built at 75 % density and the leopard
+  and the wolf one quality step coarser: 573k → 436k triangles, and the main thread's frame
+  time in the finale went from 37 - 68 ms to 22 - 37 ms.
+- **Loading.** The realm loads while you stand in the Grand Finale. From choosing it to
+  ready took 7.6 - 15.1 s in the five latest runs; the slowest load measured in this pass
+  took 44 s, so the show waits up to 40 s after you raise your hands before it plays the
+  classic finale instead.
+
+### Pass 14 videos
+
+In `D:/ENCHANTE_DELIVERY/demo/eternal-awakening/` (1280×720, VP9 with the voices, recorded
+headless from the production build, Medium, a still photograph as the camera feed):
+`1-PYRATHOS-fire.webm`, `2-NERATHYS-water.webm`, `3-AURELIA-nature.webm`,
+`4-NIVARA-ice.webm` and `5-KAELUM-lightning.webm` (each guardian alone, in Element Magic),
+and `6-GRAND-FINALE-the-Eternal-Awakening.webm` (all five). The fire clip and the finale
+are from the final build; clips 2 - 5 are from an earlier build the same evening, and
+nothing they show has changed since. While recording, the painted rate drops to 21 - 24 fps
+(the capture itself takes the time); the numbers above are without it.
+
+### Pass 14 notes and limits
+
+- **Not tested on a real webcam.** Every check used a still photograph as the camera feed,
+  so the centring, the scaling and keeping clear of your face were checked on a person who
+  does not move. Following you as you move and lean is checked in the code and by unit
+  tests only.
+- **KAELUM does not circle you.** The wolf's rig has no walk cycle: it commands the storm
+  from its crag behind you. NIVARA does leap and circle behind you in the finale.
+- **Found and left as they were.** In Element Magic, the caption's second line overlaps the
+  "✦ MAGIC! ✦" badge at 720p, and NERATHYS briefly crosses the returning camera picture at
+  the end of the water awakening. Element Magic's guardians are skinned the same way, so the
+  bounding-sphere stall above probably happens there too as each one emerges; it was not
+  changed or measured in this pass.
+- **Changes already in the working tree.** `src/show/tricks/FinaleTrick.ts` held
+  uncommitted changes this pass did not make: the classic finale's centre following your
+  body, `wantsSegmentation`, and five 2D guardians drawn in the classic finale
+  (`renderGuardians`). They are kept and committed with this pass, except that
+  `wantsSegmentation` now asks for the segmentation model only while the Eternal Awakening
+  plays or waits for the realm (it is only needed for your cut-out). The 2D guardians are
+  drawn with additive blending, so their dark parts barely show.
+- **Deleted:** nothing.

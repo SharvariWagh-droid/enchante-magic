@@ -119,6 +119,14 @@ export const ATMOSPHERES: Record<string, Atmosphere> = {
     motes: [0.95, 0.88, 1], moteAmount: 0.5, moteSize: 1.8, moteRise: -0.006, moteSway: 0.02,
     haze: [0.18, 0.1, 0.28], hazeAmount: 0.2,
   }),
+  // the Eternal Awakening: violet night, gold dust, a soft aurora, low mist
+  finale: P({
+    mist: [0.42, 0.32, 0.6], mistAmount: 0.3, mistHeight: 0.26, mistSpeed: 0.02,
+    rays: 0.45, rayColor: [1, 0.86, 0.6], raySource: [0.5, 1.08], raySun: 0.4,
+    motes: [1, 0.88, 0.6], moteAmount: 0.55, moteSize: 2, moteRise: 0.012, moteSway: 0.025,
+    aurora: 0.45, auroraA: [0.45, 0.9, 1], auroraB: [0.75, 0.45, 1],
+    haze: [0.16, 0.1, 0.28], hazeAmount: 0.2,
+  }),
   // deep space: star dust only (the photograph is the sky)
   universe: P({
     motes: [0.9, 0.92, 1], moteAmount: 0.35, moteSize: 1.6, moteRise: 0.004, moteSway: 0.004,

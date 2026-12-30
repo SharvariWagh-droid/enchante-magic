@@ -39,6 +39,8 @@ export type ShowCommand =
   | { type: 'set-element'; element: Element }
   | { type: 'awaken'; element: Element }
   | { type: 'awaken-cut' }
+  /** the Grand Finale (the spell must be selected): as if you raised both hands */
+  | { type: 'finale-start' }
   /** The Pocket-Sized Universe (the spell must be selected) */
   | { type: 'universe-open' }
   | { type: 'universe-next' }
@@ -114,6 +116,7 @@ export const COMMAND_SCHEMA = {
   'set-element': { element: ['fire', 'ice', 'water', 'nature', 'lightning'] },
   awaken: { element: ['fire', 'ice', 'water', 'nature', 'lightning'] },
   'awaken-cut': {},
+  'finale-start': {},
   'universe-open': {},
   'universe-next': {},
   'universe-close': {},

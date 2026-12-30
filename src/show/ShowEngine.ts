@@ -1,6 +1,6 @@
 import { glStats, recentLoads, timeLoad } from '../core/perfMarks';
 import { Store } from '../core/store';
-import { clamp, easeInOutCubic, rand, pick } from '../core/math';
+import { clamp, easeInOutCubic, lerp, rand, pick } from '../core/math';
 import type { Vec2 } from '../core/math';
 import { sound, type Sfx } from '../audio/SoundEngine';
 import { MicListener } from '../audio/MicListener';
@@ -151,6 +151,18 @@ export class ShowEngine {
   private person = new PersonLayer();
   /** 0 = you as you are, 1 = small in the corner while a picture fills the room */
   private smallMe = 0;
+  /** how far your cut-out has slid to the middle of the stage (a spell's centrepiece) */
+  private centreK = 0;
+  /** ... and how much it is scaled there, so the top of your head is a third of the way down */
+  private centreScale = 1;
+  private headroomScale(v: View) {
+    const body = this.head?.body;
+    if (!body || body.h <= 0) return this.centreScale;
+    const head = this.head!.center;
+    const top = Math.min(body.y * v.scale + v.oy, head.y * v.scale + v.oy - v.unit * 0.12);
+    const want = v.h * 0.32;
+    return top >= want ? 1 : clamp((v.h - want) / Math.max(1, v.h - top), 0.62, 1);
+  }
   private smallAt = 0;
   private centreX = 0.5;
   private readonly cueFairy = (c: FairyCue) => this.fairy.cue(c);
@@ -322,6 +334,7 @@ export class ShowEngine {
     this.voice.setMuted(!prefs.soundOn);
     this.voice.setEnabled(prefs.pipVoice !== false);
     this.tricks.elements.awakening.guardianVoice.setEnabled(prefs.pipVoice !== false);
+    this.tricks.finale.eternal.voice.setEnabled(prefs.pipVoice !== false);
     this.fairy.spellNow(trickInfo(this.store.get().trick).name);
     this.fairy.onLine = (text) => {
       this.store.set({ fairyLine: text });
@@ -613,6 +626,7 @@ export class ShowEngine {
     this.voice.setEnabled(on);
     // (the guardians' voices follow the same switch)
     this.tricks.elements.awakening.guardianVoice.setEnabled(on);
+    this.tricks.finale.eternal.voice.setEnabled(on);
     this.store.set({ pipVoice: on });
     this.savePrefs();
   }
@@ -991,6 +1005,11 @@ export class ShowEngine {
         this.setElement(cmd.element);
         return this.tricks.elements.awakening.force(cmd.element, now) ? done(`The ${cmd.element} awakens…`) : fail(`The ${cmd.element} awakening is not ready yet.`);
       }
+      case 'finale-start':
+        if (this.store.get().trick !== 'finale') return fail('Select the Grand Finale first.');
+        if (this.tricks.finale.running) return fail('The Grand Finale is already playing.');
+        this.tricks.finale.raiseNow();
+        return done('The guardians are gathering…');
       case 'awaken-cut':
         return this.tricks.elements.awakening.cut(now) ? done('You cut through the flames!') : fail('There is nothing to cut yet: wait for the flame vortex.');
       case 'lantern-show':
@@ -1530,15 +1549,32 @@ export class ShowEngine {
     const nowSm = performance.now();
     const dtSmall = Math.min(0.1, (nowSm - (this.smallAt || nowSm)) / 1000);
     this.smallAt = nowSm;
-    this.smallMe += ((behind ? 1 : 0) - this.smallMe) * (1 - Math.exp(-dtSmall * 3.2));
+    // ... unless the spell wants you as its centrepiece: then you slide to the exact
+    // middle of the picture, full size (the Grand Finale)
+    let centreWant: number | null = null;
+    for (const tr of this.trickList) {
+      const c = tr.centresPerformer?.(ctx, tr.id === trick);
+      if (c != null) centreWant = Math.max(centreWant ?? 0, c);
+    }
+    const centred = behind && centreWant !== null;
+    this.smallMe += ((behind && !centred ? 1 : 0) - this.smallMe) * (1 - Math.exp(-dtSmall * 3.2));
+    this.centreK += ((centred ? centreWant! : 0) - this.centreK) * (1 - Math.exp(-dtSmall * 2.4));
+    if (this.centreK < 0.002 && !centred) this.centreK = 0;
+    const shiftK = easeInOutCubic(clamp(this.centreK));
+    if (centred) this.centreScale += (this.headroomScale(v) - this.centreScale) * (1 - Math.exp(-dtSmall * 1.5));
     if (behind && cameraLive) {
       const cut = this.person.get(this.seg, this.video!, v.videoW, v.videoH);
       if (cut) {
         const t = easeInOutCubic(clamp(this.smallMe));
         const fx = this.personCentre(v);
-        const k = 1 - 0.64 * t;
-        const ax = fx + (Math.max(v.w * 0.14, 60) - fx) * t;
+        // centred: in the exact middle, with room above your head for the flying guardians
+        const fxC = fx + (v.w / 2 - fx) * shiftK;
+        const sc = lerp(1, this.centreScale, shiftK);
+        this.tricks.finale.place = { from: fx, to: fxC, scale: sc };
+        const k = (1 - 0.64 * t) * sc;
+        const ax = fxC + (Math.max(v.w * 0.14, 60) - fxC) * t;
         g.save();
+        const moved = t > 0.01 || shiftK > 0.001;
         if (t > 0.01) {
           // a soft pool of light under your feet in the corner
           const gr = g.createRadialGradient(ax, v.h, 0, ax, v.h, v.h * 0.3 * k + 30);
@@ -1546,13 +1582,15 @@ export class ShowEngine {
           gr.addColorStop(1, 'rgba(255,236,200,0)');
           g.fillStyle = gr;
           g.fillRect(0, v.h * 0.4, v.w * 0.5, v.h * 0.6);
+        }
+        if (moved) {
           g.translate(ax, v.h);
           g.scale(k, k);
           g.translate(-fx, -v.h);
         }
-        // the magician's corner on screen (the world's atmosphere keeps clear of it)
-        const kk = t > 0.01 ? k : 1;
-        const axx = t > 0.01 ? ax : fx;
+        // where the magician is on screen (the world's atmosphere keeps clear of it)
+        const kk = moved ? k : 1;
+        const axx = moved ? ax : fx;
         const px0 = fx - Math.max(v.w * 0.2, 90);
         const px1 = fx + Math.max(v.w * 0.2, 90);
         this.worldRect = { x0: axx + (px0 - fx) * kk, y0: v.h + (v.h * 0.04 - v.h) * kk, x1: axx + (px1 - fx) * kk, y1: v.h };
@@ -1665,6 +1703,8 @@ export class ShowEngine {
         return this.tricks.elements.awakening.world;
       case 'butterflies':
         return 'garden';
+      case 'finale':
+        return this.tricks.finale.eternal.running ? 'finale' : null;
       case 'heart':
         return 'lanterns';
       case 'mirror':
@@ -1683,6 +1723,8 @@ export class ShowEngine {
    * ready (and the GPU compositor is drawing), let it replace the painted world.
    */
   private kingdomStep(ctx: FrameContext, trick: TrickId): KingdomFrame | null {
+    if (trick === 'finale') return this.finaleKingdomStep(ctx);
+    this.tricks.finale.eternal.kingdomK = 0;
     const aw = this.tricks.elements.awakening;
     const want = trick === 'elements' ? aw.kingdomWanted : null;
     if (want && KINGDOMS_3D.has(want) && kingdomStatus(want) === 'none') {
@@ -1695,6 +1737,23 @@ export class ShowEngine {
     const ready = !!kf && kingdomReady(kf.id);
     this.kingdomK = ready && glCompositing() ? kf.k : 0;
     aw.kingdomK = this.kingdomK;
+    return ready ? kf : null;
+  }
+
+  /** the Grand Finale's realm: loaded while the finale is chosen, drawn while it plays */
+  private finaleKingdomStep(ctx: FrameContext): KingdomFrame | null {
+    const fin = this.tricks.finale;
+    this.tricks.elements.awakening.kingdomK = 0;
+    if (fin.wantsRealm && KINGDOMS_3D.has('finale') && kingdomStatus('finale') === 'none') {
+      requestKingdom('finale');
+      void loadGL()
+        .then((m) => m.getGLLayer())
+        .catch(() => undefined);
+    }
+    const kf = fin.eternal.kingdomFrame(ctx);
+    const ready = !!kf && kingdomReady(kf.id);
+    this.kingdomK = ready && glCompositing() ? kf.k : 0;
+    fin.eternal.kingdomK = this.kingdomK;
     return ready ? kf : null;
   }
 

@@ -53,11 +53,12 @@ afterEach(() => {
 });
 
 describe('guardian voices', () => {
-  it('every guardian has its six lines, each recorded', () => {
+  it('every guardian has its seven lines (six + the Grand Finale), each recorded', () => {
     const man = MANIFEST as Record<string, number>;
     for (const [id, g] of Object.entries(LINES)) {
-      expect(Object.keys(g.lines).sort()).toEqual([...SLOTS].sort());
-      for (const slot of SLOTS) {
+      const all: GuardianLine[] = [...SLOTS, 'finale'];
+      expect(Object.keys(g.lines).sort()).toEqual([...all].sort());
+      for (const slot of all) {
         const key = `${id}-${slot}`;
         expect(man[key], key).toBeGreaterThan(500);
         expect(FILES, key).toContain(`${key}.mp3`);

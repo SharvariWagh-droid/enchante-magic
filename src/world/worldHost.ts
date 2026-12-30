@@ -12,11 +12,12 @@
  */
 import { recordLoad } from '../core/perfMarks';
 import { fireMode } from '../show/awakening/fireChoice';
-export type KingdomId = 'fire' | 'ice' | 'water' | 'nature' | 'lightning';
+/** (the five elements' kingdoms, and the Grand Finale's realm where their guardians meet) */
+export type KingdomId = 'fire' | 'ice' | 'water' | 'nature' | 'lightning' | 'finale';
 
 /** the kingdoms that have a 3D world (the rest keep the 2D painted world for now) */
 // (fire is 3D only for PYRATHOS; ?phoenix and ?vorkhal keep their painted scenes)
-export const KINGDOMS_3D: ReadonlySet<KingdomId> = new Set<KingdomId>(fireMode() === 'pyrathos' ? ['nature', 'ice', 'lightning', 'water', 'fire'] : ['nature', 'ice', 'lightning', 'water']);
+export const KINGDOMS_3D: ReadonlySet<KingdomId> = new Set<KingdomId>(fireMode() === 'pyrathos' ? ['nature', 'ice', 'lightning', 'water', 'fire', 'finale'] : ['nature', 'ice', 'lightning', 'water', 'finale']);
 
 export type KingdomPhase = 'idle' | 'tease' | 'surge' | 'cut' | 'split' | 'emerge' | 'flight' | 'after';
 
@@ -29,6 +30,9 @@ export interface KingdomFrame {
   pt: number;
   /** the casting palm, 0..1 across and down the stage (mirrored like the picture), or null */
   palm: { x: number; y: number; open: boolean } | null;
+  /** (the Grand Finale) the magician: their height as a share of the stage (0..1), and how
+   *  far their head leans from their body's centre (-1 left … 1 right, mirrored like the picture) */
+  subject?: { h: number; lean?: number } | null;
 }
 
 export type KingdomStatus = 'none' | 'loading' | 'ready' | 'failed';
