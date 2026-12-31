@@ -40,10 +40,24 @@ let cached: MirrorArt | null = null;
 
 export function mirrorArt(): MirrorArt {
   if (cached) return cached;
-  const orn = ornamentHeight();
-  const frame = shadeFrame(orn);
-  cached = { frame, shadow: dropShadow(frame), glass: antiqueGlass() };
+  cached = finish(artSteps());
   return cached;
+}
+
+/** the whole frame, step by step: it pauses (yields) every few milliseconds of work */
+function* artSteps(): Generator<void, MirrorArt> {
+  const orn = yield* ornamentHeight();
+  const frame = yield* shadeFrame(orn);
+  yield;
+  return { frame, shadow: dropShadow(frame), glass: antiqueGlass() };
+}
+
+/** run steps to the end, at once */
+function finish<T>(it: Generator<void, T>): T {
+  for (;;) {
+    const r = it.next();
+    if (r.done) return r.value;
+  }
 }
 
 /**
@@ -52,24 +66,24 @@ export function mirrorArt(): MirrorArt {
  */
 export function warmMirrorArt() {
   if (cached) return;
-  // in three quiet moments, a few seconds in (in one piece it was a 0.4 s freeze, right as
-  // the first spell started)
-  const later = (f: () => void) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(f, { timeout: 15000 }) : setTimeout(f, 1000));
-  setTimeout(
-    () =>
-      later(() => {
-        if (cached) return;
-        const orn = ornamentHeight();
-        later(() => {
-          if (cached) return;
-          const frame = shadeFrame(orn);
-          later(() => {
-            if (!cached) cached = { frame, shadow: dropShadow(frame), glass: antiqueGlass() };
-          });
-        });
-      }),
-    5000,
-  );
+  // a few seconds in, in many quiet moments of at most ~8 ms each (in three pieces it still
+  // froze the show 0.1-0.5 s, dropping frames of whatever spell was on)
+  const later = (f: () => void) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 50));
+  const it = artSteps();
+  const slice = () => {
+    if (cached) return;
+    const end = performance.now() + 8;
+    for (;;) {
+      const r = it.next();
+      if (r.done) {
+        cached ??= r.value;
+        return;
+      }
+      if (performance.now() >= end) break;
+    }
+    later(slice);
+  };
+  setTimeout(() => later(slice), 5000);
 }
 
 // ------------------------------------------------------------------ helpers
@@ -374,7 +388,7 @@ function shell(g: CanvasRenderingContext2D, x: number, y: number, r: number) {
 
 // ------------------------------------------------------------------ the relief
 
-function ornamentHeight(): HTMLCanvasElement {
+function* ornamentHeight(): Generator<void, HTMLCanvasElement> {
   // (read back whole by shadeFrame: on the GPU that one read took 1.8 s on an Iris Xe)
   const [c, g] = makeCanvas(ART_W, ART_H, true);
   g.fillStyle = '#000';
@@ -402,7 +416,9 @@ function ornamentHeight(): HTMLCanvasElement {
   const top = -Math.PI / 2;
   const bottom = Math.PI / 2;
   vine(top + 0.42, bottom - 0.38, 0);
+  yield;
   vine(top - 0.42, -Math.PI * 1.5 + 0.38, 1.3);
+  yield;
 
   // motifs along the band: roses alternating with pairs of leaves
   const skip = (th: number) => {
@@ -421,7 +437,9 @@ function ornamentHeight(): HTMLCanvasElement {
         leaf(g, { x: p.x, y: p.y, ang: p.tan + (dir > 0 ? 0 : Math.PI) + dir * 0.18, len: GF * 0.72, wid: GF * 0.2, lobes: 3, curl: dir * 0.35, peak: 0.82 });
       }
     }
+    if (i % 4 === 3) yield;
   }
+  yield;
 
   // the sides: a rose in a collar of leaves
   for (const th of [0, Math.PI]) {
@@ -431,6 +449,7 @@ function ornamentHeight(): HTMLCanvasElement {
       leaf(g, { x: p.x, y: p.y, ang: a, len: GF * 0.75, wid: GF * 0.2, lobes: 3, curl: 0.3 * (j % 2 ? 1 : -1), peak: 0.8 });
     }
     rosette(g, p.x, p.y, GF * 0.46, 0.3, 1);
+    yield;
   }
 
   // ---- the crest: shell, C-scrolls, leaves streaming along the top, a rose
@@ -459,8 +478,10 @@ function ornamentHeight(): HTMLCanvasElement {
       0.7,
     );
     rosette(g, bx, by, GF * 0.24, dir, 0.85);
+    yield;
   }
   shell(g, ART_CX, shY + GF * 0.05, GF * 1.6);
+  yield;
   // a crowning finial
   dome(
     g,
@@ -476,6 +497,7 @@ function ornamentHeight(): HTMLCanvasElement {
   );
   leaf(g, { x: ART_CX, y: shY - GF * 1.6, ang: -Math.PI / 2, len: GF * 0.55, wid: GF * 0.14, lobes: 2, curl: 0, peak: 0.95 });
   rosette(g, ART_CX, ct.y + GF * 0.12, GF * 0.6, 0.2, 1);
+  yield;
 
   // ---- the base: a cartouche of S-scrolls, a rose and hanging leaves
   const cb = ringPt(bottom, GF * 0.55);
@@ -486,12 +508,15 @@ function ornamentHeight(): HTMLCanvasElement {
       leaf(g, { x: p.x, y: p.y, ang: p.tan + (dir > 0 ? Math.PI : 0) + dir * 0.2, len: GF * (0.95 - j * 0.2), wid: GF * 0.24, lobes: 3, curl: dir * 0.3, peak: 0.84 });
     }
     leaf(g, { x: cb.x + dir * GF * 0.2, y: cb.y + GF * 0.5, ang: Math.PI / 2 + dir * 0.45, len: GF * 0.95, wid: GF * 0.22, lobes: 3, curl: dir * 0.4, peak: 0.86 });
+    yield;
   }
   leaf(g, { x: cb.x, y: cb.y + GF * 0.55, ang: Math.PI / 2, len: GF * 0.85, wid: GF * 0.2, lobes: 3, curl: 0, peak: 0.88 });
   rosette(g, cb.x, cb.y + GF * 0.1, GF * 0.5, 0.6, 1);
 
-  // melt the terraces into smooth relief
-  const [b, bg] = makeCanvas(ART_W, ART_H);
+  yield;
+  // melt the terraces into smooth relief (read back whole by shadeFrame: kept in memory, not
+  // on the GPU, whose first read-back of it froze the show ~0.5 s)
+  const [b, bg] = makeCanvas(ART_W, ART_H, true);
   bg.filter = 'blur(1.3px)';
   bg.drawImage(c, 0, 0);
   bg.filter = 'none';
@@ -553,10 +578,17 @@ function profile(s: number, th: number): number {
   return z;
 }
 
-function shadeFrame(ornC: HTMLCanvasElement): HTMLCanvasElement {
+function* shadeFrame(ornC: HTMLCanvasElement): Generator<void, HTMLCanvasElement> {
   const W = ART_W;
   const H = ART_H;
-  const orn = ornC.getContext('2d')!.getImageData(0, 0, W, H).data;
+  // (read in bands, a pause between each)
+  const orn = new Uint8ClampedArray(W * H * 4);
+  const og = ornC.getContext('2d', { willReadFrequently: true })!;
+  for (let y0 = 0; y0 < H; y0 += 160) {
+    const band = og.getImageData(0, y0, W, Math.min(160, H - y0)).data;
+    orn.set(band, y0 * W * 4);
+    yield;
+  }
   // height + coverage per pixel
   const hgt = new Float32Array(W * H);
   const cov = new Float32Array(W * H);
@@ -576,9 +608,12 @@ function shadeFrame(ornC: HTMLCanvasElement): HTMLCanvasElement {
       hgt[i] = (ring > 0 ? profile(Math.max(0, Math.min(1, s)), th) * ring : 0) + o * 0.95;
       cov[i] = Math.max(ring, oc);
     }
+    if (y % 48 === 47) yield;
   }
+  yield;
   // a wide blur of the height: cavities are where the surface sits below it
   const wide = boxBlur(hgt, W, H, 7);
+  yield;
   const n1 = noise2(7);
   const n2 = noise2(19);
   const [c, g] = makeCanvas(W, H);
@@ -657,6 +692,7 @@ function shadeFrame(ornC: HTMLCanvasElement): HTMLCanvasElement {
       out[o + 2] = Math.min(255, tm(b) * 255);
       out[o + 3] = Math.round(a * 255);
     }
+    if (y % 32 === 31) yield;
   }
   g.putImageData(img, 0, 0);
   return c;

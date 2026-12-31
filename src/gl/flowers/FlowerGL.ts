@@ -518,6 +518,17 @@ export class FlowerGL {
   private loose: THREE.Mesh[] = [];
   private looseSet: PetalSet | null = null;
   private looseGroup = new THREE.Group();
+  /**
+   * Stand-ins for every kind of material a flower is built from (its petals, a plain
+   * centre, the DISK and POD centres, an instanced centre), never drawn. The flower
+   * itself is built only when the spell first shows a species, after the shaders were
+   * compiled ahead: they compiled nothing then, and the first drawn rose froze the show
+   * ~0.3-0.4 s while its shaders compiled. These compile with the rest, and stay (their
+   * programs then stay in three.js's cache, which the real materials reuse).
+   */
+  private warm = new THREE.Group();
+  private warmMats: THREE.Material[] = [];
+  private warmGeo = new THREE.PlaneGeometry(0.001, 0.001);
 
   constructor(
     private layer: GLLayer,
@@ -531,6 +542,19 @@ export class FlowerGL {
     this.tilt.add(this.spin);
     this.spin.add(this.centre);
     this.root.visible = false;
+    this.warm.add(new THREE.Mesh(this.warmGeo, this.petalMat));
+    for (const d of [{}, { DISK: '1' }, { POD: '1' }] as Record<string, string>[]) {
+      const m = this.centerMat('#ffffff', '#ffffff', d);
+      this.warmMats.push(m);
+      this.warm.add(new THREE.Mesh(this.warmGeo, m));
+    }
+    const im = this.centerMat('#ffffff', '#ffffff');
+    this.warmMats.push(im);
+    this.warm.add(new THREE.InstancedMesh(this.warmGeo, im, 1));
+    // (centerMat() lists its materials for clear() to dispose: these are kept)
+    this.mats = [];
+    this.warm.visible = false;
+    this.root.add(this.warm);
     if (inline) {
       this.scene = new THREE.Scene();
       this.scene.add(this.root);
@@ -759,6 +783,8 @@ export class FlowerGL {
   dispose() {
     this.clear();
     this.petalMat.dispose();
+    for (const m of this.warmMats) m.dispose();
+    this.warmGeo.dispose();
     this.layer.remove(this.root);
     this.layer.remove(this.looseGroup);
     this.looseSet?.dispose();

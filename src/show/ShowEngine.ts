@@ -1902,8 +1902,8 @@ export class ShowEngine {
     return {
       state: this.store.get(),
       hands: {
-        left: this.hands.left && { shape: this.hands.left.features.shape, palm: this.hands.left.palm, size: this.hands.left.size, stale: this.hands.left.stale },
-        right: this.hands.right && { shape: this.hands.right.features.shape, palm: this.hands.right.palm, size: this.hands.right.size, stale: this.hands.right.stale },
+        left: this.hands.left && { shape: this.hands.left.features.shape, palm: this.hands.left.palm, size: this.hands.left.size, stale: this.hands.left.stale, seen: this.hands.left.lastSeen },
+        right: this.hands.right && { shape: this.hands.right.features.shape, palm: this.hands.right.palm, size: this.hands.right.size, stale: this.hands.right.stale, seen: this.hands.right.lastSeen },
       },
       head: this.head && { center: this.head.center, width: this.head.width },
       wand: this.wand.phase,
