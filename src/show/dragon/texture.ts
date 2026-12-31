@@ -19,11 +19,13 @@ export function seeded(seed: number) {
   };
 }
 
-export function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
+/** `willRead`: its pixels are read back (getImageData): kept in memory, not on the GPU,
+ *  where every read-back waits for the GPU */
+export function makeCanvas(w: number, h: number, willRead = false): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const c = document.createElement('canvas');
   c.width = Math.ceil(w);
   c.height = Math.ceil(h);
-  return [c, c.getContext('2d')!];
+  return [c, c.getContext('2d', willRead ? { willReadFrequently: true } : undefined)!];
 }
 
 export interface ScalePlace {

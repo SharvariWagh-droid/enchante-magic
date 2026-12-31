@@ -93,13 +93,12 @@ export class GLLayer {
    * three.js asks the driver for an extension the first time it needs it (texture
    * filtering, compressed textures for the models, parallel compiling): a question that
    * waits for the GPU process to finish all its queued work, 0.2 to 0.5 s each while a
-   * kingdom loaded. Asked once while the show is quiet; three.js keeps the answers.
+   * kingdom loaded. Asked once while the show is quiet; three.js keeps the answers: one
+   * question per quiet moment, from a few seconds after the start (asked all at once within
+   * 3 s, the first waited a second for the start-up's shader compiles).
    */
   private askExtensionsWhenIdle() {
-    const ask = () => {
-      if (this.lost) return;
-      const ext = this.renderer.extensions;
-      for (const name of [
+    const names = [
         'EXT_texture_filter_anisotropic',
         'KHR_parallel_shader_compile',
         'WEBGL_compressed_texture_astc',
@@ -109,17 +108,20 @@ export class GLLayer {
         'EXT_texture_compression_bptc',
         'WEBGL_compressed_texture_pvrtc',
         'WEBKIT_WEBGL_compressed_texture_pvrtc',
-      ]) {
-        try {
-          ext.has(name);
-        } catch {
-          // (asked again when needed)
-        }
+    ];
+    const later = (f: () => void) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(f, { timeout: 12000 }) : setTimeout(f, 800));
+    const ask = () => {
+      if (this.lost) return;
+      const name = names.shift();
+      try {
+        if (name) this.renderer.extensions.has(name);
+        else this.renderer.capabilities.getMaxAnisotropy();
+      } catch {
+        // (asked again when needed)
       }
-      this.renderer.capabilities.getMaxAnisotropy();
+      if (name) later(ask);
     };
-    if (typeof requestIdleCallback === 'function') requestIdleCallback(ask, { timeout: 3000 });
-    else setTimeout(ask, 500);
+    setTimeout(() => later(ask), 6000);
   }
 
   /**
@@ -304,6 +306,20 @@ export class GLLayer {
    * compiled and linked. Hidden objects are briefly shown to the compiler only;
    * nothing is drawn. Safe to call more than once (compiled programs are cached).
    */
+  /** shader compiles started by prewarm() and not yet linked */
+  private compiling = new Set<Promise<unknown>>();
+
+  /**
+   * Resolves once every shader prewarmed so far has linked (or after `maxMs`). An effect
+   * drawn before its shaders linked made its first frame wait for them, freezing the whole
+   * show (1.5 s for the first flower on Direct3D); the links wait for this instead, and
+   * the spell keeps its 2D drawing meanwhile.
+   */
+  linked(maxMs = 8000): Promise<void> {
+    if (!this.compiling.size) return Promise.resolve();
+    return Promise.race([Promise.all([...this.compiling]).then(() => undefined), new Promise<void>((r) => setTimeout(r, maxMs))]);
+  }
+
   prewarm(root: THREE.Object3D = this.scene) {
     if (this.lost) return;
     const hidden: THREE.Object3D[] = [];
@@ -315,7 +331,9 @@ export class GLLayer {
     });
     try {
       // compileAsync issues every compile synchronously, then only polls for completion
-      void this.renderer.compileAsync(root, this.camera, root instanceof THREE.Scene ? root : this.scene).catch(() => undefined);
+      const p = this.renderer.compileAsync(root, this.camera, root instanceof THREE.Scene ? root : this.scene).catch(() => undefined);
+      this.compiling.add(p);
+      void p.finally(() => this.compiling.delete(p));
     } catch {
       /* best effort: the effect still compiles on first use */
     } finally {

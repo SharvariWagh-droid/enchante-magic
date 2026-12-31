@@ -20,7 +20,13 @@ export class ButterflyLink {
     void Promise.all([loadGL(), import('./ButterflyGL')])
       .then(([gl, mod]) => {
         const layer = gl.getGLLayer();
-        if (layer && !this.disposed) this.gl = new mod.ButterflyGL(layer, max, inline);
+        if (!layer || this.disposed) return;
+        const made = new mod.ButterflyGL(layer, max, inline);
+        // (shown once its shaders have linked: drawn before, its first frame froze the show)
+        return layer.linked().then(() => {
+          if (this.disposed) made.dispose();
+          else this.gl = made;
+        });
       })
       .catch((err) => console.warn('[enchanté] 3D butterflies unavailable', err));
   }

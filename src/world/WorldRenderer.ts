@@ -26,6 +26,22 @@ const LOADERS: Partial<Record<KingdomId, () => Promise<Kingdom>>> = {
   finale: async () => new (await import('./kingdoms/finale/FinaleKingdom')).FinaleKingdom(),
 };
 
+/**
+ * three.js sorts (and culls) what it draws by each mesh's bounding sphere, and a skinned
+ * mesh works its sphere out on the frame it is first drawn: every vertex through its
+ * bones, on the main thread, once per layer of fur. That froze the show for up to a tenth
+ * of a second just as each guardian emerged. Each skinned mesh takes its body's resting
+ * sphere now, while the world loads (cheap: no bones).
+ */
+function restingBounds(scene: THREE.Object3D) {
+  scene.traverse((o) => {
+    const m = o as THREE.SkinnedMesh;
+    if (!m.isSkinnedMesh || m.boundingSphere) return;
+    if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+    if (m.geometry.boundingSphere) m.boundingSphere = m.geometry.boundingSphere.clone();
+  });
+}
+
 export class WorldRenderer {
   readonly assets: AssetManager;
   /** (public for ?debug inspection) */
@@ -78,6 +94,7 @@ export class WorldRenderer {
       // the textures go up first, while the GPU is otherwise idle (each was uploaded on its
       // first draw: all of them on the world's first frame)
       await uploadTextures(this.renderer, k.scene);
+      restingBounds(k.scene);
       const probe = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: true, samples: 2 });
       const compiled = await compileWorld(this.renderer, k.scene, k.camera, probe);
       probe.dispose();

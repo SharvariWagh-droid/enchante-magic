@@ -1249,3 +1249,40 @@ nothing they show has changed since. While recording, the painted rate drops to 
   plays or waits for the realm (it is only needed for your cut-out). The 2D guardians are
   drawn with additive blending, so their dark parts barely show.
 - **Deleted:** nothing.
+
+## Pass 15 (smoothness, errors and UI across every spell, 31 Dec 2026)
+
+Measured with a script that opens every spell in turn (headless Chromium on this laptop,
+Medium, 1280×720, a still photograph as the camera): frame rate over 4 s, main-thread
+freezes of 80 ms or more, and console errors and warnings.
+
+| spell | before | after |
+|---|---|---|
+| Flower Ritual (first spell of a visit) | freezes of 2.4 s, 1.4 s, 2.0 s | 0.1 s, 0.3 s, 0.6 s (the last is the browser making its WebGL context, once) |
+| Element Magic | 22 fps, freezes up to 2.1 s | 57 – 59 fps, one of 0.17 s |
+| Vanishing Spell | 41 fps, 13 freezes of 0.1 – 0.2 s | 58 – 60 fps, one of 0.1 s |
+| Living Flower / Rose | 0.57 s / 0.67 s freeze | 0.2 – 0.3 s |
+| Fireflies, Dragon Egg, Ghost, Mirror | freezes of 0.08 – 0.32 s | none |
+| console | MediaPipe's routine lines logged as errors and warnings | none |
+
+- **Every 3D effect waited for its shaders on its first frame** (flowers, rose, butterflies,
+  baby dragon, the beast, Element Magic's elements, the phoenix and the eastern dragon), a
+  freeze of up to 1.6 s on Direct3D. The GL layer now tracks the compiles it starts
+  (`GLLayer.linked()`), and each link reports `ready` only once its shaders have linked;
+  until then the spell keeps its 2D drawing, as it always did while loading.
+- **Guardians emerging in Element Magic** no longer work out their skinned bounding spheres
+  on their first frame (the fix from Pass 14, now in `WorldRenderer.load` for every kingdom).
+- **The Magic Mirror's frame** was painted in one piece shortly after the start, reading its
+  pixels back from the GPU (1.8 s); its canvas now stays in memory and the work is spread
+  over three quiet moments, from 5 s in. The GL layer's questions to the driver are asked one
+  per quiet moment from 6 s in (asked together within 3 s, the first waited about a second).
+- **The Vanishing Spell** refills the unseen parts of the room 2× a second instead of 7×
+  (each refill reads the plate back from the GPU: 40 – 90 ms).
+- **MediaPipe's own log lines** ("INFO: Created TensorFlow Lite XNNPACK delegate", "W…
+  feedback tensors") are dropped in the vision worker; other messages still show.
+- **UI:** spell names in the spellbook wrap onto two lines instead of being cut off at
+  1280 px; Pip's buttons fit on a phone; the guardians' spoken captions stay above the
+  status ribbon and its "✦ Magic! ✦" pill.
+- Checked: all 16 spells select and run their commands with no errors; the 3D rose, dome,
+  butterflies, baby dragon and the Hat's phoenix still appear; 262 tests pass. Not tested on
+  a real webcam. Deleted: nothing.

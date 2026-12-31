@@ -477,9 +477,11 @@ export class Awakening {
     g.shadowColor = 'rgba(0,0,0,0.85)';
     g.shadowBlur = fs * 0.4;
     g.fillStyle = sc.color;
-    g.fillText(`${sc.title}:`, v.w / 2, v.h * 0.83);
+    // (above the status ribbon and its "✦ Magic! ✦" pill, ~80 px off the stage's foot)
+    const wordsY = Math.min(v.h * 0.83 + fs * 1.25, v.h - 92 - fs * 0.6);
+    g.fillText(`${sc.title}:`, v.w / 2, wordsY - fs * 1.25);
     g.fillStyle = '#fff8ea';
-    g.fillText(`“${c.text}”`, v.w / 2, v.h * 0.83 + fs * 1.25);
+    g.fillText(`“${c.text}”`, v.w / 2, wordsY);
     g.restore();
   }
 

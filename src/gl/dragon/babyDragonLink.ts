@@ -21,7 +21,13 @@ export class BabyDragonLink {
     void Promise.all([loadGL(), import('./BabyDragonGL')])
       .then(([gl, mod]) => {
         const layer = gl.getGLLayer();
-        if (layer && !this.disposed) this.gl = new mod.BabyDragonGL(layer, colors);
+        if (!layer || this.disposed) return;
+        const made = new mod.BabyDragonGL(layer, colors);
+        // (shown once its shaders have linked: drawn before, its first frame froze the show)
+        return layer.linked().then(() => {
+          if (this.disposed) made.dispose();
+          else this.gl = made;
+        });
       })
       .catch((err) => console.warn('[enchanté] 3D baby dragon unavailable', err));
   }

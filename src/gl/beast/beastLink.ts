@@ -21,7 +21,13 @@ export class BeastLink {
     void Promise.all([loadGL(), import('./BeastGL')])
       .then(([gl, mod]) => {
         const layer = gl.getGLLayer();
-        if (layer && !this.disposed) this.gl = new mod.BeastGL(layer, kind);
+        if (!layer || this.disposed) return;
+        const made = new mod.BeastGL(layer, kind);
+        // (shown once its shaders have linked: drawn before, its first frame froze the show)
+        return layer.linked().then(() => {
+          if (this.disposed) made.dispose();
+          else this.gl = made;
+        });
       })
       .catch((err) => console.warn('[enchanté] 3D beast unavailable', err));
   }

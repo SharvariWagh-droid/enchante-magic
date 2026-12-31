@@ -843,6 +843,18 @@ body,
 @media (max-width: 640px) {
   .realm .fairy-bar {
     left: auto;
+    max-width: calc(100% - 12px);
+  }
+  /* (the desktop padding above outweighed the phone sizes in global.css: the row ran off
+     the right edge) */
+  .realm .fairy-bar button {
+    font-size: 0.72rem;
+    padding: 4px 8px;
+    white-space: nowrap;
+  }
+  .realm .fairy-bar .fairy-voice {
+    font-size: 0;
+    padding: 4px 7px;
   }
 }
 /* the way home stays labelled, so nobody gets lost */
@@ -1037,9 +1049,14 @@ body,
 }
 .book-name {
   font-weight: 600;
-  white-space: nowrap;
+  /* two lines when the book is narrow ("Enchanted Rose", "Never-Ending Hat" were cut off
+     at 1280 px), never more */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .book-btn kbd {
   font-size: 0.7rem;

@@ -52,9 +52,24 @@ export function mirrorArt(): MirrorArt {
  */
 export function warmMirrorArt() {
   if (cached) return;
-  const go = () => void mirrorArt();
-  if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 8000 });
-  else setTimeout(go, 3000);
+  // in three quiet moments, a few seconds in (in one piece it was a 0.4 s freeze, right as
+  // the first spell started)
+  const later = (f: () => void) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(f, { timeout: 15000 }) : setTimeout(f, 1000));
+  setTimeout(
+    () =>
+      later(() => {
+        if (cached) return;
+        const orn = ornamentHeight();
+        later(() => {
+          if (cached) return;
+          const frame = shadeFrame(orn);
+          later(() => {
+            if (!cached) cached = { frame, shadow: dropShadow(frame), glass: antiqueGlass() };
+          });
+        });
+      }),
+    5000,
+  );
 }
 
 // ------------------------------------------------------------------ helpers
@@ -360,7 +375,8 @@ function shell(g: CanvasRenderingContext2D, x: number, y: number, r: number) {
 // ------------------------------------------------------------------ the relief
 
 function ornamentHeight(): HTMLCanvasElement {
-  const [c, g] = makeCanvas(ART_W, ART_H);
+  // (read back whole by shadeFrame: on the GPU that one read took 1.8 s on an Iris Xe)
+  const [c, g] = makeCanvas(ART_W, ART_H, true);
   g.fillStyle = '#000';
   g.fillRect(0, 0, ART_W, ART_H);
   const rnd = seeded(41);

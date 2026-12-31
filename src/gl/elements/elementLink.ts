@@ -16,7 +16,13 @@ export class ElementLink {
     void Promise.all([loadGL(), import('./ElementGL')])
       .then(([gl, mod]) => {
         const layer = gl.getGLLayer();
-        if (layer && !this.disposed) this.gl = new mod.ElementGL(layer);
+        if (!layer || this.disposed) return;
+        const made = new mod.ElementGL(layer);
+        // (shown once its shaders have linked: drawn before, its first frame froze the show)
+        return layer.linked().then(() => {
+          if (this.disposed) made.dispose();
+          else this.gl = made;
+        });
       })
       .catch((err) => console.warn('[enchanté] 3D elements unavailable', err));
   }

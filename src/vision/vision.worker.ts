@@ -13,6 +13,19 @@
  */
 import { VisionEngine, type FrameRequest, type VisionOptions } from './VisionEngine';
 
+// MediaPipe's WebAssembly prints its routine log lines through console.error and
+// console.warn ("INFO: Created TensorFlow Lite XNNPACK delegate for CPU", "W1231 …
+// feedback tensors", "OpenGL error checking is disabled"): they read as errors in the
+// browser's console but are not. They are dropped here; every other message goes through.
+const ROUTINE = /^(INFO: |[IW]\d{4} \d\d:\d\d:\d\d)/;
+for (const level of ['error', 'warn', 'info', 'log'] as const) {
+  const print = console[level].bind(console);
+  console[level] = (...args: unknown[]) => {
+    if (typeof args[0] === 'string' && ROUTINE.test(args[0])) return;
+    print(...args);
+  };
+}
+
 type InMsg =
   | { type: 'init'; opts: VisionOptions }
   | { type: 'frame'; id: number; t: number; bitmap: ImageBitmap | VideoFrame; want: FrameRequest }

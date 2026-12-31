@@ -23,7 +23,13 @@ export class FlowerLink {
     void Promise.all([loadGL(), import('./FlowerGL')])
       .then(([gl, mod]) => {
         const layer = gl.getGLLayer();
-        if (layer && !this.disposed) this.gl = new mod.FlowerGL(layer, inline);
+        if (!layer || this.disposed) return;
+        const made = new mod.FlowerGL(layer, inline);
+        // (shown once its shaders have linked: drawn before, its first frame froze the show)
+        return layer.linked().then(() => {
+          if (this.disposed) made.dispose();
+          else this.gl = made;
+        });
       })
       .catch((err) => console.warn('[enchanté] 3D flowers unavailable', err));
   }

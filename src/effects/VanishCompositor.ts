@@ -392,7 +392,9 @@ export class VanishCompositor {
    * blending the nearest seen colours to its left and right (and, where a
    * whole row is unseen, from the rows above and below), on a small grid
    * that is then upscaled smoothly. Much more convincing than an averaged
-   * blur, which left a dark smudge in your shape. Refreshed ~7×/s.
+   * blur, which left a dark smudge in your shape. Refreshed ~2×/s: reading the
+   * plate back from the GPU waits for everything drawn before it (40-90 ms on an
+   * Iris Xe), and the unseen parts of the room change slowly.
    */
   private fillPlate() {
     const now = performance.now();
@@ -404,7 +406,7 @@ export class VanishCompositor {
       this.scan = canvas(SW, SH);
       this.scanAt = -1e9;
     }
-    if (now - this.scanAt > 140) {
+    if (now - this.scanAt > 450) {
       this.scanAt = now;
       const sg = this.scan.getContext('2d', { willReadFrequently: true })!;
       sg.globalCompositeOperation = 'copy';
