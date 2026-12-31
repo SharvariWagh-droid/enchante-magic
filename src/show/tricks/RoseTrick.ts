@@ -682,9 +682,30 @@ export class RoseTrick implements Trick {
         return { x: q.x, y: q.y, rot: p.rot, tumble: p.ph, size: p.s * R * sc * 1.1 };
       });
     this.gl.setLoose(sp, loose, 1);
+    // only the part of the dome the rose and its falling petals are in is drawn and copied
+    // (the whole dome was ~3× the pixels, every frame, in a spell that ran at 45-54 fps)
+    const dx0 = b.x - 1.4 * R * sc;
+    const dy0 = b.y - (DOME_H + 0.4) * R * sc;
+    const dx1 = dx0 + 2.8 * R * sc;
+    const dy1 = dy0 + (DOME_H + 0.6) * R * sc;
+    const half = ROSE_R * R * sc * 1.5;
+    let x0 = c.x - half;
+    let y0 = c.y - half;
+    let x1 = c.x + half;
+    let y1 = c.y + half;
+    for (const p of loose) {
+      x0 = Math.min(x0, p.x - p.size);
+      y0 = Math.min(y0, p.y - p.size);
+      x1 = Math.max(x1, p.x + p.size);
+      y1 = Math.max(y1, p.y + p.size);
+    }
+    x0 = Math.max(x0, dx0);
+    y0 = Math.max(y0, dy0);
+    x1 = Math.min(x1, dx1);
+    y1 = Math.min(y1, dy1);
     const cur = g.getTransform();
     g.setTransform(stageT);
-    const ok = this.gl.drawInto(g, b.x - 1.4 * R * sc, b.y - (DOME_H + 0.4) * R * sc, 2.8 * R * sc, (DOME_H + 0.6) * R * sc);
+    const ok = x1 > x0 && y1 > y0 && this.gl.drawInto(g, x0, y0, x1 - x0, y1 - y0);
     g.setTransform(cur);
     return ok;
   }
