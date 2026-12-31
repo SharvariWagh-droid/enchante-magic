@@ -250,30 +250,40 @@ export function sylvanTailLocks(field: BodyField, density: number): Lock[] {
   const r = rng(8642);
   const { chain, skin } = tailChain();
   const locks: Lock[] = [];
-  const n = Math.round(360 * density);
-  // a real deer's tail: short and bushy, carried a little down over the rump, her coat's
-  // russet-brown on top and cream-white underneath (not a long horse's plume)
-  // (a real deer's tail: wood-brown on top, white beneath and round its edges)
+  const n = Math.round(640 * density);
+  // a real deer's tail: slender and leaf-shaped (widest in the middle, a fine tip), carried
+  // down over the rump, wood-brown on top with a white fringe round its edges and white
+  // beneath (the owner: the stubby tuft did not look good)
   const rootA = new THREE.Color(0.25, 0.12, 0.045);
   const rootB = new THREE.Color(0.2, 0.095, 0.035);
   const tipA = new THREE.Color(0.3, 0.15, 0.06);
   const tipB = new THREE.Color(0.38, 0.2, 0.08);
   const white = new THREE.Color(0.93, 0.91, 0.86);
   for (let i = 0; i < n; i++) {
-    const along = r() * 0.45;
-    const a = chain[0].clone().lerp(chain[1], along);
+    // roots along the first two joints of the tail (its whole slender length)
+    const along = r() ** 0.8;
+    const seg = along < 0.55 ? 0 : 1;
+    const f = seg === 0 ? along / 0.55 : (along - 0.55) / 0.45;
+    const a = chain[seg].clone().lerp(chain[seg + 1], seg === 1 ? f * 0.7 : f);
+    const tang = chain[seg + 1].clone().sub(chain[seg]).normalize();
     const ang = r() * Math.PI * 2;
-    // broad and flat: the hairs spread across it, short, lying back along it
-    const rad = 0.008 + r() * 0.03;
-    const root = a.add(new THREE.Vector3(Math.cos(ang) * rad * 1.6, Math.sin(ang) * rad * 0.45, 0));
-    const under = Math.sin(ang) < -0.35;
-    const dir = new THREE.Vector3(Math.cos(ang) * 0.45, -0.55 + r() * 0.2, -1);
-    const len = 0.1 + r() * 0.06;
-    const pts = grow(field, root, dir, len, 0.012, 0.5, r, 0.05);
-    const spread = new THREE.Vector3(Math.cos(ang), 0.05, Math.sin(ang) * 0.6).multiplyScalar(0.015 + r() * 0.025);
-    pts.forEach((p, k) => p.addScaledVector(spread, (k / SEG) ** 1.3));
-    const tint = under ? white.clone().lerp(tipB, r() * 0.15) : tipA.clone().lerp(tipB, r());
-    locks.push({ pts, width: 0.026 + r() * 0.02, bones: skin, tint, root: under ? white.clone().multiplyScalar(0.85) : rootA.clone().lerp(rootB, r()), seed: r() });
+    // flat: the hairs fan out to both sides and lie back along the tail
+    const rad = 0.006 + r() * 0.018;
+    const side = Math.cos(ang);
+    const root = a.add(new THREE.Vector3(side * rad * 1.5, Math.sin(ang) * rad * 0.4, 0));
+    const under = Math.sin(ang) < -0.3;
+    const fringe = Math.abs(side) > 0.85 && r() < 0.3;
+    // hanging softly down over the rump, not held out like a flag
+    const dir = tang.clone().add(new THREE.Vector3(side * 0.22, -0.95, 0.12));
+    // the leaf: short at the root, longest past the middle, a fine point at the tip
+    const shape = Math.sin(Math.PI * Math.min(1, 0.12 + along * 0.88)) ** 0.7;
+    const len = (0.05 + 0.11 * shape) * (0.85 + r() * 0.3);
+    const pts = grow(field, root, dir, len, 0.008, 0.85, r, 0.03);
+    const spread = new THREE.Vector3(side, 0, 0).multiplyScalar((0.006 + r() * 0.014) * shape);
+    pts.forEach((p, k) => p.addScaledVector(spread, (k / SEG) ** 1.2));
+    // (the fringe is a soft cream edge, not bright white strands)
+    const tint = under ? white.clone().lerp(tipB, r() * 0.12) : fringe ? white.clone().lerp(tipB, 0.35 + r() * 0.25) : tipA.clone().lerp(tipB, r());
+    locks.push({ pts, width: 0.012 + r() * 0.01, bones: skin, tint, root: under || fringe ? white.clone().multiplyScalar(0.85) : rootA.clone().lerp(rootB, r()), seed: r() });
   }
   return locks;
 }

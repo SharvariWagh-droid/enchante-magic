@@ -1098,7 +1098,10 @@ export class Alicorn {
     // (AURELIA's is a real deer's tail now: short, so it flicks like one too)
     const tf = (t - this.tailFlickStart) / 0.45;
     const tailFlick = deer && tf > 0 && tf < 1 ? Math.sin(tf * Math.PI) ** 2 : 0;
-    R('tail0').x = 0.12 + 0.18 * wk + 0.35 * c.rear + 1.2 * c.fly + Math.sin(t * 0.8) * 0.04 - tailFlick * 0.9;
+    // (AURELIA's hangs down over her white rump, brown side out, as a deer's does at rest;
+    // held level, it showed its white underside like a flag)
+    const hang = this.kind === 'sylvan' ? 0.7 * (1 - c.fly) : 0;
+    R('tail0').x = 0.12 - hang * (1 - tailFlick) + 0.18 * wk + 0.35 * c.rear + 1.2 * c.fly + Math.sin(t * 0.8) * 0.04 - tailFlick * 0.9;
     for (let k = 1; k < 6; k++) {
       const n = `tail${k}` as 'tail1';
       R(n).y = Math.sin(t * 1.25 - k * 0.55) * (0.08 + 0.03 * k) * (1 + wk);

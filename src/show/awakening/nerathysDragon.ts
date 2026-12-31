@@ -118,8 +118,10 @@ export class NerathysDragon implements GuardianOverlay {
     const c = this.vortex(f);
     const top = v.h * 0.26;
     if (e < NERATHYS_EMERGE_S) {
+      // rising out of the ring in a long serpent's S (straight up, its body stood stiff as
+      // a pole behind its head)
       const q = easeOutCubic(e / NERATHYS_EMERGE_S);
-      return { x: c.x + Math.sin(q * Math.PI) * v.unit * 0.06, y: lerp(c.y, top, q) };
+      return { x: c.x + Math.sin(q * Math.PI * 1.6) * v.unit * 0.13 * (1 - 0.4 * q), y: lerp(c.y, top, q) };
     }
     if (this.winged) {
       if (e < W.circleTo) {
@@ -130,8 +132,10 @@ export class NerathysDragon implements GuardianOverlay {
       }
     } else {
       if (e < E.circleFrom) {
-        // its head held high as it pours out its stream, bobbing gently
-        return { x: v.w / 2, y: top + Math.sin((e - NERATHYS_EMERGE_S) * 2.2) * v.h * 0.008 };
+        // its head held high as it pours out its stream, swaying and bobbing gently
+        const s = e - NERATHYS_EMERGE_S;
+        const x0 = Math.sin(Math.PI * 1.6) * v.unit * 0.13 * 0.6;
+        return { x: v.w / 2 + x0 * (1 - clamp(s / 1.2)) + Math.sin(s * 1.1) * v.unit * 0.035 * clamp(s / 1.2), y: top + Math.sin(s * 2.2) * v.h * 0.008 };
       }
       if (e < E.circleTo) {
         // one great circle round the temple (out to the right, down past you, up the left
@@ -306,7 +310,10 @@ export class NerathysDragon implements GuardianOverlay {
     // been (slow swaying would leave it hanging straight down): it floats in its pose.
     // (the winged dragon settles as soon as it has risen)
     const settleFrom = this.winged ? NERATHYS_EMERGE_S + 0.4 : E.circleTo + 0.2;
-    const mix = clamp((e - settleFrom) / (this.winged ? 2.2 : 1.8)) * (this.leaveAt >= 0 ? 1 - clamp((e - this.leaveAt) / 0.9) : 1);
+    // (and while it pours out its stream, between rising and its circle, its body settles
+    // into the same rolling coils: hanging from a head held still, it was a stiff pole)
+    const coil = this.winged ? 0 : clamp((e - NERATHYS_EMERGE_S + 0.2) / 1.4) * (1 - clamp((e - E.circleFrom) / 1.0));
+    const mix = Math.max(coil, clamp((e - settleFrom) / (this.winged ? 2.2 : 1.8))) * (this.leaveAt >= 0 ? 1 - clamp((e - this.leaveAt) / 0.9) : 1);
     if (mix > 0 && this.trail.length > 8) {
       const ref = this.trail[Math.min(this.trail.length - 1, 24)];
       const vx = head.x - ref.x;
@@ -328,6 +335,9 @@ export class NerathysDragon implements GuardianOverlay {
         calm.push(q);
       }
       spine = spine.map((p, j) => ({ x: lerp(p.x, calm[j].x, mix), y: lerp(p.y, calm[j].y, mix) }));
+      // the body it shows becomes the path its head has swum: when the circle begins, the
+      // body flows on from these coils (not from the old upright pole: a hard right angle)
+      if (coil > 0) this.trail = spine.map((p) => ({ ...p }));
     }
     // (while it circles it looks where it swims; otherwise its face is turned toward you)
     const circleK = this.winged ? 0 : clamp((e - E.circleFrom) / 0.6) * (1 - clamp((e - E.circleTo + 0.4) / 0.8));

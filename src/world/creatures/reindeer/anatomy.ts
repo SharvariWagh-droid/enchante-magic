@@ -269,25 +269,27 @@ export function sylvaraPrims(): Prim[] {
     el([0, 1.37, -0.6], [0.205, 0.245, 0.29], [0, -0.15, 1], 'root', 0.1, { soft: 0.15 }),
     // cream belly and rump patch, just inside the skin (colour only)
     el([0, 1.0, 0.08], [0.11, 0.05, 0.33], [0, 0, 1], 'root', 0.06, { mat: 6, soft: 0.15 }),
-    el([0, 1.32, -0.85], [0.14, 0.19, 0.07], [0, 0, 1], 'root', 0.06, { mat: 4, soft: 0.1 }),
-    // a deer's tail: short, broad and flat, held down over the white rump, brown on top
-    // and white beneath (it flicks up to flash the white)
-    el([0, 1.4, -0.95], [0.075, 0.03, 0.11], [0, -0.55, -1], 'tail0', 0.05, { soft: 0.06 }),
-    el([0, 1.33, -1.03], [0.06, 0.025, 0.07], [0, -0.75, -1], 'tail1', 0.03, { soft: 0.05 }),
-    el([0, 1.358, -0.985], [0.05, 0.012, 0.085], [0, -0.6, -1], 'tail0', 0.02, { mat: 4, soft: 0.04 }),
+    // (the white rump sits just inside the skin: colour, not a bulge)
+    el([0, 1.32, -0.8], [0.13, 0.18, 0.06], [0, 0, 1], 'root', 0.03, { mat: 4, soft: 0.08 }),
+    // a deer's tail: slender and leaf-shaped, carried down over the white rump, brown on
+    // top and white beneath (it flicks up to flash the white); the hair gives its shape
+    el([0, 1.39, -0.96], [0.048, 0.024, 0.1], [0, -0.6, -1], 'tail0', 0.035, { soft: 0.05 }),
+    el([0, 1.27, -1.07], [0.036, 0.02, 0.085], [0, -0.85, -0.5], 'tail1', 0.025, { soft: 0.04 }),
+    el([0, 1.35, -0.99], [0.035, 0.01, 0.09], [0, -0.65, -1], 'tail0', 0.015, { mat: 4, soft: 0.03 }),
 
-    // ---- neck: broad where it springs from the chest, tapering to a fine throat
-    el([0, 1.44, 0.6], [0.17, 0.25, 0.21], [0, 0.55, 0.83], 'neck1', 0.14, { soft: 0.15 }),
-    el([0, 1.66, 0.77], [0.128, 0.2, 0.155], [0, 0.75, 0.66], 'neck1', 0.12, { soft: 0.13 }),
-    el([0, 1.88, 0.93], [0.097, 0.15, 0.118], [0, 0.8, 0.6], 'neck2', 0.1, { soft: 0.12 }),
-    // the throat line in front and the crest behind give the neck its depth
-    rc([0, 1.36, 0.78], [0, 1.72, 0.92], 0.085, 0.07, 'neck1', 0.09, { soft: 0.12 }),
-    rc([0, 1.72, 0.92], [0, 2.0, 1.05], 0.068, 0.056, 'neck2', 0.08, { soft: 0.1 }),
-    rc([0, 1.58, 0.54], [0, 1.82, 0.76], 0.085, 0.07, 'neck1', 0.09, { soft: 0.1 }),
-    rc([0, 1.82, 0.76], [0, 2.06, 0.99], 0.07, 0.054, 'neck2', 0.08, { soft: 0.1 }),
-    // the fluffy white ruff down the front of her neck, and her white chest (the portrait)
-    el([0, 1.52, 0.84], [0.11, 0.2, 0.09], [0, 0.6, 0.8], 'neck1', 0.06, { mat: 4, soft: 0.12 }),
-    el([0, 1.15, 0.63], [0.13, 0.2, 0.08], [0, 0.2, 1], 'chest', 0.06, { mat: 4, soft: 0.12 }),
+    // ---- neck: slender and graceful, springing cleanly from the chest and tapering to a
+    // fine throat (the owner: no fat on her neck)
+    el([0, 1.45, 0.6], [0.14, 0.23, 0.178], [0, 0.55, 0.83], 'neck1', 0.12, { soft: 0.14 }),
+    el([0, 1.67, 0.77], [0.105, 0.19, 0.128], [0, 0.75, 0.66], 'neck1', 0.1, { soft: 0.12 }),
+    el([0, 1.89, 0.93], [0.084, 0.14, 0.1], [0, 0.8, 0.6], 'neck2', 0.08, { soft: 0.11 }),
+    // a clean throat line in front and the crest behind give the neck its depth
+    rc([0, 1.42, 0.76], [0, 1.74, 0.9], 0.062, 0.052, 'neck1', 0.07, { soft: 0.1 }),
+    rc([0, 1.74, 0.9], [0, 2.0, 1.04], 0.052, 0.045, 'neck2', 0.06, { soft: 0.09 }),
+    rc([0, 1.58, 0.54], [0, 1.82, 0.76], 0.074, 0.06, 'neck1', 0.08, { soft: 0.1 }),
+    rc([0, 1.82, 0.76], [0, 2.06, 0.99], 0.06, 0.048, 'neck2', 0.07, { soft: 0.1 }),
+    // her white throat and chest, just inside the skin (colour, not a fat ruff)
+    el([0, 1.55, 0.79], [0.075, 0.18, 0.05], [0, 0.6, 0.8], 'neck1', 0.02, { mat: 4, soft: 0.08 }),
+    el([0, 1.15, 0.6], [0.12, 0.19, 0.06], [0, 0.2, 1], 'chest', 0.03, { mat: 4, soft: 0.1 }),
     // her pale throat patch (colour only)
     el([0, 1.95, 1.07], [0.055, 0.07, 0.04], [0, 0.6, 0.8], 'neck2', 0.04, { mat: 4, soft: 0.08 }),
 
