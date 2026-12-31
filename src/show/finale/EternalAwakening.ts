@@ -220,14 +220,18 @@ export class EternalAwakening {
       ctx.sfx('awaken', 0.6);
       this.flash = ctx.reducedMotion ? 0.3 : 0.8;
     }
+    // (each guardian answers in its own voice as its power comes: the wolf howls, the
+    // leopard yowls, the stag roars; the dragon and the phoenix already have theirs)
     if (crossed(FINALE.kaelum + POWER_AFTER.kaelum)) {
       ctx.sfx('zap', 0.9);
+      ctx.sfx('howl', 0.7);
       this.flash = ctx.reducedMotion ? 0.25 : 0.6;
     }
     // ---- NIVARA: a frozen portal, then the frost wave
     if (crossed(FINALE.nivara)) ctx.sfx('portal', 0.7);
     if (crossed(FINALE.nivara + POWER_AFTER.nivara)) {
       ctx.sfx('element', 0.7);
+      ctx.sfx('leopard', 0.8);
       for (let i = 0; i < Math.round(40 * k + 12); i++) {
         const a = rand(-Math.PI, 0);
         ctx.particles.spawn({ sprite: frostFlake(), x: v.w * 0.8, y: v.h * 0.7, vx: Math.cos(a) * rand(150, 450), vy: Math.sin(a) * rand(80, 260), size: rand(6, 14), max: rand(1.2, 2.2), drag: 1.2, vrot: rand(-2, 2), twinkle: 6 });
@@ -235,7 +239,10 @@ export class EternalAwakening {
     }
     // ---- AURELIA: roots of light, then her antlers blaze
     if (crossed(FINALE.aurelia - 1)) ctx.sfx('bloom', 0.7);
-    if (crossed(FINALE.aurelia + POWER_AFTER.aurelia)) ctx.sfx('chime', 0.8);
+    if (crossed(FINALE.aurelia + POWER_AFTER.aurelia)) {
+      ctx.sfx('chime', 0.8);
+      ctx.sfx('stag', 0.6);
+    }
     if (s > FINALE.aurelia && s < FINALE.farewell && Math.random() < 0.35 * k) {
       // golden pollen and leaves drifting off her side of the stage
       ctx.particles.spawn({ sprite: glowSprite('#ffd77a'), x: rand(0, v.w * 0.3), y: rand(v.h * 0.35, v.h * 0.85), vx: rand(-10, 20), vy: rand(-30, -8), size: rand(4, 8), max: rand(2, 3.5), turb: 20, alpha: 0.8 });

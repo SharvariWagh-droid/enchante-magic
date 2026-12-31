@@ -47,6 +47,7 @@ export type Sfx =
   | 'howl'
   | 'snarl'
   | 'vixen'
+  | 'leopard'
   | 'stag'
   | 'crack'
   | 'hatch'
@@ -574,6 +575,18 @@ export class SoundEngine {
         this.tone(1280, t + 0.05, 1.6, 0.025 * v, 'sine', 1920);
         this.noiseSweep(t, 2.4, 2200, 700, 0.05 * v, 0.7);
         this.arpeggio(t + 0.3, [2637, 2349.3, 3136, 2793.8, 3520], 0.16, 0.03 * v, 1.6);
+        break;
+      case 'leopard':
+        // a snow leopard's call: a rough, moaning big-cat yowl ("mrrAOW-oh") with a growl
+        // rolling under it and a second throat a little apart, then two breathy chuffs
+        // (its friendly snort), over a breath of mountain wind
+        this.onPercussive?.(2200);
+        this.call(t, 1.5, [150, 230, 290, 250, 160], [[520, 3], [1150, 4], [2500, 6]], 0.3 * v, 'sawtooth', [5, 9], [30, 0.4]);
+        this.call(t + 0.03, 1.4, [156, 240, 302, 258, 166], [[800, 4]], 0.12 * v, 'sawtooth', [6, 11], [33, 0.3]);
+        this.tone(62, t, 1.3, 0.1 * v, 'sine', 48);
+        this.noiseSweep(t + 1.55, 0.16, 1800, 700, 0.12 * v, 1.1);
+        this.noiseSweep(t + 1.85, 0.14, 1700, 650, 0.09 * v, 1.1);
+        this.noiseSweep(t, 2.2, 900, 400, 0.04 * v, 0.6);
         break;
       case 'stag':
         // a red stag's roar, deep and guttural, ringing through the forest, then the

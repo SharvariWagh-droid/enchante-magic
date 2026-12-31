@@ -292,7 +292,7 @@ const SPECIES: Record<FluffyId, Species> = {
     ears: { at: [[0.13, -0.84], [0.33, -0.85]], rot: [-0.35, 0.3], kind: 'pointy' },
     tail: { at: [-0.34, -0.36], kind: 'brush' },
     wings: null,
-    face: { eyes: [[-0.02, -0.02], [0.5, -0.04]], eyeR: 0.19, iris: '#6b3510', nose: [0.98, 0.3], noseColor: '#2a1712', blush: 'rgba(255,120,120,0.35)' },
+    face: { eyes: [[-0.02, -0.06], [0.48, -0.08]], eyeR: 0.18, iris: '#6b3510', nose: [1.26, 0.26], noseColor: '#2a1712', blush: 'rgba(255,120,120,0.35)' },
     coat: C.fox,
   },
   bunny: {
@@ -400,7 +400,9 @@ function buildParts(sp: Species): Parts {
     const ry = id === 'fawn' ? 0.15 : 0.18;
     bodyLayers.push({ pts: ellipse(0, 0, rx, ry, 0.04), coat, len: id === 'fawn' ? 0.022 : 0.035, flow: Math.PI * 0.92 });
     const chest = id === 'foxkit' ? C.foxCream : id === 'fawn' ? { base: '#d9a070', light: '#f3cfa4', dark: '#b4743f' } : C.white;
-    bodyLayers.push({ pts: ellipse(rx * 0.62, ry * 0.25, rx * 0.32, ry * 0.7, -0.3), coat: chest, len: 0.032, flow: Math.PI / 2, dens: 3600 });
+    // (the fox kit's cream bib sits high on its chest, under its chin, not low like a sock)
+    const bib = id === 'foxkit' ? ellipse(rx * 0.7, -ry * 0.08, rx * 0.26, ry * 0.58, -0.55) : ellipse(rx * 0.62, ry * 0.25, rx * 0.32, ry * 0.7, -0.3);
+    bodyLayers.push({ pts: bib, coat: chest, len: 0.032, flow: Math.PI / 2, dens: 3600 });
     if (id === 'fawn')
       bodyExtra = (g, r) => {
         // the fawn's white spots along its back
@@ -440,7 +442,12 @@ function buildParts(sp: Species): Parts {
     headLayers.push({ pts: ellipse(0, 0, R * 1.02, R * 0.94), coat, len: 0.03, flow: Math.PI * 0.55 });
     // fluffy cheeks
     headLayers.push({ pts: ellipse(R * 0.2, R * 0.42, R * 0.85, R * 0.45), coat: id === 'foxkit' ? C.foxCream : id === 'fawn' ? coat : id === 'bunny' ? C.white : C.white, len: 0.03, flow: Math.PI * 0.5, dens: 3600 });
-    if (id === 'foxkit' || id === 'fawn') headLayers.push({ pts: ellipse(R * 0.75, R * 0.3, R * 0.42, R * 0.26, 0.15), coat: id === 'foxkit' ? C.foxCream : { base: '#5a3420', light: '#8a5838', dark: '#3a2010' }, len: 0.015, dens: 3000 });
+    // the fox kit's pointed snout: russet above, cream beneath (a fox, not a kitten)
+    if (id === 'foxkit') {
+      headLayers.push({ pts: ellipse(R * 0.8, R * 0.2, R * 0.52, R * 0.26, 0.12), coat, len: 0.02, flow: 0, dens: 3200 });
+      headLayers.push({ pts: ellipse(R * 0.86, R * 0.34, R * 0.44, R * 0.16, 0.16), coat: C.foxCream, len: 0.015, dens: 3000 });
+    }
+    if (id === 'fawn') headLayers.push({ pts: ellipse(R * 0.75, R * 0.3, R * 0.42, R * 0.26, 0.15), coat: { base: '#5a3420', light: '#8a5838', dark: '#3a2010' }, len: 0.015, dens: 3000 });
     if (id === 'kitten')
       headExtra = (g) => {
         g.strokeStyle = coat.dark;

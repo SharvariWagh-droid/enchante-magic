@@ -45,7 +45,7 @@ const GUARDIAN_VOICES: Partial<Record<string, [Sfx, number]>> = {
   'ice-prance': ['vixen', 0.9],
   'ice-howl': ['vixen', 1],
   // (NIVARA as the snow leopard: a snarling roar as it awakens and at its signature)
-  'leopard-call': ['snarl', 1.1],
+  'leopard-call': ['leopard', 1],
   'leopard-howl': ['snarl', 1.2],
   'nature-rear': ['stag', 1],
   'nature-call': ['stag', 0.9],
@@ -435,7 +435,8 @@ export class Awakening {
     if (sc.element === 'fire') ctx.sfx(fireMode() === 'phoenix' || (sc instanceof Guardian3DScene && !sc.in3D) ? 'phoenix' : 'dragon', 1.1);
     if (sc.element === 'water') ctx.sfx('serpent', 1);
     if (sc.element === 'nature') ctx.sfx('guardian', 1);
-    if (sc.element === 'ice') ctx.sfx('vixen', 0.8);
+    // (a big cat's yowl for the snow leopard; the fox's icy cry only for the ?icefox)
+    if (sc.element === 'ice') ctx.sfx(iceGuardian() === 'leopard' ? 'leopard' : 'vixen', 0.8);
     if (sc.element === 'lightning' && stormGuardian() === 'wolf') ctx.sfx('snarl', 0.7);
     ctx.fairy({ kind: 'awaken', element: sc.element, beat: 'emerge' });
   }

@@ -143,8 +143,8 @@ export class SnowLeopard {
     // ---- eyes: a snow leopard's pale eyes, ice-blue here, with round pupils
     this.eyes = new LivingEyes(
       {
-        r: 0.022,
-        inset: 0.36,
+        r: 0.016,
+        inset: 0.4,
         rimW: 0.18,
         glint: 0.16,
         iris: {
@@ -161,10 +161,10 @@ export class SnowLeopard {
         },
         glow: new THREE.Color(0.3, 0.7, 1.4),
         glowK: 0.45,
-        shape: [1.4, 0.8],
+        shape: [1.55, 0.72],
         lid: new THREE.Color(0.05, 0.05, 0.06),
         // narrowed: a predator's stare
-        open: 0.62,
+        open: 0.55,
       },
       [1, -1].map((sx) => ({
         at: v3([LEOPARD_EYE[0] * sx, LEOPARD_EYE[1], LEOPARD_EYE[2]]).sub(headAt),
@@ -184,9 +184,9 @@ export class SnowLeopard {
   private buildMouth(head: THREE.Bone, headAt: THREE.Vector3, jaw: THREE.Bone, jawAt: THREE.Vector3) {
     const toothMat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0.92, 0.89, 0.8), roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.1 });
     // (long, sharp, white: it is dangerous)
-    const fang = new THREE.ConeGeometry(0.009, 0.052, 10, 1);
+    const fang = new THREE.ConeGeometry(0.0075, 0.036, 10, 1);
     fang.rotateX(Math.PI);
-    fang.translate(0, -0.026, 0);
+    fang.translate(0, -0.018, 0);
     const small = new THREE.ConeGeometry(0.0055, 0.022, 8, 1);
     small.translate(0, -0.011, 0);
     for (const sx of [1, -1]) {
@@ -558,7 +558,7 @@ export class SnowLeopard {
     rot('neck', 0.16 + bow * 0.45 + this.look.y * 0.35 + roar * 0.04, this.look.x * 0.45, 0);
     rot('head', -0.12 + this.look.y * 0.55 + bow * 0.25 - roar * 0.25, this.look.x * 0.5, tilt * 0.4);
     // the jaw: a low snarl at rest (fangs bared, a growl in its breath), wide when it roars
-    const snarl = 0.09 + 0.03 * Math.max(0, Math.sin(t * 0.9));
+    const snarl = 0.05 + 0.03 * Math.max(0, Math.sin(t * 0.9));
     rot('jaw', snarl + roar * 0.55, 0, 0);
     if (this.mouthMesh) this.mouthMesh.visible = true;
 

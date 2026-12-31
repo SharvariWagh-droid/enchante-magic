@@ -481,7 +481,7 @@ export class DragonEggTrick implements Trick {
         this.ascend(ctx);
       }
     } else if (t > this.nextLook) {
-      this.nextLook = t + rand(2500, 5000);
+      this.nextLook = t + rand(1600, 3200);
       this.tiltTarget = pick([-0.22, 0, 0.16, 0, -0.1, 0.25]);
       this.yawTarget = pick([-0.45, 0, 0.35, 0, 0.15]);
     }
@@ -494,7 +494,7 @@ export class DragonEggTrick implements Trick {
     // its own little games
     let mouth = 0;
     let hop = 0;
-    let nod = Math.sin(s * 1.3) * 0.12;
+    let nod = Math.sin(s * 1.3) * 0.15 + Math.sin(s * 0.47 + 1) * 0.06;
     if (this.phase === 'alive' && !this.action && t > this.nextAction) {
       this.startAction(ctx, pick<Action>(['tilt', 'yawn', 'sneeze', 'hop', 'flap', 'look', 'magic', 'magic', 'tilt', 'sneeze']));
     }
@@ -522,7 +522,8 @@ export class DragonEggTrick implements Trick {
           }
           break;
         case 'hop':
-          hop = Math.sin(Math.PI * k) * 26;
+          // two happy bounces
+          hop = Math.abs(Math.sin(TAU * k)) * 34 * (1 - 0.35 * k);
           break;
         case 'look':
           this.yawTarget = Math.sin(k * TAU) * 0.6;
@@ -541,7 +542,8 @@ export class DragonEggTrick implements Trick {
       }
       if (k >= 1) {
         this.action = null;
-        this.nextAction = t + rand(3500, 6500);
+        // (often: a hatchling is never still for long)
+        this.nextAction = t + rand(1800, 3600);
       }
     }
     if (this.happy > 0) blink = Math.max(blink, 0.75 * this.happy);
@@ -557,8 +559,11 @@ export class DragonEggTrick implements Trick {
     if (flapping) {
       this.flapPhase += dt * TAU * (this.phase === 'leaving' ? 6 : 4.5);
       p.flap = Math.sin(this.flapPhase) * 0.5;
-    } else p.flap = lerp(p.flap, 0, clamp(dt * 8));
-    p.wing = lerp(p.wing, flapping ? 1 : 0.82 + Math.sin(s * 0.9) * 0.06, clamp(dt * 6));
+    }
+    // (at rest its wings stretch and settle as it breathes, with now and then a little flutter)
+    const flutter = Math.max(0, Math.sin(s * 0.61)) ** 12;
+    if (!flapping) p.flap = lerp(p.flap, Math.sin(s * 15) * 0.15 * flutter, clamp(dt * 16));
+    p.wing = lerp(p.wing, flapping ? 1 : 0.8 + Math.sin(s * 0.9) * 0.1 + 0.1 * flutter, clamp(dt * 6));
     p.rise = 1;
   }
 
